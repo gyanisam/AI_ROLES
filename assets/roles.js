@@ -29,6 +29,8 @@ const ROLES = {
         { track: "t3",  note: "Prompting as an engineering discipline." },
         { track: "t3b", note: "Image, video, voice — enough to design with them.", optional: true },
         { track: "t4",  note: "RAG, tools, agents — the core of most 2026 solution work." },
+        { track: "t9",  note: "The agent specialisation: design brief → production, end to end.", optional: true },
+        { track: "t10", note: "Ship an MCP server other teams adopt — a strong portfolio asset.", optional: true },
         { track: "t5",  note: "Evaluation, guardrails, cost. What separates a demo from a product." },
         { track: "t6",  note: "The deployed app almost no other candidate has." },
         { track: "t7",  note: "Blueprints, portfolio, interview." },
@@ -124,6 +126,7 @@ const ROLES = {
         { track: "t1",  note: "The defining skill: business problem → architecture, with numbers." },
         { track: "t3",  note: "Hands-on prompting — you will demo live." },
         { track: "t4",  note: "RAG & agents: the architectures you'll actually be selling and shipping." },
+        { track: "t9",  note: "Agent projects end to end — the scoping discipline your proposals need.", optional: true },
         { href: "usecases.html", title: "Use-case gallery", emoji: "🗂", meta: "16 worked solution designs", note: "Your pattern library for discovery calls." },
         { track: "t5",  note: "Evaluation & guardrails — what you promise has to be measurable." },
         { track: "t6",  note: "Build and deploy the reference app you'll demo from." },
@@ -149,8 +152,9 @@ const ROLES = {
         { track: "t2",  note: "Feature thinking, time series, what models need from data." },
         { track: "t1",  note: "Framing: know why the pipeline exists and what number it moves.", optional: true },
         { track: "t4",  note: "Embeddings, chunking, retrieval — the data engineering of RAG." },
+        { track: "t11", note: "Your core track: pipelines, quality gates, vector-store ops, GDPR — preparation to delivery." },
         { track: "t5",  note: "Data drift, decay, evaluation sets — quality gates are your job." },
-        { track: "t6",  note: "pgvector, ingestion and the deployment path — the data half of the app." },
+        { track: "t6",  note: "pgvector, ingestion and the deployment path — the data half of the app.", optional: true },
         { href: "roles/data-engineer.html", title: "Role kit — AI Data Engineer", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and interview preparation for this role." }
       ]
     },
@@ -172,7 +176,9 @@ const ROLES = {
         { track: "t3",  note: "Enough prompting to test and version what runs on your platform.", optional: true },
         { track: "t4",  note: "RAG & agent architectures — what you'll be operating." },
         { track: "t5",  note: "The core: evaluation, guardrails, AIDLC, cost." },
+        { track: "t12", note: "Your core track: CI/CD for models & prompts, serving, incidents, cost ops — preparation to delivery." },
         { track: "t6",  note: "Deploy & monitor stages are the job. Do the capstone deployment for real." },
+        { track: "t10", note: "MCP servers are the integration surface you'll be operating — build one yourself.", optional: true },
         { track: "t7",  note: "Reusable assets & blueprints — platform thinking.", optional: true },
         { href: "roles/mlops-engineer.html", title: "Role kit — MLOps / AI Platform Engineer", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and interview preparation for this role." }
       ]

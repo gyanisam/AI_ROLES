@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preparation: MCP design — primitives, contracts &amp; scope</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s67">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t10.html">🔌 Track 10 · Writing MCP Servers — Preparation to Delivery</a></div>
+  <h1>Preparation: MCP design — primitives, contracts &amp; scope</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Most bad MCP servers were bad before a line of code existed — this stage is the design work that decides
+    what the server is for, which primitive each capability belongs in, what the tool contract promises, and
+    how it will authenticate, all captured in a one-page design doc a reviewer can argue with.
+  </div>
+
+  <div class="note">
+    <span class="label">Before you start</span>
+    <a href="s49.html">Stage 49</a> is the prerequisite: it covers what MCP is, the M×N → M+N argument, the
+    three primitives at introduction level, and getting a first server connected. This track assumes all of
+    that and goes through the full engineering lifecycle — design here, build and test in
+    <a href="s68.html">Stage 68</a>, ship and operate in <a href="s69.html">Stage 69</a>. If you can't yet
+    say who controls a tool versus a resource, go back first.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    An MCP server is an API whose primary consumer is a language model, and its secondary consumer is every
+    team that adopts it. That makes design mistakes unusually expensive: a badly named tool doesn't just
+    confuse a developer who reads the docs once — it confuses the model on <em>every single request</em>, in
+    every client, forever, until you break the contract to fix it. The JD's "reusable assets" line is won or
+    lost here. A solution engineer who can produce a one-page server design doc that survives review — scope,
+    primitives, contract, transport, auth — is doing the thing that separates "I wrote an MCP server" from
+    "other teams adopted my MCP server".
+  </p>
+  <p>
+    There is also a career-shaped reason: server design is the part of MCP work that interviews probe, because
+    it can't be pattern-matched from a tutorial. Anyone can decorate a function. Deciding <em>which</em>
+    functions, at what granularity, with what failure surface, is judgement — and this stage is where you
+    build it.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://modelcontextprotocol.io/docs/learn/server-concepts" target="_blank" rel="noopener">MCP server concepts</a></div>
+      <div class="w-why">Re-read it, this time as a designer rather than a learner. Notice how much of the page is about who controls invocation — that's the design axis.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.anthropic.com/engineering/writing-tools-for-agents" target="_blank" rel="noopener">Anthropic — Writing effective tools for agents</a></div>
+      <div class="w-why">The single best piece on tool contract design: naming, descriptions, response formats, token efficiency. Most of this stage's contract section is applied from it.</div>
+      <div class="w-meta">~25 min · essay</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization" target="_blank" rel="noopener">MCP authorization specification</a></div>
+      <div class="w-why">Skim it now, before you pick a transport. Knowing that HTTP servers get OAuth 2.1 and stdio servers get environment variables changes designs.</div>
+      <div class="w-meta">~20 min · spec</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=designing+MCP+servers+tool+design+best+practices" target="_blank" rel="noopener">Search: <em>"designing MCP servers tool design best practices"</em></a></div>
+      <div class="w-why">If you want a talk-format pass over the same ground. Prefer anything from 2025 onwards — earlier material predates streamable HTTP and the auth spec.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>Step zero: should this be an MCP server at all?</h2>
+  <p>
+    The preparation-to-delivery discipline starts with the option of not building. MCP adds a protocol layer,
+    a process boundary, and a maintenance obligation. That price buys exactly one thing: <strong>reuse across
+    clients you don't control</strong>. So ask, in order:
+  </p>
+  <ul>
+    <li><strong>Who are the consumers, plural?</strong> If the only consumer is one agent you also own, a
+      plain function in that agent's codebase is simpler, faster, easier to test, and needs no protocol. MCP
+      earns its keep when Claude Code, a desktop client, and someone else's agent all need the same
+      capability. One consumer today with a credible second consumer next quarter is a judgement call; one
+      consumer forever is not.</li>
+    <li><strong>Does an adequate server already exist?</strong> Check the ecosystem before writing
+      <code>get_issues</code> for the fifth time. Official vendor servers exist for most large SaaS products.
+      "Adequate" is the bar — a server that does 80% of what you need plus a small private server for the
+      remainder usually beats a full rewrite.</li>
+    <li><strong>Is this interactive access or a pipeline?</strong> MCP is per-request, model-in-the-loop
+      access. Bulk ingestion, nightly syncs, and ETL belong in ordinary jobs. If your "server" would mostly
+      be called in a loop by a script, you wanted a library.</li>
+    <li><strong>Can the capability be made safe to hand to a model?</strong> A tool that irreversibly mutates
+      production data with no confirmation pattern shouldn't be exposed just because it can be. Sometimes the
+      right design answer is "expose the read side; keep the write side human".</li>
+  </ul>
+  <div class="note key">
+    <span class="label">The honest version</span>
+    Plenty of teams build an MCP server as a résumé line for the team. The tell is a server with one consumer
+    and no adoption plan. If you can't name the second client, write a function and revisit.
+  </div>
+
+  <h2>Choosing primitives — the control-plane question</h2>
+  <p>
+    Stage 49 gave you the table; here is the design procedure. For every capability on your list, ask
+    <strong>who should decide when it runs</strong>, and let the answer place it:
+  </p>
+  <table>
+    <thead><tr><th>If…</th><th>Then it's a…</th><th>Because…</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>the model needs to decide whether and with what arguments, or there's any side effect</td>
+        <td><strong>tool</strong></td>
+        <td>tools are model-controlled; they carry the approval and authorisation burden, so side effects live nowhere else</td>
+      </tr>
+      <tr>
+        <td>it's read-only and the client would nearly always want it as context</td>
+        <td><strong>resource</strong></td>
+        <td>resources are application-controlled; the client fetches them without spending a model turn or an approval prompt</td>
+      </tr>
+      <tr>
+        <td>it's a workflow a human should start deliberately, with the human filling in the blanks</td>
+        <td><strong>prompt</strong></td>
+        <td>prompts are user-controlled, surfaced as slash commands, never auto-triggered</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    Run the procedure on a concrete case — a server for the CareAssist guideline corpus:
+  </p>
+  <ul>
+    <li><code>search_guidelines(query, max_results)</code> — the model decides when and with what query.
+      <strong>Tool.</strong></li>
+    <li>The corpus index (which sources exist, coverage dates) — read-only, and any client rendering a picker
+      or grounding a session wants it up front. <strong>Resource</strong>, e.g.
+      <code>careassist://corpus/manifest</code>.</li>
+    <li>Individual guideline documents — read-only, addressable. <strong>Resources</strong> under a URI
+      template, <code>careassist://guideline/{id}</code>, so a client can follow a citation without a model
+      turn.</li>
+    <li>"Draft a patient-friendly explanation of this guideline" — a workflow a clinician starts on purpose.
+      <strong>Prompt.</strong></li>
+    <li><code>flag_guideline_outdated(id, reason)</code> — a side effect (creates a review ticket).
+      <strong>Tool</strong>, and one you'll mark as needing confirmation in Stage 69.</li>
+  </ul>
+  <p>
+    Notice the shape of the mistakes this procedure prevents. Everything-as-a-tool is the common one, because
+    tools are the familiar shape — it costs a model turn and an approval prompt per read. The rarer inverse —
+    a "resource" that actually triggers computation with side effects — is worse, because clients assume
+    resource reads are safe to do speculatively.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 240" role="img" aria-label="Decision flow for choosing an MCP primitive: a capability with side effects or model-decided invocation becomes a tool; otherwise if it is read-only context the client nearly always wants, a resource; otherwise if it is a human-started workflow, a prompt.">
+      <defs>
+        <marker id="a67" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="20" class="tag mut">Per capability: who should decide when it runs?</text>
+
+      <rect class="box" x="130" y="34" width="180" height="56" rx="8"/>
+      <text x="146" y="57" class="s">side effect, or model</text>
+      <text x="146" y="73" class="s">decides when / with what?</text>
+
+      <rect class="box" x="360" y="34" width="180" height="56" rx="8"/>
+      <text x="376" y="57" class="s">read-only, client nearly</text>
+      <text x="376" y="73" class="s">always wants it as context?</text>
+
+      <rect class="box" x="586" y="34" width="158" height="56" rx="8"/>
+      <text x="600" y="57" class="s">human-started workflow</text>
+      <text x="600" y="73" class="s">with blanks to fill?</text>
+
+      <g class="ln">
+        <path d="M310 62 H360" marker-end="url(#a67)"/>
+        <path d="M540 62 H586" marker-end="url(#a67)"/>
+        <path d="M220 90 V148" marker-end="url(#a67)"/>
+        <path d="M450 90 V148" marker-end="url(#a67)"/>
+        <path d="M665 90 V148" marker-end="url(#a67)"/>
+      </g>
+      <text x="322" y="54" class="s mut">no</text>
+      <text x="552" y="54" class="s mut">no</text>
+      <text x="228" y="122" class="s mut">yes</text>
+      <text x="458" y="122" class="s mut">yes</text>
+      <text x="673" y="122" class="s mut">yes</text>
+
+      <rect class="box-a" x="176" y="150" width="90" height="34" rx="7"/><text x="204" y="171" class="h">tool</text>
+      <rect class="box-a" x="398" y="150" width="104" height="34" rx="7"/><text x="416" y="171" class="h">resource</text>
+      <rect class="box-a" x="614" y="150" width="100" height="34" rx="7"/><text x="638" y="171" class="h">prompt</text>
+
+      <text x="150" y="210" class="s mut">model-controlled</text>
+      <text x="384" y="210" class="s mut">application-controlled</text>
+      <text x="616" y="210" class="s mut">user-controlled</text>
+    </svg>
+    <figcaption>
+      The control-plane question as a flow. Side effects always land on the tool branch — tools carry the
+      approval burden, so side effects live nowhere else.
+    </figcaption>
+  </figure>
+
+  <h2>Designing the tool contract</h2>
+  <p>
+    The tool contract is the set of names, descriptions, input schemas and result shapes your server
+    promises. Treat it with the seriousness of a public API, because it is one — with the twist that its
+    main reader is a model, so ergonomics are measured in <em>model call accuracy</em>, not developer taste.
+  </p>
+
+  <h3>Names</h3>
+  <ul>
+    <li><strong>Verb-object, specific, consistent:</strong> <code>search_guidelines</code>,
+      <code>create_review_ticket</code>, <code>get_patient_summary</code>. A model choosing between twenty
+      tools across five servers is doing so largely on names.</li>
+    <li><strong>Namespace by service when collision is plausible.</strong> Clients typically prefix tools
+      with the server name (<code>mcp__careassist__search_guidelines</code>), but if your org will run three
+      ticketing servers, <code>jira_create_issue</code> beats a bare <code>create_issue</code>.</li>
+    <li><strong>Narrow tools over a mode parameter.</strong> <code>manage_ticket(action=...)</code> forces
+      the model to infer valid combinations from prose and makes reads and writes the same tool, so they
+      can't be permissioned apart. Three narrow tools are easier for the model <em>and</em> for the approval
+      UI.</li>
+  </ul>
+
+  <h3>Descriptions</h3>
+  <p>
+    The description is production prompt text — it enters the model's context on every request. A good one
+    answers four questions: what the tool does, when to use it, <strong>when not to use it</strong>, and what
+    an empty or failed result means. The last two are the ones amateurs skip and the ones that most change
+    model behaviour: without "returns 'no relevant guidance found' if nothing matches — say so rather than
+    answering from memory", the model treats an empty result as a glitch and either retries or hallucinates.
+  </p>
+
+  <h3>Input schemas that models actually use well</h3>
+  <ul>
+    <li><strong>Few parameters, strong types, honest defaults.</strong> Every optional parameter is a
+      decision you're asking the model to make. If 95% of calls want <code>max_results=3</code>, default it.</li>
+    <li><strong>Enums over free strings</strong> wherever the value set is closed.
+      <code>status: "open" | "closed" | "all"</code> is nearly error-proof; <code>status: str</code> invites
+      <code>"OPEN"</code>, <code>"opened"</code>, and <code>"active"</code>.</li>
+    <li><strong>Constrain and say so:</strong> ranges in the description ("1–5"), formats with an example
+      ("ISO date, e.g. 2026-08-06"). One example argument value in the description measurably cuts format
+      errors.</li>
+    <li><strong>No secrets, no session identity in parameters.</strong> Anything the model fills in is model
+      output, which means it can be wrong or injected. User identity comes from the session (transport auth,
+      environment), never from a <code>user_id</code> parameter the model supplies.</li>
+    <li><strong>Design the result for the context window.</strong> Decide now what a result looks like at
+      1 hit, 50 hits, and 50,000 hits. Pagination, truncation with an explicit "showing 20 of 4,301 — refine
+      your query", and concise formats (readable text or compact JSON, not raw database dumps) are contract
+      decisions, not implementation details.</li>
+  </ul>
+
+  <div class="codeblock"><div class="cb-head"><span>contract sketch — goes in the design doc, not yet in code</span></div><pre><code>tool: search_guidelines
+  desc: Search clinical guidelines by topic. Use for current clinical guidance
+        on a condition or treatment. Do NOT use for drug pricing or availability
+        (not in this corpus). Returns up to max_results excerpts with source and
+        effective date. Returns "no relevant guidance found" if nothing matches —
+        say so rather than answering from memory.
+  input:
+    query        string   required   e.g. "metformin renal dosing"
+    max_results  integer  default 3  range 1-5
+  result: text; excerpts separated by "---", each prefixed [source · effective date]
+  errors: "query too short (min 3 chars)" — actionable, model can rephrase
+  side effects: none        auth: read scope        est. tokens/result: ~600
+</code></pre></div>
+
+  <p>
+    Write one of these per tool <em>before</em> implementing. The rows that feel like busywork — side
+    effects, auth scope, token estimate — are the ones the security review in
+    <a href="s69.html">Stage 69</a> will ask for, and the ones that catch design errors while they're still
+    free to fix.
+  </p>
+
+  <h2>Scoping: what belongs in one server</h2>
+  <p>
+    A server is a unit of trust, deployment, and context cost. Those three facts decide its boundaries:
+  </p>
+  <ul>
+    <li><strong>Unit of trust:</strong> a client connects to the whole server or not at all, and grants it
+      one credential set. Capabilities with very different risk profiles — read-only search versus
+      production writes — argue for separate servers, so a team can adopt the safe one without the scary
+      one.</li>
+    <li><strong>Unit of deployment:</strong> everything in the server versions and ships together. If the
+      ticketing tools change weekly and the wiki tools never change, splitting them means the stable half
+      stops churning for its consumers.</li>
+    <li><strong>Unit of context cost:</strong> every connected server loads its tool definitions into the
+      model's context. A 40-tool kitchen-sink server taxes every conversation, including the ones that
+      needed one tool. Aim for a coherent capability with <em>roughly 3–10 tools</em>; past that, ask
+      whether you're actually building two servers.</li>
+  </ul>
+  <p>
+    The test that works in practice: <strong>can you name the server honestly?</strong> "careassist-guidelines"
+    is a scope. "internal-tools" is a confession. If the honest name contains "and", split it.
+  </p>
+
+  <h2>Transport and auth — decided up front, together</h2>
+  <p>
+    Transport looks like a deployment detail. It isn't, because it determines your entire auth story, and
+    retrofitting auth is the most expensive change you can make to a shipped server.
+  </p>
+  <table>
+    <thead><tr><th></th><th>stdio</th><th>Streamable HTTP</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Runs as</strong></td><td>subprocess of each client</td><td>a service you host</td></tr>
+      <tr><td><strong>Identity</strong></td><td>the OS user running it — inherits their filesystem, their env</td><td>whatever your auth layer establishes per request</td></tr>
+      <tr><td><strong>Credentials</strong></td><td>environment variables per user, from the client config</td><td>OAuth 2.1 per the MCP auth spec (server acts as a resource server; tokens must be audience-bound to it), or a gateway you put in front</td></tr>
+      <tr><td><strong>Right for</strong></td><td>local tools, filesystem access, per-developer credentials</td><td>shared org deployment, central credentials, audit logging, users who can't run your code</td></tr>
+      <tr><td><strong>You now own</strong></td><td>install instructions per machine</td><td>TLS, token validation, rate limits, uptime, a deploy pipeline</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Design decisions that follow from this, and belong in the doc:
+  </p>
+  <ul>
+    <li><strong>stdio:</strong> name every environment variable the server needs
+      (<code>CAREASSIST_API_KEY</code>, scopes it should carry), fail fast at startup with a clear stderr
+      message if one is missing, and never echo values anywhere. The server's effective privilege is the
+      key's privilege — request the least-scoped key that works, and say so in the doc.</li>
+    <li><strong>HTTP:</strong> decide who the identity provider is, whether the server validates tokens
+      itself or sits behind a gateway, and — critically — whether tool calls act as <em>the service</em> or
+      as <em>the calling user</em>. "Acts as the user" is almost always what security review wants and is
+      much harder to bolt on later.</li>
+    <li><strong>Either way:</strong> per-tool authorisation is yours. MCP authenticates the connection; it
+      does not decide that this user may call <code>flag_guideline_outdated</code>. That check lives in your
+      tool implementation, against the session identity — never against anything the model supplied.</li>
+  </ul>
+  <div class="note warn">
+    <span class="label">Common trap</span>
+    Starting with stdio "for now" while designing tools that assume a shared identity, an audit trail, or
+    per-user rate limits. Those are HTTP-shaped requirements. If they're in your requirements list, design
+    for HTTP now even if the first milestone runs stdio locally — the FastMCP code is nearly identical, but
+    the auth design is not.
+  </div>
+
+  <h2>The one-page server design doc</h2>
+  <p>
+    Everything above compresses into one page. This is the deliverable of this stage — the thing you can hand
+    a reviewer, and the thing you'll be glad exists when Stage 69's security review asks what the server was
+    <em>supposed</em> to do.
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>design/careassist-mcp.md</span></div><pre><code># careassist-guidelines MCP server — design v1
+
+## Purpose &amp; consumers
+One-sentence job: give any MCP client grounded search over the CareAssist
+guideline corpus. Consumers: Claude Code (clinical eng team), CareAssist
+triage agent, ad-hoc analyst use via desktop client.
+
+## Why a server (and not a function / existing server)
+Three consumers, two of which we don't ship. No existing server covers a
+private corpus. Interactive access only — ingestion stays a batch job (s50).
+
+## Capabilities
+tools:
+  search_guidelines(query, max_results=3)     read   ~600 tok/result
+  check_grounding(answer, source_id)          read   deterministic
+  flag_guideline_outdated(id, reason)         WRITE  creates review ticket — confirm before call
+resources:
+  careassist://corpus/manifest                sources + coverage dates
+  careassist://guideline/{id}                 full document by id
+prompts:
+  /explain-guideline                          patient-friendly rewrite, user-invoked
+
+## Out of scope (v1)
+Drug pricing, availability, bulk export, anything that edits guideline text.
+
+## Transport &amp; auth
+stdio for v1 (per-developer). Env: CAREASSIST_API_KEY (read scope; the
+flag tool needs ticket:create). Fail fast if missing. HTTP + OAuth is the
+v2 path once the triage agent moves server-side — tools already take no
+identity parameters, so the migration is transport + auth only.
+
+## Failure surface
+Empty search → literal "no relevant guidance found" (description tells the
+model to relay it). Backend down → error result "guideline service
+unavailable, retry later", never a stack trace.
+
+## Risks
+Corpus text is retrieved third-party content → injection path; clients
+should treat results as data (noted in README). Flag tool writes to the
+ticket system → confirmation pattern + least-scoped token.
+</code></pre></div>
+
+  <p>
+    One page, and every line is a decision someone can disagree with. That's the point — a design doc that
+    can't be argued with is a description, not a design.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Skipping straight to code.</strong> FastMCP makes servers so easy to write that design feels
+      optional. It is optional, in the sense that seatbelts are.</li>
+    <li><strong>Everything as a tool.</strong> Read-only, always-wanted data exposed as tools costs a model
+      turn and an approval prompt per read. Resources exist for exactly this.</li>
+    <li><strong>The kitchen-sink server.</strong> Mixed trust levels, 30 tools, permanent context tax, and no
+      team can adopt half of it. If the honest name contains "and", split.</li>
+    <li><strong>Designing the schema for developers, not models.</strong> Twelve optional parameters is a
+      flexible API for a human and a coin-flip for a model. Fewer parameters, enums, defaults, examples.</li>
+    <li><strong>Identity as a parameter.</strong> <code>user_id</code> filled in by the model is an
+      authorisation hole, full stop. Identity comes from the session.</li>
+    <li><strong>Ignoring result size until it's a bug.</strong> The first time a tool returns 40,000 tokens
+      of JSON into someone's context, you'll wish pagination had been in the contract.</li>
+    <li><strong>Auth as an afterthought.</strong> "We'll add auth when we go HTTP" quietly becomes "our tools
+      assume ambient admin credentials and now every call is the service acting as root".</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>A design doc doesn't validate itself.</strong> The contract you designed is a hypothesis
+      about how models will use the tools. Stage 68's testing — Inspector, unit tests, real sessions from
+      Claude Code — is where the hypothesis meets evidence, and descriptions usually change.</li>
+    <li><strong>MCP standardises plumbing, not judgement.</strong> The protocol gives you a uniform way to
+      expose capabilities. Which capabilities should exist, at what granularity, behind which confirmations —
+      still your problem, which is why this stage exists.</li>
+    <li><strong>The primitive taxonomy has edges.</strong> Client support for resources and prompts is less
+      uniform than for tools; a capability you designed as a resource may need a tool fallback for clients
+      that never fetch resources. Design for the ideal, note the fallback.</li>
+    <li><strong>You can't fully predict context cost.</strong> Tool definition token cost depends on the
+      client's rendering and the model. Estimate, then measure in Stage 68.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Write <code>capstone/mcp/design/careassist-mcp.md</code> — the full one-page doc, using the template
+      above but with your own decisions. Include the out-of-scope list; it's the part people skip and the
+      part reviewers value.</li>
+    <li>For each of the three tools, write the full contract sketch (description, schema with constraints,
+      result shape at 0/1/many, error strings, side effects, auth scope, token estimate).</li>
+    <li>Make the resource case explicit: one paragraph on why the manifest and documents are resources and
+      what it would cost to make them tools instead.</li>
+    <li>Get one review. A colleague, or failing that, paste the doc into Claude and ask it to attack the
+      scope and the schemas. Record what changed — that diff is evidence the design step did work.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      A teammate proposes an MCP server wrapping your internal HR system: <code>get_employee</code>,
+      <code>update_salary</code>, <code>list_org_chart</code>, <code>request_leave</code>. Critique the scope.
+      <details><summary>Answer</summary>
+        <p>Mixed trust levels in one server: <code>update_salary</code> is a high-risk write sitting next to
+        harmless reads, so any client connecting for the org chart also holds a salary-mutation capability —
+        and one credential covers both. Split by risk: a read-only directory server most teams can adopt
+        freely, and a separate, tightly-held server (if it should exist at all) for mutations, each with its
+        own least-scoped credential. Also question whether <code>update_salary</code> should be exposed to a
+        model in any form — some capabilities stay human.</p>
+      </details>
+    </li>
+    <li>
+      Your server exposes <code>run_report(report_name: str)</code> with 14 valid report names listed in the
+      description. Improve the contract.
+      <details><summary>Answer</summary>
+        <p>Make <code>report_name</code> an enum in the schema so invalid names are impossible rather than
+        merely discouraged; the model gets the list structurally, not as prose it may truncate. Better still,
+        expose the report catalogue (names, what each covers, freshness) as a resource so clients can present
+        it without a model turn, and keep the tool for execution. If reports differ hugely in cost or output
+        size, say so per-value in the description and consider splitting the expensive ones into their own
+        tool so they can be approved separately.</p>
+      </details>
+    </li>
+    <li>
+      When would you deliberately choose stdio for a server that a whole team will use?
+      <details><summary>Answer</summary>
+        <p>When each user should act as themselves with their own local credentials, and the code is easy to
+        run — e.g. a server over a CLI tool each developer already has authenticated (a cloud CLI, git). stdio
+        gives per-user identity for free because the subprocess inherits each user's environment; an HTTP
+        deployment would have to rebuild that with OAuth. The trade is distribution: everyone must install and
+        update it, which is Stage 69's problem — <code>uvx</code> plus a committed <code>.mcp.json</code>
+        makes it tolerable.</p>
+      </details>
+    </li>
+    <li>
+      A designer suggests <code>search(query)</code> should also accept <code>user_email</code> "so results
+      can be personalised". What's wrong, and what's the fix?
+      <details><summary>Answer</summary>
+        <p>The model fills in tool parameters, and model output is influenced by everything in context —
+        including injected content. A <code>user_email</code> parameter means the model can (be induced to)
+        search as someone else; it's an authorisation decision delegated to untrusted output. Fix:
+        personalisation keys come from the session — the authenticated identity on HTTP, or the environment on
+        stdio — resolved inside the tool implementation. The parameter disappears from the schema entirely.</p>
+      </details>
+    </li>
+    <li>
+      Your tool's typical result is 200 tokens, but 1% of queries return 30,000. What goes in the contract?
+      <details><summary>Answer</summary>
+        <p>A hard cap with honest signalling: the result is truncated at a stated limit and says so —
+        "showing 25 of 1,912 results; refine the query or pass page=2". Add pagination parameters, and put
+        the behaviour in the description so the model knows truncation is expected and actionable rather than
+        an error. The wrong answers are silently truncating (the model doesn't know to refine) and not
+        truncating (one call fills the caller's context and budget).</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s67"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <ul>
+    <li>"Walk me through how you'd design an MCP server for &lt;system&gt; — what would you decide before
+      writing code?"</li>
+    <li>"How do you decide whether a capability is a tool, a resource, or a prompt?"</li>
+    <li>"What makes a tool schema easy or hard for a model to use correctly?"</li>
+    <li>"When would you <em>not</em> build an MCP server?"</li>
+    <li>"How does transport choice affect your authentication design?"</li>
+    <li>"Why shouldn't user identity be a tool parameter?"</li>
+    <li>"What belongs in one server versus two — how do you scope it?"</li>
+  </ul>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can argue when a capability should not be an MCP server</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can place any capability into tool/resource/prompt using the control question</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can write a tool contract sketch: description, schema, result shape, errors, side effects, auth scope</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I know why identity never travels as a model-filled parameter</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can scope a server as a unit of trust, deployment and context cost</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can explain how stdio vs streamable HTTP changes the auth story</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: one-page design doc written and reviewed, with recorded changes</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s67.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

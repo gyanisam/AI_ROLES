@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preparation: when an agent, scoping &amp; the design brief</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s63">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t9.html">🤖 Track 9 · Building Agents — Preparation to Delivery</a></div>
+  <h1>Preparation: when an agent, scoping &amp; the design brief</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Most "we need an agent" requests are actually workflow requests, and the single highest-leverage thing you can
+    do before writing any code is to decide — in writing — whether autonomy is worth its cost for this task, and
+    if so, exactly how much of it.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    <a href="s27.html">Stage 27</a> gave you the vocabulary: what an agent is, what a tool is, why descriptions
+    matter. This track is about the <em>engineering lifecycle</em> — taking one agent from an idea to something
+    running in production with a pager attached. And the lifecycle starts before code, because the most expensive
+    agent failures are conceived at the whiteboard, not written in Python.
+  </p>
+  <p>
+    In the role you're preparing for, you will sit in meetings where someone says "let's put an agent on it".
+    Your value in that meeting is not enthusiasm — it's the ability to ask, calmly and with a framework, whether
+    the task actually needs a model deciding its own control flow, what that autonomy will cost in tokens, latency
+    and failure modes, and what a smaller design would give up. The person who can argue <em>against</em> an agent
+    convincingly is the person trusted to build one.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building effective agents (Anthropic engineering)</a></div>
+      <div class="w-why">The canonical essay for this stage. The workflow/agent distinction, the five workflow patterns, and the advice most people skip: start with the simplest thing that works.</div>
+      <div class="w-meta">~30 min · essay</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/overview" target="_blank" rel="noopener">Tool use overview (Anthropic docs)</a></div>
+      <div class="w-why">Skim now, read properly in Stage 64. Here you only need the shape: tools are schemas plus descriptions, and the model chooses among them.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.anthropic.com/engineering/writing-tools-for-agents" target="_blank" rel="noopener">Writing tools for agents (Anthropic engineering)</a></div>
+      <div class="w-why">Tool inventory design is a preparation activity, not a coding one. This essay makes the case that tool quality is agent quality.</div>
+      <div class="w-meta">~25 min · essay</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=anthropic+building+effective+agents+workflows+vs+agents" target="_blank" rel="noopener">Search: <em>"building effective agents workflows vs agents"</em></a></div>
+      <div class="w-why">If you'd rather hear the essay's argument as a talk. Prefer anything by Anthropic staff; check the date.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>Workflow or agent — the distinction everything else hangs on</h2>
+  <p>
+    Anthropic's framing, which the industry has largely adopted, splits "agentic systems" in two:
+  </p>
+  <ul>
+    <li><strong>Workflows</strong> — LLMs and tools orchestrated through <em>code you wrote</em>. The control flow
+      is yours: you decide the steps, the branches, the retries. The model fills in the steps.</li>
+    <li><strong>Agents</strong> — systems where the <em>model</em> directs its own process: it decides which tool
+      to call next, whether it's done, and how to respond to what it observed. The control flow lives in the
+      model's head, inside a loop you merely host.</li>
+  </ul>
+  <p>
+    The difference is not sophistication, it's <strong>who owns control flow</strong> — and therefore who owns the
+    failure modes. In a workflow, a wrong branch is a bug you can point at. In an agent, a wrong branch is a
+    decision the model made that you must detect, bound, and recover from. That's why the honest default is:
+  </p>
+
+  <div class="note key">
+    <span class="label">The rule</span>
+    Use a workflow when you can enumerate the steps in advance. Use an agent only when you genuinely cannot —
+    when the path depends on what is discovered along the way, the number of steps is unknowable up front, and a
+    fixed pipeline would need a branch for every contingency. <strong>Autonomy is a cost you pay to handle
+    open-endedness, not a feature you add for ambition.</strong>
+  </div>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 250" role="img" aria-label="In a workflow, your code sequences fixed steps and the model fills each in. In an agent, the model sits inside a loop deciding which tool to call next until it declares done, bounded by your budgets.">
+      <defs>
+        <marker id="a63" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="22" class="tag mut">Workflow — your code owns control flow</text>
+      <rect class="box" x="16" y="34" width="330" height="180" rx="10"/>
+      <rect class="box" x="40" y="70" width="80" height="30" rx="6"/><text x="52" y="89" class="s">step 1</text>
+      <rect class="box" x="146" y="70" width="80" height="30" rx="6"/><text x="158" y="89" class="s">step 2</text>
+      <rect class="box" x="252" y="70" width="80" height="30" rx="6"/><text x="264" y="89" class="s">step 3</text>
+      <g class="ln">
+        <path d="M120 85 H146" marker-end="url(#a63)"/>
+        <path d="M226 85 H252" marker-end="url(#a63)"/>
+      </g>
+      <text x="40" y="130" class="s mut">sequence fixed in code</text>
+      <text x="40" y="148" class="s mut">model fills in each step</text>
+      <text x="40" y="192" class="s" fill="var(--ok)">failures attributable to a step</text>
+
+      <text x="400" y="22" class="tag mut">Agent — the model owns control flow</text>
+      <rect class="box" x="400" y="34" width="344" height="180" rx="10"/>
+      <rect class="box-a" x="430" y="66" width="110" height="34" rx="7"/><text x="446" y="87" class="h">model decides</text>
+      <rect class="box" x="600" y="66" width="110" height="34" rx="7"/><text x="622" y="87" class="s">run tool</text>
+      <g class="ln">
+        <path d="M540 76 H600" marker-end="url(#a63)"/>
+        <path d="M600 94 H540" marker-end="url(#a63)"/>
+      </g>
+      <text x="548" y="62" class="s mut">call tool</text>
+      <text x="552" y="112" class="s mut">result</text>
+      <path class="ln" d="M485 100 V140 H430" marker-end="url(#a63)" fill="none"/>
+      <text x="420" y="158" class="s mut">loop until model says done…</text>
+      <text x="420" y="192" class="s" fill="var(--bad)">…or your budgets say stop</text>
+    </svg>
+    <figcaption>
+      The distinction that drives every later decision: who owns control flow owns the failure modes. Autonomy
+      is what you pay to handle paths you couldn't enumerate.
+    </figcaption>
+  </figure>
+
+  <p>Concretely, the workflow patterns from the essay cover far more ground than people expect:</p>
+  <table>
+    <thead><tr><th>Pattern</th><th>Shape</th><th>Covers</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Prompt chaining</strong></td><td>Fixed sequence, each step feeds the next</td><td>Draft → critique → revise; extract → validate → format</td></tr>
+      <tr><td><strong>Routing</strong></td><td>Classifier picks one of several handlers</td><td>Support triage, easy/hard model selection</td></tr>
+      <tr><td><strong>Parallelisation</strong></td><td>Same input to N calls, aggregate</td><td>Guardrail + answer in parallel; voting; sectioning</td></tr>
+      <tr><td><strong>Orchestrator–workers</strong></td><td>One call plans subtasks, workers execute, orchestrator merges</td><td>Multi-file edits, research with dynamic subtopics</td></tr>
+      <tr><td><strong>Evaluator–optimiser</strong></td><td>Generate, evaluate, loop until pass</td><td>Translation polish, code that must pass tests</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Orchestrator–workers already has dynamic <em>subtasks</em>, and it is still a workflow, because your code owns
+    the outer structure. Reach past it only when even the structure can't be fixed. Most production "agents" that
+    work well are, on inspection, workflows with one carefully bounded agentic step inside.
+  </p>
+
+  <h2>When NOT to build an agent</h2>
+  <p>Say no — or rather, say "workflow" — when any of these hold:</p>
+  <ul>
+    <li><strong>The steps are enumerable.</strong> If you can write the runbook, write the runbook as code and use
+      the model per step. Cheaper, faster, debuggable, testable.</li>
+    <li><strong>A single augmented call suffices.</strong> Retrieval plus a good prompt solves an enormous class
+      of problems. An agent that "researches" what one RAG call could fetch is theatre with a token bill.</li>
+    <li><strong>Errors are expensive and hard to reverse.</strong> Agent error rates compound per step: a system
+      that's 95% reliable per decision is ~60% reliable over ten decisions. If step eight can send money or delete
+      data, either the agent doesn't get that tool or a human gates it — and if humans must gate every step,
+      you've re-invented a workflow with extra latency.</li>
+    <li><strong>Latency or cost budgets are tight.</strong> Agents burn tokens exploring. A 20-step trajectory
+      with tool results in context can cost 50–100× one classification call. If the SLA is two seconds, an agent
+      is disqualified before design starts.</li>
+    <li><strong>You can't evaluate it.</strong> If you cannot describe what a successful trajectory looks like
+      well enough to score one, you cannot improve the agent, and it will rot. No eval plan, no agent — this
+      becomes a hard gate in the design brief below.</li>
+    <li><strong>The motivation is the demo.</strong> "It would be impressive" is a reason to build a prototype,
+      not to ship one. Interviewers probe for exactly this judgement.</li>
+  </ul>
+
+  <h2>Autonomy is a dial, not a switch</h2>
+  <p>
+    Even once you've decided some autonomy is warranted, "agent" is not one design point. It helps to place the
+    system on a ladder and to write the chosen rung into the brief:
+  </p>
+  <table>
+    <thead><tr><th>Level</th><th>The model decides…</th><th>Example</th><th>Human role</th></tr></thead>
+    <tbody>
+      <tr><td><strong>L0 — single call</strong></td><td>Nothing about control flow</td><td>Summarise this ticket</td><td>Uses the output</td></tr>
+      <tr><td><strong>L1 — workflow step</strong></td><td>Content of each step; code owns sequence</td><td>Triage → draft → check pipeline</td><td>Reviews outputs</td></tr>
+      <tr><td><strong>L2 — bounded agent</strong></td><td>Tool choice and order, within read-only or sandboxed tools, hard step limit</td><td>Investigate this alert and report findings</td><td>Acts on the report</td></tr>
+      <tr><td><strong>L3 — gated agent</strong></td><td>Everything, but consequential actions pause for approval</td><td>Draft and, on approval, send the refund</td><td>Approves writes</td></tr>
+      <tr><td><strong>L4 — autonomous</strong></td><td>Everything within budget/stop conditions, humans audit after</td><td>Keep dependencies updated, open PRs</td><td>Audits, owns rollback</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The pattern that survives contact with production: <strong>start one level lower than you think you need</strong>,
+    ship, measure, then earn the next level with eval results. Going from L2 to L3 after a month of clean traces is
+    a small change request. Going from L4 back to L2 after an incident is a career event.
+  </p>
+
+  <h2>The one-page agent design brief</h2>
+  <p>
+    Before Stage 64's code, produce one page. Not a spec — a forcing function. If any section can't be filled in,
+    that's the finding, and it's cheaper to discover now. The template:
+  </p>
+
+<pre><code># Agent design brief — &lt;name&gt;                       one page, no more
+
+## Goal (one sentence)
+What outcome, for whom, measured how. "Resolve tier-1 password-reset
+tickets end-to-end, measured by resolution without human touch."
+
+## Why an agent (and not a workflow)
+Name the open-endedness. If this paragraph is unconvincing, stop here.
+
+## Autonomy level
+L0–L4 from the ladder, and what the human does.
+
+## Tool inventory
+Each tool: name, one-line purpose, risk class (read / write / irreversible).
+No tool without a risk class. No irreversible tool without a gate.
+
+## Permissions &amp; gates
+What the agent may do unattended; what pauses for approval; what it can
+never do (and how that's *enforced*, not just prompted).
+
+## Stop conditions
+Max steps, max tokens/cost per task, wall-clock timeout, and the explicit
+"give up and escalate" behaviour. An agent without stop conditions is an
+unbounded liability.
+
+## Eval plan
+The 20–50 task eval set you will build BEFORE trusting it, what a pass
+looks like per task, and the target pass rate for shipping.
+
+## Cost ceiling
+$ per task at p50 and p95, and the monthly cap. Compute it from expected
+steps × context size now — not from the first invoice.
+
+## Failure &amp; rollback
+Top three ways this goes wrong, blast radius of each, and who turns it off.
+</code></pre>
+
+  <div class="note key">
+    <span class="label">Why this document earns its keep</span>
+    Three of the sections — stop conditions, eval plan, cost ceiling — are the ones nobody wants to write and
+    everybody wishes existed after the first incident. The brief is also your handover pack's seed
+    (<a href="s66.html">Stage 66</a>) and your eval set's spec (<a href="s65.html">Stage 65</a>). One page,
+    reused three times.
+  </div>
+
+  <h2>Designing the tool inventory</h2>
+  <p>
+    Tool design happens <em>now</em>, on paper, because the inventory shapes everything downstream: what the agent
+    can do wrong, what needs gating, what the evals must cover. Principles that hold up:
+  </p>
+  <ul>
+    <li><strong>Few, narrow, well-described.</strong> Five tools the model uses correctly beat fifteen it confuses.
+      Each tool's description must say when to use it, when <em>not</em> to, and what an empty result means —
+      the <a href="s27.html">Stage 27</a> discipline, applied before any code exists.</li>
+    <li><strong>Match tools to the agent's decisions, not your API's endpoints.</strong> Wrapping your REST API
+      one-to-one produces tools at the wrong altitude. <code>resolve_ticket(resolution)</code> is a better tool
+      than <code>PATCH /tickets/:id</code> exposed raw, because it names the decision.</li>
+    <li><strong>Design the returns.</strong> A tool that dumps 5,000 rows into context has decided your token bill
+      and degraded every subsequent decision. Truncate, paginate, and return what the next decision needs.</li>
+    <li><strong>Split reads from writes.</strong> Never one tool with a <code>mode</code> flag — you can't gate or
+      permission halves of a tool.</li>
+  </ul>
+
+  <h2>Risk classes: read / write / irreversible</h2>
+  <p>Every tool in the inventory gets exactly one label, and the label drives policy mechanically:</p>
+  <table>
+    <thead><tr><th>Class</th><th>Definition</th><th>Policy</th><th>Examples</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Read</strong></td>
+        <td>No state change anywhere. Repeatable for free.</td>
+        <td>Unattended. Rate-limit for cost. Still an <em>input</em> risk — what it fetches enters context (prompt injection, <a href="s65.html">Stage 65</a>).</td>
+        <td><code>search_tickets</code>, <code>get_patient_summary</code></td>
+      </tr>
+      <tr>
+        <td><strong>Write</strong></td>
+        <td>Changes state, but reversibly — you could undo it with another call.</td>
+        <td>Unattended only in a sandbox or with an undo path you have actually tested. Otherwise gated. Always idempotent (<a href="s66.html">Stage 66</a>).</td>
+        <td><code>add_ticket_comment</code>, <code>create_draft</code></td>
+      </tr>
+      <tr>
+        <td><strong>Irreversible</strong></td>
+        <td>Cannot be undone, or the undo doesn't restore the world: sending, deleting, paying, telling a human something false.</td>
+        <td>Human gate, always, at every autonomy level below L4 — and at L4 only after the eval history justifies it. Enforced in the executor, never by the prompt.</td>
+        <td><code>send_email</code>, <code>issue_refund</code>, <code>delete_record</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note warn">
+    <span class="label">Enforcement lives in code</span>
+    "The system prompt tells it not to delete anything" is not a control. The model can be persuaded — by a user,
+    or by injected text inside a tool result. A gate is real only if the <em>executor</em> refuses or pauses the
+    call regardless of what the model asks. Write the brief's permission section as if the model were a clever,
+    occasionally-confused intern with your credentials, because operationally that is what it is.
+  </div>
+
+  <h2>Worked example — the brief for the CareAssist intake agent</h2>
+  <p>
+    The capstone's target: an agent that prepares a clinician's morning — for each new referral, gather history,
+    check guideline interactions, and draft an intake summary. Filling the brief honestly:
+  </p>
+  <ul>
+    <li><strong>Why an agent:</strong> genuinely variable path — some referrals need one lookup, some need six
+      across systems, and which depends on what each lookup reveals. The step list isn't enumerable. Pass.</li>
+    <li><strong>Autonomy:</strong> L2. All tools read-only except <code>save_draft_summary</code>, a reversible
+      write to a drafts table the clinician reviews. Nothing patient-facing is autonomous.</li>
+    <li><strong>Inventory:</strong> <code>search_patient_history</code> (read), <code>search_guidelines</code>
+      (read, reusing the Track 4 retrieval), <code>check_drug_interactions</code> (read),
+      <code>save_draft_summary</code> (write, idempotent on referral id). Four tools. No irreversible class at
+      all — which is the design <em>choice</em>, not an accident.</li>
+    <li><strong>Stop conditions:</strong> 15 steps, 60s wall clock, $0.50/referral; on breach, save whatever
+      partial summary exists flagged <code>incomplete</code> and escalate.</li>
+    <li><strong>Eval plan:</strong> 30 historical referrals with clinician-written summaries as references;
+      pass = all medications and allergies present, no invented history, correct escalation on the 5 trap cases.</li>
+  </ul>
+  <p>Notice how much of Stages 64–66 this one page pre-decides. That's the point.</p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Skipping the "why not a workflow" paragraph.</strong> The most common and most expensive. If the
+      steps were enumerable all along, you'll discover it after building the loop, the evals, and the incident.</li>
+    <li><strong>Choosing autonomy by ambition rather than error tolerance.</strong> The question is not "how smart
+      is the model" but "what does a mistake cost, and can we undo it".</li>
+    <li><strong>An inventory copied from the API docs.</strong> Twenty endpoint-shaped tools at the wrong altitude,
+      confusing the model and multiplying the gating surface.</li>
+    <li><strong>Tools without risk classes.</strong> If you can't classify it, you don't understand it well enough
+      to hand it to a model.</li>
+    <li><strong>"We'll figure out evals later."</strong> Later is after users have opinions. The eval plan is a
+      preparation deliverable precisely because it forces you to define success while you still can.</li>
+    <li><strong>Cost estimated from the demo.</strong> The demo ran three steps on a friendly input. Estimate from
+      p95 trajectories: steps × (context so far + tool results) adds up quadratically, not linearly.</li>
+    <li><strong>Prompt-level "permissions".</strong> Telling the model what it mustn't do is a hint, not a control.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>The brief is a snapshot.</strong> Models improve; a task that needed L3 gating last year may be
+      safe at L4 now, and vice versa after a model swap. Revisit it at the re-evaluation cadence you'll set in
+      <a href="s66.html">Stage 66</a>.</li>
+    <li><strong>The framework doesn't make the call for you.</strong> "Enumerable steps" is a judgement; two good
+      engineers can disagree. The brief's value is making the disagreement explicit and cheap, not eliminating it.</li>
+    <li><strong>Risk classes simplify.</strong> A "read" against a rate-limited third-party API has cost risk; a
+      "reversible" write that a human sees before you revert it has already done its damage. Use the classes as
+      the floor of your thinking, not the ceiling.</li>
+    <li><strong>One page can't hold a multi-agent system.</strong> For orchestrator-plus-workers designs
+      (<a href="s28.html">Stage 28</a>), write one brief per agent and one for the boundary between them —
+      the boundary is where those systems fail.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Create <code>capstone/agent/BRIEF.md</code> using the template above, for the CareAssist intake agent.
+      Every section filled; one page enforced.</li>
+    <li>In the tool inventory, reuse what exists: <code>search_guidelines</code> from the Track 4 retrieval stack.
+      Specify the other three tools' names, one-line purposes, risk classes, and return-size limits.</li>
+    <li>Write the "why an agent" paragraph twice — once arguing for, once arguing for a workflow instead — and
+      keep both in the file under <code>## Decision record</code>. Deciding with the counter-argument visible is
+      the habit that transfers to work.</li>
+    <li>Get one other person (or a fresh model session) to attack the brief for ten minutes. Log what changed.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      A PM wants "an agent that processes invoices: extract fields, validate against the PO, post to the ERP,
+      email exceptions to finance." Agent or workflow?
+      <details><summary>Answer</summary>
+        <p>Workflow — the PM just enumerated the steps. Extract → validate → post → route exceptions is prompt
+        chaining with a routing tail. The model does the extraction and the exception explanation; code owns the
+        sequence. Cheaper, faster, and every failure is attributable to a step. The tell in interviews: if the
+        request itself lists the steps, the request is a workflow.</p>
+      </details>
+    </li>
+    <li>
+      Which single section of the brief, if unfillable, should stop the project — and why that one?
+      <details><summary>Answer</summary>
+        <p>The eval plan. Without a definition of success you can score, you cannot know if the agent works, can't
+        detect regressions when you change a prompt or model, and can't earn higher autonomy with evidence. An
+        unfillable "why an agent" section stops <em>this design</em>; an unfillable eval plan means even a
+        correct design can never be validated — you'd be shipping vibes.</p>
+      </details>
+    </li>
+    <li>
+      Classify: (a) <code>run_sql(query)</code> against a read replica; (b) <code>post_slack_message</code>;
+      (c) <code>update_crm_field</code>; (d) <code>approve_wire_transfer</code>.
+      <details><summary>Answer</summary>
+        <p>(a) Read — but with cost/availability risk (an unbounded query can hammer the replica) and injection
+        risk in what it returns; bound it with a timeout and row limit. (b) Irreversible — you can delete a Slack
+        message but people have read it; communication to humans doesn't un-send. (c) Write — reversible if you
+        record the prior value; without that record it drifts toward irreversible. (d) Irreversible, and arguably
+        shouldn't be a tool at all: put the <em>request</em> in the inventory and keep approval human.</p>
+      </details>
+    </li>
+    <li>
+      Your L2 read-only investigation agent has run cleanly for two months and the team wants L3 (it should also
+      apply the fix). What evidence do you ask for, and what changes in the brief?
+      <details><summary>Answer</summary>
+        <p>Evidence: eval pass rate on trajectories including the <em>proposed</em> fixes (were the diagnoses it
+        wrote actually right?), the intervention rate humans would have needed, and a red-team pass on the new
+        write tools. Brief changes: new tools with risk classes and tested undo paths, an approval gate on any
+        fix touching production data, tightened stop conditions, and a canary rollout plan
+        (<a href="s66.html">Stage 66</a>) — L3 for 5% of alerts first.</p>
+      </details>
+    </li>
+    <li>
+      Estimate cost: ~10 steps/task typical, ~2,000-token system-plus-tools preamble, tool results ~1,500 tokens
+      each, model at $3/M input, $15/M output, ~200 output tokens/step. Ballpark the input cost per task and name
+      the effect that dominates.
+      <details><summary>Answer</summary>
+        <p>Context is resent every step and grows by ~1,700 tokens per step (result + output), so input tokens are
+        roughly the sum of a growing series: step k costs ≈ 2,000 + 1,700(k−1); over 10 steps ≈ 20,000 + 1,700×45
+        ≈ 96,500 input tokens ≈ $0.29, plus 2,000 output tokens ≈ $0.03 — call it ~$0.32/task. The dominating
+        effect is the <strong>quadratic growth from re-sending an ever-longer context</strong>; that's why trimming
+        tool results and prompt caching (Stage 64) matter more than the output price.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s63"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"When would you build an agent versus a workflow?"</summary>
+    <p>I use Anthropic's distinction: in a workflow my code owns control flow and the model fills in steps; in an
+    agent the model directs its own process. I default to workflows whenever the steps are enumerable, because
+    they're cheaper, faster and debuggable. An agent is justified only when the path genuinely depends on what's
+    discovered along the way — unknown number of steps, contingencies you can't pre-branch. Even then I ask
+    whether errors are recoverable and whether I can build an eval set; if not, autonomy isn't affordable yet.
+    Most good production systems are workflows with one bounded agentic step inside.</p>
+  </details>
+  <details>
+    <summary>"What goes into an agent design brief?"</summary>
+    <p>One page: the goal as a measurable sentence; the argument for why a workflow won't do; the autonomy level
+    and the human's role; a tool inventory where every tool carries a risk class — read, write, or irreversible;
+    permissions enforced in the executor, not the prompt; explicit stop conditions — step, cost and time budgets
+    plus escalation behaviour; the eval plan with a shipping bar; a cost ceiling computed from p95 trajectories;
+    and the top failure modes with a kill switch owner. The three sections that pay for the document are stop
+    conditions, evals and cost, because they're what's missing after every incident.</p>
+  </details>
+  <details>
+    <summary>"How do you think about risk when giving a model tools?"</summary>
+    <p>I classify every tool as read, write, or irreversible, and policy follows mechanically: reads run
+    unattended but their results are untrusted input; writes run unattended only with a tested undo path or a
+    sandbox; irreversible actions get a human gate enforced in code. The prompt is never the control — the
+    executor is. And I keep reads and writes as separate tools so they can be permissioned separately.</p>
+  </details>
+  <details>
+    <summary>"Why do agent error rates worry people more than single-call error rates?"</summary>
+    <p>They compound. 95% per decision is about 60% over ten decisions, and the errors that survive are the
+    plausible-looking ones. Plus cost compounds too — context is resent and grows every step, so the token bill
+    is roughly quadratic in trajectory length. Both facts push the same way: shortest viable trajectories, hard
+    step limits, and gates before consequences.</p>
+  </details>
+  <details>
+    <summary>"How would you talk a stakeholder out of an unnecessary agent without losing the room?"</summary>
+    <p>By offering the smaller thing, not just refusing the bigger one. I'd take their description, show that it
+    already enumerates the steps, and propose the workflow version with a concrete cost and latency estimate next
+    to the agent version's. Then I'd offer the upgrade path: ship the workflow, instrument it, and if we see
+    tasks the fixed path can't handle, that residue is the evidence-based case for a bounded agent. Nobody feels
+    refused; the data makes the next decision.</p>
+  </details>
+  <details>
+    <summary>"What are autonomy levels and why start low?"</summary>
+    <p>A ladder from single calls through workflow steps, bounded read-only agents, gated agents, to autonomous
+    ones audited after the fact. You start one level lower than you think you need because moving up is a small
+    change justified by clean eval history, while moving down happens after an incident, in public. Autonomy is
+    earned with evidence, not granted at design time.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can state the workflow/agent distinction as "who owns control flow"</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can name the five workflow patterns and what each covers</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can list four concrete reasons NOT to build an agent</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can place a system on the autonomy ladder and defend the rung</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can write the one-page brief from memory, all nine sections</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I classify any tool as read / write / irreversible and derive its policy</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I can ballpark agent cost per task and explain the quadratic growth</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: BRIEF.md written, attacked by a second reader, decision record kept</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s63.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

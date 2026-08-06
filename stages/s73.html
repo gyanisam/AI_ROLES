@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery: lineage, access control, GDPR &amp; operating the estate</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s73">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t11.html">🛢 Track 11 · Data Engineering for AI</a></div>
+  <h1>Delivery: lineage, access control, GDPR &amp; operating the estate</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Delivery means the estate can answer for itself — where every chunk came from, who may see it, how it dies
+    when the law demands, what it costs to run, and how someone who isn't you keeps it alive.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    A pipeline that works is halfway. Delivered means: a security reviewer asks "can user X ever retrieve document
+    Y?" and you have an answer with evidence; legal forwards an erasure request and you have a procedure, not a
+    scramble; finance asks what the estate costs and you have a number with a growth curve; and you go on holiday
+    and nothing pages you personally. These are the questions asked in every serious review of an AI system, and
+    "the retrieval works great" answers none of them. This stage is what turns the Track 11 build into something
+    an organisation can own.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://gdpr-info.eu/art-17-gdpr/" target="_blank" rel="noopener">GDPR Article 17 — right to erasure</a></div>
+      <div class="w-why">Read the primary text once; it's short. Notice what it doesn't say: nothing about vector stores. Mapping "erasure" onto derived stores is your engineering job.</div>
+      <div class="w-meta">~10 min · legal text</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://openlineage.io/docs/" target="_blank" rel="noopener">OpenLineage docs</a></div>
+      <div class="w-why">The open standard for lineage events. Skim for the model — jobs, runs, datasets — which is worth having even when your implementation is three columns and a log table.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/pgvector/pgvector#filtering" target="_blank" rel="noopener">pgvector: filtering</a></div>
+      <div class="w-why">Short and load-bearing: how metadata filters combine with vector search, which is the mechanism ACL-aware retrieval stands on — and the iterative-scan gotcha that bites filtered queries.</div>
+      <div class="w-meta">~10 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=data+lineage+explained+data+engineering" target="_blank" rel="noopener">Search: <em>"data lineage explained"</em></a></div>
+      <div class="w-why">Prefer talks demoing an incident investigation over ones selling a catalog product.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>Lineage and auditability</h2>
+  <p>
+    Lineage answers two directions of question: <strong>backward</strong> — this chunk was in an answer; where did
+    it come from, which source version, which parser? — and <strong>forward</strong> — this source document was
+    wrong (or must be erased); what did it become downstream? You built the raw material across the track without
+    calling it lineage: <code>source_uri</code>, <code>doc_id</code>, <code>content_hash</code>,
+    <code>parser_version</code>, <code>chunker_version</code>, <code>embedding_version</code>,
+    <code>batch_id</code>, the <code>deletion_log</code>. Delivery makes it queryable:
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>ops/lineage.sql</span></div><pre><code>-- backward: a chunk cited in an answer -&gt; its full provenance
+select c.chunk_id, d.source_uri, d.content_hash, d.effective_date,
+       c.parser_version, c.chunker_version, c.embedding_version,
+       b.batch_id, b.run_at as ingested_at, b.passed as gate_passed
+from chunks c
+join documents d   on d.doc_id = c.doc_id
+join batch_stats b on b.batch_id = c.batch_id
+where c.chunk_id = %s;
+
+-- forward: a bad source document -&gt; everything derived from it
+select 'chunk' as kind, chunk_id as id from chunks where doc_id = %s
+union all
+select 'cache', cache_key from answer_cache where %s = any(cited_doc_ids);
+</code></pre></div>
+
+  <p>
+    The forward query is the blast-radius query — it's how you scope both a data-quality incident ("re-process
+    everything parser v2.3 touched": <code>where parser_version = '2.3'</code>) and an erasure request. Combined
+    with the answer-level tracing from Track 4, you get the full audit chain: user question → retrieved chunks →
+    source documents → ingestion batch → gate result. OpenLineage standardises emitting this across many tools;
+    for a single-team estate, honest columns plus a run log deliver most of the value at none of the platform
+    cost.
+  </p>
+
+  <h2>ACL-aware retrieval — filter before similarity, always</h2>
+  <p>
+    The rule, stated once and defended forever: <strong>permissions are applied as a filter inside the similarity
+    query, never after it.</strong> Retrieve top-k first and filter afterwards, and two things go wrong: a
+    highly-relevant restricted document displaces permitted ones (quality bug), and restricted content sits in
+    your application's memory one bug away from the context window (security bug). Worse, post-filtering fails
+    invisibly in testing because the leaked chunk usually isn't the top hit for benign queries.
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>retrieval/acl.py</span></div><pre><code>def retrieve(conn, query_vec, user_groups: list[str], k: int = 8):
+    """ACL filter runs INSIDE the ANN query. user_groups comes from the
+    session/token — never from model output or request parameters the
+    caller can freely set (same rule as tool-call authorisation, s27)."""
+    return conn.execute(
+        """select chunk_id, doc_id, heading_path, text,
+                  embedding &lt;=&gt; %(q)s as distance
+           from chunks
+           where access_groups &amp;&amp; %(groups)s      -- overlap: any group grants
+             and embedding_version = %(ev)s
+           order by embedding &lt;=&gt; %(q)s
+           limit %(k)s""",
+        {"q": query_vec, "groups": user_groups, "ev": "embed-v3", "k": k}
+    ).fetchall()
+</code></pre></div>
+
+  <p>Three operational notes that make this real rather than a slideware diagram:</p>
+  <ul>
+    <li><strong>The ACL metadata must be synced, not copied once.</strong> Permissions change at the source after
+      ingestion; a chunk carrying last month's <code>access_groups</code> is a leak with a delay. ACL sync is a
+      pipeline of its own — cheap (metadata-only updates, no re-embedding) but on a faster schedule than content.</li>
+    <li><strong>Filtered ANN has a performance trap.</strong> A vector index returns its candidates <em>before</em>
+      the filter applies; a highly selective filter can leave fewer than k survivors. pgvector's iterative index
+      scans keep fetching until the limit is satisfied — know the knob (<code>hnsw.iterative_scan</code>) and test
+      retrieval quality for your <em>most restricted</em> user, not your admin account.</li>
+    <li><strong>Deny by default.</strong> A chunk with null <code>access_groups</code> should match no one, not
+      everyone. Make the gate (s72) enforce that the field is populated.</li>
+  </ul>
+
+  <h2>GDPR erasure through derived stores</h2>
+  <p>
+    Article 17 gives a person the right to have their personal data erased. In an AI estate, "their data" has
+    multiplied: the source record became raw landed copies, parsed text, chunks, embeddings, index entries, cached
+    answers, eval fixtures, backups, and log lines. An erasure request must cascade through <em>all of them</em>,
+    and — this is the part that separates a real procedure from a hopeful one — <strong>produce evidence that it
+    did</strong>. Embeddings are unambiguously in scope: they are derived from the text and stored per-chunk;
+    treat them exactly like the text they encode.
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>ops/erasure.py</span></div><pre><code>import json
+
+ERASURE_STORES = [       # every store that can hold derived personal data.
+    "raw_store",          # landed source copies (s70's immutable raw — in scope!)
+    "documents",
+    "chunks",             # embeddings live here; FK cascade covers index entries
+    "answer_cache",
+    "eval_fixtures",      # the store everyone forgets
+]
+
+
+def erase_subject(conn, raw_store, request_id: str, doc_ids: list[str]) -&gt; dict:
+    """Cascade an erasure request; return per-store evidence.
+    doc_ids comes from the subject-to-document mapping — maintaining
+    that mapping is a design requirement, not an afterthought."""
+    evidence = {}
+    with conn.transaction():
+        for doc_id in doc_ids:
+            evidence[doc_id] = {
+                "raw_store": raw_store.delete_all_versions(doc_id),
+                "chunks": conn.execute(
+                    "delete from chunks where doc_id = %s", (doc_id,)).rowcount,
+                "documents": conn.execute(
+                    "delete from documents where doc_id = %s", (doc_id,)).rowcount,
+                "answer_cache": conn.execute(
+                    "delete from answer_cache where %s = any(cited_doc_ids)",
+                    (doc_id,)).rowcount,
+                "eval_fixtures": conn.execute(
+                    "delete from eval_fixtures where doc_id = %s", (doc_id,)).rowcount,
+            }
+        conn.execute(
+            "insert into erasure_log (request_id, doc_ids, evidence) "
+            "values (%s, %s, %s)", (request_id, doc_ids, json.dumps(evidence)))
+    return evidence
+
+
+def verify_erasure(conn, doc_ids: list[str]) -&gt; list[str]:
+    """Independent check, run after: is anything still retrievable?"""
+    leftovers = []
+    for doc_id in doc_ids:
+        for table in ("chunks", "documents", "answer_cache"):
+            col = "cited_doc_ids" if table == "answer_cache" else "doc_id"
+            n = conn.execute(
+                f"select count(*) from {table} where %s = any(array[{col}]) "
+                f"or {col}::text = %s", (doc_id, doc_id)).fetchone()[0]
+            if n:
+                leftovers.append(f"{table}: {n} rows for {doc_id}")
+    return leftovers
+</code></pre></div>
+
+  <p>Design consequences worth stating in the doc:</p>
+  <ul>
+    <li><strong>You need a subject → document mapping.</strong> If you can't enumerate which documents contain a
+      person's data, you can't erase them. For sources like support tickets that's an ingestion-time metadata
+      field (<code>subject_ids</code>); retrofitting it means scanning everything.</li>
+    <li><strong>Backups get a policy, not a purge.</strong> Rewriting backups per request is usually impractical;
+      the accepted pattern is bounded backup retention plus a guarantee that restores replay the erasure log
+      before serving. Write this down and get legal to agree to it <em>before</em> the first request.</li>
+    <li><strong>Immutable raw is still erasable raw.</strong> "Immutable" in s70 meant "not mutated by pipelines,"
+      not "exempt from law." The raw store needs a delete path too.</li>
+    <li><strong>Models fine-tuned on the data are the hard case.</strong> You cannot delete a record from trained
+      weights. The practical postures: don't fine-tune on erasable personal data, or accept that the model itself
+      has a retention lifecycle and gets retrained on schedule. Flag it honestly; don't hand-wave it.</li>
+  </ul>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 270" role="img" aria-label="Lineage links raw documents to chunks to vectors and cached answers. An erasure request walks the same graph in a cascade, deleting from every store and logging per-store evidence, while ACL filters gate retrieval before similarity search.">
+      <defs>
+        <marker id="a73" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="22" class="tag mut">Lineage — one document, many copies</text>
+      <rect class="box" x="16" y="36" width="130" height="46" rx="7"/><text x="32" y="55" class="h">raw</text><text x="32" y="72" class="s mut">landed copy</text>
+      <rect class="box" x="206" y="36" width="130" height="46" rx="7"/><text x="222" y="55" class="h">chunks</text><text x="222" y="72" class="s mut">+ ACL groups</text>
+      <rect class="box" x="396" y="36" width="130" height="46" rx="7"/><text x="412" y="55" class="h">vectors</text><text x="412" y="72" class="s mut">index entries</text>
+      <rect class="box" x="586" y="36" width="158" height="46" rx="7"/><text x="602" y="55" class="h">caches / fixtures</text><text x="602" y="72" class="s mut">answers, evals</text>
+      <g class="ln">
+        <path d="M146 59 H206" marker-end="url(#a73)"/>
+        <path d="M336 59 H396" marker-end="url(#a73)"/>
+        <path d="M526 59 H586" marker-end="url(#a73)"/>
+      </g>
+
+      <rect class="box-a" x="16" y="118" width="200" height="56" rx="8"/>
+      <text x="32" y="140" class="h">Article 17 request</text>
+      <text x="32" y="158" class="s mut">subject → lineage lookup</text>
+      <g class="ln">
+        <path d="M216 138 H262 V82" fill="none" marker-end="url(#a73)"/>
+        <path d="M216 152 H452 V82" fill="none" marker-end="url(#a73)"/>
+        <path d="M216 166 H648 V82" fill="none" marker-end="url(#a73)"/>
+        <path d="M116 118 V82" marker-end="url(#a73)"/>
+      </g>
+      <text x="284" y="146" class="s" fill="var(--bad)">erasure cascade: delete in every store</text>
+      <text x="284" y="164" class="s mut">per-store evidence row → independent re-query verifies</text>
+
+      <text x="16" y="212" class="tag mut">Retrieval path</text>
+      <rect class="box" x="16" y="222" width="180" height="40" rx="7"/><text x="32" y="246" class="s">session → user's groups</text>
+      <rect class="box" x="256" y="222" width="220" height="40" rx="7"/><text x="272" y="246" class="s">ACL filter <tspan class="mut">inside</tspan> the query</text>
+      <rect class="box" x="536" y="222" width="208" height="40" rx="7"/><text x="552" y="246" class="s">similarity search on the rest</text>
+      <g class="ln">
+        <path d="M196 242 H256" marker-end="url(#a73)"/>
+        <path d="M476 242 H536" marker-end="url(#a73)"/>
+      </g>
+      <text x="256" y="216" class="s" fill="var(--ok)">restricted chunks never enter the candidate set</text>
+    </svg>
+    <figcaption>
+      Governance rides on lineage: the same graph that explains where a chunk came from is the map an erasure
+      cascade walks — raw, chunks, vectors, caches — with evidence logged per store, while ACL filtering happens
+      before similarity, never after.
+    </figcaption>
+  </figure>
+
+  <h2>Cost of the estate</h2>
+  <p>
+    Delivery includes a bill that finance can read. The recurring shape for a RAG estate, with the usual
+    surprises flagged:
+  </p>
+  <table>
+    <thead><tr><th>Line</th><th>Driver</th><th>Scaling</th><th>Usual surprise</th></tr></thead>
+    <tbody>
+      <tr><td>Raw + relational storage</td><td>Corpus size, retention</td><td>Linear, cheap</td><td>Rarely a problem — keep raw</td></tr>
+      <tr><td>Vector storage + index RAM</td><td>chunks × dimension</td><td>Linear in chunks; HNSW wants the index hot in memory</td><td>The DB instance sized by index RAM, not disk</td></tr>
+      <tr><td>Embedding calls</td><td>New + changed chunks</td><td>Steady-state small if incremental (s71)</td><td>Re-embedding events: full-corpus cost spikes (s72's estimate)</td></tr>
+      <tr><td>Pipeline compute</td><td>Batch frequency, OCR</td><td>OCR/layout models dominate if present</td><td>OCR per-page cost × a bursty backlog</td></tr>
+      <tr><td>Monitoring + ops</td><td>Gates, recall checks, staleness probes</td><td>Flat</td><td>Engineer time is the real line</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Deliver it as unit economics — <strong>cost per 1,000 documents ingested and cost per 1,000 queries
+    served</strong> — plus the two cliff warnings: the re-embedding spike, and the index-RAM step when the corpus
+    outgrows the instance. Numbers with a growth curve get budgets; vibes get cut.
+  </p>
+
+  <h2>The runbook and the handover</h2>
+  <p>
+    The estate is delivered when someone else can operate it. The runbook is a short document that assumes the
+    reader is competent but has zero context, at 3am:
+  </p>
+  <ol>
+    <li><strong>System map</strong> — the s70 diagram, updated to what was actually built, with links to code,
+      dashboards, and the contracts.</li>
+    <li><strong>Schedules</strong> — every job, when it runs, what triggers it, how to run it by hand.</li>
+    <li><strong>Alerts → actions</strong> — for each alert (gate quarantine, staleness breach, recall drop, lag):
+      what it means, first diagnostic query, remediation, escalation owner. One page per alert, tested by someone
+      who didn't write the system.</li>
+    <li><strong>Standard operations</strong> — backfill, re-embedding migration, source onboarding, ACL resync,
+      erasure request end-to-end. Each as a checklist with verification steps ("run <code>verify_erasure</code>;
+      attach output to the ticket").</li>
+    <li><strong>Known limits</strong> — the honest list: sources without deletion signals, the OCR quality
+      ceiling, the fine-tuning erasure caveat, thresholds due for recalibration.</li>
+    <li><strong>Ownership</strong> — who owns each pipeline and contract now; the escalation path when a producer
+      breaks their side.</li>
+  </ol>
+  <div class="note key">
+    <span class="label">The handover test</span>
+    Handover is complete when another engineer executes one erasure request and one quarantine recovery using only
+    the runbook, while you watch in silence. Every question they ask is a bug in the runbook. Fix the bugs, then
+    hand over the pager.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Filtering ACLs after top-k.</strong> The silent leak. The filter lives inside the similarity
+      query, and user identity comes from the session, never from model output.</li>
+    <li><strong>Treating ACL metadata as write-once.</strong> Permissions change upstream; stale
+      <code>access_groups</code> is a leak on a timer. Sync it.</li>
+    <li><strong>Erasure that stops at the source table.</strong> Chunks, embeddings, caches, eval fixtures and raw
+      copies remain retrievable. Enumerate stores; verify with an independent check.</li>
+    <li><strong>No subject-to-document mapping.</strong> The first real request becomes a full-corpus scan under a
+      30-day legal clock.</li>
+    <li><strong>Testing retrieval only as an unrestricted user.</strong> Both the ACL leak and the
+      filtered-ANN-starvation bug hide from admin accounts.</li>
+    <li><strong>A runbook written from memory and never executed.</strong> Untested runbooks are fiction with
+      headings.</li>
+    <li><strong>Handover as a link dump.</strong> Sending the repo and a wiki page transfers blame, not
+      ownership.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>This is not legal advice.</strong> The engineering patterns — cascade, evidence, backup policy —
+      are yours; what retention is lawful and which requests are valid is counsel's call. Your job is to make
+      whatever they decide <em>executable</em>.</li>
+    <li><strong>Row-level ACLs model group membership, not every policy.</strong> Time-boxed access, purpose
+      limitation, "may see the document but not the salary field" need policy engines or redaction at ingestion —
+      know when you've outgrown the array-overlap filter.</li>
+    <li><strong>Lineage stops at your boundary.</strong> Upstream of the source export and inside third-party
+      APIs, you have contracts (s70) and hope, not lineage.</li>
+    <li><strong>Erasure from trained models remains unsolved.</strong> Machine-unlearning research exists;
+      production practice is avoidance or retraining cycles. Say so plainly in reviews.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Add the backward and forward lineage queries as <code>capstone/ops/lineage.sql</code>; demonstrate
+      chunk-in-answer → source → batch → gate result end to end.</li>
+    <li>Move the ACL filter inside the ANN query (upgrading <a href="s34.html">Stage 34</a>'s store); write the
+      test that proves a restricted document is unretrievable by an unauthorised user <em>even when it is the
+      best match</em>.</li>
+    <li>Build an ACL resync job that updates <code>access_groups</code> from source without re-embedding; change a
+      permission upstream and show retrieval reflects it after the sync.</li>
+    <li>Implement <code>erase_subject()</code> + <code>verify_erasure()</code> + <code>erasure_log</code>; run one
+      request end to end and commit the evidence output.</li>
+    <li>Produce the cost sheet: per-1,000-documents and per-1,000-queries unit costs, plus the 10× re-embedding
+      contingency from s72.</li>
+    <li>Write <code>capstone/RUNBOOK.md</code> with the six sections, then run the handover test: someone else (or
+      you, a week later, cold) executes an erasure and a quarantine recovery from it alone.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      A security reviewer asks: "prove that user X could never have retrieved document Y last month." What do you
+      reach for?
+      <details><summary>Answer</summary>
+        <p>Three pieces. The ACL design: filtering happens inside the similarity query, so nothing outside the
+        user's groups ever enters a candidate set — a structural argument, not a log search. The ACL history:
+        document Y's <code>access_groups</code> over the period (which requires the resync job to log changes —
+        if it doesn't, that's the gap this question exposes). And the answer-level traces from Track 4 showing
+        which chunks were actually served to X. If any piece is missing, the honest answer names the gap and the
+        fix — reviewers trust that more than confident hand-waving.</p>
+      </details>
+    </li>
+    <li>
+      Why is post-retrieval ACL filtering hard to catch in testing, and what test catches it?
+      <details><summary>Answer</summary>
+        <p>Because for typical test queries the restricted document isn't in the top-k anyway, so filtered and
+        unfiltered pipelines return identical results and every test passes. The leak only manifests when a
+        restricted document is highly relevant to the query. The test that catches it: plant a restricted
+        document engineered to be the <em>best</em> match for a query, retrieve as an unauthorised user, and
+        assert it's absent — plus assert the pipeline still returns k good results (which also exercises the
+        filtered-ANN starvation behaviour).</p>
+      </details>
+    </li>
+    <li>
+      An erasure request arrives for a person mentioned in ~40 support tickets that were ingested. Walk the
+      cascade — and name the store most teams forget.
+      <details><summary>Answer</summary>
+        <p>Map subject → doc_ids via the <code>subject_ids</code> metadata captured at ingestion. In one
+        procedure: delete raw landed copies of those tickets, their document rows, their chunks (embeddings and
+        index entries with them), cached answers citing them, and — the forgotten store — <strong>eval
+        fixtures</strong>, because test sets get built from real data and quietly become a permanent copy. Log
+        per-store evidence to the erasure log, then run the independent verification query. Backups are handled by
+        the pre-agreed policy: bounded retention plus erasure-log replay on restore. Timeline: within the legal
+        clock, so the procedure must be executable in hours, not designed on demand.</p>
+      </details>
+    </li>
+    <li>
+      Finance asks why the vector database instance costs 4× the relational one holding the same corpus. Explain.
+      <details><summary>Answer</summary>
+        <p>The relational store is disk-priced; the vector store is RAM-priced. An HNSW index needs to be resident
+        in memory to deliver its latency — chunks × dimension × 4 bytes plus graph overhead — so the instance is
+        sized by index footprint, not data volume. Levers if the bill matters: fewer/larger chunks, a
+        smaller-dimension embedding model (an eval-checked trade), scalar/half-precision quantization of the
+        vectors, or accepting disk-bound latency for cold portions. Also give them the cliff warning: corpus
+        growth crosses instance-size steps, so the curve isn't smooth.</p>
+      </details>
+    </li>
+    <li>
+      What makes a runbook trustworthy, and how do you test one?
+      <details><summary>Answer</summary>
+        <p>Trustworthy means executed, recently, by someone without context. Each alert maps to meaning →
+        first diagnostic → remediation → escalation; each standard operation is a checklist ending in a
+        verification step that produces evidence. The test is the handover drill: another engineer runs a real
+        erasure request and a quarantine recovery from the runbook alone while the author stays silent; every
+        question asked is filed as a runbook bug. Re-run the drill after major changes — runbooks rot at the speed
+        of the system they describe.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s73"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <ul>
+    <li>"How do you implement document-level permissions in a RAG system, and where must the filter run?"</li>
+    <li>"A GDPR erasure request arrives — walk me through what happens in your pipeline, store by store."</li>
+    <li>"Are embeddings personal data? How do you handle them under erasure?"</li>
+    <li>"How would you trace a wrong AI answer back to its data origin?"</li>
+    <li>"What does your data estate cost, and what are its scaling cliffs?"</li>
+    <li>"What's in your operational runbook, and how do you know it works?"</li>
+    <li>"How do you keep permissions in the vector store in sync with the source system?"</li>
+  </ul>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can run lineage queries in both directions and explain blast radius</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can state and defend "filter before similarity, identity from the session"</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I know the filtered-ANN starvation trap and test as a restricted user</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can enumerate every store an erasure must cascade through, with evidence</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I have an answer for backups and for fine-tuned models — honest ones</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can present estate cost as unit economics with the two cliffs</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: ACL-filtered retrieval, verified erasure, cost sheet, tested runbook</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s73.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

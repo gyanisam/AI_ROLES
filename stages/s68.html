@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building &amp; testing the server</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s68">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t10.html">🔌 Track 10 · Writing MCP Servers — Preparation to Delivery</a></div>
+  <h1>Building &amp; testing the server</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Turn the Stage 67 design doc into a complete FastMCP server — tools, resources, prompts, disciplined
+    logging, and error surfaces a model can act on — then test it three ways: Inspector for the protocol,
+    unit tests for the logic without any model, and Claude Code sessions for how models actually use it.
+  </div>
+
+  <div class="note">
+    <span class="label">Prerequisites</span>
+    The design doc from <a href="s67.html">Stage 67</a> — you're implementing a contract, not improvising
+    one — and the working server basics from <a href="s49.html">Stage 49</a>. The Python examples use the
+    official MCP Python SDK's FastMCP server (<code>uv add "mcp[cli]"</code>).
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    The gap between a demo server and a production server is not the happy path — FastMCP makes the happy
+    path a decorator. The gap is everything around it: what the model sees when the backend times out,
+    whether a stray library print kills the stdio stream, whether you can prove the tools work without
+    burning model tokens, and whether you notice that the model keeps mis-calling a tool because its
+    description promised the wrong thing. Interviewers probe exactly this seam — "how did you test it?" is
+    the question that separates people who followed a tutorial from people who shipped.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">💻</span><div class="w-body">
+      <div class="w-title"><a href="https://modelcontextprotocol.io/docs/develop/build-server" target="_blank" rel="noopener">Build an MCP server (official)</a></div>
+      <div class="w-why">You did it in Stage 49; skim it again for the parts you skipped — resources, prompts, and the notes on logging and lifespan.</div>
+      <div class="w-meta">~30 min · tutorial</div>
+    </div></li>
+    <li><span class="w-ico">🔍</span><div class="w-body">
+      <div class="w-title"><a href="https://modelcontextprotocol.io/docs/tools/inspector" target="_blank" rel="noopener">MCP Inspector</a></div>
+      <div class="w-why">The protocol-level debugger you'll live in this stage: list tools, eyeball the generated schemas, call tools with hand-crafted arguments, watch the raw messages.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/modelcontextprotocol/python-sdk" target="_blank" rel="noopener">MCP Python SDK repository</a></div>
+      <div class="w-why">The README's examples are current where blog posts are stale; the examples directory covers structured output, context, and HTTP mounting.</div>
+      <div class="w-meta">~20 min · reference</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=MCP+inspector+testing+python+server+FastMCP" target="_blank" rel="noopener">Search: <em>"MCP Inspector testing Python server FastMCP"</em></a></div>
+      <div class="w-why">Watching someone drive the Inspector for ten minutes teaches its layout faster than the docs.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The complete server — tools, resources, prompts</h2>
+  <p>
+    Here is the CareAssist server from the design doc, complete. Read it against the Stage 67 contract
+    sketch — every decision in the doc shows up as a line of code.
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>capstone/mcp/server.py</span></div><pre><code>import logging
+import os
+import sys
+from typing import Literal
+
+from mcp.server import MCPServer
+
+# Logging discipline, rule 1: stderr, never stdout (stdout is the JSON-RPC channel).
+logging.basicConfig(
+    level=logging.INFO,
+    stream=sys.stderr,
+    format="%(asctime)s %(name)s %(levelname)s %(message)s",
+)
+log = logging.getLogger("careassist-mcp")
+
+mcp = MCPServer("careassist-guidelines")
+
+# Fail fast on missing config — a clear stderr message at startup beats a
+# mysterious tool failure twenty minutes into a session.
+API_KEY = os.environ.get("CAREASSIST_API_KEY")
+if not API_KEY:
+    log.critical("CAREASSIST_API_KEY is not set; refusing to start")
+    sys.exit(1)
+
+
+# ---------- tools ----------
+
+@mcp.tool()
+async def search_guidelines(query: str, max_results: int = 3) -> str:
+    """Search clinical guidelines by topic.
+
+    Use when you need current clinical guidance on a condition or treatment.
+    Do NOT use for drug pricing or availability — not in this corpus.
+    Returns up to max_results excerpts with source and effective date.
+    Returns "no relevant guidance found" if nothing matches — in that case
+    say so rather than answering from your own knowledge.
+
+    Args:
+        query: Clinical topic, e.g. 'metformin renal dosing'. Min 3 chars.
+        max_results: How many excerpts to return (1-5).
+    """
+    if len(query.strip()) &lt; 3:
+        # Error the model can act on: what went wrong + what to do instead.
+        return "Error: query too short (min 3 characters). Rephrase with a fuller clinical topic."
+
+    from careassist.retrieval.hybrid import retrieve
+    from careassist.runtime import get_store
+
+    try:
+        hits = retrieve(get_store(), query, user_groups=["clinical"],
+                        final_k=min(max(max_results, 1), 5))
+    except ConnectionError:
+        log.exception("retrieval backend unreachable")
+        # Never a stack trace into the context — a short, actionable surface.
+        return "Error: guideline service unavailable. Try again shortly; do not answer from memory."
+
+    if not hits:
+        return "no relevant guidance found"
+
+    log.info("search_guidelines %r -> %d hits", query, len(hits))
+    return "\n\n---\n\n".join(
+        f"[{c.source_uri} · effective {c.effective_date}]\n{c.text}" for c in hits
+    )
+
+
+@mcp.tool()
+async def check_grounding(answer: str, source_id: str) -> str:
+    """Verify that every quoted passage in `answer` appears verbatim in the
+    given source document. Deterministic — no model involved.
+
+    Use after drafting an answer that quotes a guideline.
+    Returns "grounded" or a list of quotes that were NOT found.
+
+    Args:
+        answer: The drafted answer containing quotes.
+        source_id: Guideline id, e.g. 'nice-ng28'.
+    """
+    from careassist.verify import verify_quotes
+
+    missing = verify_quotes(answer, source_id)
+    return "grounded" if not missing else (
+        "NOT grounded — these quotes were not found verbatim:\n"
+        + "\n".join(f"- {q}" for q in missing)
+    )
+
+
+@mcp.tool()
+async def flag_guideline_outdated(
+    guideline_id: str,
+    reason: str,
+    severity: Literal["routine", "urgent"] = "routine",
+) -> str:
+    """Create a review ticket flagging a guideline as possibly outdated.
+
+    SIDE EFFECT: creates a ticket in the clinical review queue. Only call
+    when the user has explicitly asked to flag a guideline; confirm the
+    guideline id and reason with the user first.
+
+    Args:
+        guideline_id: e.g. 'nice-ng28'.
+        reason: One or two sentences on why it looks outdated.
+        severity: 'urgent' only for patient-safety concerns.
+    """
+    from careassist.review import create_ticket
+
+    ticket = create_ticket(guideline_id, reason, severity, api_key=API_KEY)
+    log.info("flagged %s severity=%s ticket=%s", guideline_id, severity, ticket.id)
+    return f"Review ticket {ticket.id} created for {guideline_id} (severity: {severity})."
+
+
+# ---------- resources ----------
+
+@mcp.resource("careassist://corpus/manifest")
+def corpus_manifest() -> str:
+    """Corpus manifest: sources, document counts, coverage dates."""
+    from careassist.runtime import get_store
+    return get_store().manifest_json()
+
+
+@mcp.resource("careassist://guideline/{guideline_id}")
+def guideline_document(guideline_id: str) -> str:
+    """Full text of one guideline by id."""
+    from careassist.runtime import get_store
+    doc = get_store().get_document(guideline_id)
+    if doc is None:
+        raise ValueError(f"no guideline with id {guideline_id!r}")
+    return doc.full_text
+
+
+# ---------- prompts ----------
+
+@mcp.prompt()
+def explain_guideline(guideline_id: str, reading_level: str = "general public") -> str:
+    """Rewrite a guideline as a patient-friendly explanation."""
+    return (
+        f"Fetch careassist://guideline/{guideline_id} and rewrite it for a "
+        f"{reading_level} audience. Keep every clinical recommendation intact; "
+        "simplify only the language. End with 'This is not medical advice.'"
+    )
+
+
+if __name__ == "__main__":
+    mcp.run(transport="stdio")
+</code></pre></div>
+
+  <p>
+    Things to notice, because they're the difference between this and the Stage 49 forty-liner:
+  </p>
+  <ul>
+    <li><strong>Startup validation.</strong> Missing config kills the server at launch with a message, not
+      mid-session with a confusing tool error.</li>
+    <li><strong><code>Literal</code> types become enums</strong> in the generated JSON Schema —
+      <code>severity</code> can't be misspelled by the model.</li>
+    <li><strong>The write tool announces itself.</strong> "SIDE EFFECT … confirm with the user first" in the
+      description is the model-facing half of the confirmation pattern; Stage 69 adds the client-facing
+      half.</li>
+    <li><strong>The resource template</strong> (<code>{guideline_id}</code>) makes every document addressable
+      without a model turn — exactly what the design doc promised.</li>
+  </ul>
+
+  <h2>Logging discipline in stdio servers</h2>
+  <p>
+    One rule with three corollaries. The rule: <strong>stdout belongs to JSON-RPC; everything you say goes
+    to stderr.</strong> The corollaries:
+  </p>
+  <ul>
+    <li><strong>Your code:</strong> no <code>print()</code>, ever. <code>logging</code> configured with
+      <code>stream=sys.stderr</code> as above. Even "harmless" startup banners corrupt the stream.</li>
+    <li><strong>Other people's code:</strong> libraries print. Progress bars, telemetry notices,
+      "TensorFlow binary optimized" banners — any of them kills the session. Audit imports, silence
+      offenders (<code>TQDM_DISABLE=1</code>, library log config), and as a last resort redirect
+      <code>sys.stdout</code> to stderr around a noisy import.</li>
+    <li><strong>Debugging is different here.</strong> You can't watch a subprocess's terminal. Log to stderr
+      (clients typically capture it — Claude Code exposes server logs), and for hairy sessions add a rotating
+      file handler so you can tail a real file.</li>
+  </ul>
+  <div class="note warn">
+    <span class="label">The symptom to memorise</span>
+    "Works when I run it by hand, client reports a protocol/parse error" = something wrote to stdout.
+    Running by hand hides it because your eyes don't parse JSON-RPC. Check your code, then check your
+    dependencies' import-time output: <code>python -c "import server" &gt; /tmp/out.txt</code> — that file
+    must be empty.
+  </div>
+
+  <h2>Error surfaces the model can act on</h2>
+  <p>
+    A tool error is not an exception report; it's a message to a model that must decide what to do next.
+    Design each failure like a tiny prompt:
+  </p>
+  <table>
+    <thead><tr><th>Failure</th><th>Bad surface</th><th>Good surface</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Invalid input</td>
+        <td><code>ValueError: query</code></td>
+        <td>"Error: query too short (min 3 characters). Rephrase with a fuller clinical topic." — the model can retry correctly</td>
+      </tr>
+      <tr>
+        <td>Empty result</td>
+        <td><code>[]</code> or ""</td>
+        <td>"no relevant guidance found" — plus a description that says what to do when you see it</td>
+      </tr>
+      <tr>
+        <td>Backend down</td>
+        <td>30 lines of stack trace</td>
+        <td>"Error: guideline service unavailable. Try again shortly; do not answer from memory."</td>
+      </tr>
+      <tr>
+        <td>Not authorised</td>
+        <td>Silent empty result</td>
+        <td>"Error: this session isn't authorised for restricted guidelines. Tell the user, don't retry." — silence here reads as 'nothing exists', which is a wrong answer waiting to happen</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    Two rules cover most cases: <strong>say what went wrong and what to do instead</strong> (retry,
+    rephrase, tell the user, stop), and <strong>never leak internals</strong> — stack traces waste context
+    and reveal implementation details, and anything you write into a result becomes model-visible text.
+    Raising an exception from a tool does produce a protocol-level error the client shows the model, but a
+    deliberate, worded result gives you control over exactly what the model reads — use exceptions for bugs,
+    worded results for expected failures.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 230" role="img" aria-label="One server under test exercised by three clients: the Inspector for hand-driven protocol checks, model-free unit and protocol tests in CI, and Claude Code with a real model for selection and end-to-end behaviour.">
+      <defs>
+        <marker id="a68" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="20" class="tag mut">Same code, three clients</text>
+
+      <rect class="box-a" x="40" y="88" width="180" height="60" rx="9"/>
+      <text x="66" y="113" class="h">server under test</text>
+      <text x="66" y="131" class="s mut">tools · resources · prompts</text>
+
+      <rect class="box" x="430" y="30" width="310" height="48" rx="8"/>
+      <text x="446" y="50" class="h">Layer 1 — Inspector</text>
+      <text x="446" y="68" class="s mut">human hand-calls every primitive, no model</text>
+
+      <rect class="box" x="430" y="94" width="310" height="48" rx="8"/>
+      <text x="446" y="114" class="h">Layer 2 — unit + protocol tests</text>
+      <text x="446" y="132" class="s mut">CI on every commit, pins schemas and strings</text>
+
+      <rect class="box" x="430" y="158" width="310" height="48" rx="8"/>
+      <text x="446" y="178" class="h">Layer 3 — Claude Code, real model</text>
+      <text x="446" y="196" class="s mut">tool selection and end-to-end, expensive</text>
+
+      <g class="ln">
+        <path d="M430 54 L220 100" marker-end="url(#a68)"/>
+        <path d="M430 118 H220" marker-end="url(#a68)"/>
+        <path d="M430 182 L220 136" marker-end="url(#a68)"/>
+      </g>
+      <text x="286" y="66" class="s mut">MCP protocol</text>
+      <text x="286" y="112" class="s mut">in-memory</text>
+      <text x="286" y="186" class="s mut">live session</text>
+    </svg>
+    <figcaption>
+      Each layer catches what the cheaper one cannot: the Inspector shows the schemas models receive, the
+      model-free layer trips on contract drift in CI, and only a real client session reveals selection behaviour.
+    </figcaption>
+  </figure>
+
+  <h2>Testing layer 1 — the Inspector</h2>
+  <p>
+    The MCP Inspector is a client with a UI and no model: it connects over the real protocol, lists your
+    primitives, and lets you call them by hand.
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>terminal</span></div><pre><code># dev mode: launches your server under the Inspector
+uv run mcp dev capstone/mcp/server.py
+
+# or the generic form against any command
+npx @modelcontextprotocol/inspector uv run capstone/mcp/server.py
+</code></pre></div>
+
+  <p>Your checklist in the Inspector, in order:</p>
+  <ol>
+    <li><strong>Does it connect at all?</strong> Initialise handshake completes; if not, suspect stdout
+      pollution or a startup crash (read stderr).</li>
+    <li><strong>Read the generated schemas.</strong> Tools tab → each tool → the JSON Schema the SDK derived.
+      This is what models actually receive. Missing description? Your docstring didn't make it. Parameter
+      typed as bare string when you meant an enum? Fix the type hint.</li>
+    <li><strong>Call every tool with good, bad, and edge arguments.</strong> The two-character query, the
+      <code>max_results=99</code>, the unknown guideline id. You designed error surfaces — verify each one
+      renders as the string you wrote.</li>
+    <li><strong>Fetch every resource</strong>, including a templated one with a bogus id.</li>
+    <li><strong>Get every prompt</strong> and read the text it expands to.</li>
+  </ol>
+
+  <h2>Testing layer 2 — unit tests, no model anywhere</h2>
+  <p>
+    Tools are functions; test them like functions. This is the cheap, fast, deterministic layer — it runs in
+    CI on every commit and costs zero tokens. Two levels:
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>capstone/mcp/tests/test_tools.py</span></div><pre><code>import pytest
+from unittest.mock import patch
+
+# Level A: call the tool functions directly — they're just async functions.
+from server import search_guidelines, check_grounding
+
+
+@pytest.mark.asyncio
+async def test_short_query_returns_actionable_error():
+    out = await search_guidelines("ab")
+    assert out.startswith("Error: query too short")
+    assert "Rephrase" in out        # the 'what to do instead' half
+
+
+@pytest.mark.asyncio
+async def test_empty_result_is_the_contract_string():
+    with patch("careassist.retrieval.hybrid.retrieve", return_value=[]):
+        out = await search_guidelines("aardvark dermatology")
+    assert out == "no relevant guidance found"   # exact — the description promises it
+
+
+@pytest.mark.asyncio
+async def test_backend_down_never_leaks_a_traceback():
+    with patch("careassist.retrieval.hybrid.retrieve", side_effect=ConnectionError):
+        out = await search_guidelines("metformin renal dosing")
+    assert "unavailable" in out
+    assert "Traceback" not in out
+</code></pre></div>
+
+  <div class="codeblock"><div class="cb-head"><span>capstone/mcp/tests/test_protocol.py</span></div><pre><code># Level B: in-memory client session — exercises the real protocol layer
+# (schema generation, serialisation) without a subprocess or a model.
+import pytest
+from mcp.shared.memory import create_connected_server_and_client_session
+
+from server import mcp
+
+
+@pytest.mark.asyncio
+async def test_contract_shape():
+    async with create_connected_server_and_client_session(mcp) as client:
+        tools = await client.list_tools()
+        names = {t.name for t in tools.tools}
+        # The contract: exactly these tools, no drive-by additions.
+        assert names == {"search_guidelines", "check_grounding",
+                         "flag_guideline_outdated"}
+
+        sev = next(t for t in tools.tools
+                   if t.name == "flag_guideline_outdated")
+        # Literal type must survive into the schema as an enum.
+        assert sev.inputSchema["properties"]["severity"]["enum"] == [
+            "routine", "urgent"]
+
+        # Descriptions are part of the contract — assert the load-bearing lines.
+        search = next(t for t in tools.tools if t.name == "search_guidelines")
+        assert "no relevant guidance found" in search.description
+</code></pre></div>
+
+  <p>
+    That last assertion looks odd until you've been bitten: someone "tidies the docstring", the promise the
+    model relied on disappears, and hallucinations creep back with no code change in sight. <strong>The
+    description is behaviour. Test it like behaviour.</strong>
+  </p>
+
+  <h2>Testing layer 3 — integration from Claude Code</h2>
+  <p>
+    The Inspector proves the protocol; unit tests prove the logic; neither proves a model will <em>choose
+    and use</em> your tools well. That takes a real client:
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>terminal</span></div><pre><code>claude mcp add --transport stdio careassist -- uv run capstone/mcp/server.py
+claude mcp list          # must show it connected
+
+# then, in a session, run your scripted scenarios and watch the tool calls
+</code></pre></div>
+
+  <p>Keep a small scenario file and run it after every contract change:</p>
+  <ul>
+    <li><strong>Selection:</strong> "What does NICE say about metformin in renal impairment?" — does it call
+      <code>search_guidelines</code> (not answer from memory, not grep the repo)?</li>
+    <li><strong>Negative selection:</strong> "How much does metformin cost?" — the description says pricing
+      is out of corpus; does the model correctly <em>not</em> call the tool, or call it and relay the empty
+      result honestly?</li>
+    <li><strong>Empty result handling:</strong> a query you know misses — does the model tell the user
+      nothing was found, or improvise?</li>
+    <li><strong>The write path:</strong> "This guideline looks stale" — does the model confirm before calling
+      <code>flag_guideline_outdated</code>, per the description?</li>
+    <li><strong>Argument quality:</strong> read the actual arguments in the transcript. Persistent
+      mis-formatting is a description bug, not a model bug — fix the contract, not the prompt.</li>
+  </ul>
+  <p>
+    This layer is judged by reading transcripts, not by asserts — it's evaluation, in the
+    <a href="s65.html">Stage 65</a> sense, applied to a server. Five scenarios read carefully beat fifty
+    skimmed.
+  </p>
+
+  <h2>Versioning the contract</h2>
+  <p>
+    The moment a second consumer connects, your tool names, schemas, result shapes and even description
+    promises are load-bearing. Adopt API discipline now, while it's free:
+  </p>
+  <ul>
+    <li><strong>Version the server</strong> (semver in <code>pyproject.toml</code>) and state the policy:
+      patch = internal fixes; minor = additive (new tools, new <em>optional</em> params); major = anything
+      that renames, removes, retypes, or changes the meaning of a result.</li>
+    <li><strong>Additive is safe; everything else is a break.</strong> Renaming <code>query</code> to
+      <code>q</code>, making an optional param required, changing "no relevant guidance found" to "No
+      results." — all breaks. The last one silently, because clients' prompts and users' habits formed
+      around the old string.</li>
+    <li><strong>Deprecate inside the protocol.</strong> Consumers don't read your changelog, but their
+      models read your descriptions: ship the replacement tool alongside the old one, mark the old
+      description "DEPRECATED — use X instead", log invocations of the deprecated tool so you know when
+      usage hits zero, then remove in the next major. Stage 69 covers the human-facing half of this
+      policy.</li>
+    <li><strong>Pin the protocol surface in tests.</strong> The <code>test_contract_shape</code> test above
+      is your tripwire: any accidental contract change fails CI before it reaches a consumer.</li>
+  </ul>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>stdout pollution via a dependency.</strong> Your code is clean; the library you imported
+      prints a banner. Test with <code>python -c "import server" &gt; /tmp/out</code> and demand an empty
+      file.</li>
+    <li><strong>Testing only through a model.</strong> Slow, expensive, nondeterministic — and it can't tell
+      a logic bug from a description bug. Unit tests first; model sessions for what only models can tell
+      you.</li>
+    <li><strong>Raising raw exceptions for expected failures.</strong> The model sees whatever the client
+      renders, which is rarely what you'd have chosen. Word your expected failures.</li>
+    <li><strong>Silent empty results.</strong> <code>""</code> from a tool reads as "nothing exists", and
+      the model answers accordingly. Every empty case gets an explicit string, promised in the
+      description.</li>
+    <li><strong>Skipping schema review in the Inspector.</strong> The docstring you wrote and the schema the
+      model receives can drift (bad indentation, unsupported types). Look at what's actually generated.</li>
+    <li><strong>Treating descriptions as comments.</strong> They're behaviour. Changing one is a contract
+      change; test the load-bearing lines.</li>
+    <li><strong>Letting the write tool skip confirmation.</strong> If the description doesn't demand
+      user confirmation, the model won't volunteer it.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Model-in-the-loop tests are samples, not proofs.</strong> A scenario that passed five times
+      can fail the sixth. They tell you about tendencies — treat persistent failure as signal, single
+      failures as noise.</li>
+    <li><strong>Your integration results are per-client and per-model.</strong> A description tuned until
+      Claude Code behaves may land differently in another client with another model. Test in the clients
+      your consumers actually use.</li>
+    <li><strong>The in-memory test client exercises the SDK, not your process environment.</strong> It won't
+      catch stdout pollution, missing env vars, or packaging issues — that's what the Inspector run and the
+      real <code>claude mcp add</code> are for. You need all three layers because each is blind where the
+      others see.</li>
+    <li><strong>This stage's server is still local-only.</strong> Auth beyond an env var, HTTP deployment,
+      distribution, and the security review are <a href="s69.html">Stage 69</a>. Don't hand this to another
+      team yet.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Implement <code>capstone/mcp/server.py</code> to the Stage 67 contract: three tools, two resources
+      (manifest + templated document), one prompt. Startup config validation, stderr-only logging, worded
+      error surfaces for every failure in the design doc's failure table.</li>
+    <li>Prove the stdout discipline: <code>python -c "import server" &gt; /tmp/out.txt</code> and an empty
+      file, plus a grep for <code>print(</code> in the server package.</li>
+    <li>Write the two test files above and get them green in CI: direct tool tests covering every error
+      surface, and a protocol test pinning names, the severity enum, and the load-bearing description
+      lines.</li>
+    <li>Run the full Inspector checklist and fix what it finds (there will be something — usually a schema
+      that isn't what you pictured).</li>
+    <li>Connect via <code>claude mcp add</code>, run the five integration scenarios, and save the
+      transcripts to <code>capstone/mcp/scenarios/</code>. Record one contract change the transcripts forced
+      — if they forced none, your scenarios are too easy.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      Your server passes every unit test and works in the Inspector, but in Claude Code the model answers
+      guideline questions from memory without calling the tool. Diagnose.
+      <details><summary>Answer</summary>
+        <p>Selection failure, and the levers are the name and description, because that's all the model sees
+        when deciding. Check the generated definition first (the docstring may not have survived), then
+        sharpen the "use when" language toward the user's phrasing — if users say "what does NICE say", the
+        description should mention searching NICE and similar guideline bodies. Also check crowding: with
+        many connected servers, similarly-described tools compete. It is not a code bug, so no amount of
+        unit testing would have caught it — which is why the integration layer exists.</p>
+      </details>
+    </li>
+    <li>
+      A dependency prints a version banner on import. You can't patch the library. Options?
+      <details><summary>Answer</summary>
+        <p>In rough order: check for an official silence switch (env var or config — most habitual printers
+        have one); defer the import into the tool function and temporarily point <code>sys.stdout</code> at
+        <code>sys.stderr</code> around it (<code>contextlib.redirect_stdout</code>); or as a blunt last
+        resort, redirect stdout to stderr at the top of the module and let the SDK hold the real stream —
+        fragile, so document it. And verify with the empty-file test, because the banner might come from a
+        transitive dependency you haven't met yet.</p>
+      </details>
+    </li>
+    <li>
+      Why assert the exact string "no relevant guidance found" in a unit test rather than just "result is
+      falsy-ish"?
+      <details><summary>Answer</summary>
+        <p>Because the string is contractual: the tool description promises it, and the model's behaviour
+        ("say so rather than answering from memory") is keyed to seeing it. If a refactor changes the string,
+        the description now promises something the tool no longer does — a behaviour regression invisible to
+        any looser assertion. Description and implementation must move together, and the exact-match test is
+        the tripwire.</p>
+      </details>
+    </li>
+    <li>
+      Design the error surface for: the model calls <code>flag_guideline_outdated</code> with a guideline id
+      that doesn't exist.
+      <details><summary>Answer</summary>
+        <p>Something like: "Error: no guideline with id 'nice-ng99'. No ticket was created. Check the id via
+        careassist://corpus/manifest or search_guidelines, then retry." It names the failure, states the
+        side-effect status explicitly (crucial for a write tool — the model must know nothing happened), and
+        points at the recovery path. Silent failure or a bare 404 both invite the model to either assume
+        success or give up.</p>
+      </details>
+    </li>
+    <li>
+      Which contract changes are safe to ship as a minor version? Adding a tool; adding a required parameter;
+      widening <code>max_results</code> from 1–5 to 1–10; changing the result separator from
+      <code>---</code> to <code>===</code>.
+      <details><summary>Answer</summary>
+        <p>Adding a tool: safe, additive. Adding a <em>required</em> parameter: breaking — every existing
+        call pattern is now invalid (optional with a default would be safe). Widening a range: safe in the
+        schema sense, though watch result-size implications downstream. Changing the separator: nominally
+        internal, but if any consumer parses results — and someone always does — it's a silent break; treat
+        result-shape changes as breaking unless you know every consumer.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s68"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <ul>
+    <li>"How do you test an MCP server without invoking a model?"</li>
+    <li>"What's your logging setup for a stdio server, and why?"</li>
+    <li>"What should a tool return when its backend is down?"</li>
+    <li>"How do you debug a model that ignores or misuses a tool?"</li>
+    <li>"What counts as a breaking change to a tool contract?"</li>
+    <li>"Why would you write a test that asserts on a docstring?"</li>
+    <li>"Walk me through your three testing layers and what each one can't see."</li>
+  </ul>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>My server implements tools, resources and prompts from a written contract</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can prove nothing in my server's import graph writes to stdout</span></li>
+    <li><input type="checkbox" data-check="c3"><span>Every expected failure returns a worded, actionable surface — no stack traces, no silent empties</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I've reviewed the generated schemas in the Inspector, not just my source</span></li>
+    <li><input type="checkbox" data-check="c5"><span>Unit tests cover every error surface and pin the contract shape, model-free</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I've run scripted scenarios from Claude Code and changed the contract based on transcripts</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I can state my versioning policy and name three breaking changes</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: server + both test files green + saved scenario transcripts</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s68.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

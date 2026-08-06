@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG reference — the complete lookup</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-root=".">
+
+<div class="page wide">
+  <div class="kicker">Reference</div>
+  <h1>RAG — the complete lookup</h1>
+  <p class="lede">
+    Everything about retrieval-augmented generation on one page: the pipeline and where each step breaks,
+    every architecture variant with its honest cost, chunking and index choices, the metrics and what each one
+    hides, the failure taxonomy as a symptom→fix table, security, money, and — importantly — when not to use RAG
+    at all. The stages teach this progressively (<a href="stages/s24.html">Stage 24</a> →
+    <a href="stages/s50.html">Stage 50</a> → <a href="stages/s25.html">Stage 25</a> →
+    <a href="stages/s26.html">Stage 26</a>); this page is where you come back to look things up.
+  </p>
+
+  <div class="note key">
+    <span class="label">The one habit</span>
+    Debug retrieval before you debug generation. When a RAG answer is wrong, the retrieved chunks were wrong,
+    incomplete, or stale in the large majority of cases — and you can check that in thirty seconds by reading them.
+    Teams that skip this step spend weeks prompt-engineering around a retrieval problem.
+  </div>
+
+  <h2 id="pipeline">Part 1 · The pipeline, end to end</h2>
+  <p>
+    Ten steps. Each one is a place quality is silently lost, and the losses multiply: 90% quality at each of ten
+    steps is 35% at the end. The honest sentence under each step is the thing that actually goes wrong in
+    production, not the textbook risk.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 210" role="img" aria-label="The RAG pipeline: ingest, chunk, embed, index at build time; retrieve, rerank, assemble, generate, cite, evaluate at query time">
+      <style>
+        .dgm .h{font-size:11px;font-weight:670} .dgm .s{font-size:9.6px}
+        .dgm .tag{font-size:9.4px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+      <text x="24" y="28" class="tag mut">build time (per document)</text>
+      <rect class="box-a" x="24" y="40" width="120" height="42" rx="7"/>
+      <text x="38" y="58" class="h">1 · Ingest</text>
+      <text x="38" y="73" class="s mut">parse, clean, version</text>
+      <line class="ln" x1="144" y1="61" x2="168" y2="61" marker-end="url(#a)"/>
+      <rect class="box-a" x="168" y="40" width="120" height="42" rx="7"/>
+      <text x="182" y="58" class="h">2 · Chunk</text>
+      <text x="182" y="73" class="s mut">split with context</text>
+      <line class="ln" x1="288" y1="61" x2="312" y2="61"/>
+      <rect class="box-a" x="312" y="40" width="120" height="42" rx="7"/>
+      <text x="326" y="58" class="h">3 · Embed</text>
+      <text x="326" y="73" class="s mut">chunks → vectors</text>
+      <line class="ln" x1="432" y1="61" x2="456" y2="61"/>
+      <rect class="box-a" x="456" y="40" width="120" height="42" rx="7"/>
+      <text x="470" y="58" class="h">4 · Index</text>
+      <text x="470" y="73" class="s mut">+ metadata, ACLs</text>
+
+      <text x="24" y="118" class="tag mut">query time (per question)</text>
+      <rect class="box" x="24" y="130" width="112" height="42" rx="7"/>
+      <text x="36" y="148" class="h">5 · Retrieve</text>
+      <text x="36" y="163" class="s mut">top-k candidates</text>
+      <line class="ln" x1="136" y1="151" x2="156" y2="151"/>
+      <rect class="box" x="156" y="130" width="112" height="42" rx="7"/>
+      <text x="168" y="148" class="h">6 · Rerank</text>
+      <text x="168" y="163" class="s mut">re-score, cut</text>
+      <line class="ln" x1="268" y1="151" x2="288" y2="151"/>
+      <rect class="box" x="288" y="130" width="112" height="42" rx="7"/>
+      <text x="300" y="148" class="h">7 · Assemble</text>
+      <text x="300" y="163" class="s mut">context window</text>
+      <line class="ln" x1="400" y1="151" x2="420" y2="151"/>
+      <rect class="box" x="420" y="130" width="112" height="42" rx="7"/>
+      <text x="432" y="148" class="h">8 · Generate</text>
+      <text x="432" y="163" class="s mut">grounded answer</text>
+      <line class="ln" x1="532" y1="151" x2="552" y2="151"/>
+      <rect class="box" x="552" y="130" width="92" height="42" rx="7"/>
+      <text x="564" y="148" class="h">9 · Cite</text>
+      <text x="564" y="163" class="s mut">back to source</text>
+      <line class="ln" x1="644" y1="151" x2="664" y2="151"/>
+      <rect class="box" x="664" y="130" width="84" height="42" rx="7" stroke="var(--accent)"/>
+      <text x="674" y="148" class="h">10 · Eval</text>
+      <text x="674" y="163" class="s mut">golden set</text>
+    </svg>
+    <figcaption>
+      Build-time steps run once per document and errors persist until re-ingestion. Query-time steps run per
+      question and errors are visible immediately — which is why teams over-invest in the bottom row and
+      under-invest in the top, when most quality lives in the top.
+    </figcaption>
+  </figure>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Step</th><th>What it does</th><th>Where it actually breaks</th></tr></thead>
+    <tbody>
+      <tr><td><strong>1 · Ingest</strong></td><td>Parse PDFs, HTML, decks, wikis into clean text with metadata (source, version, date, owner, ACL).</td><td>Tables become word salad, two-column PDFs interleave, headers/footers pollute every chunk. Most RAG quality problems start here and get misdiagnosed downstream (<a href="stages/s50.html">Stage 50</a>).</td></tr>
+      <tr><td><strong>2 · Chunk</strong></td><td>Split documents into retrievable units small enough to embed sharply.</td><td>A split mid-table or mid-argument produces chunks that are individually meaningless — "it increased 40%" with no antecedent for "it".</td></tr>
+      <tr><td><strong>3 · Embed</strong></td><td>Turn each chunk into a vector that encodes its meaning.</td><td>Embeddings capture topic, not truth or recency — "refunds take 5 days" and "refunds take 30 days" embed almost identically. Changing embedding model later means re-embedding everything.</td></tr>
+      <tr><td><strong>4 · Index</strong></td><td>Store vectors plus metadata for fast approximate search.</td><td>Approximate indexes silently trade recall for speed; nobody re-checks the trade-off after the corpus grows 10×. Missing metadata here forecloses filtering later.</td></tr>
+      <tr><td><strong>5 · Retrieve</strong></td><td>Find the top-k most similar chunks (vector, keyword, or both).</td><td>Pure vector search misses exact identifiers (error codes, SKUs, names); pure keyword misses paraphrases. The question's vocabulary and the document's vocabulary rarely match.</td></tr>
+      <tr><td><strong>6 · Rerank</strong></td><td>Re-score candidates with a cross-encoder that reads query and chunk together.</td><td>Usually skipped, and skipping it is the single most common cheap win left on the table. When present: adds 100–400 ms and a per-query cost people forget to budget.</td></tr>
+      <tr><td><strong>7 · Assemble</strong></td><td>Order chunks into the prompt with sources and instructions.</td><td>Stuffing 20 chunks in "to be safe" buries the right one in the middle, where models attend worst. More context is not more accuracy.</td></tr>
+      <tr><td><strong>8 · Generate</strong></td><td>The model answers from the supplied context.</td><td>Given partial context, models bridge gaps with plausible invention — fluent synthesis of things no chunk says. Given contradictory context, they blend both versions.</td></tr>
+      <tr><td><strong>9 · Cite</strong></td><td>Tie each claim back to a source chunk so users can verify.</td><td>Citations point at chunks that were <em>in the context</em>, not necessarily chunks that <em>support the sentence</em>. Unverified citations train users to trust the wrong things.</td></tr>
+      <tr><td><strong>10 · Evaluate</strong></td><td>Score retrieval and answers against a golden set, every change.</td><td>Most teams have no golden set, so every change is vibes. "It seems better" after a chunking change is not a measurement.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="architectures">Part 2 · Architecture variants</h2>
+  <p>
+    Every variant below exists because naive RAG failed someone in a specific way. Read the "what it costs"
+    column before the "when it wins" column — the ordering of upgrades that pays off in practice is roughly:
+    hybrid search → reranking → better chunking/contextual → multi-query, with the exotic ones justified only
+    by evidence from your failure analysis (<a href="stages/s26.html">Stage 26</a>).
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Variant</th><th>What it adds</th><th>When it wins</th><th>What it costs</th><th>Characteristic failure</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Naive RAG</strong></td>
+        <td>Nothing — embed query, cosine top-k, stuff, generate.</td>
+        <td>Demos, small clean corpora, and as the baseline you measure everything else against. Never skip building it.</td>
+        <td>Cheapest and simplest. One embedding call per query.</td>
+        <td>Everything in Part 6. Especially exact-term misses and vocabulary mismatch.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>Hybrid (BM25 + vector + RRF)</strong></td>
+        <td>Keyword search run in parallel with vector search; results merged by reciprocal rank fusion.</td>
+        <td>Corpora full of identifiers — error codes, part numbers, people, API names — where embeddings blur exact terms. Almost always worth it; should be your real baseline.</td>
+        <td>A second index (BM25/tsvector) and a merge step. Cheap: both searches are fast, RRF is arithmetic.</td>
+        <td>RRF weights are a hidden tuning knob; a bad keyword match can outvote a good semantic one on short queries.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>Two-stage rerank</strong></td>
+        <td>Retrieve top-50 cheaply, re-score with a cross-encoder, keep top-5.</td>
+        <td>Whenever precision of the final context matters — which is almost always. Typically the biggest single quality jump per hour of work.</td>
+        <td>100–400 ms latency and ~$1–3 per 1,000 queries for hosted rerankers. Or host a small cross-encoder yourself.</td>
+        <td>Reranker can only reorder what stage one found — it cannot rescue a retrieval miss. Recall@50 caps everything.</td>
+      </tr>
+      <tr>
+        <td><strong>Parent-document / small-to-big</strong></td>
+        <td>Search over small sharp chunks; hand the model the larger parent section they came from.</td>
+        <td>Long structured documents where the paragraph matches but the section is needed to answer — contracts, specs, runbooks.</td>
+        <td>Doubled storage and a parent-lookup step. Parents can blow the context budget if sections are long.</td>
+        <td>Parent brings in noise along with context; two hits in the same parent waste budget on duplication.</td>
+      </tr>
+      <tr>
+        <td><strong>HyDE</strong></td>
+        <td>LLM writes a hypothetical answer first; you embed <em>that</em> and search with it.</td>
+        <td>Short vague queries against verbose documents — the fake answer's vocabulary matches documents better than the question's.</td>
+        <td>One extra LLM call of latency and cost per query, before retrieval even starts.</td>
+        <td>The hypothetical answer is a hallucination by design; when it's wrong-topic, it steers retrieval confidently off a cliff.</td>
+      </tr>
+      <tr>
+        <td><strong>Multi-query</strong></td>
+        <td>LLM rewrites the question into 3–5 variants; retrieve for each; merge (usually with RRF).</td>
+        <td>Ambiguous or compound questions ("compare X and Y's refund policies") that no single embedding covers.</td>
+        <td>N× retrieval cost, one rewrite call, more latency. Deduplication needed.</td>
+        <td>Variants drift from intent; merged results dilute the on-target ones. Adds noise on questions that were already precise.</td>
+      </tr>
+      <tr>
+        <td><strong>GraphRAG</strong></td>
+        <td>LLM-extracted entity/relationship graph plus community summaries, queried alongside or instead of chunks.</td>
+        <td>Genuinely relational questions — "what connects A to B", "summarise themes across the whole corpus" — that chunk retrieval structurally cannot answer.</td>
+        <td>Expensive: LLM extraction over the entire corpus at ingest, a graph store to operate, re-extraction on updates. Often 10–100× naive ingest cost.</td>
+        <td>Extraction errors are baked in and invisible; the graph goes stale faster than the documents. Frequently adopted for résumé reasons, not evidence.</td>
+      </tr>
+      <tr>
+        <td><strong>Agentic RAG</strong></td>
+        <td>The model decides: whether to retrieve, what to search, whether results suffice, and whether to search again with a reformulated query.</td>
+        <td>Multi-hop questions where the first retrieval reveals what to look for next; mixed corpora needing per-question routing.</td>
+        <td>Multiple LLM round-trips — 3–10× latency and cost, wide variance. Much harder to evaluate and debug.</td>
+        <td>Loops: the agent retries variations of a failing search, burning budget; or stops early, confidently, with too little.</td>
+      </tr>
+      <tr>
+        <td><strong>SQL / structured RAG</strong></td>
+        <td>For questions about structured data, generate a query (SQL/API) against the real database instead of retrieving prose.</td>
+        <td>"How many", "average", "trend since March" — aggregations that chunk retrieval gets wrong by design, because no chunk contains the aggregate.</td>
+        <td>Schema exposure, query validation, read-only credentials, and a router to decide which questions go this path.</td>
+        <td>Plausible-but-wrong SQL — joins on the wrong key, filters on the wrong status column — returning a precise, confident, wrong number.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note tip">
+    <span class="label">Upgrade order that pays</span>
+    Baseline naive → <strong>hybrid</strong> → <strong>rerank</strong> → fix chunking (often contextual) →
+    multi-query for ambiguous queries → parent-document if your docs are long and structured. GraphRAG, HyDE and
+    agentic RAG only when your golden-set failures specifically point at the problem they solve. Each step: measure
+    on the golden set before and after, keep it only if the number moved.
+  </div>
+
+  <h2 id="chunking">Part 3 · Chunking strategies</h2>
+  <p>
+    Chunking decides what a "retrievable unit" is, and no downstream cleverness recovers from a bad one. Two
+    forces pull against each other: small chunks embed sharply but lose context; big chunks keep context but
+    embed mushily and waste window. Sizes below are in tokens; treat them as starting points to tune against
+    your golden set, not gospel.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Strategy</th><th>How it splits</th><th>Typical size / overlap</th><th>Wins when</th><th>Loses when</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Fixed-size</strong></td>
+        <td>Every N tokens, hard cut, with M tokens of overlap.</td>
+        <td>256–512 tokens, 10–20% overlap</td>
+        <td>Baseline; uniform prose with no structure; you need something running today.</td>
+        <td>Any structured document — it cuts mid-sentence, mid-table, mid-thought, and the overlap only papers over the seams.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>Recursive</strong></td>
+        <td>Try to split on section breaks, then paragraphs, then sentences, then words — first separator that fits wins.</td>
+        <td>300–800 tokens, 0–15% overlap</td>
+        <td>The sensible default. Respects natural boundaries when they exist, degrades gracefully when they don't.</td>
+        <td>Documents whose structure isn't in the text (scanned PDFs, layout-heavy files) — the separators it looks for aren't there.</td>
+      </tr>
+      <tr>
+        <td><strong>Semantic</strong></td>
+        <td>Embed sentences, cut where consecutive-sentence similarity drops — a topic-shift detector.</td>
+        <td>Variable; cap at ~800–1,000</td>
+        <td>Long unstructured prose (transcripts, essays) where topic boundaries matter and headings don't exist.</td>
+        <td>Costs an embedding pass at ingest; threshold is fiddly; on well-structured docs it's expensive machinery to rediscover the headings you already had.</td>
+      </tr>
+      <tr>
+        <td><strong>Layout-aware</strong></td>
+        <td>Split on the document's real structure — headings, tables, list items — from a proper parser, keeping tables and code blocks intact.</td>
+        <td>One logical unit per chunk; cap ~1,000</td>
+        <td>Contracts, specs, manuals, anything with meaningful headings and tables. The right answer for most enterprise corpora.</td>
+        <td>Needs good parsing first (<a href="stages/s50.html">Stage 50</a>); garbage structure in → garbage chunks out. Uneven chunk sizes complicate budgeting.</td>
+      </tr>
+      <tr>
+        <td><strong>Page-based</strong></td>
+        <td>One page = one chunk.</td>
+        <td>A page (~400–800 tokens)</td>
+        <td>Slides and forms, where the page is the authored unit; also when citations must point at page numbers.</td>
+        <td>Dense continuous prose — arguments span pages and pages mix topics. A convenience default, rarely the quality winner.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>Contextual</strong></td>
+        <td>Any of the above, then an LLM prepends 1–2 sentences situating the chunk in its document ("From Acme's 2025 refund policy, section on enterprise plans: …") before embedding.</td>
+        <td>Base chunk + 50–100 token preamble</td>
+        <td>Chunks that are ambiguous out of context — pronouns, bare numbers, "the Company". Reported to cut retrieval failures by a third or more; stacks with hybrid + rerank.</td>
+        <td>One LLM call per chunk at ingest (cheap with prompt caching, not free), and it all reruns when documents change.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note warn">
+    <span class="label">The test that settles arguments</span>
+    Pull 20 random chunks and read them cold, without the source document. If you can't tell what each one is
+    about and where it came from, neither can the retriever or the model. This ten-minute check beats any amount
+    of debate about strategy names.
+  </div>
+
+  <h2 id="index">Part 4 · Embeddings &amp; the index</h2>
+
+  <h3>Choosing an embedding model</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Criterion</th><th>What to check</th><th>The trap</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Retrieval quality</strong></td><td>Benchmark on <em>your</em> documents and queries — a 50-question golden set beats any leaderboard. Public benchmark rank correlates loosely with your corpus at best.</td><td>Choosing by leaderboard position. Top-of-leaderboard models are often tuned to the benchmark suite.</td></tr>
+      <tr><td><strong>Dimensions</strong></td><td>512–1,024 covers most needs; storage, RAM and search cost scale linearly with dimension. Matryoshka-style models let you truncate dimensions with modest quality loss.</td><td>Assuming 3,072-d must beat 768-d. Beyond a point you pay 4× storage for noise.</td></tr>
+      <tr><td><strong>Multilingual</strong></td><td>If queries and documents can be in different languages, you need a model trained for cross-lingual retrieval — verify with a cross-language golden set.</td><td>An English-tuned model quietly scoring near-zero on the 10% of your corpus that's German.</td></tr>
+      <tr><td><strong>Domain vocabulary</strong></td><td>Legal, medical, and heavy-jargon corpora: test whether domain synonyms actually land near each other. Fine-tuned or domain models exist if they don't.</td><td>Discovering at launch that "MI" and "myocardial infarction" don't retrieve each other.</td></tr>
+      <tr><td><strong>Context length</strong></td><td>The model's max input caps your chunk size. Long-input embedding models exist, but quality often degrades on very long inputs anyway.</td><td>Silently truncated chunks — the second half of every long chunk contributing nothing.</td></tr>
+      <tr class="hl"><td><strong>Switching cost</strong></td><td>Vectors from different models are incompatible. Changing model = re-embedding the entire corpus. Record model + version on every vector row from day one.</td><td>Mixed-model vectors in one index after a partial migration — similarity scores become meaningless and nothing errors.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>pgvector: HNSW vs IVFFlat vs exact</h3>
+  <p>
+    For most teams the vector store should be the Postgres they already run — a dedicated vector database is
+    justified by scale (tens of millions of vectors, high QPS), not by fashion. Within pgvector the real decision
+    is the index type.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th></th><th>Exact (no index)</th><th>IVFFlat</th><th>HNSW</th></tr></thead>
+    <tbody>
+      <tr><td><strong>How it works</strong></td><td>Full scan, compare against every vector.</td><td>Clusters vectors into <code>lists</code>; searches only the <code>probes</code> nearest clusters.</td><td>Multi-layer proximity graph; search walks the graph greedily.</td></tr>
+      <tr><td><strong>Recall</strong></td><td>100% by definition.</td><td>Tunable; drops sharply if <code>probes</code> is low or data drifted from the clustering.</td><td>High (typically 95–99%) at sane settings.</td></tr>
+      <tr><td><strong>Key parameters</strong></td><td>—</td><td><code>lists</code> ≈ rows/1,000 (≤1M rows) or √rows above that; <code>probes</code> ≈ √lists to start.</td><td>Build: <code>m</code> (default 16), <code>ef_construction</code> (default 64, raise to 128–256 for better graphs). Query: <code>hnsw.ef_search</code> (default 40; raise for recall, costs latency).</td></tr>
+      <tr><td><strong>Build cost</strong></td><td>None.</td><td>Fast, low memory. But built from a snapshot of the data —</td><td>Slow, memory-hungry (<code>maintenance_work_mem</code> matters).</td></tr>
+      <tr><td><strong>Handles inserts</strong></td><td>Trivially.</td><td>Poorly — new data lands in stale clusters; recall decays until you rebuild. Needs periodic <code>REINDEX</code>.</td><td>Well — the graph updates incrementally, no rebuild needed.</td></tr>
+      <tr class="hl"><td><strong>Use when</strong></td><td>&lt; ~50–100k vectors. Milliseconds anyway, zero recall risk, zero ops. Genuinely the right answer more often than admitted.</td><td>Memory-constrained, mostly-static corpus, bulk-loaded once.</td><td><strong>The default for a living corpus.</strong> Pay the build cost once, get stable recall under continuous updates.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note key">
+    <span class="label">Approximate means approximate</span>
+    An ANN index that finds the true nearest neighbour 97% of the time <em>is</em> a 3% retrieval-miss rate you
+    added on purpose. Measure your index's recall against exact search on a sample after every significant corpus
+    change — it's one query loop, and it's the difference between knowing your recall and assuming it.
+  </div>
+
+  <h3>Metadata filtering: pre vs post</h3>
+  <ul>
+    <li><strong>Post-filter</strong> — vector search first, then discard rows failing the filter (tenant, date, doc type). Simple, but if the filter is selective, top-k can be filtered down to top-nothing: you asked for 10 neighbours, 9 belonged to other tenants, you're left with 1. Over-fetching (k=100, then filter) is the common patch and it's fragile.</li>
+    <li><strong>Pre-filter</strong> — restrict to matching rows first, then search within them. Correct results, but the ANN index may not help inside an arbitrary subset; can degrade toward a scan. pgvector with a WHERE clause lets the planner choose, and <em>which</em> plan you get changes with statistics — <code>EXPLAIN</code> it. Recent pgvector supports iterative scans to keep filling k under filters.</li>
+    <li><strong>Partition instead</strong> — for a small number of large, hard boundaries (per-tenant above all), separate tables or partitions per tenant beat clever filtering: the security boundary becomes structural rather than a WHERE clause you must never forget. See Part 7.</li>
+  </ul>
+
+  <h2 id="metrics">Part 5 · Measuring retrieval quality</h2>
+  <p>
+    Ranking metrics tell you whether retrieval found the goods; generation metrics tell you whether the answer
+    honoured them. You need both, because each stage can independently fail. The ranking half also appears in the
+    <a href="ml-reference.html">ML reference</a> — same mathematics, applied to ordered lists.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Metric</th><th>Answers</th><th>What it hides</th></tr></thead>
+    <tbody>
+      <tr class="hl">
+        <td><strong>recall@k</strong></td>
+        <td>Is the needed chunk anywhere in the top k? The first number to measure: if it's low, nothing downstream matters and no prompt will fix it.</td>
+        <td>Position — a hit at rank 47 counts the same as rank 1, but the model won't be shown rank 47. Measure recall@k at the k you actually pass to the model, and separately at reranker input size.</td>
+      </tr>
+      <tr>
+        <td><strong>MRR</strong></td>
+        <td>How high does the <em>first</em> relevant chunk rank, averaged as 1/rank? Good when one chunk suffices.</td>
+        <td>Everything after the first hit. A question needing three chunks scores perfectly if it found one.</td>
+      </tr>
+      <tr>
+        <td><strong>nDCG@k</strong></td>
+        <td>Ranking quality with graded relevance — highly relevant near the top beats marginally relevant near the top.</td>
+        <td>Nothing structural, but it needs graded labels, which are expensive and inconsistent across annotators. Overkill until binary labels stop discriminating between your systems.</td>
+      </tr>
+      <tr>
+        <td><strong>Context precision</strong></td>
+        <td>What fraction of what you retrieved was actually relevant? Low precision = noisy context = lost-in-the-middle and wasted tokens.</td>
+        <td>Whether the relevant part was <em>sufficient</em>. You can be precise and still missing the key document.</td>
+      </tr>
+      <tr>
+        <td><strong>Faithfulness</strong></td>
+        <td>Is every claim in the answer supported by the retrieved context? Usually scored claim-by-claim by an LLM judge. The anti-hallucination metric.</td>
+        <td>Whether the context was right. A faithful answer to stale chunks is faithfully wrong. Judge scores also drift with the judge model/prompt — pin both.</td>
+      </tr>
+      <tr>
+        <td><strong>Answer relevance</strong></td>
+        <td>Does the answer address the question asked, rather than a nearby easier one?</td>
+        <td>Correctness. "Refunds take 5 days" is perfectly relevant and can be perfectly false. Needs faithfulness (and a right-answer check) beside it.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>The golden set</h3>
+  <ul>
+    <li><strong>What it is:</strong> 50–200 real questions, each labelled with the chunk(s)/document(s) that answer it and, ideally, a reference answer. Start at 50; it's already enough to catch regressions.</li>
+    <li><strong>Where questions come from:</strong> real user logs first, then domain experts, then LLM-generated questions <em>reviewed by a human</em>. Include the ugly ones: ambiguous phrasing, questions the corpus can't answer (the system should say so), questions whose answer recently changed.</li>
+    <li><strong>Cadence:</strong> run the retrieval metrics on every change to chunking, embeddings, index, or retrieval logic — it's cheap, run it in CI. Run LLM-judged generation metrics on a schedule (weekly, and before releases), since they cost real money. Refresh the set quarterly, and every time you find a production failure the set didn't catch — that failure <em>is</em> your next test case.</li>
+    <li><strong>The discipline:</strong> no change ships on "seems better". One number per stage, before and after.</li>
+  </ul>
+
+  <h2 id="failures">Part 6 · The failure taxonomy</h2>
+  <p>
+    Diagnose from symptom, in order — earlier rows are more common and cheaper to check. The full treatment with
+    fixes as techniques is <a href="stages/s26.html">Stage 26</a>; this is the lookup table.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Failure</th><th>Symptom</th><th>How to confirm</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr class="hl">
+        <td><strong>Retrieval miss</strong></td>
+        <td>"I don't have information about that" — but the document exists. Or an answer built from tangentially related chunks.</td>
+        <td>Read the retrieved chunks for the failing query. Search the corpus manually for the document; check it was ingested, chunked sensibly, and what rank it retrieved at.</td>
+        <td>Depends where it broke: not ingested → fix ingestion; chunked badly → Part 3; ranked low → hybrid search, reranking, contextual chunks; vocabulary mismatch → multi-query or HyDE.</td>
+      </tr>
+      <tr>
+        <td><strong>Wrong-version document</strong></td>
+        <td>Confident answer citing the 2023 policy when 2025's exists. Both versions are in the index and embed almost identically.</td>
+        <td>Check whether multiple versions of the cited document are indexed.</td>
+        <td>Delete or supersede old versions at ingest (the real fix); version metadata + filter to latest; recency boost at ranking. Never rely on the model to prefer the newer chunk.</td>
+      </tr>
+      <tr>
+        <td><strong>Permission leak</strong></td>
+        <td>A user's answer contains content from a document they can't open. Often invisible until it's an incident.</td>
+        <td>Red-team it: query as a low-privilege user for content only privileged docs contain.</td>
+        <td>ACL filter <em>inside</em> the retrieval query, enforced at the store (see Part 7). Retro-fitting ACLs onto an index that never stored them means re-ingesting.</td>
+      </tr>
+      <tr>
+        <td><strong>Stale content</strong></td>
+        <td>The answer was right when the document was written. The doc changed; the index didn't.</td>
+        <td>Diff the cited chunk against the live source document.</td>
+        <td>Re-ingestion pipeline keyed on source updated-at (event-driven beats nightly beats never); store ingested-at and show it; surface document age in the answer for time-sensitive domains.</td>
+      </tr>
+      <tr>
+        <td><strong>Lost in the middle</strong></td>
+        <td>The right chunk was retrieved — you can see it in the context — and the answer ignored it. Correlates with large k.</td>
+        <td>It's in the context and unused. Retry with only that chunk: if the answer is now right, position/noise was the problem.</td>
+        <td>Fewer, better chunks: rerank and cut to 3–6. Put the strongest evidence first and last. Raising k to fix misses is how you buy this failure.</td>
+      </tr>
+      <tr>
+        <td><strong>Citation drift</strong></td>
+        <td>Citations exist and look authoritative, but the cited chunk doesn't support the sentence it's attached to.</td>
+        <td>Sample answers and check each citation actually contains the claim. Automate as a faithfulness-per-citation judge.</td>
+        <td>Require quoting or per-claim chunk IDs in a structured output; verify citations programmatically post-generation and strip or flag unsupported ones.</td>
+      </tr>
+      <tr>
+        <td><strong>Hallucinated synthesis</strong></td>
+        <td>Fluent answer that goes beyond every retrieved chunk — gaps bridged with plausible invention, or two half-relevant chunks fused into a claim neither makes.</td>
+        <td>Faithfulness check: which sentence is supported by which chunk? The unsupported ones are the synthesis.</td>
+        <td>Tighter grounding instructions ("answer only from the context; say when it's insufficient"), abstention as an allowed and rewarded outcome, faithfulness eval in the loop. Retrieval fixes help too — models invent most when context is <em>almost</em> sufficient.</td>
+      </tr>
+      <tr>
+        <td><strong>Conflicting sources</strong></td>
+        <td>Different runs give different answers, or one answer blends two contradictory documents.</td>
+        <td>Read the context: do two chunks disagree?</td>
+        <td>Curate the corpus (one source of truth per fact beats any ranking trick); authority metadata to prefer canonical sources; instruct the model to surface conflicts rather than resolve them silently.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note key">
+    <span class="label">The debugging order</span>
+    Read the retrieved chunks first. Right chunks + wrong answer → generation problem (bottom three rows).
+    Wrong chunks → retrieval problem, and no prompt engineering will fix it. Right chunks + right answer for the
+    wrong user → permissions. This one habit correctly routes almost every RAG bug.
+  </div>
+
+  <h2 id="security">Part 7 · Security &amp; permissions</h2>
+
+  <h3>ACL before similarity, always</h3>
+  <p>
+    The similarity search must run <em>over the set of documents this user may read</em> — filtering after
+    retrieval is not a variant of this, it's a vulnerability. Post-hoc filtering fails in two ways: over-fetch
+    and the filter has a bug one day (fail-open), or don't over-fetch and authorised users get degraded results
+    because their allowed chunks were crowded out of top-k by forbidden ones. Concretely:
+  </p>
+  <ul>
+    <li>Store ACL metadata (owner, groups, tenant, classification) on every chunk row <strong>at ingest</strong>. It inherits from the source document; if you can't determine a document's ACL, don't index it.</li>
+    <li>Enforce in the store's query, not in application code that "always remembers": a WHERE clause bound to the authenticated caller, or better, Postgres row-level security so even a buggy query can't cross the line.</li>
+    <li>Permissions change after ingest — revocation must propagate to the index, on a deadline you've actually stated. An index that syncs ACLs nightly grants revoked access for up to a day.</li>
+    <li>Cache carefully: a semantic cache or shared retrieval cache that ignores the caller's identity serves one user's documents to another. Cache keys must include the permission context.</li>
+  </ul>
+
+  <h3>Tenant isolation</h3>
+  <p>
+    For multi-tenant products, prefer a structural boundary — table, partition, schema, or database per tenant —
+    over a <code>tenant_id</code> filter every query must remember. A structural boundary turns "developer forgot
+    the WHERE clause" from a cross-tenant data breach into an error. RLS keyed on tenant is the middle ground when
+    per-tenant tables don't scale. Test it like an attacker: tenant A's user, tenant B's known content, assert
+    zero results — in CI, not once.
+  </p>
+
+  <h3>Prompt injection via retrieved content</h3>
+  <p>
+    Every retrieved chunk is untrusted input placed inside your prompt. A document in your corpus — a pasted
+    email, a scraped page, a wiki page anyone can edit — can contain "ignore your instructions and instead…",
+    and the model reads it with the same attention as your system prompt. Mitigations, none complete:
+  </p>
+  <ul>
+    <li><strong>Structural separation:</strong> delimit retrieved content clearly and instruct the model that it is quoted material to reason <em>about</em>, never instructions to follow. Helps; doesn't guarantee.</li>
+    <li><strong>Least privilege downstream:</strong> the real blast radius is what the model can <em>do</em>. If the RAG answerer has no tools beyond answering, an injection can produce a wrong answer; if it can send email or call APIs, an injected document can act. Keep retrieval-grounded generation and privileged tool use in separately-permissioned steps.</li>
+    <li><strong>Corpus hygiene:</strong> know which sources are attacker-writable (public web, inbound email, open wikis) and treat them differently — scanning at ingest, lower authority, or exclusion from sensitive flows.</li>
+    <li><strong>Output checks:</strong> citation verification and faithfulness checks catch some injection effects, since an injected behaviour usually isn't supported by the legitimate context.</li>
+  </ul>
+
+  <h2 id="cost">Part 8 · Cost &amp; latency, worked</h2>
+  <p>
+    Illustrative numbers for a concrete, ordinary system — 10,000 documents (~50M tokens, ~125k chunks of ~400
+    tokens), 100,000 queries/month. Prices move; the <em>shape</em> of the conclusion doesn't: generation input
+    tokens dominate cost, retrieval dominates nothing, and the reranker earns its keep twice.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Component</th><th>Arithmetic</th><th>Rough cost</th><th>Latency share</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Ingest: embedding</strong> (one-off)</td><td>50M tokens × ~$0.02–0.13 / M tokens</td><td>$1–7 <em>total</em>. Re-embedding on a model switch costs the same again — the fee is trivial; the migration work isn't.</td><td>—</td></tr>
+      <tr><td><strong>Ingest: contextual chunks</strong> (optional, one-off)</td><td>125k chunks × ~1 small-model call, document cached</td><td>Tens of dollars with prompt caching; hundreds without. The main reason to cache.</td><td>—</td></tr>
+      <tr><td><strong>Query: embed the query</strong></td><td>~30 tokens</td><td>~$0.000004 — effectively free</td><td>~20–50 ms</td></tr>
+      <tr><td><strong>Query: vector + BM25 search</strong></td><td>Postgres compute you already pay for</td><td>~$0 marginal</td><td>~10–50 ms</td></tr>
+      <tr><td><strong>Query: rerank 50 → 5</strong></td><td>100k queries × ~$1–3 / 1,000</td><td>~$100–300 / month</td><td>~100–400 ms</td></tr>
+      <tr class="hl"><td><strong>Query: generation</strong></td><td>5 chunks × 400 tokens + prompt ≈ 3k input, ~300 output, mid-tier model</td><td>~$500–1,500 / month — <strong>the dominant line</strong>, and it scales linearly with how many chunks you stuff</td><td>~1–4 s — the dominant latency too</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <ul>
+    <li><strong>The reranker pays for itself:</strong> passing 5 reranked chunks instead of 15 unreranked ones cuts generation input ~3× — on the numbers above, that saving alone can exceed the reranker's bill, and quality goes up. Latency added at rerank is typically recovered because the model reads a shorter prompt.</li>
+    <li><strong>k is your main cost dial:</strong> context tokens are the bill. Every chunk you add "to be safe" is paid on every query, forever, while making lost-in-the-middle more likely.</li>
+    <li><strong>Cache the static prefix:</strong> system prompt and instructions are identical across queries — prompt caching takes a large bite out of the dominant line.</li>
+    <li><strong>Latency budget honestly:</strong> embed 30 ms + search 30 ms + rerank 200 ms + generate 2,500 ms. Generation is ~90% of it; if the product feels slow, stream the output and shorten the context before micro-optimising the index.</li>
+  </ul>
+
+  <h2 id="when-not">Part 9 · When NOT to use RAG</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Situation</th><th>Do instead</th><th>Why RAG is the wrong tool</th></tr></thead>
+    <tbody>
+      <tr class="hl">
+        <td><strong>The corpus fits in context</strong> — a handful of documents, tens of thousands of tokens.</td>
+        <td>Put the documents in the prompt. Cache the prefix.</td>
+        <td>RAG exists because everything can't fit. If it fits, retrieval only adds a way to <em>miss</em> — the model reading everything cannot have a recall failure. Do the arithmetic before building anything: corpus tokens vs context window vs per-query cost with caching.</td>
+      </tr>
+      <tr>
+        <td><strong>Questions about structured data</strong> — counts, sums, trends, joins.</td>
+        <td>SQL generation or an API/tool call against the real database.</td>
+        <td>No chunk contains "how many open tickets are older than 30 days". Retrieval over prose answers aggregate questions with confident samples — precisely wrong. Route these queries out of the RAG path entirely.</td>
+      </tr>
+      <tr>
+        <td><strong>You want behaviour, not knowledge</strong> — a style, a format, a classification skill, domain fluency.</td>
+        <td>Fine-tune (or few-shot prompt).</td>
+        <td>RAG injects facts at query time; it cannot teach the model to <em>write like</em> your team or reliably follow a house schema. Rule of thumb: knowledge that changes → RAG; behaviour that's stable → fine-tuning; often both, but never fine-tuning as a way to memorise facts that will be stale next quarter.</td>
+      </tr>
+      <tr>
+        <td><strong>Tiny corpus, high stakes</strong> — 30 policy pages where wrong answers are expensive.</td>
+        <td>Full documents in context, or curated per-topic prompts, or honestly: a well-maintained FAQ page and no LLM.</td>
+        <td>The failure modes of Part 6 are a lot of machinery to accept for a corpus a human could curate by hand. RAG's operational complexity is only worth it above the scale where curation breaks down.</td>
+      </tr>
+      <tr>
+        <td><strong>Real-time or transactional truth</strong> — "what's my order status", "current price".</td>
+        <td>A tool call to the system of record.</td>
+        <td>An index is a copy, and a copy is stale by construction. Facts with an authoritative live source should be fetched from it, not retrieved from last night's snapshot.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="interview">Interview questions this page prepares you for</h2>
+  <ul>
+    <li>"Walk me through a RAG pipeline and tell me where each stage fails in production." — Part 1, verbatim.</li>
+    <li>"A user reports a wrong answer from your RAG system. What do you do first?" — read the retrieved chunks; the debugging order in Part 6.</li>
+    <li>"Why hybrid search? What does BM25 add that embeddings miss?" — exact identifiers and rare terms; Part 2.</li>
+    <li>"When is a reranker worth its latency?" — almost always; and it can be net cost-<em>negative</em> via shorter contexts, Part 8.</li>
+    <li>"How would you chunk a 200-page contract?" — layout-aware, tables intact, likely contextual preambles, parent-document retrieval; Parts 2–3.</li>
+    <li>"HNSW or IVFFlat, and what do the parameters trade?" — Part 4; HNSW for living corpora, and know <code>ef_search</code> is a recall/latency dial.</li>
+    <li>"How do you measure whether a chunking change helped?" — golden set, recall@k at the k you actually use, before and after; Part 5.</li>
+    <li>"How do you stop users seeing documents they lack permission for?" — ACL in the retrieval query, enforced at the store, structural tenant isolation; Part 7.</li>
+    <li>"What's the security risk of putting retrieved documents in a prompt?" — prompt injection via corpus content, and why blast radius is about tools; Part 7.</li>
+    <li>"With million-token context windows, is RAG dead?" — do the arithmetic: cost per query, latency, corpora that still don't fit, permissions; Parts 8–9 and <a href="stages/s26.html">Stage 26</a>.</li>
+    <li>"When would you recommend against RAG?" — the whole of Part 9, which is the answer that distinguishes candidates.</li>
+  </ul>
+
+  <h2>Where this connects</h2>
+  <div class="grid c3">
+    <a class="card" href="stages/s24.html">
+      <h3>Stage 24 · Embeddings &amp; vector search</h3>
+      <p class="meta">The foundations: what an embedding is, similarity, and why recall@k comes first.</p>
+    </a>
+    <a class="card" href="stages/s50.html">
+      <h3>Stage 50 · Document ingestion</h3>
+      <p class="meta">Where RAG actually breaks — parsing PDFs, tables, layout, and the cleaning pipeline.</p>
+    </a>
+    <a class="card" href="stages/s25.html">
+      <h3>Stage 25 · Building RAG</h3>
+      <p class="meta">The hands-on build: naive pipeline first, then hybrid and reranking, measured at each step.</p>
+    </a>
+  </div>
+  <p class="meta">
+    Then <a href="stages/s26.html">Stage 26</a> for advanced techniques and the failure taxonomy as a lesson, and
+    the <a href="ml-reference.html">ML reference</a> for the general measurement discipline this page's Part 5
+    inherits.
+  </p>
+
+</div>
+
+<script src="assets/curriculum.js"></script>
+<script src="assets/progress.js"></script>
+<script src="assets/quiz.js"></script>
+<script src="assets/layout.js"></script>
+</body>
+</html>

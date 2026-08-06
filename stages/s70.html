@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preparation: data readiness, contracts &amp; pipeline design</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s70">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t11.html">🛢 Track 11 · Data Engineering for AI</a></div>
+  <h1>Preparation: data readiness, contracts &amp; pipeline design</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Before you build a single pipeline, you assess whether the data is actually AI-ready, write contracts with the
+    teams who own the sources, and choose an architecture — because the most expensive pipeline failures are the
+    ones designed in, not coded in.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Every AI project post-mortem contains a sentence like "the data turned out to be worse than we thought."
+    Retrieval quality, evaluation validity, fine-tuning results — all of it sits on top of pipelines, and the
+    pipelines sit on top of source systems owned by teams who did not sign up to feed your AI. The engineer who
+    can walk into a kickoff and say "here is what AI-ready means, here is where your data falls short, and here is
+    what it will cost to fix" is doing higher-leverage work than the one who starts writing ingestion code on day
+    one.
+  </p>
+  <p>
+    This stage is the preparation half: assessing readiness, negotiating data contracts, inventorying sources, and
+    choosing between batch, streaming and CDC <em>before</em> anything is built. <a href="s71.html">Stage 71</a>
+    builds the pipelines; here you earn the right to build them. If you haven't done
+    <a href="s03.html">Stage 3</a> (SQL &amp; data handling), do it first — everything here assumes you can
+    profile a table.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building effective agents (Anthropic)</a></div>
+      <div class="w-why">Not a data engineering essay, but read it through the data lens: every capability described assumes context that some pipeline delivered. Notice how often "give the model the right context" is the whole answer.</div>
+      <div class="w-meta">~25 min · essay</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.getdbt.com/docs/collaborate/govern/model-contracts" target="_blank" rel="noopener">dbt model contracts</a></div>
+      <div class="w-why">The most widely-deployed implementation of data contracts. Even if you never use dbt, the shape — enforced schema, declared constraints, breaking-change detection — is the shape you'll reproduce.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://debezium.io/documentation/reference/stable/tutorial.html" target="_blank" rel="noopener">Debezium CDC tutorial</a></div>
+      <div class="w-why">Change data capture is the option people forget exists. Skim this to understand what "read the database's replication log instead of polling it" actually looks like.</div>
+      <div class="w-meta">~30 min · tutorial</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=data+contracts+explained+data+engineering" target="_blank" rel="noopener">Search: <em>"data contracts explained"</em></a></div>
+      <div class="w-why">The concept attracts hype; the good talks are the ones that show a real schema registry or CI check rather than a manifesto.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>What "AI-ready" actually means</h2>
+  <p>
+    "Is our data AI-ready?" is the question executives ask, and it deserves a better answer than a vibe. AI-ready
+    is not a property of the data alone — it's a property of data <em>relative to a use case</em>. A corpus that is
+    perfectly ready for RAG (current, deduplicated, access-controlled) can be useless for fine-tuning (no
+    input/output pairs) and vice versa. So the assessment is always: <strong>for this use case, does the data pass
+    these checks?</strong>
+  </p>
+
+  <table>
+    <thead><tr><th>Dimension</th><th>The question</th><th>How you check it</th><th>Typical failure</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Existence &amp; access</strong></td><td>Does the data exist, and can the pipeline legally and technically reach it?</td><td>Source inventory; ask for read credentials <em>this week</em>, not at build time</td><td>"The vendor API doesn't have a bulk export" discovered in week 6</td></tr>
+      <tr><td><strong>Freshness</strong></td><td>How stale can an answer be before it's wrong?</td><td>Compare source update frequency to the use case's staleness tolerance</td><td>Nightly batch feeding a "current inventory" assistant</td></tr>
+      <tr><td><strong>Completeness</strong></td><td>What fraction of the entities the use case cares about are covered?</td><td>Profile: row counts vs known population, null rates on the fields you need</td><td>Retrieval corpus that covers 3 of 7 product lines</td></tr>
+      <tr><td><strong>Correctness</strong></td><td>Does the data say true things?</td><td>Sample and verify against ground truth with a domain expert</td><td>Free-text fields that contradict the structured ones</td></tr>
+      <tr><td><strong>Consistency</strong></td><td>Do the same facts agree across sources?</td><td>Join sources on shared keys and count disagreements</td><td>CRM and billing disagree on customer status for 12% of accounts</td></tr>
+      <tr><td><strong>Lineage &amp; ownership</strong></td><td>Who owns each source, and will they tell you before they change it?</td><td>Named owner per source, and a change-notification agreement — the contract, below</td><td>Upstream team renames a column; your pipeline silently loads nulls for a month</td></tr>
+      <tr><td><strong>Rights &amp; sensitivity</strong></td><td>Are you allowed to use it for this, and what must never leak?</td><td>Data classification per source; legal review for PII, PHI, licensed content</td><td>Support tickets full of PII embedded into a vector store nobody can erase from</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note key">
+    <span class="label">The honest deliverable</span>
+    The output of a readiness assessment is not a score out of 100. It is a short document that says: these
+    sources are usable now, these need work (and here is the work), and these should not be used at all — with the
+    <em>rights &amp; sensitivity</em> row filled in for every source. Half the value is forcing the "should we?"
+    conversation before anyone has sunk cost into "can we?".
+  </div>
+
+  <h2>A readiness check you can actually run</h2>
+  <p>
+    Most of the table above reduces to queries. Here's the profiling pass you run against every candidate source —
+    it's the <a href="s03.html">Stage 3</a> profiling discipline, pointed at AI-specific concerns:
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>readiness_check.py</span></div><pre><code>from datetime import datetime, timezone
+
+import pandas as pd
+
+
+def readiness_report(df: pd.DataFrame, *,
+                     key: str,
+                     required_fields: list[str],
+                     timestamp_field: str,
+                     staleness_tolerance_hours: float) -> dict:
+    """Mechanical part of an AI-readiness check for one source.
+
+    The judgement calls (correctness, rights) still need a human;
+    this covers what a query can answer.
+    """
+    now = datetime.now(timezone.utc)
+    ts = pd.to_datetime(df[timestamp_field], utc=True)
+
+    report = {
+        "rows": len(df),
+        "duplicate_keys": int(df[key].duplicated().sum()),
+        "null_rates": {
+            f: round(df[f].isna().mean(), 4) for f in required_fields
+        },
+        # freshness: how old is the newest record, and the p50 record?
+        "newest_record_age_h": round((now - ts.max()).total_seconds() / 3600, 1),
+        "median_record_age_h": round((now - ts.quantile(0.5)).total_seconds() / 3600, 1),
+        "stale_fraction": round(
+            ((now - ts).dt.total_seconds() / 3600
+             &gt; staleness_tolerance_hours).mean(), 4),
+    }
+    report["verdict"] = "investigate" if (
+        report["duplicate_keys"] &gt; 0
+        or any(r &gt; 0.05 for r in report["null_rates"].values())
+        or report["newest_record_age_h"] &gt; staleness_tolerance_hours
+    ) else "mechanically ok"
+    return report
+</code></pre></div>
+
+  <p>
+    Run this against every source in the inventory and put the numbers in the design doc. A table of measured null
+    rates ends arguments that opinions cannot.
+  </p>
+
+  <h2>Data contracts — schema, freshness, ownership, SLAs</h2>
+  <p>
+    A data contract is an agreement between a source team (the producer) and you (the consumer) about what the
+    data will look like and how it will behave — made explicit, versioned, and ideally enforced by machinery
+    rather than goodwill. The alternative is the classic failure: the producer renames
+    <code>customer_status</code> to <code>status</code>, their app keeps working, and your pipeline loads nulls
+    silently until someone notices retrieval quality has degraded.
+  </p>
+  <p>A minimal contract covers four things:</p>
+  <ul>
+    <li><strong>Schema</strong> — fields, types, nullability, allowed values. The part tooling can enforce.</li>
+    <li><strong>Freshness</strong> — how often the data updates and the maximum acceptable delay.</li>
+    <li><strong>Ownership</strong> — a named team, a channel to reach them, and an agreement to announce breaking
+      changes with notice (and what counts as breaking).</li>
+    <li><strong>SLAs and semantics</strong> — volume expectations, what a deletion means, how PII is marked, what
+      the consumer is allowed to do with the data.</li>
+  </ul>
+
+  <div class="codeblock"><div class="cb-head"><span>contracts/guidelines_source.yaml</span></div><pre><code># Data contract: clinical guidelines document store -&gt; CareAssist ingestion
+version: 2
+producer: clinical-content-team          # owner, reachable at #clinical-content
+consumer: careassist-data
+
+schema:
+  key: doc_id                            # stable across revisions
+  fields:
+    - {name: doc_id,        type: string,    required: true}
+    - {name: title,         type: string,    required: true}
+    - {name: body_markdown, type: string,    required: true}
+    - {name: effective_date,type: date,      required: true}
+    - {name: superseded_by, type: string,    required: false}  # set on retirement
+    - {name: access_groups, type: string[],  required: true}   # ACL source of truth
+  breaking_change_policy: "14 days notice in #careassist-data, version bump"
+
+freshness:
+  update_cadence: "on publish, ~5/week"
+  max_delay: "24h from publish to retrievable"
+
+deletions:
+  signal: "row removed from export AND tombstone in deletions feed"
+  consumer_obligation: "purge chunks + embeddings within 24h"   # see s73
+
+sensitivity: internal            # no patient data may appear in this source
+</code></pre></div>
+
+  <p>
+    Whether this lives as YAML in a repo, a dbt model contract, or a schema-registry entry matters less than that
+    it exists, is versioned, and that <em>something fails loudly</em> when reality diverges from it — which is
+    exactly what the validation gates in <a href="s72.html">Stage 72</a> check on every batch. Note the
+    <code>deletions</code> block: for AI systems it's the clause everyone forgets, and it's the one GDPR erasure
+    (<a href="s73.html">Stage 73</a>) depends on.
+  </p>
+
+  <h2>The source system inventory</h2>
+  <p>
+    One row per source, filled in by talking to owners, not by guessing. For a RAG assistant a realistic inventory
+    looks like:
+  </p>
+  <table>
+    <thead><tr><th>Source</th><th>Owner</th><th>Access path</th><th>Update pattern</th><th>Volume</th><th>Sensitivity</th><th>Deletion signal?</th></tr></thead>
+    <tbody>
+      <tr><td>Guidelines CMS</td><td>clinical-content</td><td>REST export API</td><td>~5 docs/week</td><td>12k docs</td><td>internal</td><td>tombstone feed</td></tr>
+      <tr><td>Formulary DB</td><td>pharmacy-systems</td><td>Postgres replica</td><td>continuous, small</td><td>40k rows</td><td>internal</td><td>CDC deletes</td></tr>
+      <tr><td>Policy PDFs</td><td>compliance</td><td>SharePoint</td><td>monthly, bursty</td><td>800 files</td><td>internal</td><td><strong>none — negotiate</strong></td></tr>
+      <tr><td>Support tickets</td><td>support-ops</td><td>vendor API</td><td>continuous</td><td>300k/yr</td><td><strong>contains PII</strong></td><td>API delete events</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Two rows in that table are project risks wearing a table row's clothing: the source with no deletion signal,
+    and the source containing PII. Surfacing them <em>now</em> is the point of the exercise — the PII row may get
+    excluded entirely, or gated behind the redaction work it implies.
+  </p>
+
+  <h2>Choosing the architecture: batch vs streaming vs CDC</h2>
+  <p>
+    The deciding question is not "which is more modern" — it is <strong>what does the use case's staleness
+    tolerance require, and what does the source actually offer?</strong>
+  </p>
+
+  <table>
+    <thead><tr><th>Pattern</th><th>How it works</th><th>Right when</th><th>Costs</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Batch</strong></td>
+        <td>Scheduled job pulls a full or incremental extract, transforms, loads</td>
+        <td>Staleness tolerance ≥ the schedule interval. Which is most document corpora: guidelines, policies, manuals</td>
+        <td>Staleness up to one interval; full extracts get slow as volume grows — you'll want incremental (s71)</td>
+      </tr>
+      <tr>
+        <td><strong>Streaming</strong></td>
+        <td>Source emits events to a log (Kafka, Kinesis, Pub/Sub); consumers process continuously</td>
+        <td>Minutes-or-less staleness genuinely required, and the source already emits events</td>
+        <td>An always-on distributed system to operate: consumer lag, ordering, at-least-once duplicates, on-call</td>
+      </tr>
+      <tr>
+        <td><strong>CDC</strong></td>
+        <td>Read the database's replication log (Debezium et al.) and get every insert/update/<em>delete</em> as an event</td>
+        <td>Source is a database you can't add instrumentation to, and you need changes — especially deletes — without polling</td>
+        <td>Operationally the fussiest: replication slots, snapshot + stream coordination, schema change handling</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note key">
+    <span class="label">The honest default</span>
+    For AI document pipelines, <strong>incremental batch on a schedule is the right answer far more often than it
+    is the fashionable one.</strong> A guideline corpus that changes five times a week does not need Kafka.
+    Streaming earns its keep when the staleness requirement is real (fraud signals, inventory, live operational
+    data feeding an agent) — and CDC earns its keep as the cleanest source of <em>deletions</em>, which batch
+    extracts are structurally bad at seeing. Many mature estates run batch for documents plus CDC for the one
+    relational source where deletes matter.
+  </div>
+
+  <p>
+    One more axis: <strong>where does transformation happen?</strong> ETL (transform before load) vs ELT (load
+    raw, transform in the warehouse). For AI pipelines a hybrid is normal: land <em>raw</em> documents immutably
+    first (so you can re-chunk and re-embed later without re-fetching — this decision pays off enormously in
+    <a href="s72.html">Stage 72</a>), then run parse → chunk → embed as downstream transformations with their own
+    versioning.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 260" role="img" aria-label="Source systems flow through readiness assessment and data contracts before an architecture is chosen per source: batch, CDC, or streaming — each traced to staleness tolerance and source capability.">
+      <defs>
+        <marker id="a70" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="22" class="tag mut">Sources</text>
+      <rect class="box" x="16" y="34" width="150" height="42" rx="7"/><text x="30" y="52" class="s">document store</text><text x="30" y="66" class="s mut">monthly updates</text>
+      <rect class="box" x="16" y="90" width="150" height="42" rx="7"/><text x="30" y="108" class="s">operational DB</text><text x="30" y="122" class="s mut">deletes must propagate</text>
+      <rect class="box" x="16" y="146" width="150" height="42" rx="7"/><text x="30" y="164" class="s">event feed</text><text x="30" y="178" class="s mut">minutes-level freshness</text>
+
+      <text x="230" y="22" class="tag mut">Assess &amp; contract</text>
+      <rect class="box-a" x="230" y="60" width="180" height="110" rx="9"/>
+      <text x="248" y="84" class="h">readiness + contract</text>
+      <text x="248" y="104" class="s">schema · freshness · SLAs</text>
+      <text x="248" y="120" class="s">ownership · sensitivity</text>
+      <text x="248" y="136" class="s">deletion signal?</text>
+      <text x="248" y="158" class="s" fill="var(--bad)">no rights → source excluded</text>
+
+      <g class="ln">
+        <path d="M166 55 H198 V96 H230" fill="none" marker-end="url(#a70)"/>
+        <path d="M166 111 H230" marker-end="url(#a70)"/>
+        <path d="M166 167 H198 V134 H230" fill="none" marker-end="url(#a70)"/>
+      </g>
+
+      <text x="480" y="22" class="tag mut">Architecture per source</text>
+      <rect class="box" x="480" y="40" width="264" height="46" rx="7"/><text x="496" y="58" class="h">incremental batch</text><text x="496" y="74" class="s mut">staleness tolerance: hours–daily</text>
+      <rect class="box" x="480" y="96" width="264" height="46" rx="7"/><text x="496" y="114" class="h">CDC</text><text x="496" y="130" class="s mut">explicit deletes from the replication log</text>
+      <rect class="box" x="480" y="152" width="264" height="46" rx="7"/><text x="496" y="170" class="h">streaming</text><text x="496" y="186" class="s mut">only when minutes genuinely required</text>
+
+      <g class="ln">
+        <path d="M410 96 H444 V63 H480" fill="none" marker-end="url(#a70)"/>
+        <path d="M410 119 H480" marker-end="url(#a70)"/>
+        <path d="M410 142 H444 V175 H480" fill="none" marker-end="url(#a70)"/>
+      </g>
+
+      <text x="16" y="234" class="s" fill="var(--ok)">each choice traces to staleness tolerance + what the source actually offers</text>
+      <text x="480" y="234" class="s mut">mixed estates are normal; monoculture is fashion</text>
+    </svg>
+    <figcaption>
+      Preparation as a pipeline of decisions: every source passes through measured readiness and a contract before
+      it earns an architecture — and the architecture is chosen per source, traced to staleness tolerance, never
+      to fashion.
+    </figcaption>
+  </figure>
+
+  <h2>The design doc</h2>
+  <p>
+    Preparation ends with a short design document — the artifact a reviewer, a security team, and future-you will
+    actually read. Structure that works:
+  </p>
+  <ol>
+    <li><strong>Use case and staleness tolerance</strong> — one paragraph. Every architecture choice below traces back to this.</li>
+    <li><strong>Source inventory</strong> — the table, with owners and sensitivity, plus the measured readiness numbers.</li>
+    <li><strong>Contracts</strong> — link to each contract; call out what's agreed vs still being negotiated.</li>
+    <li><strong>Architecture</strong> — the chosen pattern per source and the sentence of justification ("batch nightly: tolerance is 24h"; "CDC on formulary: we need deletes"). A diagram: sources → raw store → transform → chunk/embed → vector store → serving.</li>
+    <li><strong>Quality gates</strong> — what gets checked per batch and what happens on failure (previewing s72).</li>
+    <li><strong>Deletion &amp; erasure path</strong> — how a delete at the source propagates to every derived store (previewing s73). If you can't draw this, the design isn't done.</li>
+    <li><strong>Cost estimate</strong> — storage, embedding calls, compute, and the re-embedding contingency.</li>
+    <li><strong>What we're explicitly not doing</strong> — the excluded sources and why. This section prevents scope re-litigation better than any meeting.</li>
+  </ol>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Skipping preparation because "we can iterate."</strong> You can iterate on chunk size. You cannot
+      iterate your way out of a source with no deletion signal or no legal basis for use.</li>
+    <li><strong>Assessing readiness in the abstract</strong> instead of against a use case. "Our data quality is
+      7/10" means nothing; "null rate on <code>effective_date</code> is 22% and retrieval needs it for
+      recency filtering" means something.</li>
+    <li><strong>Contracts as documents nobody enforces.</strong> A contract that no CI check or batch gate
+      validates is a wish. Wire it to the s72 gates or don't bother writing it.</li>
+    <li><strong>Choosing streaming for prestige.</strong> You inherit consumer lag, duplicate delivery and an
+      on-call rotation to shave staleness the use case never needed shaved.</li>
+    <li><strong>Ignoring deletions until delivery.</strong> The deletion path decides architecture (it's the best
+      argument for CDC) — discovering it at GDPR-request time means rebuilding.</li>
+    <li><strong>Not landing raw data immutably.</strong> If chunking is fused into ingestion, every improvement to
+      chunking means re-fetching every source. Land raw, derive everything else.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Readiness checks measure what queries can see.</strong> Correctness — does the data say true
+      things — still needs a domain expert sampling records. Budget for that time; it's the slowest check and the
+      one that finds the scariest problems.</li>
+    <li><strong>Contracts bind the willing.</strong> A vendor API won't sign your YAML. For sources you don't
+      control, the contract degrades into "assumptions we validate on every batch" — same gates, no notice
+      period, so budget for surprise breakage.</li>
+    <li><strong>The inventory rots.</strong> Sources get added, owners change teams. The inventory is a living
+      document tied to the runbook (<a href="s73.html">Stage 73</a>), not a kickoff artifact.</li>
+    <li><strong>This stage can be used to stall.</strong> Preparation for a first pipeline over a few sources is
+      days, not months. If the design doc is taking longer than the build would, you're hiding from the build.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Create <code>capstone/data/inventory.md</code>: the source inventory for CareAssist — guidelines corpus,
+      formulary data, policy PDFs — with owner, access path, update pattern, sensitivity and deletion signal per
+      source.</li>
+    <li>Run a <code>readiness_report()</code>-style profile against the guideline corpus you built in
+      <a href="s50.html">Stage 50</a>; commit the numbers.</li>
+    <li>Write <code>capstone/data/contracts/guidelines.yaml</code> following the schema above, including the
+      deletions clause.</li>
+    <li>Write the design doc (<code>capstone/data/design.md</code>) using the eight-section structure. Choose an
+      architecture per source and justify each in one sentence tied to staleness tolerance.</li>
+    <li>Draw the deletion path end to end: source tombstone → raw store → chunks → embeddings → vector store. If a
+      hop is hand-wavy, mark it <code>TODO</code> honestly — s73 closes it.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      A product manager says "our data is fine, the team uses it every day." What's wrong with that as a readiness
+      assessment?
+      <details><summary>Answer</summary>
+        <p>Fitness for humans and fitness for AI pipelines diverge. Humans route around missing fields, interpret
+        inconsistent values from context, and know which records to distrust — a pipeline does none of that. Data
+        "used every day" can still have 20% nulls in the field retrieval needs, duplicate keys, no deletion
+        signal, and PII the humans mentally skip past. The assessment is per-dimension and per-use-case, and it's
+        measured, not vibed.</p>
+      </details>
+    </li>
+    <li>
+      Your assistant needs warehouse inventory levels. The source is a Postgres database updated continuously;
+      wrong stock answers cost real money within about ten minutes. Batch, streaming, or CDC — and why?
+      <details><summary>Answer</summary>
+        <p>Staleness tolerance is ~minutes, so nightly batch is out. The source is a database you likely can't add
+        event emission to, which is exactly CDC's case: read the replication log, get every change including
+        deletes, no polling load on the source. Streaming proper would require the owning team to emit events —
+        fine if it exists, not worth demanding otherwise. Honest alternative worth stating: micro-batch every few
+        minutes is far simpler operationally and may meet a 10-minute tolerance — say both and let the tolerance
+        number decide.</p>
+      </details>
+    </li>
+    <li>
+      What belongs in a data contract's deletions clause for a RAG source, and why is it special for AI systems?
+      <details><summary>Answer</summary>
+        <p>How deletions are signalled (tombstone feed, CDC delete events, or diff-vs-previous-extract), the
+        consumer's obligation (purge chunks, embeddings and index entries within N hours), and how completion is
+        verified. It's special because derived stores multiply copies: one source document becomes dozens of
+        chunks, embeddings, and index entries, plus possibly caches. Without a designed cascade, "deleted at
+        source" quietly means "still retrievable from the vector store" — a compliance failure and a correctness
+        failure at once.</p>
+      </details>
+    </li>
+    <li>
+      An upstream team refuses to commit to a contract: "we can't promise the schema won't change." What do you
+      do?
+      <details><summary>Answer</summary>
+        <p>Don't escalate first — reduce what you're asking for. Most teams refusing "the schema won't change" will
+        agree to "we'll announce breaking changes in this channel with two weeks notice," which is 80% of the
+        value. Whatever they agree to, wire the assumptions into per-batch validation gates so divergence fails
+        loudly on your side within one run instead of silently corrupting the corpus. If they won't agree even to
+        notification, that's a risk line in the design doc with a cost attached — a decision for the project owner,
+        made visible.</p>
+      </details>
+    </li>
+    <li>
+      Why land raw documents immutably before any parsing or chunking?
+      <details><summary>Answer</summary>
+        <p>Because everything downstream of raw is a derivation you will want to redo: chunking strategies improve,
+        parsers get fixed, embedding models get upgraded (s72's re-embedding economics). If raw is preserved, each
+        of those is a re-derivation from local storage; if it isn't, each one means re-fetching every source —
+        slow, sometimes impossible (source content changed or vanished), and hard on source-system owners. Raw
+        immutable storage is cheap; re-fetching is not. The one caveat: raw stores are in scope for the erasure
+        cascade too.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s70"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <ul>
+    <li>"How would you assess whether an organisation's data is ready for an AI project?"</li>
+    <li>"What is a data contract and what should one contain?"</li>
+    <li>"When would you choose streaming over batch ingestion — and when is batch the right answer?"</li>
+    <li>"What is change data capture and when does it beat both batch and streaming?"</li>
+    <li>"How do you handle upstream schema changes breaking your pipeline?"</li>
+    <li>"Why do deletions deserve special design attention in AI data systems?"</li>
+    <li>"What goes into a pipeline design doc before you write any code?"</li>
+  </ul>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name the readiness dimensions and how each is checked</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can explain why readiness is relative to a use case</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can write a data contract covering schema, freshness, ownership and deletions</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can argue batch vs streaming vs CDC from staleness tolerance, not fashion</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I know why raw data is landed immutably before derivation</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can draw a deletion path from source to vector store</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: inventory, contract and design doc committed</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s70.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

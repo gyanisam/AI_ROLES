@@ -1,0 +1,120 @@
+/* Track 11 exam — Data Engineering for AI. */
+QUIZ.register("t11-exam", [
+{type:"mc",topic:"readiness",q:"Kickoff for a support assistant. The PM says the ticket data is 'great, we use it daily'. The single highest-value thing you do first?",
+ options:[
+ {t:"Run a measured readiness assessment against the use case: profile null rates, freshness, duplicates, deletion signals — and classify sensitivity, since tickets carry PII.",correct:true,why:"Human-usable and pipeline-usable diverge, and the PII row can reshape or kill the source. Measured numbers end arguments; the rights check prevents building something you can't ship."},
+ {t:"Start ingesting a sample so there's a demo quickly.",why:"A demo on data you may have no right to use, with no deletion path, is negative progress."},
+ {t:"Choose the vector database.",why:"Tooling before readiness is the classic inversion."},
+ {t:"Ask for a larger data sample.",why:"More of unassessed data is just more."}]},
+{type:"mc",topic:"architecture",q:"Three sources: policy PDFs updated monthly, a formulary database where deletes must propagate fast, and a requirement that guidelines be retrievable within 24h of publish. Reasonable architecture?",
+ options:[
+ {t:"Incremental batch for the documents (daily), CDC on the formulary database for change-and-delete capture — streaming nowhere, since no requirement is minutes-level.",correct:true,why:"Each choice traces to staleness tolerance and source capability. Mixed estates are normal; monoculture is fashion."},
+ {t:"Kafka for everything, for consistency.",why:"Consistency of tooling isn't a requirement; you'd inherit an always-on distributed system to shave staleness nobody asked for."},
+ {t:"Nightly full re-extract of everything.",why:"Meets freshness today, scales badly, and full extracts are structurally blind to deletes — the formulary requirement fails."},
+ {t:"CDC on the PDFs.",why:"CDC reads database replication logs; SharePoint folders don't have one."}]},
+{type:"mc",topic:"contracts",q:"An upstream team will only commit to 'we'll announce breaking changes in Slack with two weeks notice' — no enforced schema. What do you build on your side?",
+ options:[
+ {t:"Per-batch validation gates encoding your schema and distribution assumptions, so divergence quarantines a batch within one run instead of corrupting the corpus silently.",correct:true,why:"A contract you can't get enforced upstream degrades into assumptions you validate downstream. Notice is 80% of the social value; gates are 100% of the technical protection."},
+ {t:"Nothing — two weeks notice is sufficient.",why:"Notice depends on humans remembering. The gate doesn't."},
+ {t:"A daily full diff of their entire dataset against yesterday's.",why:"Expensive, noisy, and still needs thresholds to interpret — which is what a gate is, minus the design."},
+ {t:"Escalate to management until they adopt a schema registry.",why:"Maybe eventually. Meanwhile you ship the gate, which you needed anyway."}]},
+{type:"mc",topic:"idempotency",q:"Retrieval is returning the same passage three times in one top-k. First hypothesis?",
+ options:[
+ {t:"Non-idempotent ingestion: reruns appended duplicate chunks — check for repeated content hashes with distinct IDs, then fix loading to deterministic-ID, document-replace semantics.",correct:true,why:"The signature symptom of append-only loads meeting the normal life of a pipeline (crashes, retries, backfills)."},
+ {t:"The embedding model over-weights that passage.",why:"Models rank; they don't mint copies. Three hits means three rows."},
+ {t:"k is too high.",why:"Lowering k hides the duplicates without removing them."},
+ {t:"The vector index is corrupted.",why:"Index corruption doesn't manufacture duplicate content; duplicate rows do."}]},
+{type:"mc",topic:"incremental sync",q:"An incremental pipeline checkpointed with `updated_at > checkpoint` (your server's clock, no overlap) has been 'green' for months. What's the latent bug and its symptom?",
+ options:[
+ {t:"Boundary and clock-skew records are silently skipped forever — the corpus has quiet gaps discovered only when a user asks about a document that 'should be there'.",correct:true,why:"Strict inequality drops same-timestamp records; your clock vs the source's drops 'past-dated' writes. Fix: overlap window, checkpoint on max source timestamp received, idempotent writes making replays free."},
+ {t:"The pipeline will eventually crash on the bad checkpoint.",why:"It never crashes. That's what makes it latent."},
+ {t:"Duplicates accumulate.",why:"Opposite: strictness causes gaps. Overlap without idempotency would cause duplicates."},
+ {t:"Checkpoints grow unboundedly.",why:"A checkpoint is one value per source."}]},
+{type:"mc",topic:"parsing",q:"After onboarding a batch of older policy documents, they 'ingest successfully' but never appear in retrieval results. Most likely cause and the missing safeguard?",
+ options:[
+ {t:"They're scanned PDFs — text extraction yielded near-empty chunks. The parser should have reported confidence (extracted chars, needs_ocr) and the gate should have quarantined the batch.",correct:true,why:"The archetypal quiet failure: a visible problem (no text) converted into an invisible one (unretrievable documents that 'loaded fine')."},
+ {t:"The embedding model doesn't understand policy language.",why:"Embeddings encode whatever text arrives. Here almost none did."},
+ {t:"The vector index needs rebuilding.",why:"Indexes can decay recall, but brand-new documents never matching points at their content."},
+ {t:"Chunk size is wrong for PDFs.",why:"Chunking operates on extracted text. There wasn't any."}]},
+{type:"multi",topic:"gates",q:"Which failures would a schema-only validation gate miss? Select all that apply.",
+ options:[
+ {t:"An extract change that drops row volume 60% with perfect types",correct:true,why:"Volume-vs-history is the check that catches it — cheapest and highest-yield."},
+ {t:"A parser regression that halves median chunk length",correct:true,why:"Distribution drift: every row individually valid, the population wrong."},
+ {t:"A batch embedded with the wrong model at the same dimension",correct:true,why:"Schema sees a valid vector. Only an embedding_version uniformity check sees the problem."},
+ {t:"A required column arriving as the wrong type",why:"That one schema validation does catch — it's the case it exists for."}]},
+{type:"mc",topic:"embedding ops",q:"Mid-migration to a new embedding model, retrieval quality reports are weird: some queries fine, some terrible, no errors anywhere. Diagnosis?",
+ options:[
+ {t:"Retrieval is searching a mixed pool — new-model queries scored against not-yet-migrated old-model vectors rank pseudo-randomly, degrading in proportion to the unmigrated fraction.",correct:true,why:"Cross-model similarity is noise wearing confidence. The fix is structural: retrieval reads exactly one embedding_version, asserted at query time, flipped atomically at cutover."},
+ {t:"The new model is worse.",why:"Then degradation would be uniform, and your pre-cutover eval should have caught it."},
+ {t:"The index needs vacuuming.",why:"Bloat slows queries; it doesn't make similarity meaningless."},
+ {t:"Users changed their query style.",why:"Coinciding exactly with your migration? Check the migration."}]},
+{type:"mc",topic:"index ops",q:"IVFFlat index built at 1M rows; corpus now 3M via daily ingestion. Latency dashboards are green. What do you check, and why might it be red?",
+ options:[
+ {t:"Recall vs exact scan on a fixed query set — stale centroids mean a fixed probes count covers a shrinking effective fraction, so recall decays while latency stays flat.",correct:true,why:"Latency hides recall decay by construction. The remedy is reindex concurrently with lists resized — and churny corpora are the standing argument for HNSW."},
+ {t:"CPU utilisation on the database.",why:"Green latency already tells you compute is fine. The question is what the fast queries are missing."},
+ {t:"Whether autovacuum is enabled.",why:"Worth checking for bloat generally, but the drift-specific failure is centroid staleness."},
+ {t:"Nothing — green dashboards mean a healthy index.",why:"The dashboards watch the wrong metric. That's the point of the scheduled recall check."}]},
+{type:"mc",topic:"ACL",q:"Pen-tester's finding: a contractor account got a restricted document's content in an answer, though the citation was hidden. Where was the control, and where should it be?",
+ options:[
+ {t:"It was post-retrieval (or UI-level) filtering; it must be a filter inside the similarity query, with groups from the session — restricted chunks never entering the candidate set.",correct:true,why:"Hiding citations after the content reached the context is cosmetic. Structural prevention is the only version that survives adversarial queries."},
+ {t:"The prompt should have stronger instructions to ignore unauthorised content.",why:"Content in context is the leak. Instructions are not access control."},
+ {t:"The contractor's account should be deleted.",why:"The next restricted-but-relevant document leaks to the next account."},
+ {t:"Retrieval should be disabled for contractors.",why:"Deny-everything is availability failure, not access control. Filter to what they may see."}]},
+{type:"mc",topic:"erasure",q:"Legal forwards an Article 17 erasure request; the subject appears in 12 ingested documents. Deleting the 12 rows from `documents` is insufficient because…",
+ options:[
+ {t:"Derived stores still hold the data: raw landed copies, chunks with embeddings and index entries, cached answers, eval fixtures — the cascade must cover every store and log per-store evidence, then verify independently.",correct:true,why:"One document became dozens of derived copies. 'Deleted at source' without the cascade means 'still retrievable' — a compliance and correctness failure at once."},
+ {t:"You need the subject's consent to delete.",why:"Erasure is the subject exercising a right; consent to comply isn't a thing."},
+ {t:"GDPR doesn't apply to vector stores.",why:"It applies to personal data wherever it's processed. Embeddings derived from the text count."},
+ {t:"Deleting rows breaks foreign keys.",why:"FK design is yours; cascades exist. The real issue is the stores the FK graph doesn't reach — caches, fixtures, raw."}]},
+{type:"mc",topic:"contract enforcement",q:"The upstream team renamed a column with the promised two-weeks Slack notice — posted while your team was at an offsite. Your gate quarantined that night's batch and paged. What does the incident actually demonstrate?",
+ options:[
+ {t:"The system worked: the social contract failed (notice unseen) but the technical contract held — one batch quarantined, corpus intact, remediation is a mapping change plus replay of the quarantined batch.",correct:true,why:"This is why the gate exists even when notice is promised. Announcements depend on humans reading Slack; the gate fires regardless. The postmortem action is a contract-change intake process, not a better Slack channel."},
+ {t:"The gate is too strict — a rename isn't a real breakage.",why:"A renamed column is exactly a breakage: downstream parse and metadata extraction would have written nulls silently."},
+ {t:"You should have someone monitor Slack during offsites.",why:"Scaling human vigilance is the anti-pattern the gate replaces."},
+ {t:"The upstream team violated the contract and should be escalated.",why:"They complied — notice was given. The lesson is that notice alone was never the protection."}]},
+{type:"mc",topic:"backfill economics",q:"A chunker improvement would benefit the whole 4M-chunk corpus. Re-embedding costs about $8k in API calls plus days of pipeline time; the improvement mostly affects tables-heavy documents, about 15% of the corpus. What's the defensible plan?",
+ options:[
+ {t:"Scope the backfill by version stamps and document type: re-chunk and re-embed only the tables-heavy 15%, stamped chunker_version=v2, and let the rest migrate opportunistically on their next natural update.",correct:true,why:"Version stamps exist precisely so backfills can be scoped to rows that need them. Spending the full cost for a small slice of the benefit fails the unit-economics test; a targeted backfill plus lazy migration captures most value at a fraction of the spend."},
+ {t:"Re-embed everything — consistency is worth $8k.",why:"Mixed chunker versions are fine as long as embedding_version is uniform per query pool; chunker consistency has no retrieval-time invariant that justifies 6x the necessary spend."},
+ {t:"Don't ship the improvement; the corpus is too big to migrate.",why:"Corpus size freezing the pipeline is the failure mode version stamps were designed to prevent."},
+ {t:"Ship it for new documents only, forever.",why:"Leaves the 15% that motivated the fix permanently unimproved — the value was in the existing tables-heavy documents."}]},
+{type:"mc",topic:"deletion propagation",q:"Audit finding: documents deleted at the source months ago still surface in answers. The source emits no deletion events; ingestion is incremental on updated_at. Where did the design go wrong?",
+ options:[
+ {t:"Incremental polling is structurally blind to deletes — a removed row just stops appearing. The design needed scheduled key reconciliation (diff source keys against yours, treat missing as deleted) from day one, with the deletion latency written into the design doc.",correct:true,why:"No mechanism, no propagation. The audit found the symptom; the cause is that 'how do deletions reach us?' was never answered per source at design time — the Stage 70 inventory question this track keeps returning to."},
+ {t:"The vector index failed to expire old entries.",why:"Indexes never expire entries on their own; something must issue deletes."},
+ {t:"updated_at should have been indexed.",why:"Performance, not correctness — the deleted rows have no updated_at to see at all."},
+ {t:"Users should report stale answers.",why:"Complaint-driven deletion is an incident stream, not a mechanism — and for erased personal data it's a compliance breach already."}]},
+{type:"mc",topic:"index choice",q:"New deployment: ~2M chunks, high daily churn (thousands of document replacements), strict recall requirements, RAM is available. HNSW or IVFFlat, and why?",
+ options:[
+ {t:"HNSW: churn degrades IVFFlat's fixed centroids toward silent recall decay and repeated reindexing, while HNSW handles incremental inserts and deletes gracefully; you pay more RAM and slower builds, which the constraints say you can afford.",correct:true,why:"The choice follows from churn and the recall requirement, not benchmarks in isolation. IVFFlat's build-time centroid snapshot is exactly wrong for a corpus that changes shape daily."},
+ {t:"IVFFlat: it builds faster and uses less memory.",why:"True properties, wrong constraints — the stated situation has RAM and cares about recall under churn, the axis where IVFFlat loses."},
+ {t:"Neither; exact scan is always safest.",why:"Exact scan at 2M rows per query blows any interactive latency budget; approximate indexes exist for this reason."},
+ {t:"Both, and let the planner choose.",why:"Duplicate indexes double write amplification and RAM while the planner picks one anyway — cost without benefit."}]},
+{type:"mc",topic:"ACL",q:"After moving ACL filtering inside the similarity query, a locked-down team reports many questions now return 'no relevant documents' — their filter leaves only ~200 permitted chunks. What's happening and what's the honest fix?",
+ options:[
+ {t:"Candidate starvation: the ANN index retrieves top-k globally and the ACL filter then discards nearly everything the team can't see. Fix structurally — raise ef_search/probes under selective filters, use partial indexes or partitioning by access domain — and report coverage per group honestly.",correct:true,why:"Filter-before-similarity is correct and stays; the engineering work is making the index efficient under highly selective filters, not weakening access control to improve recall."},
+ {t:"Relax the ACL filter to top up results with adjacent content.",why:"That's reintroducing the leak the pen-test found, dressed as UX."},
+ {t:"Tell the team to write better queries.",why:"Their queries are fine; the candidate set is starved before ranking begins."},
+ {t:"Post-filter instead, then hide unauthorised passages in the UI.",why:"Back to cosmetic control: restricted content in the model's context is the breach."}]},
+{type:"mc",topic:"staleness monitoring",q:"Design a staleness alert for a corpus fed by daily incremental batch. Alerting on 'pipeline job failed' is insufficient because…",
+ options:[
+ {t:"Jobs can succeed while ingesting nothing — a broken checkpoint, revoked credential or silent upstream change yields green runs and an ageing corpus. Monitor the data: max source timestamp ingested vs now, per source, alarmed against the staleness tolerance in the design doc.",correct:true,why:"Freshness is a property of the corpus, not the job. Data-level staleness checks catch the entire class of 'green but frozen' failures, and the threshold comes from the use case's tolerance, not from intuition."},
+ {t:"Job alerts are too noisy.",why:"Keep them — they're just not sufficient. The gap is successful-but-empty runs."},
+ {t:"Daily batch can't go stale within a day.",why:"It can go stale for weeks silently — that's the scenario the data-level check exists for."},
+ {t:"Staleness only matters for streaming pipelines.",why:"Staleness tolerance was the batch pipeline's design input; it must also be its monitored output."}]},
+{type:"mc",topic:"erasure evidence",q:"A regulator asks you to demonstrate that an erasure request from last year was honoured. What artifact answers the question, and what makes it credible?",
+ options:[
+ {t:"The erasure record: request identity and date, the lineage-derived list of affected artifacts per store (raw, chunks, vectors, caches, fixtures), per-store deletion evidence with timestamps, and an independent post-cascade verification query showing zero hits.",correct:true,why:"'We deleted it' is an assertion; the per-store log plus an independent re-query is evidence. This is why the cascade logs as it goes — the audit trail can't be reconstructed a year later."},
+ {t:"A statement from the engineer who ran the deletion.",why:"Memory of a manual action, a year on, across a dozen stores — this is exactly what regulators decline to accept."},
+ {t:"The database backup no longer containing the rows.",why:"Absence in one backup says nothing about the other derived stores — and old backups within retention are their own erasure caveat to document."},
+ {t:"The source system's deletion confirmation.",why:"Covers the source. The question is your derived copies."}]},
+{type:"mc",topic:"cost attribution",q:"Finance flags the AI data platform's spend and asks what it costs 'per unit of value'. The estate serves three product teams from shared pipelines. The useful answer is…",
+ options:[
+ {t:"Unit economics with attribution: cost per 1,000 documents ingested and per 1,000 queries served, split by team via corpus share and query volume — with the step costs flagged (re-embedding migrations as spikes, the index-RAM cliff at corpus growth thresholds).",correct:true,why:"Totals invite budget fights; unit costs let each team see its own consumption and make the marginal decision (onboard this source? migrate this model?) an economic one. The cliffs matter because linear extrapolation is how estates get surprise bills."},
+ {t:"The total monthly bill, since the pipelines are shared.",why:"A single number nobody can act on. Shared infrastructure is why attribution takes work, not why it's skipped."},
+ {t:"Embedding API costs only, since that's the AI-specific part.",why:"Storage, index RAM, egress and pipeline compute are usually the majority; scoping to the fashionable line item misstates the estate."},
+ {t:"An estimate that costs will fall as models get cheaper.",why:"A forecast is not attribution, and index RAM and storage don't follow model-price curves."}]},
+{type:"short",topic:"delivery",q:"You're handing the estate to a platform team in two weeks. Describe what 'delivered' looks like — the artifacts and the test that proves the handover worked.",
+ model:"Artifacts: the updated system map with links to code, dashboards and contracts; the source inventory and contracts with named owners; the runbook — schedules, every alert mapped to meaning/first-diagnostic/remediation/escalation, and checklists for the standard operations (backfill, re-embedding migration, source onboarding, ACL resync, erasure end-to-end) each ending in a verification step; the cost sheet as unit economics (per 1,000 docs ingested, per 1,000 queries) with the re-embedding spike and index-RAM cliff flagged; and the honest known-limits list (sources without deletion signals, OCR ceiling, fine-tuned-model erasure caveat). The test: an engineer from the receiving team executes one real erasure request and one gate-quarantine recovery using only the runbook while I watch silently; every question they ask is a runbook bug to fix. Handover completes when the drill passes and the pager moves.",
+ rubric:["Runbook with alert→action mappings and operation checklists with verification","Cost as unit economics with cliff warnings","Honest known-limits section","The handover drill: someone else executes real operations from the runbook alone"]}
+]);
