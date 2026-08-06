@@ -22,34 +22,53 @@
   }
 
   /* ---------- header ---------- */
-  /* Grouped nav: top-level links plus two dropdown menus. */
+  /* Grouped nav: top-level links plus dropdown menus.
+     Courses comes from CURRICULUM (loaded on every page) so it never goes stale.
+     Roles ids are stable; kept as a static list because roles.js isn't loaded everywhere. */
+  const ROLE_LINKS = [
+    ["solution-engineer", "🚀 AI Solution Engineer"],
+    ["delivery-manager", "🧭 AI Program / Delivery Manager"],
+    ["product-manager", "🧩 AI Product Manager"],
+    ["engineering-manager", "🧑‍💼 AI Engineering Manager"],
+    ["solutions-architect", "🏛 Solutions Architect / FDE"],
+    ["data-engineer", "🛢 AI Data Engineer"],
+    ["mlops-engineer", "⚙️ MLOps / Platform Engineer"],
+    ["business-analyst", "📋 AI Business Analyst"],
+    ["ml-engineer", "🔬 ML Engineer / Researcher"]
+  ];
   const nav = [
     ["index.html", "Home"],
     ["progress.html", "Progress"],
-    ["resources.html", "Resources"],
+    { label: "Courses", items: (typeof CURRICULUM !== "undefined" ? CURRICULUM.tracks : [])
+        .map(t => [`tracks/${t.id}.html`, `${t.emoji} ${t.name}`]) },
+    { label: "Roles", items: ROLE_LINKS.map(([id, name]) => [`roles/${id}.html`, name]) },
     { label: "Reference", items: [
       ["model-atlas.html", "Model atlas"],
       ["ml-reference.html", "ML reference"],
       ["rag-reference.html", "RAG reference"],
+      ["finops-reference.html", "FinOps reference"],
       ["ai-lifecycle.html", "AI lifecycle"],
       ["glossary.html", "Glossary"],
-      ["spec-driven.html", "Spec-driven"]
+      ["spec-driven.html", "Spec-driven"],
+      ["resources.html", "Resources"]
     ]},
     { label: "Career", items: [
       ["usecases.html", "Use cases"],
+      ["system-design.html", "System-design drills"],
       ["ai-pm-playbook.html", "AI PM playbook"],
       ["switching-in.html", "Switching in"],
       ["final-exam.html", "Final exam"]
     ]}
   ];
   const here = location.pathname.split("/").pop();
-  const navLink = ([h, t]) => `<a href="${r(h)}" class="${here === h ? "current" : ""}">${t}</a>`;
+  const isHere = h => here === h.split("/").pop();
+  const navLink = ([h, t]) => `<a href="${r(h)}" class="${isHere(h) ? "current" : ""}">${t}</a>`;
   const navHTML = nav.map(item => {
     if (Array.isArray(item)) return navLink(item);
-    const open = item.items.some(([h]) => h === here);
+    const open = item.items.some(([h]) => isHere(h));
     return `<div class="nav-group ${open ? "current-group" : ""}">
       <button type="button" class="nav-group-btn ${open ? "current" : ""}" aria-haspopup="true" aria-expanded="false">${item.label} <span class="chev">▾</span></button>
-      <div class="nav-menu">${item.items.map(navLink).join("")}</div>
+      <div class="nav-menu" role="menu">${item.items.map(navLink).join("")}</div>
     </div>`;
   }).join("");
 
@@ -66,6 +85,7 @@
       <nav class="header-links">
         ${navHTML}
       </nav>
+      <button class="icon-btn" id="searchBtn" title="Search (press /)" aria-label="Search">🔍</button>
       <button class="icon-btn" id="menuBtn" title="Menu" aria-label="Menu">☰</button>
       <button class="icon-btn" id="themeBtn" title="Light / dark" aria-label="Toggle theme">◐</button>
     </div>
@@ -95,6 +115,91 @@
   }
   paintHeaderBar();
   document.addEventListener("progress:changed", paintHeaderBar);
+
+  /* ---------- favicon + meta description ---------- */
+  if (!document.querySelector("link[rel~='icon']")) {
+    const fav = document.createElement("link");
+    fav.rel = "icon";
+    fav.href = "data:image/svg+xml," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🎯</text></svg>');
+    document.head.appendChild(fav);
+  }
+  if (!document.querySelector("meta[name='description']")) {
+    const md = document.createElement("meta");
+    md.name = "description";
+    md.content = "AI-ready — pick your target AI role and follow a beginner-to-job-ready training route: courses, role kits, interview preparation and worked use cases.";
+    document.head.appendChild(md);
+  }
+
+  /* ---------- breadcrumb on stage pages ---------- */
+  if (stageId && typeof CURRICULUM !== "undefined") {
+    const tr = CURRICULUM.tracks.find(t => t.stages.some(s => s.id === stageId));
+    const st = tr && tr.stages.find(s => s.id === stageId);
+    const page = document.querySelector(".page");
+    if (tr && st && page) {
+      const bc = document.createElement("nav");
+      bc.setAttribute("aria-label", "Breadcrumb");
+      bc.className = "meta";
+      bc.style.cssText = "margin-bottom:.8rem;font-size:.85rem";
+      const idx = tr.stages.indexOf(st) + 1;
+      bc.innerHTML = `<a href="${r("index.html")}">Home</a> › <a href="${r("tracks/" + tr.id + ".html")}">${tr.emoji} ${tr.name}</a> › <span>Stage ${idx} of ${tr.stages.length}</span>`;
+      page.prepend(bc);
+    }
+  }
+
+  /* ---------- site search (press / or the 🔍 button) ---------- */
+  function buildSearchIndex() {
+    const items = [];
+    if (typeof CURRICULUM !== "undefined") {
+      CURRICULUM.tracks.forEach(t => {
+        items.push({ label: `${t.emoji} ${t.name}`, meta: "track", href: `tracks/${t.id}.html` });
+        t.stages.forEach(s => items.push({ label: s.title, meta: `stage · ${t.name}`, href: `stages/${s.id}.html` }));
+      });
+    }
+    ROLE_LINKS.forEach(([id, name]) => items.push({ label: name, meta: "role kit", href: `roles/${id}.html` }));
+    [["rag-reference.html","RAG reference"],["ml-reference.html","ML reference"],["finops-reference.html","FinOps reference"],
+     ["ai-lifecycle.html","AI lifecycle"],["glossary.html","Glossary"],["model-atlas.html","Model atlas"],
+     ["usecases.html","Use-case gallery"],["system-design.html","System-design drills"],["resources.html","Resources"],
+     ["ai-pm-playbook.html","AI PM playbook"],["switching-in.html","Switching in"],["final-exam.html","Final assessment"],
+     ["spec-driven.html","Spec-driven development"],["progress.html","Progress dashboard"]]
+      .forEach(([h, l]) => items.push({ label: l, meta: "page", href: h }));
+    return items;
+  }
+  let searchEl = null;
+  function openSearch() {
+    if (searchEl) { searchEl.querySelector("input").focus(); return; }
+    const idx = buildSearchIndex();
+    searchEl = document.createElement("div");
+    searchEl.className = "search-overlay";
+    searchEl.innerHTML = `<div class="search-box" role="dialog" aria-label="Site search">
+      <input type="search" placeholder="Search tracks, stages, roles, references…" aria-label="Search query">
+      <div class="search-results" role="listbox"></div></div>`;
+    document.body.appendChild(searchEl);
+    const input = searchEl.querySelector("input");
+    const out = searchEl.querySelector(".search-results");
+    function paintResults(q) {
+      const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+      const hits = !terms.length ? [] : idx.filter(i =>
+        terms.every(t => (i.label + " " + i.meta).toLowerCase().includes(t))).slice(0, 12);
+      out.innerHTML = hits.length
+        ? hits.map(h => `<a href="${r(h.href)}" role="option"><span>${h.label}</span><span class="meta">${h.meta}</span></a>`).join("")
+        : (q ? '<div class="meta" style="padding:.6rem .8rem">No matches.</div>' : "");
+    }
+    input.addEventListener("input", () => paintResults(input.value));
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter") { const a = out.querySelector("a"); if (a) a.click(); }
+      if (e.key === "Escape") closeSearch();
+    });
+    searchEl.addEventListener("click", e => { if (e.target === searchEl) closeSearch(); });
+    input.focus();
+  }
+  function closeSearch() { if (searchEl) { searchEl.remove(); searchEl = null; } }
+  header.querySelector("#searchBtn").addEventListener("click", openSearch);
+  document.addEventListener("keydown", e => {
+    if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault(); openSearch();
+    }
+  });
 
   /* ---------- copy buttons on code blocks ---------- */
   document.querySelectorAll("pre").forEach(pre => {

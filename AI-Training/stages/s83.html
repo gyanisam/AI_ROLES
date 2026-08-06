@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training: LoRA &amp; QLoRA hands-on</title>
+<link rel="stylesheet" href="../assets/styles.css">
+<script>try{var t=localStorage.getItem("aise-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root=".." data-stage="s83">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t14.html">🎛️ Track 14 · Fine-tuning &amp; Model Customization</a></div>
+  <h1>Training: LoRA &amp; QLoRA hands-on</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    LoRA trains two small matrices per layer instead of the whole model — which is why a useful tune fits on one
+    modest GPU — and the skills that matter are knowing which few hyperparameters actually move results and how
+    to read a loss curve honestly.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Full fine-tuning of even an 8B model means updating and storing optimiser state for eight billion parameters
+    — out of reach for most teams and unnecessary for the three legitimate cases from
+    <a href="s82.html">Stage 82</a>. Parameter-efficient fine-tuning (PEFT), and LoRA specifically, is how
+    customization actually happens in industry: on <a href="s55.html">Stage 55</a>'s open models, on hardware a
+    team can rent by the hour.
+  </p>
+  <p>
+    The role expectation is not that you've memorised trainer flags. It's that you can explain <em>what a LoRA
+    adapter physically is</em>, defend your rank and learning-rate choices with something better than folklore,
+    look at a loss curve and say "this is overfitting, stop" — and, when someone proposes a hosted fine-tuning
+    API instead, compare the two options on cost and control rather than ideology.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener">LoRA: Low-Rank Adaptation of Large Language Models (Hu et al.)</a></div>
+      <div class="w-why">The original paper. Read sections 1–4: the key insight is that weight <em>updates</em> during adaptation have low intrinsic rank, so you can learn them as a product of two thin matrices.</div>
+      <div class="w-meta">~40 min · paper</div>
+    </div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://arxiv.org/abs/2305.14314" target="_blank" rel="noopener">QLoRA: Efficient Finetuning of Quantized LLMs (Dettmers et al.)</a></div>
+      <div class="w-why">Freeze the base model in 4-bit, train LoRA adapters in higher precision on top. This is the paper that put fine-tuning on a single consumer GPU. Skim the NF4 details; internalise the architecture.</div>
+      <div class="w-meta">~30 min · paper</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://huggingface.co/docs/peft/index" target="_blank" rel="noopener">PEFT documentation (Hugging Face)</a></div>
+      <div class="w-why">The library you'll actually use. The LoRA conceptual guide and the LoraConfig reference are the pages to have open while writing the training script below.</div>
+      <div class="w-meta">~25 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=LoRA+QLoRA+fine-tuning+explained+peft+trl" target="_blank" rel="noopener">Search: <em>"LoRA QLoRA fine-tuning explained"</em></a></div>
+      <div class="w-why">A visual walkthrough of the adapter math helps it stick. Prefer explanations that show the B×A decomposition explicitly; skip anything that's just a notebook speedrun.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>What a LoRA adapter actually is</h2>
+  <p>
+    A transformer layer's weight matrix W is huge — say 4096×4096, ~16.8M parameters, and there are dozens of
+    them. Full fine-tuning learns a new ΔW of the same size for each. LoRA's bet, borne out empirically: the
+    <em>update</em> ΔW needed to adapt a pretrained model to a task has low intrinsic rank — it can be well
+    approximated as the product of two thin matrices:
+  </p>
+  <p style="text-align:center"><code>W′ = W + (α / r) · B · A</code>&nbsp;&nbsp;where A is r×4096, B is 4096×r, and r ≪ 4096</p>
+  <ul>
+    <li><strong>W stays frozen.</strong> No gradients, no optimiser state for the base weights. This is where the
+      memory savings come from — optimiser state (Adam keeps two moments per parameter) is the real killer in
+      full fine-tuning, not the weights themselves.</li>
+    <li><strong>A and B are the adapter.</strong> At r=16 on a 4096×4096 matrix that's 2×16×4096 ≈ 131k trainable
+      parameters instead of 16.8M — under 1%. Across a whole 8B model, a typical LoRA trains tens of millions of
+      parameters, not billions, and the saved adapter file is tens of megabytes.</li>
+    <li><strong>A is initialised random, B initialised zero</strong> — so B·A starts at zero and training begins
+      from exactly the base model's behaviour, drifting only as far as the data pushes it.</li>
+    <li><strong>At inference you can merge:</strong> compute W + (α/r)BA once and serve a plain model with zero
+      added latency — or keep the adapter separate and hot-swap it (<a href="s85.html">Stage 85</a>).</li>
+  </ul>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 280" role="img" aria-label="LoRA adapter injection into a transformer block: the frozen weight matrix W processes the input as usual, while a parallel path through thin matrices A then B, scaled by alpha over r, is added to the output; only A and B receive gradients.">
+      <defs>
+        <marker id="a83" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="20" y="24" class="tag mut">Inside one attention projection (per adapted layer)</text>
+
+      <rect class="box" x="20" y="120" width="90" height="40" rx="8"/>
+      <text x="42" y="145" class="h">x in</text>
+
+      <rect class="box" x="200" y="60" width="200" height="60" rx="8"/>
+      <text x="238" y="86" class="h">W (frozen)</text>
+      <text x="238" y="104" class="s mut">4096×4096 · no gradients</text>
+
+      <rect class="box-a" x="200" y="180" width="88" height="44" rx="8"/>
+      <text x="222" y="200" class="h">A</text>
+      <text x="212" y="216" class="s mut">r×4096</text>
+      <rect class="box-a" x="312" y="180" width="88" height="44" rx="8"/>
+      <text x="334" y="200" class="h">B</text>
+      <text x="322" y="216" class="s mut">4096×r · init 0</text>
+
+      <g class="ln">
+        <path d="M110 130 H160 V90 H200" marker-end="url(#a83)" fill="none"/>
+        <path d="M110 150 H160 V202 H200" marker-end="url(#a83)" fill="none"/>
+        <path d="M288 202 H312" marker-end="url(#a83)"/>
+        <path d="M400 90 H560 V128 H600" marker-end="url(#a83)" fill="none"/>
+        <path d="M400 202 H560 V152 H600" marker-end="url(#a83)" fill="none"/>
+      </g>
+
+      <circle class="box" cx="620" cy="140" r="20"/>
+      <text x="613" y="146" class="h">+</text>
+      <path class="ln" d="M640 140 H690" marker-end="url(#a83)"/>
+      <text x="694" y="144" class="h">out</text>
+
+      <text x="410" y="180" class="s mut">× (α / r) scale</text>
+      <text x="200" y="250" class="s" fill="var(--ok)">only A and B get gradients — &lt;1% of parameters</text>
+      <text x="200" y="268" class="s mut">QLoRA: same picture, but W is stored 4-bit (NF4); adapters stay bf16</text>
+    </svg>
+    <figcaption>
+      LoRA in one layer: the frozen path through W plus a trainable low-rank bypass through A then B, scaled by
+      α/r and added to the output. B starts at zero, so training starts from exactly the base model.
+    </figcaption>
+  </figure>
+
+  <h2>Rank and alpha, honestly explained</h2>
+  <ul>
+    <li><strong>Rank r is the adapter's capacity</strong> — how expressive the learned update can be. r=8–16
+      covers most style/format tunes; r=32–64 for harder behavioural shifts. Doubling r doubles adapter
+      parameters, but results plateau quickly: the LoRA paper found even r=1–4 competitive on many tasks. If
+      r=16 isn't learning your task, the fix is almost always the dataset, not r=256.</li>
+    <li><strong>Alpha is a scaling constant</strong>: the adapter's contribution is multiplied by α/r. The common
+      convention α = 2r keeps that ratio fixed so runs at different ranks are comparable; since the ratio just
+      multiplies the adapter's output, alpha and learning rate are partly interchangeable — which is why
+      cargo-culted "magic alphas" are folklore. Pick α=2r, tune the learning rate, move on.</li>
+    <li><strong>Target modules matter more than either.</strong> Adapting only the attention q/v projections (the
+      paper's default) is often enough; adapting all linear layers, MLPs included (the QLoRA recipe), buys more
+      capacity for a few more megabytes. This choice changes results more than fiddling r between 16 and 32.</li>
+  </ul>
+
+  <h2>QLoRA — the same idea on one GPU</h2>
+  <p>
+    QLoRA changes nothing about the adapters. It changes how the <em>frozen</em> base is stored: quantised to
+    4-bit NF4, dequantised on the fly per matmul, with gradients flowing through to bf16 adapters. An 8B model's
+    weights drop from ~16GB (bf16) to ~5GB, so the whole training job — weights, adapters, gradients, optimiser
+    state, activations — fits in a 24GB consumer GPU. The trade: slower steps (dequantisation costs) and a small
+    quality cost versus bf16 LoRA — usually negligible for the tasks in this track, but it's a knob you know
+    you're turning.
+  </p>
+
+  <h2>A complete runnable fine-tune</h2>
+  <p>
+    The full stack: <code>transformers</code> for the model, <code>peft</code> for LoRA, <code>trl</code> for the
+    SFT trainer, <code>bitsandbytes</code> for 4-bit. This trains on the JSONL you built in
+    <a href="s82.html">Stage 82</a>:
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>train_lora.py</span></div>
+<pre><code>import torch
+from datasets import load_dataset
+from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+from peft import LoraConfig
+from trl import SFTConfig, SFTTrainer
+
+MODEL = "Qwen/Qwen2.5-7B-Instruct"   # or meta-llama/Llama-3.1-8B-Instruct
+
+bnb = BitsAndBytesConfig(             # QLoRA: frozen base in 4-bit NF4
+    load_in_4bit=True,
+    bnb_4bit_quant_type="nf4",
+    bnb_4bit_compute_dtype=torch.bfloat16,
+    bnb_4bit_use_double_quant=True,
+)
+model = AutoModelForCausalLM.from_pretrained(
+    MODEL, quantization_config=bnb, device_map="auto")
+tokenizer = AutoTokenizer.from_pretrained(MODEL)
+
+peft_config = LoraConfig(
+    r=16, lora_alpha=32, lora_dropout=0.05,      # alpha = 2r convention
+    target_modules=["q_proj", "k_proj", "v_proj", "o_proj",
+                    "gate_proj", "up_proj", "down_proj"],
+    task_type="CAUSAL_LM",
+)
+
+data = load_dataset("json", data_files={
+    "train": "data/train.jsonl", "validation": "data/val.jsonl"})
+
+args = SFTConfig(
+    output_dir="out/sbar-lora-v1",
+    num_train_epochs=2,                # 1–3; more is asking to overfit
+    per_device_train_batch_size=2,
+    gradient_accumulation_steps=8,     # effective batch 16
+    learning_rate=2e-4,                # LoRA's usual range: 1e-4 – 3e-4
+    lr_scheduler_type="cosine",
+    warmup_ratio=0.03,
+    bf16=True,
+    max_length=2048,
+    eval_strategy="steps", eval_steps=50,
+    save_strategy="steps", save_steps=50,
+    load_best_model_at_end=True,       # pick checkpoint by val loss
+    metric_for_best_model="eval_loss",
+    logging_steps=10,
+    report_to="none",                  # or wandb/mlflow — Stage 31 discipline
+)
+
+trainer = SFTTrainer(
+    model=model, args=args, peft_config=peft_config,
+    train_dataset=data["train"], eval_dataset=data["validation"],
+    processing_class=tokenizer,
+)
+trainer.train()
+trainer.save_model("out/sbar-lora-v1/final")   # saves ADAPTER only (~50–200MB)</code></pre></div>
+
+  <p>
+    Note what the trainer does with your chat-format dataset: it applies the tokenizer's chat template to each
+    <code>messages</code> list automatically — the <a href="s82.html">Stage 82</a> template discipline, honoured
+    by using the library instead of string glue. Log the run's config, dataset hash, and metrics with your
+    <a href="s31.html">Stage 31</a> tracking setup; "which data trained v1?" must never be a mystery.
+  </p>
+
+  <h2>Hyperparameters that matter vs folklore</h2>
+  <table>
+    <thead><tr><th>Knob</th><th>Verdict</th><th>Guidance</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Learning rate</strong></td><td>Matters most</td><td>LoRA tolerates ~10× higher LR than full tuning; 1e-4–3e-4 is the working range. Too high: loss spikes or the model's general fluency degrades. Too low: nothing learns in 2 epochs. This is the knob to sweep first.</td></tr>
+      <tr><td><strong>Epochs</strong></td><td>Matters</td><td>1–3. Small curated sets overfit fast; watch validation loss, not the epoch count you planned.</td></tr>
+      <tr><td><strong>Effective batch size</strong></td><td>Matters somewhat</td><td>8–32 via gradient accumulation. Mostly interacts with LR; huge batches on a 1k-example set just mean fewer, noisier-averaged steps.</td></tr>
+      <tr><td><strong>Target modules</strong></td><td>Matters</td><td>All-linear vs q/v-only is a real capacity difference. Decide deliberately.</td></tr>
+      <tr><td><strong>Rank r</strong></td><td>Plateaus early</td><td>8–32 for this track's tasks. If it's failing at 16, look at the data.</td></tr>
+      <tr><td><strong>Alpha</strong></td><td>Mostly folklore</td><td>Set α=2r and stop reading forum threads about it — its effect folds into LR.</td></tr>
+      <tr><td><strong>Dropout, warmup, scheduler shape</strong></td><td>Folklore territory</td><td>Defaults (0.05, 3%, cosine) are fine. Changing these to rescue a failing run treats symptoms.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Reading the loss curves</h2>
+  <p>Train and validation loss, plotted together, tell you nearly everything:</p>
+  <ul>
+    <li><strong>Healthy:</strong> both fall, validation flattens; stop at the flat. <code>load_best_model_at_end</code>
+      automates picking that checkpoint.</li>
+    <li><strong>Overfitting signature:</strong> train keeps falling, <strong>validation turns upward</strong>. The
+      model is memorising your examples. Fewer epochs, more/better-deduped data, or accept the earlier checkpoint.
+      With a 1k-example set this can happen mid-epoch-two.</li>
+    <li><strong>Nothing learning:</strong> both curves barely move. LR too low, wrong target modules, or — check
+      first — a formatting bug means the model's already near-zero loss on your data (e.g. loss unmasked and
+      dominated by easy user tokens).</li>
+    <li><strong>Spikes / divergence:</strong> LR too high, or a batch of corrupted examples. A single repeating
+      spike at the same step each epoch points to specific bad data — find those examples.</li>
+    <li><strong>Suspiciously low validation loss:</strong> not a win — check for train/val leakage
+      (<a href="s82.html">Stage 82</a>'s dedupe and entity-split discipline).</li>
+  </ul>
+  <div class="note warn">
+    <span class="label">Loss is not the metric</span>
+    Validation loss picks checkpoints; it does not prove the tune is good. A model can hit lovely loss numbers by
+    matching surface format while failing the task. The judge is <a href="s84.html">Stage 84</a>'s eval —
+    tuned vs base+prompting on the golden set. Never announce success from a loss curve.
+  </div>
+
+  <h2>Hosted alternatives — and the cost comparison</h2>
+  <p>
+    OpenAI, Google, Mistral and others offer fine-tuning as an API: upload JSONL (nearly the same chat format),
+    pay per training token, and the tuned model is served for you at a per-token premium over the base model.
+    How to choose, honestly:
+  </p>
+  <table>
+    <thead><tr><th></th><th>Self-hosted LoRA (open model)</th><th>Hosted fine-tuning API</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Training cost</strong></td><td>GPU rental — a 7–8B QLoRA on 1–2k examples is a few hours on one A100/4090-class card: tens of dollars, or less</td><td>Per training token; small jobs are typically tens of dollars too — comparable at this scale</td></tr>
+      <tr><td><strong>Serving cost</strong></td><td>You run the GPU (Stage 85's vLLM) — wins at sustained high volume, loses at trickle volume where the GPU idles</td><td>Per token, often ~1.5–2× the base model's price — wins at low/spiky volume, no idle cost</td></tr>
+      <tr><td><strong>Control</strong></td><td>Full: weights, checkpoints, target modules, merge/swap, data never leaves you</td><td>Limited knobs (epochs, LR multiplier); data goes to the provider — check your data-processing terms</td></tr>
+      <tr><td><strong>Ops burden</strong></td><td>Yours: serving, scaling, monitoring (Stage 85)</td><td>Theirs — genuinely significant if you don't already run GPUs</td></tr>
+      <tr><td><strong>Model ceiling</strong></td><td>Best open weights you can host</td><td>Tunable frontier-lab models, often a capability tier up</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The honest summary: at prototype scale the hosted API is usually the faster path; at sustained volume, or
+    when data cannot leave your boundary, self-hosted LoRA wins. Teams that already run
+    <a href="s55.html">Stage 55</a>'s serving stack pay little marginal ops cost; teams that don't should price
+    that burden in real engineer-weeks, not optimism.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Announcing success from the loss curve.</strong> Loss picks checkpoints. The eval set judges.</li>
+    <li><strong>Cranking rank to fix a data problem.</strong> If r=16 can't learn it, r=256 memorises it. The
+      dataset is nearly always the fix.</li>
+    <li><strong>Training many epochs on a tiny set "because loss kept improving".</strong> Train loss always keeps
+      improving — that's memorisation. Validation loss is the one allowed to vote.</li>
+    <li><strong>Full-precision assumptions on quantised comparisons.</strong> Comparing QLoRA-trained-then-merged
+      quality against a bf16 baseline without noting quantisation effects confuses the attribution.</li>
+    <li><strong>Forgetting to log the run.</strong> No dataset hash, no config, no metrics recorded — three tunes
+      later, nobody knows which adapter came from what. <a href="s31.html">Stage 31</a> applies to training runs
+      doubly.</li>
+    <li><strong>Sweeping folklore knobs.</strong> Days on alpha, dropout and scheduler shape; the LR was wrong the
+      whole time.</li>
+    <li><strong>Ignoring the provider's terms.</strong> Hosted tuning sends your (scrubbed, you did scrub?)
+      customer data to a third party. That's a data-processing decision, not just a technical one.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>LoRA adapts; it doesn't teach much that's new.</strong> Low-rank updates steer existing capability.
+      Genuinely new knowledge or skills at depth need full fine-tuning or continued pretraining — different
+      projects, different budgets.</li>
+    <li><strong>Catastrophic forgetting is real, just muted.</strong> Even LoRA can degrade general capability if
+      overtrained on a narrow distribution — which is why <a href="s84.html">Stage 84</a> runs a general-capability
+      regression suite, not just the task eval.</li>
+    <li><strong>Quantisation is a quality trade.</strong> QLoRA's 4-bit base costs a little accuracy and step
+      speed. Usually negligible here; not always. If the tune underperforms mysteriously, a bf16 LoRA re-run is a
+      legitimate ablation.</li>
+    <li><strong>This stage covers SFT only.</strong> Preference tuning (DPO/RLHF-style methods, also in TRL)
+      optimises "which answer is better" rather than "imitate this answer" — the natural next step when you have
+      preference pairs rather than gold outputs, and out of scope for this track's capstone.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Port <code>train_lora.py</code> into <code>capstone/tuning/</code>, pointed at the Stage 82 splits.
+      Train the SBAR summariser adapter on a rented GPU (or the hosted-API equivalent if GPU access is genuinely
+      unavailable — record which path and why in <code>TRAINING.md</code>).</li>
+    <li>Log the run — config, dataset hash, train/val curves — with your Stage 31 tracking setup. Save the loss
+      curves image into <code>capstone/tuning/runs/v1/</code>.</li>
+    <li>Write three sentences in <code>TRAINING.md</code> interpreting your loss curves: healthy, overfit, or
+      not-learning, and what you did about it.</li>
+    <li>Produce <code>out/sbar-lora-v1/final</code> as the adapter artifact for Stages 84–85, and record its size
+      — the "the whole tune is 100MB" fact should be your own measurement, not the course's claim.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      Compute the trainable-parameter fraction: an 8B model where LoRA at r=16 targets 7 projection matrices per
+      layer × 32 layers, each roughly 4096×4096 (treat them as square for the estimate).
+      <details><summary>Answer</summary>
+        <p>Per matrix: 2 × 16 × 4096 = 131,072 adapter parameters. Per layer: 7 × 131,072 ≈ 917k. Whole model:
+        32 × 917k ≈ 29.4M trainable parameters — against 8B total, about 0.37%. (Real projection shapes vary —
+        MLP matrices are wider — so real numbers land in the tens of millions, 0.3–1%. The point survives the
+        approximation: you train under 1% and the adapter file is tens of MB.)</p>
+      </details>
+    </li>
+    <li>
+      Your validation loss decreases for 150 steps, then rises steadily while train loss keeps falling. Name the
+      condition, the checkpoint you ship, and two changes for the next run.
+      <details><summary>Answer</summary>
+        <p>Overfitting — the model is memorising the training set. Ship the checkpoint at the validation minimum
+        (~step 150; <code>load_best_model_at_end</code> does this). Next run: fewer epochs (or early stopping),
+        and improve the data — more examples, or better dedup if near-duplicates let it memorise fast. Lowering
+        LR slightly is a distant third. Raising rank would make it worse.</p>
+      </details>
+    </li>
+    <li>
+      Both loss curves are almost flat from step one at a low value. A teammate celebrates "it converged
+      instantly". What do you check first?
+      <details><summary>Answer</summary>
+        <p>A formatting/masking bug. Flat-from-the-start low loss usually means the objective is trivially easy:
+        loss computed over the whole sequence (dominated by easy-to-predict boilerplate), a template bug making
+        every target near-identical, or the model effectively predicting padding. Check what tokens the loss is
+        actually computed on and decode a few collated batches by hand. Real learning shows a falling curve;
+        instant convergence is a bug signature, not a triumph.</p>
+      </details>
+    </li>
+    <li>
+      Volume maths: your tuned 7B model would serve 5M requests/month at ~1,500 tokens each. A hosted tuned model
+      costs $0.60/M input tokens; a dedicated A100-class GPU rents at ~$1,200/month and handles the load. Which
+      is cheaper, and where's the crossover?
+      <details><summary>Answer</summary>
+        <p>Hosted: 5M × 1,500 = 7.5B tokens/month × $0.60/M ≈ $4,500/month. Self-hosted: ~$1,200 + ops time. At
+        this volume self-hosting wins by ~3–4× on raw compute — the crossover sits where token spend equals GPU
+        rent, ≈ 2B tokens/month (~1.3M such requests). Below that, hosted wins because your GPU idles; above it,
+        self-hosting wins <em>if</em> you honestly price the ops burden (deploy, monitor, upgrade — Stage 85) into
+        the comparison. Numbers move yearly; redo the arithmetic, keep the method.</p>
+      </details>
+    </li>
+    <li>
+      Why does LoRA initialise B to zero, and what would go wrong initialising both A and B randomly?
+      <details><summary>Answer</summary>
+        <p>With B=0, the product BA is zero at step one, so W′ = W exactly — training starts from the unmodified
+        base model and the adapter drifts away only as gradients demand. With both random, BA injects random
+        noise into every adapted layer before any learning happens: the model starts <em>worse</em> than base,
+        early loss reflects recovering from self-inflicted damage, and with dozens of adapted layers the
+        compounded perturbation can destabilise training outright.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s83"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Explain LoRA to me — what is actually being trained?"</summary>
+    <p>The base weights stay frozen; for each adapted matrix W we learn a low-rank update as two thin matrices —
+    W′ = W + (α/r)·B·A, with A r-by-d and B d-by-r, B initialised to zero so training starts from the base
+    model's exact behaviour. Only A and B get gradients — under 1% of parameters — which kills the optimiser-state
+    memory cost that makes full tuning expensive. The adapter saves as a file of tens of megabytes that you can
+    merge into the weights for zero-latency serving or hot-swap at runtime.</p>
+  </details>
+  <details>
+    <summary>"What does QLoRA add over LoRA?"</summary>
+    <p>Nothing about the adapters — it changes how the frozen base is stored: quantised to 4-bit NF4,
+    dequantised on the fly, with bf16 adapters trained on top. That drops an 8B model's weight memory from ~16GB
+    to ~5GB, putting the whole training job on a single 24GB GPU. The trade is slower steps and a small quality
+    cost versus bf16 LoRA — usually negligible, but it's a knob you're consciously turning, and a bf16 re-run is
+    the honest ablation if results disappoint.</p>
+  </details>
+  <details>
+    <summary>"Which hyperparameters actually matter in a LoRA fine-tune?"</summary>
+    <p>Learning rate first — LoRA runs about 10× hotter than full tuning, 1e-4 to 3e-4, and it's the knob to
+    sweep. Then epochs (1–3, governed by validation loss, not plans) and which modules you adapt — all-linear
+    versus attention-only is a real capacity difference. Rank plateaus early; 8–32 covers most tasks, and if 16
+    isn't learning it the dataset is the problem. Alpha mostly folds into learning rate — set α=2r and move on.
+    Dropout and scheduler shape are folklore territory at this scale.</p>
+  </details>
+  <details>
+    <summary>"How do you know when to stop training, and how do you spot overfitting?"</summary>
+    <p>Plot train and validation loss together. Healthy is both falling with validation flattening — stop there
+    and keep that checkpoint. The overfit signature is train still falling while validation turns upward: the
+    model is memorising. On a 1k-example set that can happen inside two epochs. And a suspiciously low validation
+    loss isn't a win — it's a leakage check. Finally, loss only picks checkpoints; the tune is judged by the eval
+    set against base-plus-prompting, never by the curve.</p>
+  </details>
+  <details>
+    <summary>"Would you use a hosted fine-tuning API or tune an open model yourself?"</summary>
+    <p>It's economics and data boundaries, not ideology. Training cost is comparable at small scale. Serving is
+    the decider: hosted wins at low or spiky volume because you pay per token and nothing idles; self-hosted wins
+    at sustained volume — the crossover is where token spend passes GPU rent — and wins outright when data can't
+    leave the boundary. The hidden term is ops: if the team doesn't already run a serving stack, price those
+    engineer-weeks honestly. Hosted also offers stronger base models but fewer knobs and the data goes to the
+    provider.</p>
+  </details>
+  <details>
+    <summary>"What's the difference between rank and alpha, and how do you pick them?"</summary>
+    <p>Rank is the adapter's capacity — the width of the low-rank bottleneck; alpha is a scale on the adapter's
+    output, applied as α/r. Results plateau quickly in rank, so I start at 8–16 for style tasks and 32 for
+    harder shifts, and treat 'raise the rank' as a smell that the data needs work. Alpha I fix at 2r by
+    convention — because its effect is a multiplier on the adapter path, it trades off against learning rate
+    almost directly, so sweeping both is sweeping one thing twice.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can write W′ = W + (α/r)BA and say what's frozen, what's trained, and why B starts at zero</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can explain where full fine-tuning's memory actually goes, and what LoRA and QLoRA each save</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can rank the hyperparameters by real impact and defend α=2r as a convention, not magic</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can name the four loss-curve signatures and the response to each</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can run the transformers+peft+trl training script and say what each config block does</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can do the hosted-vs-self-hosted cost comparison with real numbers</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I know why loss curves never declare victory — only Stage 84's eval does</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: adapter trained, run logged, curves interpreted in TRAINING.md</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s83.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

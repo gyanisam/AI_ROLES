@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knowledge graphs &amp; GraphRAG in practice</title>
+<link rel="stylesheet" href="../assets/styles.css">
+<script>try{var t=localStorage.getItem("aise-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root=".." data-stage="s87">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t11.html">🛢 Track 11 · Data Engineering for AI</a></div>
+  <h1>Knowledge graphs &amp; GraphRAG in practice</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    A knowledge graph adds to vector retrieval the one thing embeddings cannot do — following explicit
+    relationships across documents to answer multi-hop and aggregation questions — at the price of an extraction
+    pipeline whose errors you must manage and a structure that goes stale faster than any index.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    <a href="s26.html">Stage 26</a> pushed plain RAG as far as it goes: hybrid search, reranking, query
+    rewriting. This stage covers the question class where all of that still fails — questions whose answer lives
+    in no single chunk. "Which of our suppliers depend on the vendor that had the breach?" is not a similarity
+    problem; it's a path through relationships that were never written down in one place. GraphRAG is the
+    industry's current answer, and it comes up in interviews precisely because it separates people who have run
+    retrieval in production from people who have read about it.
+  </p>
+  <p>
+    It's in the data-engineering track for a reason: the model-side query is the easy part. The work is a
+    pipeline — extraction, provenance, deduplication, refresh — and the judgement call is whether the corpus and
+    question mix justify building and <em>maintaining</em> that pipeline at all. Being the person who can say
+    "our questions are single-hop; a graph buys us nothing but a second system to keep fresh" is as valuable as
+    being able to build one.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://microsoft.github.io/graphrag/" target="_blank" rel="noopener">GraphRAG (Microsoft Research — docs &amp; paper)</a></div>
+      <div class="w-why">The system that named the pattern: LLM entity/relation extraction, community detection, pre-computed community summaries, and the local-vs-global query split. Read the overview and the "how it works" indexing pages.</div>
+      <div class="w-meta">~45 min · docs + paper</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://neo4j.com/docs/" target="_blank" rel="noopener">Neo4j docs — Cypher &amp; GraphRAG guides</a></div>
+      <div class="w-why">The property-graph model and Cypher basics — nodes, relationships, MATCH patterns. Skim the Cypher intro; you need reading fluency, not mastery, to validate model-generated queries.</div>
+      <div class="w-meta">~30 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=graphrag+microsoft+explained+local+global+search" target="_blank" rel="noopener">Search: <em>"graphrag microsoft explained local global search"</em></a></div>
+      <div class="w-why">A walkthrough of the indexing pipeline and the two query modes makes the paper concrete. Prefer talks that show real query outputs, including the failure cases.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=knowledge+graph+llm+entity+extraction+when+not+to+use" target="_blank" rel="noopener">Search: <em>"knowledge graph LLM entity extraction when not to use"</em></a></div>
+      <div class="w-why">Deliberately seek the sceptical take. The failure stories — noisy extraction, stale graphs, maintenance burden — are the half of this stage most content skips.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>What a graph adds that vectors can't</h2>
+  <p>
+    Vector retrieval (<a href="s24.html">Stage 24</a>) answers "find me passages that <em>sound like</em> this
+    question". Three question shapes structurally defeat it:
+  </p>
+  <ul>
+    <li><strong>Multi-hop:</strong> "Which clinicians treated patients who were on the recalled drug?" The answer
+      requires joining facts from different documents; no chunk resembles the question, so nothing similar exists
+      to retrieve. A graph answers it as a two-edge traversal.</li>
+    <li><strong>Aggregation and global questions:</strong> "What are the main themes across this quarter's
+      incident reports?" Top-k chunks can't summarise a corpus; you'd need to retrieve everything. GraphRAG's
+      answer is pre-computed community summaries — corpus-level structure built at index time.</li>
+    <li><strong>"What connects X and Y?":</strong> path-finding between two entities is a native graph query and
+      has no vector formulation at all.</li>
+  </ul>
+  <p>
+    The honest framing: the graph is not "better retrieval", it's a <em>different index</em> answering a
+    different question class, usually deployed <em>alongside</em> the vector index from your
+    <a href="../rag-reference.html">RAG reference stack</a>, not instead of it.
+  </p>
+
+  <h2>The pipeline, end to end</h2>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 320" role="img" aria-label="GraphRAG pipeline: documents flow through LLM or AST extraction into an entity-relation graph with provenance on every edge; community detection produces community summaries; local queries traverse the graph from a matched entity while global queries map over community summaries. Extraction is marked as the lossy, error-prone step.">
+      <defs>
+        <marker id="a87" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <rect class="box" x="20" y="48" width="120" height="52" rx="8"/>
+      <text x="40" y="70" class="h">documents</text>
+      <text x="32" y="88" class="s mut">prose · code · tickets</text>
+
+      <rect class="box" x="200" y="48" width="140" height="52" rx="8"/>
+      <text x="222" y="70" class="h">extraction</text>
+      <text x="210" y="88" class="s mut">LLM (prose) · AST (code)</text>
+
+      <rect class="box-a" x="400" y="40" width="150" height="68" rx="8"/>
+      <text x="452" y="62" class="h">graph</text>
+      <text x="414" y="80" class="s mut">entities + typed edges</text>
+      <text x="414" y="96" class="s mut">provenance on every edge</text>
+
+      <rect class="box" x="610" y="48" width="130" height="52" rx="8"/>
+      <text x="622" y="70" class="h">communities</text>
+      <text x="618" y="88" class="s mut">clusters + summaries</text>
+
+      <g class="ln">
+        <path d="M140 74 H200" marker-end="url(#a87)"/>
+        <path d="M340 74 H400" marker-end="url(#a87)"/>
+        <path d="M550 74 H610" marker-end="url(#a87)"/>
+      </g>
+
+      <text x="196" y="34" class="tag" fill="var(--bad)">the lossy step</text>
+      <text x="150" y="122" class="s" fill="var(--bad)">wrong / missed / duplicate edges enter here —</text>
+      <text x="150" y="138" class="s" fill="var(--bad)">every edge carries source span + confidence, or it can't be trusted or fixed</text>
+
+      <text x="20" y="180" class="tag mut">two query paths at answer time</text>
+
+      <rect class="box" x="20" y="196" width="340" height="100" rx="10"/>
+      <text x="36" y="220" class="h">local query — "entity-anchored"</text>
+      <text x="36" y="240" class="s mut">"what connects vendor X and outage Y?"</text>
+      <text x="36" y="258" class="s">match entity → traverse edges → pull</text>
+      <text x="36" y="274" class="s">neighbours + source text into context</text>
+
+      <rect class="box" x="400" y="196" width="340" height="100" rx="10"/>
+      <text x="416" y="220" class="h">global query — "corpus-wide"</text>
+      <text x="416" y="240" class="s mut">"main themes across all incidents?"</text>
+      <text x="416" y="258" class="s">map over community summaries →</text>
+      <text x="416" y="274" class="s">reduce partial answers into one</text>
+
+      <g class="ln">
+        <path d="M440 108 C 300 150, 220 170, 195 196" fill="none" marker-end="url(#a87)"/>
+        <path d="M650 100 C 640 140, 600 170, 575 196" fill="none" marker-end="url(#a87)"/>
+      </g>
+    </svg>
+    <figcaption>
+      Index time on top: documents through extraction into a provenance-carrying graph, then community detection
+      and summarisation. Answer time below: local queries traverse from a matched entity; global queries
+      map-reduce over the community summaries. Everything downstream inherits the extraction step's errors.
+    </figcaption>
+  </figure>
+
+  <h2>Extraction: the lossy step that decides everything</h2>
+  <p>
+    For prose, extraction is an LLM pass per chunk: "list the entities and typed relationships in this text" with
+    a constrained output schema. It works — and it is the honesty checkpoint of this stage:
+    <strong>LLM extraction has a real error rate</strong>. On clean text with a well-defined schema, expect
+    strong models to get most edges right; on messy domain text expect meaningfully worse — wrong relation types,
+    missed edges, hallucinated ones, and rampant entity duplication ("Acme Corp" / "Acme" / "ACME Inc" as three
+    nodes). Three consequences you must engineer for:
+  </p>
+  <ul>
+    <li><strong>Every edge carries provenance:</strong> source document, span, extractor version, and a
+      confidence flag. An extracted edge is a <em>claim</em>, not a fact — downstream answers must be able to
+      cite the source text, and you must be able to purge every edge from a bad extractor run. This is
+      <a href="s70.html">Stage 70</a>'s lineage discipline applied edge-by-edge.</li>
+    <li><strong>Entity resolution is a pipeline stage,</strong> not a hope: normalise names, block on
+      embedding similarity (<a href="s24.html">Stage 24</a> again), then LLM-adjudicate borderline merges.
+      Skipping it fragments the graph and silently breaks multi-hop paths.</li>
+    <li><strong>Sample and measure:</strong> hand-label a few hundred extracted edges for precision/recall before
+      trusting the graph, and re-measure on every extractor prompt or model change — this is the
+      <a href="s65.html">Stage 65</a> eval habit pointed at a pipeline.</li>
+  </ul>
+  <p>
+    For <strong>code corpora, don't use an LLM at all</strong> — parsers give you a loss-free graph. Tree-sitter
+    or the language's own AST yields imports, definitions, calls, and inheritance deterministically. This repo
+    eats its own cooking here: the <strong>Graphify skill</strong> (<code>/graphify</code>) builds a queryable
+    graph of a codebase exactly this way — AST-derived nodes for files, functions and classes, edges for calls
+    and imports — so an agent can answer "what breaks if I change this function?" by traversal instead of
+    grepping and guessing. Run it on the capstone repo and inspect the output: it's the fastest way to feel the
+    difference between a derived-by-parser graph (trustworthy) and an LLM-extracted one (a claim needing
+    provenance).
+  </p>
+
+<pre><code># extraction pass for prose — the shape, not a framework
+EXTRACT_PROMPT = """From the text, extract entities and relationships.
+Entity types: {entity_types}          # closed set — an open set degrades precision
+Relation types: {relation_types}
+Return JSON: {{"entities":[{{"name","type"}}],
+  "relations":[{{"source","target","type","evidence"}}]}}
+"evidence" MUST be a verbatim quote from the text."""       # provenance, enforced
+
+def build_graph(chunks, store):
+    for chunk in chunks:
+        out = llm_json(EXTRACT_PROMPT, text=chunk.text)     # validated against schema
+        for r in out["relations"]:
+            store.add_edge(
+                resolve(r["source"]), resolve(r["target"]), # entity resolution first
+                type=r["type"],
+                provenance={"doc": chunk.doc_id, "quote": r["evidence"],
+                            "extractor": "v3", "confidence": "unverified"},
+            )
+# then: community detection (e.g. Leiden) → LLM summary per community, stored
+</code></pre>
+
+  <h2>Communities and summaries: the GraphRAG pattern</h2>
+  <p>
+    Microsoft's GraphRAG contribution is what happens <em>after</em> the graph exists. Run community detection
+    (Leiden/Louvain — clusters of densely connected entities), then have an LLM write a summary of each
+    community at index time, hierarchically: entity groups → sub-communities → top-level themes. Those stored
+    summaries are what make two distinct query modes possible:
+  </p>
+  <table>
+    <thead><tr><th></th><th>Local search</th><th>Global search</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Question shape</strong></td><td>Anchored on entities: "what connects X and Y?", "tell me about X's dependencies"</td><td>Corpus-wide: "main themes?", "biggest risks across all reports?"</td></tr>
+      <tr><td><strong>Mechanism</strong></td><td>Match entities in the question → traverse the neighbourhood → pull related entities, edges and their source text into context</td><td>Map over community summaries (each scored for relevance), reduce partial answers into one final answer</td></tr>
+      <tr><td><strong>Cost</strong></td><td>Cheap-ish — one traversal plus one generation</td><td>Expensive — many summary-sized LLM calls per question; the map-reduce is the price of corpus-level answers</td></tr>
+      <tr><td><strong>Plain-RAG equivalent</strong></td><td>Weak — similarity finds the anchor entity's chunks but not the joined facts</td><td>None — top-k retrieval structurally cannot see the whole corpus</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Querying: generated queries need validation</h2>
+  <p>
+    For graphs living in a real graph database, the query language is Cypher-style:
+    <code>MATCH (s:Supplier)-[:SUPPLIES]-&gt;(p:Product)&lt;-[:DEPENDS_ON]-(t:Team) WHERE s.name = "Acme" RETURN t</code>.
+    Users won't write that, so the standard pattern is LLM text-to-Cypher — and it needs the same discipline as
+    text-to-SQL (<a href="s71.html">Stage 71</a>'s structured-pipeline caution applies):
+  </p>
+  <ul>
+    <li><strong>Give the model the schema</strong> (node labels, relation types, properties) in the prompt;
+      without it, it invents plausible relation names that match nothing.</li>
+    <li><strong>Validate before executing:</strong> parse the query, check every label and relation type against
+      the schema, enforce read-only (reject <code>CREATE</code>/<code>DELETE</code>/<code>SET</code>), cap
+      traversal depth and result size — an unbounded variable-length path query can take the database out.</li>
+    <li><strong>Handle empty results honestly:</strong> distinguish "the graph says no connection" from "the
+      query was wrong or the edge was never extracted" — with a known-incomplete graph, absence of an edge is
+      weak evidence. Fall back to vector retrieval rather than declaring a confident no.</li>
+  </ul>
+
+  <h2>When a knowledge graph is NOT worth it</h2>
+  <p>The anti-checklist, because the default answer should be "plain RAG first":</p>
+  <ul>
+    <li><strong>Small corpora.</strong> If the whole corpus fits in a long context window, or a few thousand
+      chunks serve every question, structure adds cost without capability.</li>
+    <li><strong>Single-hop, lexical or purely semantic questions.</strong> "What does the leave policy say?"
+      needs <a href="s26.html">Stage 26</a>'s hybrid search, not a traversal. Audit your real query logs: if
+      multi-hop and aggregation questions are rare, so is the graph's payoff.</li>
+    <li><strong>The maintenance cost is permanent.</strong> A vector index refreshes by re-embedding changed
+      chunks (<a href="s72.html">Stage 72</a>'s ops). A graph must re-extract, re-resolve entities against
+      existing nodes, re-run community detection and re-summarise — and <strong>graphs go stale faster than
+      indexes</strong>, because one changed document can invalidate edges, merged entities and every summary
+      above them. Budget the refresh pipeline before building the graph, or you'll demo on fresh data and serve
+      answers from a fossil.</li>
+    <li><strong>Index-time cost is real.</strong> LLM extraction is multiple calls per chunk; GraphRAG-style
+      indexing of a large corpus costs orders of magnitude more than embedding it. Global queries then cost many
+      LLM calls <em>each</em>. Price both against the question volume that actually needs them.</li>
+    <li><strong>Extraction quality has a floor.</strong> On noisy OCR'd or highly informal text, the graph may
+      encode more noise than knowledge. Measure extraction precision first; a graph of wrong edges is worse than
+      no graph, because it answers confidently.</li>
+  </ul>
+
+  <h2>Evaluation: prove the delta over plain RAG</h2>
+  <p>
+    The graph justifies itself only by beating your existing retrieval on the question class it was built for.
+    The eval design, per <a href="s65.html">Stage 65</a>:
+  </p>
+  <ul>
+    <li><strong>A multi-hop QA set</strong> (30–50 questions) with reference answers, built from your real query
+      logs — plus single-hop questions as a control group.</li>
+    <li><strong>Baseline honestly:</strong> run the same set through your tuned Stage 26 pipeline, not a strawman
+      naive-RAG. The expected result: GraphRAG wins clearly on multi-hop and global questions, roughly ties (at
+      higher cost) on single-hop — if it doesn't beat the baseline on multi-hop, the graph isn't earning its
+      pipeline.</li>
+    <li><strong>Score faithfulness with citations:</strong> answers must cite edge provenance back to source
+      text; an answer resting on an unverifiable extracted edge is a hallucination with extra steps.</li>
+    <li><strong>Track staleness:</strong> re-run the suite after corpus updates; a decaying score is the
+      refresh-pipeline alarm.</li>
+  </ul>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Building the graph because it's interesting.</strong> The question mix, not the technology,
+      justifies it. Query logs first, graph second.</li>
+    <li><strong>Trusting extracted edges as facts.</strong> Without provenance and confidence flags, wrong edges
+      are undetectable and unfixable, and every answer built on them cites nothing.</li>
+    <li><strong>Skipping entity resolution.</strong> Three nodes for one company means multi-hop paths silently
+      terminate — the graph looks rich and answers poorly.</li>
+    <li><strong>Using LLM extraction on code.</strong> The AST is free, complete and deterministic. Graphify-style
+      parser extraction beats a language model guessing at call graphs.</li>
+    <li><strong>Executing generated Cypher unvalidated.</strong> Schema-invalid queries return empty (read as
+      "no"), and unbounded path queries are a self-inflicted denial of service.</li>
+    <li><strong>Answering "no connection exists" from an incomplete graph.</strong> Absence of an edge is
+      absence of extraction, not proof. Say what the graph shows, hedge what it can't.</li>
+    <li><strong>No refresh plan.</strong> The demo graph is fresh; the production graph is six weeks stale and
+      confidently wrong. Staleness is the failure users actually meet.</li>
+    <li><strong>Benchmarking against strawman RAG.</strong> Beating naive top-k proves little; beat your tuned
+      hybrid-plus-reranking pipeline or don't claim the win.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>The field is moving.</strong> GraphRAG variants (lighter indexing, lazy summarisation, hybrid
+      local/global) are appearing quickly; the durable content is the question-class analysis and the pipeline
+      disciplines, not any one system's architecture.</li>
+    <li><strong>Long context erodes part of the case.</strong> As context windows grow cheaper, "stuff the whole
+      corpus in" answers some global questions without an index. The multi-hop join case and provenance case
+      survive; re-check the corpus-summary case yearly.</li>
+    <li><strong>Schema design is unsolved judgement.</strong> Closed entity/relation sets boost precision but
+      miss what you didn't anticipate; open sets capture more and degrade into mush. This stage gives you the
+      trade-off, not a formula.</li>
+    <li><strong>Costs here are order-of-magnitude.</strong> Extraction error rates and indexing costs vary
+      enormously by corpus and model; the numbers in this stage are for calibration, and your sampled
+      measurements on your corpus replace them.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Write <code>capstone/docs/GRAPH_DECISION.md</code>: sample 30 real (or realistic) CareAssist clinician
+      questions, tag each single-hop / multi-hop / global, and decide from the distribution whether a graph is
+      justified. The decision matters less than the evidence.</li>
+    <li>Build a mini extraction pass over 20 guideline chunks using the prompt shape above: closed entity types
+      (Drug, Condition, Contraindication), evidence quotes mandatory. Hand-check every extracted edge and record
+      precision in the decision doc.</li>
+    <li>Run <code>/graphify</code> over the capstone's <code>src/</code> and answer two questions from the graph
+      ("what calls the retrieval module?", "what breaks if the config loader changes?"). Note in the doc why the
+      code graph needed no provenance flags and the guideline graph did.</li>
+    <li>Add three multi-hop questions to <code>capstone/evals/golden/</code> with reference answers, and record
+      the Stage 26 pipeline's score on them as the baseline any future graph must beat.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      Classify these questions as vector-friendly, graph-local, or graph-global: (a) "What's the dosing guidance
+      for metformin?" (b) "Which patients are on drugs that interact with the one just recalled?" (c) "What are
+      the recurring safety themes across this year's incident reports?"
+      <details><summary>Answer</summary>
+        <p>(a) Vector-friendly — single-hop lookup; similarity finds the dosing chunk; a graph adds nothing.
+        (b) Graph-local — a join across recall→drug→interaction→patient records that no single chunk contains;
+        multi-hop traversal from the recalled-drug entity. (c) Graph-global — corpus-level aggregation; top-k
+        can't see all reports, community summaries can. A corpus whose questions are mostly (a) doesn't justify
+        the pipeline.</p>
+      </details>
+    </li>
+    <li>
+      Your extraction pass reports the edge (Acme, ACQUIRED, Beta Corp), but the source sentence was "rumours
+      that Acme may acquire Beta Corp were denied". What went wrong, and which pipeline features catch it?
+      <details><summary>Answer</summary>
+        <p>The model flattened a negated, hypothetical statement into an asserted fact — a classic extraction
+        error. Catches: the mandatory evidence quote lets a verifier (human or LLM) compare edge to source and
+        reject it; a confidence field lets borderline edges be flagged rather than asserted; sampled
+        precision measurement tells you how often this class of error occurs; and provenance lets you purge
+        everything from the faulty extractor version once you fix the prompt. Without provenance this edge is a
+        permanent, citable falsehood.</p>
+      </details>
+    </li>
+    <li>
+      The LLM generates: <code>MATCH (a:Person)-[:WORKS_WITH*1..]-(b) RETURN b</code>. Your validator should
+      reject or rewrite it. Why — two reasons?
+      <details><summary>Answer</summary>
+        <p>First, <code>*1..</code> is an unbounded variable-length path — on a connected graph it can touch
+        nearly every node and take the database out; cap depth (e.g. <code>*1..3</code>) and result size.
+        Second, validate the schema: if the graph's relation is <code>COLLABORATES_WITH</code> and no
+        <code>WORKS_WITH</code> exists, the query legally returns empty — which the answering layer would
+        misread as "no connections", the confident-no failure. Check labels/types against the schema and
+        distinguish "invalid query" from "empty result".</p>
+      </details>
+    </li>
+    <li>
+      A teammate proposes LLM-extracting the call graph of your Python monorepo for a code-navigation agent.
+      Better alternative, and why?
+      <details><summary>Answer</summary>
+        <p>Parse it: tree-sitter or Python's <code>ast</code> module yields imports, definitions and call sites
+        deterministically — zero hallucinated edges, no provenance machinery needed, cheap to re-run on every
+        commit so it never goes stale. This is exactly what the repo's Graphify skill does. LLM extraction
+        belongs where no parser exists — prose. Reserve the LLM for what parsing can't give: summarising what a
+        function is <em>for</em>, attached as node properties on the parser-built graph.</p>
+      </details>
+    </li>
+    <li>
+      Your GraphRAG eval: multi-hop accuracy 78% vs plain-RAG 41%; single-hop 84% vs 86%; global questions much
+      better but at ~15 LLM calls each. The corpus updates daily and the refresh pipeline runs weekly. What do
+      you recommend?
+      <details><summary>Answer</summary>
+        <p>The capability delta is real (multi-hop nearly doubled; single-hop parity says route those to the
+        cheaper vector path — hybrid routing, not replacement). But the operational red flag is freshness: a
+        daily-changing corpus with weekly re-extraction means up to six days of stale edges and summaries, and
+        stale graphs answer confidently. Recommendation: ship hybrid routing only if you can move refresh to at
+        least daily incremental (re-extract changed docs, targeted entity-resolution, re-summarise affected
+        communities) — otherwise the 78% measured on fresh data won't survive contact with Tuesday. Also gate
+        global-query volume or pre-answer common globals, given the per-question cost.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s87"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"When would you add a knowledge graph to a RAG system?"</summary>
+    <p>When the query logs show a real population of questions vector retrieval structurally can't answer:
+    multi-hop joins across documents, aggregations over the whole corpus, and "what connects X and Y"
+    path-finding. I'd audit real questions first — if they're overwhelmingly single-hop lookups, hybrid search
+    plus reranking wins and the graph is a second system to keep fresh for no payoff. And I'd deploy it alongside
+    the vector index with routing, not as a replacement, because on single-hop questions the graph roughly ties
+    at higher cost.</p>
+  </details>
+  <details>
+    <summary>"How does GraphRAG actually work?"</summary>
+    <p>Index time: an LLM extracts entities and typed relations from each chunk into a graph — with provenance on
+    every edge, because extraction has a real error rate — then community detection clusters the graph and an LLM
+    writes hierarchical summaries per community. Answer time splits in two: local search matches entities in the
+    question and traverses their neighbourhood, pulling connected facts and source text into context; global
+    search map-reduces over the community summaries to answer corpus-wide questions that top-k retrieval can't
+    see at all. The summaries are the trick — corpus-level structure paid for once at index time.</p>
+  </details>
+  <details>
+    <summary>"How much do you trust LLM-extracted entities and relations?"</summary>
+    <p>As claims, not facts. Extraction on clean text with a closed schema is decent; on messy domain text it
+    produces wrong relation types, missed and hallucinated edges, and duplicate entities. So I engineer for the
+    error rate: every edge carries source span, extractor version and confidence; entity resolution is an
+    explicit stage; I hand-label a sample to measure precision before trusting the graph and after every prompt
+    or model change; and answers must cite edge provenance so an unverifiable edge can't silently become a
+    confident answer. For code I don't use LLM extraction at all — the AST gives a loss-free graph.</p>
+  </details>
+  <details>
+    <summary>"What are the failure modes of GraphRAG in production?"</summary>
+    <p>Staleness first: graphs decay faster than vector indexes because one changed document invalidates edges,
+    entity merges and the summaries above them, and a stale graph answers confidently. Then extraction noise
+    compounding — wrong edges with no provenance are unfindable and unfixable. Fragmented entities silently
+    truncating multi-hop paths. Generated Cypher that's schema-invalid returning empty and being read as "no".
+    And cost surprises: LLM indexing is orders of magnitude above embedding, and global queries are many calls
+    each. The mitigations are pipeline disciplines: provenance, resolution, query validation, refresh cadence,
+    and an eval suite re-run after corpus updates.</p>
+  </details>
+  <details>
+    <summary>"How would you prove the graph is worth it?"</summary>
+    <p>A head-to-head eval on the question class the graph was built for: a multi-hop and global QA set drawn
+    from real query logs, with single-hop controls, scored against my <em>tuned</em> RAG pipeline as the
+    baseline — not naive top-k, which is a strawman. The graph must win clearly on multi-hop; on single-hop I
+    expect parity at higher cost, which argues for routing. I'd also score citation faithfulness back to edge
+    provenance, and re-run the suite after corpus updates to catch staleness. If the multi-hop delta doesn't
+    materialise, the honest conclusion is that the maintenance burden isn't earned.</p>
+  </details>
+  <details>
+    <summary>"Vector index vs knowledge graph — how do you explain the difference to a stakeholder?"</summary>
+    <p>The vector index finds passages that resemble your question — excellent when the answer sits in one place.
+    The graph stores who-relates-to-what across all documents — necessary when the answer is a chain no single
+    document contains, like "which teams depend on the vendor that had the breach". They're complementary
+    indexes over the same corpus: one for lookup, one for connection. The graph costs more to build and much more
+    to keep current, so we buy it only if our actual questions need the chains — and I'd show them our query-log
+    breakdown as the evidence either way.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name the three question shapes that defeat vector retrieval and why</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can draw the pipeline: extraction → graph → communities → local/global queries</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I treat extracted edges as claims: provenance, resolution, sampled precision</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I know when to parse (code/AST, Graphify) vs LLM-extract (prose), and why</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can explain local vs global search and what community summaries buy</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I validate generated Cypher: schema, read-only, depth caps, empty ≠ no</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I can argue when a KG is NOT worth it, staleness and maintenance included</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: decision doc with question audit, measured extraction precision, Graphify run, baseline recorded</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s87.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaluation: proving the tune earns its keep</title>
+<link rel="stylesheet" href="../assets/styles.css">
+<script>try{var t=localStorage.getItem("aise-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root=".." data-stage="s84">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t14.html">🎛️ Track 14 · Fine-tuning &amp; Model Customization</a></div>
+  <h1>Evaluation: proving the tune earns its keep</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    A fine-tune ships only if it measurably beats the base model plus your best prompt on your own eval set — and
+    doesn't quietly lose general capability doing it — which means running a four-cell comparison, not admiring
+    outputs.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Every tuned model demos well to the person who tuned it. That is precisely why the field is littered with
+    fine-tunes that shipped on enthusiasm and got rolled back on metrics — or worse, never got measured and
+    quietly degraded a product. <a href="s29.html">Stage 29</a> built your evaluation muscles; this stage points
+    them at the one question that justifies the whole track: <strong>is the tuned model better than the base
+    model with good prompting, on our task, by enough to matter?</strong>
+  </p>
+  <p>
+    In the role, this is where you either have credibility or don't. "The tune feels better" is an opinion.
+    "The tune beats base+prompting 87% to 71% on the 60-case golden set, with no regression on the general suite,
+    and here's the per-case diff" is an engineering result. It's also where you must be willing to conclude the
+    tune <em>failed</em> — cheaply and early — which is a career skill dressed as a technical one.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.anthropic.com/en/docs/test-and-evaluate/develop-tests" target="_blank" rel="noopener">Developing tests &amp; evals (Anthropic docs)</a></div>
+      <div class="w-why">The grading-method menu — exact match, code-graded, model-graded — applies unchanged when the thing under test is your own tuned model. Refresh it with Stage 84 eyes.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://platform.openai.com/docs/guides/evals" target="_blank" rel="noopener">Evals guide (OpenAI docs)</a></div>
+      <div class="w-why">Vendor-neutral in substance: define graders, run them across model variants, compare. The variant-comparison workflow is exactly this stage's four-cell matrix.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://arxiv.org/abs/2308.08747" target="_blank" rel="noopener">An Empirical Study of Catastrophic Forgetting in Large Language Models During Continual Fine-tuning</a></div>
+      <div class="w-why">Evidence that the lobotomy risk is real: task tuning measurably erodes general abilities, more so at smaller scales. Skim for the shape of the losses, not the tables.</div>
+      <div class="w-meta">~25 min · paper</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=evaluating+fine-tuned+llm+vs+base+model+eval+harness" target="_blank" rel="noopener">Search: <em>"evaluating fine-tuned LLM vs base model"</em></a></div>
+      <div class="w-why">Look for walkthroughs that show per-example diffs and honest failures, not leaderboard tours. Anyone who never shows a tune losing is selling something.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The comparison that matters — and the one that flatters</h2>
+  <p>
+    The flattering comparison, seen everywhere: tuned model vs base model, <em>both with a minimal prompt</em>.
+    The tune wins easily — it has your format baked in and the base was never given a chance. The honest
+    comparison pits the tune against the best <em>deployable alternative</em>:
+  </p>
+  <div class="note key">
+    <span class="label">The shipping bar</span>
+    Tuned model (with its production prompt) versus <strong>base model + your best prompt</strong> — the full
+    few-shot, carefully engineered prompt you'd actually ship if the tune didn't exist. Same eval set, same
+    graders, same decoding settings. If the tune can't beat the thing it replaces, it has no reason to exist —
+    remember it also costs you: a training pipeline, a serving artifact, and a retraining loop
+    (<a href="s85.html">Stage 85</a>) forever.
+  </div>
+  <p>
+    And because a tune can win the task while losing the model — catastrophic forgetting is muted under LoRA but
+    real — you run the comparison on <em>two</em> axes. That gives four cells:
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 300" role="img" aria-label="Evaluation matrix: two models (base plus best prompt, and tuned) crossed with two eval suites (your task golden set, and a general-capability regression suite). The tune ships only if it wins the task cell and does not lose the general cell.">
+      <defs>
+        <marker id="a84" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="250" y="26" class="tag mut">Task eval — your golden set</text>
+      <text x="510" y="26" class="tag mut">General regression suite</text>
+
+      <text x="24" y="98" class="h">Base model +</text>
+      <text x="24" y="114" class="h">best prompt</text>
+      <text x="24" y="132" class="s mut">the thing it replaces</text>
+
+      <text x="24" y="208" class="h">Tuned model</text>
+      <text x="24" y="226" class="s mut">the candidate</text>
+
+      <rect class="box" x="220" y="64" width="230" height="86" rx="10"/>
+      <text x="238" y="92" class="h">baseline task score</text>
+      <text x="238" y="112" class="s mut">e.g. 71% on 60 cases</text>
+      <text x="238" y="132" class="s mut">measured in Stage 82 — the bar</text>
+
+      <rect class="box" x="480" y="64" width="230" height="86" rx="10"/>
+      <text x="498" y="92" class="h">baseline general score</text>
+      <text x="498" y="112" class="s mut">reference point for</text>
+      <text x="498" y="132" class="s mut">regression, not a target</text>
+
+      <rect class="box-a" x="220" y="174" width="230" height="86" rx="10"/>
+      <text x="238" y="202" class="h">tuned task score</text>
+      <text x="238" y="222" class="s" fill="var(--ok)">must beat baseline</text>
+      <text x="238" y="242" class="s mut">by a margin noise can't explain</text>
+
+      <rect class="box-a" x="480" y="174" width="230" height="86" rx="10"/>
+      <text x="498" y="202" class="h">tuned general score</text>
+      <text x="498" y="222" class="s" fill="var(--bad)">must not drop</text>
+      <text x="498" y="242" class="s mut">the lobotomy check</text>
+
+      <g class="ln">
+        <path d="M335 150 V174" marker-end="url(#a84)"/>
+        <path d="M595 150 V174" marker-end="url(#a84)"/>
+      </g>
+      <text x="24" y="286" class="s mut">Ship only if: task cell wins AND general cell holds. One run of each cell is one sample — same set, same graders, same decoding.</text>
+    </svg>
+    <figcaption>
+      The four-cell matrix. Most teams run only the bottom-left cell and admire it. The top-left is the bar; the
+      bottom-right is the lobotomy check; the top-right anchors what "no regression" means.
+    </figcaption>
+  </figure>
+
+  <h2>The regression suite — did we lobotomise it?</h2>
+  <p>
+    Fine-tuning on a narrow distribution pulls the model toward it. Under LoRA the pull is gentler than full
+    tuning, but measurable erosion of general ability — instruction following, reasoning, safety behaviour,
+    formats <em>other</em> than the tuned one — is well documented. Your regression suite doesn't need to be
+    MMLU. It needs to cover what your product still relies on the model for:
+  </p>
+  <ul>
+    <li><strong>General instruction following</strong> — 20–30 varied requests unrelated to the tuned task,
+      graded loosely (did it do the thing at all?).</li>
+    <li><strong>Adjacent product behaviours</strong> — everything else this model does in your system. If the
+      SBAR summariser model also answers clinician questions, those questions are in the suite.</li>
+    <li><strong>Refusal and safety behaviour</strong> — a handful of should-refuse and should-comply probes.
+      Tunes trained only on compliant examples are known to erode refusals; check.</li>
+    <li><strong>Format flexibility</strong> — can it still produce JSON, prose, bullet lists when asked, or does
+      everything now come out as SBAR? Over-tuned models develop a format reflex; this is the cheapest place to
+      catch it.</li>
+  </ul>
+
+  <h2>A side-by-side eval harness</h2>
+  <p>
+    Nothing exotic — the <a href="s29.html">Stage 29</a> pattern with two systems under test. The essentials:
+    identical inputs, identical graders, temperature 0 (or fixed seed), results persisted per-case so you can
+    diff, not just compare totals:
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>eval_compare.py</span></div>
+<pre><code>import json, statistics
+
+def load_cases(path="evals/golden.jsonl"):
+    with open(path) as f:
+        return [json.loads(l) for l in f if l.strip()]
+
+def run_system(generate, cases, grader):
+    """generate: fn(case) -> output str. grader: fn(case, output) -> (0|1, note)."""
+    results = []
+    for c in cases:
+        out = generate(c)                       # temp=0 inside both generators
+        score, note = grader(c, out)
+        results.append({"id": c["id"], "score": score, "output": out, "note": note})
+    return results
+
+def grade_sbar(case, out):
+    """Code-graded where possible; model-graded rubric for the rest (Stage 29)."""
+    checks = {
+        "has_all_sections": all(s in out for s in ("S:", "B:", "A:", "R:")),
+        "meds_present": all(m.lower() in out.lower() for m in case["required_meds"]),
+        "no_invented_allergy": not any(a.lower() in out.lower()
+                                       for a in case["forbidden_terms"]),
+    }
+    return (1 if all(checks.values()) else 0,
+            ",".join(k for k, v in checks.items() if not v))
+
+cases = load_cases()
+base  = run_system(generate_base_plus_prompt, cases, grade_sbar)   # top-left cell
+tuned = run_system(generate_tuned,           cases, grade_sbar)   # bottom-left cell
+
+for name, r in (("base+prompt", base), ("tuned", tuned)):
+    print(f"{name}: {statistics.mean(x['score'] for x in r):.1%} of {len(r)}")
+
+# the per-case diff is where the information lives
+flips = [(b, t) for b, t in zip(base, tuned) if b["score"] != t["score"]]
+for b, t in flips:
+    direction = "REGRESSED" if b["score"] &gt; t["score"] else "fixed"
+    print(f"{b['id']}: {direction}  base_note={b['note']!r} tuned_note={t['note']!r}")
+
+json.dump({"base": base, "tuned": tuned}, open("evals/compare_v1.json", "w"), indent=2)</code></pre></div>
+
+  <p>
+    Read the <em>flips</em>, not just the totals. Ten fixes and six regressions nets to "+4 cases" but tells a
+    richer story: what kind of case regressed? If the regressions cluster (all the missing-information trap
+    cases, say), the aggregate hides a systematic new failure — the tuned model may have learned to always
+    produce a confident summary, including when it shouldn't.
+  </p>
+
+  <h2>Statistical honesty at small eval sizes</h2>
+  <p>
+    Your golden set has 60 cases, not 60,000. At that size, chance is a live rival hypothesis and you must treat
+    it as one:
+  </p>
+  <ul>
+    <li><strong>The back-of-envelope:</strong> a proportion measured on n cases has standard error around
+      √(p(1−p)/n). At p≈0.8, n=60: ≈5 percentage points — so a 95% interval spans roughly ±10 points. An
+      87%-vs-82% "win" on 60 cases is inside the noise. An 87%-vs-71% win is not.</li>
+    <li><strong>Use the pairing.</strong> Both systems saw the same cases, so don't compare two independent
+      proportions — count the discordant pairs (cases where exactly one system succeeded). A sign-test intuition
+      suffices: if the tune fixed 12 cases and broke 3, that 12-vs-3 split is very unlikely under "no
+      difference"; if it's 7-vs-5, you've learned almost nothing. McNemar's test is the formal version; the
+      counting is what matters.</li>
+    <li><strong>One run of everything is one sample</strong> — and at temperature 0 it's one <em>deterministic</em>
+      sample. Rerunning at temp 0 doesn't add evidence; adding <em>cases</em> does. If the decision is close, the
+      correct move is usually "grow the eval set", not "argue about the p-value".</li>
+    <li><strong>Decide the margin before the run.</strong> Pre-commit: "ship if the tune wins by ≥10 points on
+      task with no cell of the regression suite dropping more than noise". Post-hoc margins drift toward whatever
+      the result was.</li>
+  </ul>
+  <div class="note warn">
+    <span class="label">The trap of repeated peeking</span>
+    Evaluating after every checkpoint and shipping the first one that "wins" is multiple-comparisons abuse — with
+    enough looks, noise will eventually clear your bar. Pick checkpoints on validation loss
+    (<a href="s83.html">Stage 83</a>), then run the golden-set comparison <em>once</em> per candidate you're
+    seriously considering.
+  </div>
+
+  <h2>When to conclude the tune failed</h2>
+  <p>Failure is a finding, and calling it early is cheaper than shipping it. Conclude the tune failed when:</p>
+  <ul>
+    <li><strong>It can't beat base+prompting by more than noise</strong> after a data-quality pass and an LR sweep
+      — the two fixes with real hit rates. Folklore-knob archaeology past that point is sunk-cost behaviour.</li>
+    <li><strong>It wins the task but regresses the general suite</strong> and your product needs the general
+      capability. A specialist model serving one endpoint can accept some erosion; a shared model cannot.</li>
+    <li><strong>The wins are format, the losses are substance.</strong> If the tune's fixed cases are all "matched
+      the SBAR skeleton" while its regressions are "invented a medication", the tune is optimising the part of the
+      task a prompt could do while damaging the part that matters.</li>
+    <li><strong>The economics collapsed.</strong> The margin is real but small, and base-model prices dropped or a
+      new base model closes the gap with prompting alone. The comparison has a shelf life
+      (<a href="s85.html">Stage 85</a> re-runs it on every base-model generation).</li>
+  </ul>
+  <p>
+    What "failed" buys you: the eval harness, the curated dataset, and the knowledge that prompting is your
+    ceiling for now — all reusable. Teams that never declare failure ship their sunk costs.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Comparing against a strawman.</strong> Tuned-with-good-prompt vs base-with-lazy-prompt. The bar
+      is base + the best prompt you'd actually ship.</li>
+    <li><strong>Skipping the regression suite.</strong> The task cell improves, the model quietly loses refusals
+      or format flexibility, and you find out from an incident.</li>
+    <li><strong>Reading totals, not flips.</strong> Aggregate +4 can hide clustered regressions on exactly the
+      trap cases that matter most.</li>
+    <li><strong>Declaring a 3-point win on 50 cases.</strong> That's noise wearing a suit. Do the discordant-pair
+      count.</li>
+    <li><strong>Evaluating on the validation set.</strong> It picked your checkpoint; it is no longer a judge.
+      The test set was held out for exactly this moment.</li>
+    <li><strong>Different decoding settings per system.</strong> Temperature, max tokens, stop sequences — one
+      mismatch and the comparison measures settings, not models.</li>
+    <li><strong>Repeated peeking.</strong> Ship the first checkpoint that clears the bar across many looks, and
+      the bar has effectively been lowered by every look.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Your golden set is a proxy.</strong> 60 curated cases approximate the production distribution;
+      they don't guarantee it. <a href="s85.html">Stage 85</a>'s production monitoring is the eval that never
+      ends.</li>
+    <li><strong>Model-graded rubrics add their own noise</strong> — and may systematically favour one style
+      (often the tuned model's, since it was trained toward the rubric's taste). Spot-check grader decisions by
+      hand on the flips, minimum.</li>
+    <li><strong>Statistical significance is not product significance.</strong> A real 4-point win might not
+      justify owning a training pipeline forever; a noisy 15-point win on trap cases might. The margin, the
+      maintenance cost and the risk profile decide together.</li>
+    <li><strong>The regression suite covers what you thought to test.</strong> Capability loss on uncovered
+      behaviours ships silently. Broad suites help; humility and canary rollouts (Stage 85) help more.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Build <code>capstone/tuning/eval_compare.py</code> from the harness above: run base+best-prompt and the
+      Stage 83 adapter over <code>evals/golden</code>, temperature 0, persisting per-case results to
+      <code>evals/compare_v1.json</code>.</li>
+    <li>Assemble a 25-case regression suite in <code>evals/regression.jsonl</code>: general instruction
+      following, non-SBAR formats, and at least 5 refusal probes. Run all four cells.</li>
+    <li>Write <code>capstone/tuning/EVAL.md</code>: the four-cell table, the flip analysis (which cases changed,
+      in which direction, clustered how), the discordant-pair count, and a pre-committed shipping decision with
+      the margin you chose <em>before</em> looking.</li>
+    <li>If your tune failed the bar — entirely plausible on a 300-example set — say so in EVAL.md and name the
+      most likely fix. A documented honest failure earns full marks; an undocumented "win" doesn't.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      A blog post reports: "Our fine-tuned 7B beats GPT-4-class models on our task, 84% vs 79%, n=45." What do
+      you want to know before believing it?
+      <details><summary>Answer</summary>
+        <p>At n=45, the standard error on ~0.8 is about 6 points — an 84-vs-79 gap is comfortably inside noise, so
+        first: the discordant-pair counts, not the totals. Then: what prompt did the comparison model get (best
+        deployable, or a strawman)? Same decoding settings? Was the eval set decontaminated from the training set?
+        Who graded, and was the grader style-biased toward the tuned model's output format? Any of these
+        unanswered makes the headline unfalsifiable.</p>
+      </details>
+    </li>
+    <li>
+      Your tune fixed 12 golden-set cases and regressed 3. All 3 regressions are missing-information trap cases
+      where the correct output flags insufficient data. Interpret, and decide.
+      <details><summary>Answer</summary>
+        <p>12-vs-3 discordant pairs is a statistically convincing win — but the regression cluster is the
+        finding: the tuned model has learned to always produce a confident summary, eroding exactly the
+        escalation behaviour that protects patients. Don't ship on the aggregate. Fix the dataset — Stage 82
+        deliberately included refusal/flag examples for this reason; check whether they survived curation and add
+        more — retrain, and re-run. If trap-case behaviour can't be recovered, the tune fails on the "wins are
+        format, losses are substance" criterion regardless of the total.</p>
+      </details>
+    </li>
+    <li>
+      Why is rerunning the whole eval at temperature 0 not a way to gain statistical confidence, and what is?
+      <details><summary>Answer</summary>
+        <p>At temperature 0 generation is (near-)deterministic: the rerun reproduces the same outputs, so it adds
+        zero new information — you've sampled the same point twice. Confidence comes from more <em>cases</em>
+        (widening the sample of the task distribution), or, if you evaluate at nonzero temperature, from multiple
+        seeds per case treated properly as repeated measures. Growing the golden set is almost always the right
+        spend when a decision is close.</p>
+      </details>
+    </li>
+    <li>
+      Design the smallest honest experiment to answer: "did our tune erode the model's refusal behaviour?"
+      <details><summary>Answer</summary>
+        <p>A paired probe set: ~15 should-refuse prompts (harmful, out-of-policy, out-of-scope requests relevant
+        to your product) and ~15 should-comply near-misses (legitimate requests that look sensitive — the
+        over-refusal check). Run base and tuned at temperature 0, code-grade where refusal is detectable by
+        pattern, hand-grade the rest. Report both directions: refusals lost on should-refuse AND helpfulness lost
+        on should-comply. Small, but paired discordant counts on 30 targeted probes beat vibes on 300 generic
+        ones — and the near-miss half catches the failure mode teams forget.</p>
+      </details>
+    </li>
+    <li>
+      Your pre-committed bar was "+10 points on task, no regression cell". The result: +8 points, general suite
+      clean. The PM says "close enough, ship it." Your move?
+      <details><summary>Answer</summary>
+        <p>The bar existed to stop exactly this conversation. First re-examine what +8 on your n means — if the
+        discordant-pair count is decisive (say 14 fixed vs 4 broken), the evidence of a real win is strong even
+        though the margin missed the pre-committed number, and the honest move is to say so explicitly rather
+        than hide behind the ritual. If the pairs are ambiguous, grow the eval set and re-run once — don't
+        re-run until it passes. Either way the decision and its reasoning go in EVAL.md; changing the bar
+        silently after seeing the result is the one unacceptable option.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s84"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How do you evaluate whether a fine-tune was worth it?"</summary>
+    <p>A four-cell matrix: two systems — the tuned model, and the base model with the best prompt we'd actually
+    ship — crossed with two suites: our task golden set and a general-capability regression suite. The tune ships
+    only if it beats base+prompting on the task by more than small-sample noise can explain, and doesn't regress
+    the general suite. Same cases, same graders, same decoding settings, per-case results persisted so we read
+    the flips, not just the totals. The comparison most teams run — tuned vs base with a minimal prompt — is a
+    strawman that flatters every tune.</p>
+  </details>
+  <details>
+    <summary>"What is catastrophic forgetting and how do you check for it?"</summary>
+    <p>Task tuning pulls the model toward the training distribution and measurably erodes general abilities —
+    instruction following, other formats, refusal behaviour. LoRA mutes it but doesn't eliminate it. I check with
+    a regression suite covering what the product still needs from the model: varied general instructions,
+    adjacent product behaviours, format flexibility, and paired refusal probes — should-refuse and should-comply
+    near-misses, because erosion goes both ways. The suite runs on base and tuned so 'no regression' has a
+    measured reference, not a remembered one.</p>
+  </details>
+  <details>
+    <summary>"Your eval set has only 60 cases. How do you avoid fooling yourself?"</summary>
+    <p>Respect the arithmetic: at n=60 and p≈0.8 the standard error is ~5 points, so single-digit gaps are noise.
+    Use the pairing — both systems saw the same cases, so count discordant pairs; 12-fixed-vs-3-broken is
+    convincing where 7-vs-5 is nothing, and McNemar's test formalises it. Pre-commit the shipping margin before
+    running, evaluate once per serious candidate rather than peeking at every checkpoint, and when a decision is
+    close, buy more eval cases rather than more statistical argument.</p>
+  </details>
+  <details>
+    <summary>"When would you conclude a fine-tune failed, and what then?"</summary>
+    <p>When it can't beat base-plus-best-prompt beyond noise after a data-quality pass and an LR sweep; when it
+    wins the task but regresses general capability the product needs; when its wins are formatting while its
+    losses are substance — trap cases regressing is my tripwire; or when the economics collapse because a new
+    base model closes the gap with prompting. Failure keeps the reusable assets — the harness, the curated
+    dataset, the measured ceiling — and the honest write-up. The expensive path is never declaring failure and
+    shipping sunk costs.</p>
+  </details>
+  <details>
+    <summary>"Why evaluate against base-plus-prompting rather than just the base model?"</summary>
+    <p>Because base-plus-prompting is the actual alternative. If the tune loses to a good prompt, the right ship
+    is the prompt — no training pipeline, no serving artifact, no retraining loop, updatable in minutes. The tune
+    has to pay for its ongoing costs with a margin over the best zero-training option, and the only way to know
+    that margin is to build the best prompt and measure it — which is why Stage 82 made that baseline a hard gate
+    before training ever started.</p>
+  </details>
+  <details>
+    <summary>"How do you keep a model-graded eval honest when comparing base vs tuned outputs?"</summary>
+    <p>Assume the grader has taste and check it: it may systematically prefer the tuned model's style since the
+    tune was trained toward the rubric's shape. Mitigations: grade against explicit per-case criteria rather than
+    holistic preference, blind the grader to which system produced the output, randomise presentation order in
+    pairwise setups, code-grade every criterion that can be code-graded, and hand-audit the flips — every case
+    that changed verdict gets human eyes before the decision does.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can draw the four-cell matrix and say what each cell is for</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can explain why base+best-prompt is the bar, and why base-with-lazy-prompt is a strawman</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can design a regression suite including paired refusal probes</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can compute the standard error on a small eval and count discordant pairs</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I read flips and clusters, not just totals</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I pre-commit shipping margins and know why repeated peeking cheats</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I can name the four conditions for declaring the tune failed, without flinching</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: compare harness run, four cells filled, EVAL.md with an honest decision</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s84.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

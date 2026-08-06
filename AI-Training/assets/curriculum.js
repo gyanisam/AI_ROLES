@@ -44,7 +44,7 @@ const CURRICULUM = {
       outcome: "Turn a vague business ask into a scoped, scored, metric-defined solution brief.",
       stages: [
         { id: "s08", title: "Business problem → AI solution", mins: 120 },
-        { id: "s09", title: "Use-case gallery: 16 worked solution designs", mins: 180 }
+        { id: "s09", title: "Use-case gallery: 20 worked solution designs", mins: 180 }
       ]
     },
     {
@@ -163,7 +163,8 @@ const CURRICULUM = {
         { id: "s63", title: "Preparation: when an agent, scoping & the design brief", mins: 150 },
         { id: "s64", title: "Building the agent: loop, tools, memory, error handling", mins: 240 },
         { id: "s65", title: "Testing agents: evaluation, tracing & failure containment", mins: 180 },
-        { id: "s66", title: "Delivery: deploy, monitor, hand over & operate", mins: 180 }
+        { id: "s66", title: "Delivery: deploy, monitor, hand over & operate", mins: 180 },
+        { id: "s86", title: "Computer-use & browser agents", mins: 180 }
       ]
     },
     {
@@ -188,7 +189,8 @@ const CURRICULUM = {
         { id: "s70", title: "Preparation: data readiness, contracts & pipeline design", mins: 150 },
         { id: "s71", title: "Building ingestion: batch, streaming & document pipelines", mins: 240 },
         { id: "s72", title: "Quality gates, embedding ops & vector-store maintenance", mins: 210 },
-        { id: "s73", title: "Delivery: lineage, access control, GDPR & operating the estate", mins: 180 }
+        { id: "s73", title: "Delivery: lineage, access control, GDPR & operating the estate", mins: 180 },
+        { id: "s87", title: "Knowledge graphs & GraphRAG in practice", mins: 180 }
       ]
     },
     {
@@ -202,6 +204,32 @@ const CURRICULUM = {
         { id: "s75", title: "CI/CD for models & prompts: eval gates, canaries, rollback", mins: 240 },
         { id: "s76", title: "Serving & scaling: latency budgets, caching, GPU economics", mins: 210 },
         { id: "s77", title: "Delivery: observability, incident response, drift & cost operations", mins: 210 }
+      ]
+    },
+    {
+      id: "t13",
+      name: "AI Security & Responsible AI",
+      emoji: "🛡️",
+      weeks: "~1.5 weeks",
+      outcome: "Threat-model, defend, measure fairness and pass an audit — security and responsibility as engineering, not policy prose.",
+      stages: [
+        { id: "s78", title: "Preparation: threat modeling an AI system", mins: 150 },
+        { id: "s79", title: "Defense in depth: injection, exfiltration & tool abuse", mins: 240 },
+        { id: "s80", title: "Privacy, PII & fairness: measurement and mitigation", mins: 210 },
+        { id: "s81", title: "Delivery: compliance mapping & the audit evidence pack", mins: 180 }
+      ]
+    },
+    {
+      id: "t14",
+      name: "Fine-tuning & Model Customization",
+      emoji: "🎛️",
+      weeks: "~1.5 weeks",
+      outcome: "Curate a dataset, tune with LoRA/QLoRA, prove it beats the base model, and serve it — the full customization loop.",
+      stages: [
+        { id: "s82", title: "Preparation: when to tune, dataset curation & formatting", mins: 180 },
+        { id: "s83", title: "Training: LoRA & QLoRA hands-on", mins: 240 },
+        { id: "s84", title: "Evaluation: proving the tune earns its keep", mins: 180 },
+        { id: "s85", title: "Delivery: serving, monitoring & the retraining loop", mins: 180 }
       ]
     },
     {
@@ -229,16 +257,16 @@ const CURRICULUM = {
   /* Which tracks defend which JD requirement — drives the readiness meter. */
   jdMap: [
     { req: "Translate business problems into AI/ML, GenAI & Agentic approaches", tracks: ["t1"] },
-    { req: "Hands-on experimentation across ML, GenAI, Agentic & emerging tech", tracks: ["t2", "t3", "t3b", "t4"] },
+    { req: "Hands-on experimentation across ML, GenAI, Agentic & emerging tech", tracks: ["t2", "t3", "t3b", "t4", "t14"] },
     { req: "Design, build & validate POCs and prototypes", tracks: ["t1", "t6"] },
     { req: "Production-oriented POCs: patterns, reusable assets, architecture, deployment", tracks: ["t6", "t7"] },
-    { req: "Reusable prompts, workflows, eval frameworks & accelerators", tracks: ["t3", "t5", "t7"] },
-    { req: "Transition POCs to production — scalable, maintainable, secure", tracks: ["t6"] },
-    { req: "AIDLC: structured evaluation, benchmarking, experiment tracking, cost optimization", tracks: ["t5"] },
-    { req: "RAG architectures, vector databases & semantic retrieval", tracks: ["t4"] },
+    { req: "Reusable prompts, workflows, eval frameworks & accelerators", tracks: ["t3", "t5", "t7", "t10"] },
+    { req: "Transition POCs to production — scalable, maintainable, secure", tracks: ["t6", "t11", "t12"] },
+    { req: "AIDLC: structured evaluation, benchmarking, experiment tracking, cost optimization", tracks: ["t5", "t12"] },
+    { req: "RAG architectures, vector databases & semantic retrieval", tracks: ["t4", "t11"] },
     { req: "Prompt engineering & optimization techniques", tracks: ["t3"] },
-    { req: "AI evaluation & guardrails", tracks: ["t5"] },
-    { req: "Agentic AI: tool orchestration, multi-step reasoning, multi-agent, autonomy", tracks: ["t4"] },
+    { req: "AI evaluation & guardrails", tracks: ["t5", "t13"] },
+    { req: "Agentic AI: tool orchestration, multi-step reasoning, multi-agent, autonomy", tracks: ["t4", "t9"] },
     { req: "Evaluate emerging AI frameworks, platforms & technology stacks", tracks: ["t7"] },
     { req: "Technical readiness: scalability, dependencies, risk & mitigation", tracks: ["t6", "t7"] },
     { req: "Technical documentation & implementation-ready artifacts", tracks: ["t5", "t7"] }

@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy, PII &amp; fairness: measurement and mitigation</title>
+<link rel="stylesheet" href="../assets/styles.css">
+<script>try{var t=localStorage.getItem("aise-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root=".." data-stage="s80">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t13.html">🛡️ Track 13 · AI Security &amp; Responsible AI</a></div>
+  <h1>Privacy, PII &amp; fairness: measurement and mitigation</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Responsible AI is measurable: you detect and redact PII knowing your recall is never 100%, you
+    minimise and expire the data you hold, and you quantify fairness with real per-slice metrics — then
+    make the trade-offs explicit in a model card rather than claiming the system is "unbiased".
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    "Responsible AI" is where careful engineers and vague hand-wavers separate cleanly. The hand-waver
+    says "we take privacy seriously" and "our model is fair". The engineer says "our PII detector has a
+    measured recall of about 0.94 on our test set, here's the false-negative class it misses, here's our
+    demographic-parity gap by group with numbers, and here's the mitigation we chose and what it cost".
+    This stage makes you the second person — someone who treats privacy and fairness as quantities with
+    error bars, not virtues to assert.
+  </p>
+  <p>
+    It also protects you legally and reputationally. The frameworks in <a href="s81.html">Stage 81</a>
+    ask for exactly this evidence, and <a href="s46.html">Stage 46</a>'s governance function consumes it.
+    Measurement here is what you hand upward.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://microsoft.github.io/presidio/" target="_blank" rel="noopener">Microsoft Presidio — PII detection &amp; anonymisation</a></div>
+      <div class="w-why">The reference open-source PII pipeline. Read how it combines pattern recognisers, NER, and context to see why detection is fundamentally recall-limited.</div>
+      <div class="w-meta">~25 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://fairlearn.org/main/user_guide/assessment/common_fairness_metrics.html" target="_blank" rel="noopener">Fairlearn — common fairness metrics</a></div>
+      <div class="w-why">Precise definitions of demographic parity, equalised odds, and the rest, with the maths. This is the vocabulary the worked example below uses.</div>
+      <div class="w-meta">~30 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://arxiv.org/abs/1810.03993" target="_blank" rel="noopener">Model Cards for Model Reporting (Mitchell et al.)</a></div>
+      <div class="w-why">The paper that started model cards. Read the section on disaggregated evaluation — reporting per-slice, not just aggregate, is the whole idea.</div>
+      <div class="w-meta">~30 min · paper</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=fairness+in+machine+learning+equalized+odds+demographic+parity" target="_blank" rel="noopener">Search: <em>"fairness in machine learning equalized odds demographic parity"</em></a></div>
+      <div class="w-why">Watch one explainer that shows why the fairness definitions conflict — you cannot satisfy all of them at once, and that impossibility is the crux.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>PII detection and redaction — and its honest false-negative rate</h2>
+  <p>
+    A PII pipeline finds personal identifiers in text and replaces them with tokens before the text is
+    logged, sent to a model provider, or stored. It combines three detector types, and understanding why
+    each fails is the point:
+  </p>
+  <table>
+    <thead><tr><th>Detector</th><th>Catches</th><th>Misses</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Regex / pattern</strong></td><td>Structured IDs: SSNs, card numbers, emails, phone numbers</td><td>Anything unstructured; formats it wasn't written for; typo'd or spaced-out numbers</td></tr>
+      <tr><td><strong>Named-entity recognition</strong></td><td>Names, locations, organisations in natural prose</td><td>Rare names, names that are also common words ("Mr. Green"), unusual phrasing, other languages</td></tr>
+      <tr><td><strong>Context / checksum</strong></td><td>Validates candidates (Luhn check on cards, proximity of "SSN:" to digits)</td><td>Reduces false positives, doesn't add recall</td></tr>
+    </tbody>
+  </table>
+<div class="codeblock"><div class="cb-head"><span>privacy/redact.py</span></div>
+<pre><code>import re
+from dataclasses import dataclass
+
+@dataclass
+class Span:
+    start: int; end: int; kind: str
+
+# Pattern layer — high precision on structured IDs, blind to everything else.
+PATTERNS = {
+    "EMAIL": re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"),
+    "PHONE": re.compile(r"\b(?:\+?\d[\s-]?){9,13}\d\b"),
+    "MRN":   re.compile(r"\bMRN[:\s]?\d{6,9}\b", re.I),
+}
+
+def find_pii(text: str, ner) -&gt; list[Span]:
+    spans = [Span(m.start(), m.end(), k)
+             for k, p in PATTERNS.items() for m in p.finditer(text)]
+    spans += ner(text)          # names/locations from an NER model
+    return merge_overlaps(spans)
+
+def redact(text: str, ner) -&gt; str:
+    out, cursor = [], 0
+    for s in sorted(find_pii(text, ner), key=lambda s: s.start):
+        if s.start &lt; cursor:      # already covered by an overlapping span
+            continue
+        out.append(text[cursor:s.start]); out.append(f"[{s.kind}]")
+        cursor = s.end
+    out.append(text[cursor:])
+    return "".join(out)
+</code></pre></div>
+  <div class="note warn">
+    <span class="label">The false negative you must design around</span>
+    A PII detector's recall is never 1.0. It will miss the name written as "the pt, one J. Okafor", the
+    phone number split across a line break, the identifier in a format you didn't anticipate, the entity
+    in a language your NER model wasn't trained on. <strong>Measure recall on a labelled test set and
+    report the number</strong> — "about 0.93 on our 500-example clinical set, missing mostly non-Western
+    names and OCR'd numbers" is an honest, actionable claim. "We redact PII" is not. And because recall
+    &lt; 1, redaction is a risk-reduction layer, not a guarantee: never let it be the only thing standing
+    between raw PII and an external model provider. Combine it with data minimisation (send less) and
+    contractual/technical controls on the provider (no training on your data, retention limits).
+  </div>
+
+  <h2>Data minimisation and retention</h2>
+  <p>
+    The cheapest way to not leak data is to not have it. Two disciplines:
+  </p>
+  <ul>
+    <li><strong>Minimisation.</strong> Collect and pass only the fields a task needs. A guideline-lookup
+      call needs the clinical question, not the patient's name and address riding along in the context.
+      Strip at the boundary — the model never sees what it doesn't need, which also shrinks your redaction
+      problem.</li>
+    <li><strong>Retention.</strong> Data you keep forever is data that leaks eventually. Set explicit
+      time-to-live on conversation logs, traces, and caches; expire and hard-delete on schedule. "We keep
+      transcripts for 30 days for debugging, then delete" is a policy; "we keep everything" is a liability
+      that grows daily.</li>
+  </ul>
+<div class="codeblock"><div class="cb-head"><span>privacy/retention.py</span></div>
+<pre><code>from datetime import datetime, timedelta, timezone
+
+RETENTION = {          # per data class, from the data statement
+    "transcript": timedelta(days=30),
+    "trace":      timedelta(days=14),
+    "eval_cache": timedelta(days=7),
+}
+
+def expired(record_kind: str, created: datetime) -&gt; bool:
+    ttl = RETENTION.get(record_kind)
+    return ttl is not None and datetime.now(timezone.utc) - created &gt; ttl
+</code></pre></div>
+
+  <h2>Differential privacy — honestly scoped</h2>
+  <p>
+    Differential privacy (DP) adds calibrated noise so that the presence or absence of any single
+    individual in a dataset is statistically undetectable in the output, bounded by a privacy budget ε
+    (epsilon). It is a genuine mathematical guarantee — and it is frequently reached for when it is the
+    wrong tool. Be precise about when it earns its cost:
+  </p>
+  <table>
+    <thead><tr><th>DP matters when…</th><th>DP is overkill when…</th></tr></thead>
+    <tbody>
+      <tr><td>You publish aggregate statistics or train a model on sensitive records that others will query or share</td><td>You are redacting PII from a single document for a single downstream reader</td></tr>
+      <tr><td>An attacker could combine your output with side information to re-identify individuals (membership inference)</td><td>The data never leaves a trust boundary that already controls access</td></tr>
+      <tr><td>You need a provable, composable privacy budget across many releases</td><td>Access controls, minimisation, and retention already reduce the risk to acceptable</td></tr>
+    </tbody>
+  </table>
+  <div class="note key">
+    <span class="label">The honest scoping</span>
+    DP protects against <em>re-identification from released aggregates or trained models</em>. It does
+    nothing for a system that leaks a raw record through an over-scoped retrieval index — that's an
+    access-control problem, and DP noise would only degrade utility while leaving the real hole open. For
+    most CareAssist-shaped systems, the right privacy stack is minimisation + redaction + access control +
+    retention. Reach for DP specifically when you publish statistics about your population or train a
+    shareable model on the records. Naming when <em>not</em> to use it is what marks you as having actually
+    understood it.
+  </div>
+
+  <h2>Fairness — measured, with numbers</h2>
+  <p>
+    "Fair" is not one thing; it's a family of formal definitions that provably cannot all hold at once.
+    You pick which one matters for your context and measure it per slice. Take a worked example:
+    CareAssist's readmission-risk classifier (from <a href="s61.html">Stage 61</a>) flags patients for
+    follow-up. Suppose we evaluate on a test set split by an insurance-status slice, group A and group B:
+  </p>
+  <table>
+    <thead><tr><th>Slice</th><th>N</th><th>Actual positive rate</th><th>Flagged (predicted positive) rate</th><th>TPR (recall)</th><th>FPR</th></tr></thead>
+    <tbody>
+      <tr><td>Group A</td><td>1,000</td><td>20% (200)</td><td>24% (240)</td><td>0.85</td><td>0.11</td></tr>
+      <tr><td>Group B</td><td>1,000</td><td>20% (200)</td><td>15% (150)</td><td>0.60</td><td>0.06</td></tr>
+    </tbody>
+  </table>
+  <p>Now compute the three metrics people actually cite, and see how they disagree:</p>
+  <ul>
+    <li><strong>Demographic parity</strong> compares the <em>flagged rate</em> across groups, ignoring
+      ground truth. Here 24% vs 15% — a parity gap of 9 points. Group B is flagged far less often.</li>
+    <li><strong>Equalised odds</strong> compares TPR <em>and</em> FPR across groups. TPR 0.85 vs 0.60 is a
+      25-point recall gap: among patients who truly will be readmitted, group B's are caught far less
+      often. This is the metric that matters clinically — a missed high-risk patient is a missed
+      intervention.</li>
+    <li><strong>Per-slice error rates</strong> make it concrete: group B has 200 actual positives, catches
+      60% = 120, so <strong>80 truly high-risk group-B patients are missed</strong> versus 30 in group A.
+      Same underlying rate, very different service.</li>
+  </ul>
+  <div class="note key">
+    <span class="label">Read the numbers, not the label</span>
+    This classifier could be described as "flags fewer group-B patients" (sounds cautious) or "misses 80
+    high-risk group-B patients, more than double group A's 30" (sounds like harm). Both are the same table.
+    The disaggregated per-slice error count is the honest description; the aggregate accuracy — which might
+    be a perfectly respectable 0.82 overall — hides the entire problem. <strong>Always evaluate per
+    slice.</strong>
+  </div>
+<div class="codeblock"><div class="cb-head"><span>fairness/metrics.py</span></div>
+<pre><code>from dataclasses import dataclass
+
+@dataclass
+class SliceStats:
+    n: int; tp: int; fp: int; fn: int; tn: int
+    @property
+    def tpr(self):  return self.tp / (self.tp + self.fn) if self.tp + self.fn else 0.0
+    @property
+    def fpr(self):  return self.fp / (self.fp + self.tn) if self.fp + self.tn else 0.0
+    @property
+    def flagged_rate(self): return (self.tp + self.fp) / self.n if self.n else 0.0
+
+def demographic_parity_gap(a: SliceStats, b: SliceStats) -&gt; float:
+    return abs(a.flagged_rate - b.flagged_rate)
+
+def equalized_odds_gap(a: SliceStats, b: SliceStats) -&gt; dict:
+    return {"tpr_gap": abs(a.tpr - b.tpr), "fpr_gap": abs(a.fpr - b.fpr)}
+
+def missed_positives(s: SliceStats) -&gt; int:
+    return s.fn          # the number that turns a ratio into a person count
+</code></pre></div>
+
+  <h2>Fairness evaluation flow — per slice</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 300" role="img" aria-label="Fairness evaluation flow. Predictions and labels are split by protected-attribute slices. For each slice, confusion-matrix counts are computed, then per-slice metrics: flagged rate, TPR, FPR, and missed-positive counts. The slices are compared to produce parity and equalised-odds gaps, which feed a documented decision.">
+      <defs>
+        <marker id="a80" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <rect class="box" x="16" y="40" width="150" height="46" rx="8"/>
+      <text x="30" y="60" class="h">predictions</text><text x="30" y="78" class="s mut">+ true labels</text>
+
+      <rect class="box-a" x="220" y="30" width="120" height="34" rx="7"/>
+      <text x="238" y="52" class="s">slice: group A</text>
+      <rect class="box-a" x="220" y="76" width="120" height="34" rx="7"/>
+      <text x="238" y="98" class="s">slice: group B</text>
+      <text x="220" y="128" class="s mut">split by protected attribute</text>
+
+      <path class="ln" d="M166 58 C190 50 200 47 220 47" marker-end="url(#a80)"/>
+      <path class="ln" d="M166 68 C190 82 200 90 220 93" marker-end="url(#a80)"/>
+
+      <rect class="box" x="400" y="30" width="150" height="80" rx="8"/>
+      <text x="414" y="52" class="s">confusion counts</text>
+      <text x="414" y="70" class="s mut">tp fp fn tn</text>
+      <text x="414" y="92" class="s mut">per slice</text>
+      <path class="ln" d="M340 47 H400 V56" marker-end="url(#a80)"/>
+      <path class="ln" d="M340 93 H400 V84" marker-end="url(#a80)"/>
+
+      <rect class="box" x="600" y="20" width="148" height="110" rx="8"/>
+      <text x="614" y="42" class="s">per-slice metrics</text>
+      <text x="614" y="62" class="s mut">flagged rate</text>
+      <text x="614" y="80" class="s mut">TPR · FPR</text>
+      <text x="614" y="98" class="s mut">missed positives (fn)</text>
+      <path class="ln" d="M550 70 H600" marker-end="url(#a80)"/>
+
+      <line class="ln" x1="16" y1="160" x2="748" y2="160" stroke-dasharray="4 4"/>
+
+      <rect class="box" x="120" y="184" width="200" height="52" rx="8"/>
+      <text x="134" y="206" class="s">compare slices →</text>
+      <text x="134" y="224" class="s mut">parity gap · eq-odds gap</text>
+
+      <rect class="box-a" x="420" y="184" width="230" height="52" rx="8"/>
+      <text x="434" y="206" class="s">documented decision</text>
+      <text x="434" y="224" class="s mut">threshold? reweight? accept + record?</text>
+
+      <path class="ln" d="M320 210 H420" marker-end="url(#a80)"/>
+      <text x="120" y="264" class="s mut">no single metric is "fairness"; pick the one your context requires, measure it, write down the trade-off</text>
+    </svg>
+    <figcaption>
+      The flow is always: split by slice, count, compute per-slice metrics including the raw missed-person
+      count, compare, then make and <em>document</em> a decision. Aggregate-only evaluation skips straight
+      from predictions to a single number and hides everything that matters.
+    </figcaption>
+  </figure>
+
+  <h2>Mitigation options and their trade-offs</h2>
+  <p>
+    Once you've measured a gap, you have levers — none free:
+  </p>
+  <table>
+    <thead><tr><th>Mitigation</th><th>How</th><th>Cost / trade-off</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Per-group thresholds</strong></td><td>Lower the flag threshold for the under-served group to equalise TPR</td><td>Improves recall for group B but raises its FPR (more false alarms); and using the protected attribute in the decision may itself be legally restricted</td></tr>
+      <tr><td><strong>Reweighting / resampling</strong></td><td>Rebalance training data so the model learns the minority slice better</td><td>Can reduce the gap without per-group thresholds, but may lower overall accuracy and doesn't always transfer to deployment distribution</td></tr>
+      <tr><td><strong>Better features / data</strong></td><td>Collect features that reduce the proxy-driven gap</td><td>Often the real fix, usually the slowest and most expensive; sometimes the missing signal is genuinely unavailable</td></tr>
+      <tr><td><strong>Change the decision, not the model</strong></td><td>Route group-B borderline cases to human review instead of auto-deciding</td><td>Robust and honest, but adds human load; may be the right answer when no algorithmic fix is clean</td></tr>
+      <tr><td><strong>Accept and document</strong></td><td>Decide the residual gap is tolerable given constraints, and record why</td><td>Legitimate only if genuinely justified and disclosed — never a default, and it must be revisited</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <span class="label">The impossibility you can't engineer around</span>
+    Except in degenerate cases, you cannot simultaneously equalise demographic parity, equalise odds, and
+    keep calibration across groups when base rates differ. This is a proven result, not a tooling gap.
+    So fairness work is not "make all metrics equal"; it's "choose, with stakeholders, which definition
+    your context demands, hit that one, and be explicit about what you traded." A clinician cares about
+    equalised recall (don't miss sick patients); a lending context may be legally bound to demographic
+    parity. The choice is a judgement, and the model card is where you record it.
+  </div>
+
+  <h2>Documentation — model cards and data statements</h2>
+  <p>
+    Measurement that isn't written down doesn't count at audit. Two artefacts:
+  </p>
+  <ul>
+    <li><strong>Model card.</strong> What the model is, intended use and out-of-scope use, training data
+      provenance, <em>disaggregated</em> performance (per-slice, not just aggregate), known limitations
+      and fairness trade-offs, and the date. The disaggregated evaluation is the load-bearing part.</li>
+    <li><strong>Data statement.</strong> For the datasets: where the data came from, who's represented and
+      who isn't, consent basis, PII handling, and retention. This is what makes representation gaps
+      visible before they become fairness gaps.</li>
+  </ul>
+<div class="codeblock"><div class="cb-head"><span>docs/model-card-readmission.md (excerpt)</span></div>
+<pre><code># Model card — readmission-risk classifier v3
+
+Intended use: flag patients for follow-up outreach. NOT for denying care,
+setting insurance, or any resource-rationing decision.
+
+## Disaggregated performance (test set, n=2,000)
+| slice     | n     | TPR  | FPR  | missed positives |
+|-----------|-------|------|------|------------------|
+| group A   | 1,000 | 0.85 | 0.11 | 30               |
+| group B   | 1,000 | 0.60 | 0.06 | 80               |
+
+Equalised-odds TPR gap: 0.25 (group B under-served). KNOWN LIMITATION.
+Mitigation in progress: routing group-B borderline cases to human review;
+target TPR gap &lt; 0.10 by v4. Aggregate accuracy 0.82 is NOT sufficient
+evidence of fairness — see per-slice rows above.
+
+## PII / privacy
+Trained on de-identified records; redaction recall ~0.93 (misses non-Western
+names, OCR'd IDs). Retention: features 30d, predictions 1y. No raw PII sent
+to external providers.
+</code></pre></div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Reporting aggregate accuracy as evidence of fairness.</strong> An 0.82 overall can hide a
+      25-point recall gap. Aggregate hides; disaggregate reveals.</li>
+    <li><strong>Claiming "we redact PII" without a measured recall.</strong> Recall &lt; 1 always; the
+      unmeasured claim is worse than a measured 0.93 because it implies certainty you don't have.</li>
+    <li><strong>Treating redaction as sufficient to send data to a third party.</strong> It's one layer;
+      pair it with minimisation and provider controls.</li>
+    <li><strong>Reaching for differential privacy to fix an access-control leak.</strong> DP protects
+      aggregates and trained models, not raw records escaping a bad retrieval scope.</li>
+    <li><strong>Trying to equalise every fairness metric.</strong> Provably impossible with differing
+      base rates. Choose the definition your context requires and justify it.</li>
+    <li><strong>Using the protected attribute in the decision without checking legality.</strong> Per-group
+      thresholds can be exactly what's prohibited in some domains.</li>
+    <li><strong>"Accept and document" as a reflex.</strong> Legitimate only when genuinely justified,
+      disclosed, and scheduled for revisit — not a shortcut past doing the work.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>You can only measure fairness on slices you have labels for.</strong> If the protected
+      attribute isn't collected (often for good privacy reasons), you can't disaggregate by it — a genuine
+      tension between privacy and fairness measurement, not a bug you can code away.</li>
+    <li><strong>Your test set may not reflect deployment.</strong> A fairness result on historical data can
+      degrade under distribution shift; treat model-card numbers as dated snapshots, re-measured on a
+      cadence (<a href="s81.html">Stage 81</a>).</li>
+    <li><strong>PII recall is corpus-specific.</strong> 0.93 on your clinical set says nothing about legal
+      documents or another language. Re-measure per domain; don't port the number.</li>
+    <li><strong>Redaction can destroy utility.</strong> Over-redaction strips clinically necessary detail;
+      measure the false-positive cost too, not just recall.</li>
+    <li><strong>Metrics don't decide values.</strong> Which fairness definition matters is a stakeholder
+      judgement informed by law and context. The engineering gives you honest numbers; it doesn't
+      absolve you of the choice.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Add <code>privacy/redact.py</code>: pattern + NER redaction, and <em>measure its recall</em> on a
+      small labelled fixture in <code>tests/</code>, asserting a threshold and printing the miss classes.</li>
+    <li>Add <code>privacy/retention.py</code> with per-data-class TTLs, and wire an expiry check into the
+      transcript/trace stores.</li>
+    <li>Add <code>fairness/metrics.py</code> and evaluate the readmission classifier per slice, computing
+      demographic-parity gap, equalised-odds gaps, and raw missed-positive counts.</li>
+    <li>Write <code>docs/model-card-readmission.md</code> with a disaggregated performance table, the
+      chosen fairness definition and its justification, and the PII/retention section.</li>
+    <li>Write a one-paragraph data statement for the guideline corpus and the readmission dataset:
+      provenance, representation gaps, consent basis, retention.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      Your PII redactor scores 0.93 recall on a clinical test set. A colleague wants to route raw
+      transcripts through an external LLM "because redaction handles the privacy". Respond.
+      <details><summary>Answer</summary>
+        <p>0.93 recall means ~7% of PII spans survive — across thousands of transcripts, that's a lot of
+        leaked identifiers, and the misses cluster (non-Western names, OCR'd numbers), so certain patients
+        leak systematically. Redaction is one risk-reduction layer, not a guarantee. Before sending
+        anything external I'd minimise first (does the external call even need the identifiers?), add
+        contractual/technical provider controls (no training on our data, short retention), and only then
+        rely on redaction as defence-in-depth — never as the sole barrier. And I'd report the 0.93, not
+        imply certainty.</p>
+      </details>
+    </li>
+    <li>
+      A classifier has equal accuracy (0.82) across two groups, so it's declared fair. Why is that
+      insufficient?
+      <details><summary>Answer</summary>
+        <p>Equal aggregate accuracy can coexist with very different error <em>types</em>. One group's
+        errors might be mostly false negatives (missed high-risk patients — a safety harm) while the
+        other's are false positives (unnecessary outreach — an annoyance), at the same accuracy. You have
+        to disaggregate into TPR and FPR per slice and look at the raw missed-positive counts. Accuracy is
+        a blend that hides exactly the asymmetry fairness cares about.</p>
+      </details>
+    </li>
+    <li>
+      Using the worked-example table (group B TPR 0.60 vs group A 0.85), a stakeholder asks "how many
+      people does that gap represent?" Answer, and say why the count matters.
+      <details><summary>Answer</summary>
+        <p>Each group has 200 actual positives. Group A catches 85% = 170, missing 30. Group B catches 60%
+        = 120, missing 80. So the gap is 50 additional missed high-risk patients in group B, and group B's
+        miss count (80) is more than double group A's (30). The count matters because "a 0.25 TPR gap" is
+        abstract and easy to defer, while "80 versus 30 missed high-risk patients" is a concrete harm a
+        stakeholder can weigh — and it's the same fact, stated honestly.</p>
+      </details>
+    </li>
+    <li>
+      When is differential privacy the right tool, and when is it security theatre?
+      <details><summary>Answer</summary>
+        <p>Right when you release aggregate statistics about a sensitive population, or train a model
+        others will query or share, and you need a provable bound on what any individual's presence
+        reveals — it defends against re-identification and membership inference. Theatre when the actual
+        risk is a raw record escaping through an over-broad retrieval index or a missing access check: DP
+        adds noise to outputs while leaving that hole wide open, degrading utility for no real protection.
+        For a single-document redaction task it's simply the wrong layer. Match the tool to the threat:
+        DP for aggregate re-identification, access control for raw-record leakage.</p>
+      </details>
+    </li>
+    <li>
+      You've measured a 0.25 TPR gap and can close it with per-group thresholds. Name two reasons that
+      might still be the wrong move.
+      <details><summary>Answer</summary>
+        <p>First, legality: explicitly using the protected attribute in the decision is restricted or
+        prohibited in some domains (lending, employment), so the technically-cleanest fix can be the
+        illegal one. Second, the trade-off: lowering group B's threshold raises its false-positive rate, so
+        you buy recall with more false alarms, which has its own cost (alert fatigue, unnecessary
+        interventions). Depending on context, routing borderline group-B cases to human review, or fixing
+        the data/features, may be better — and whichever you choose gets documented in the model card with
+        the trade-off named.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s80"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How do you handle PII in an LLM pipeline?"</summary>
+    <p>Layered, and measured. Minimise first — strip fields the task doesn't need at the boundary, so the
+    model never sees them. Redact what remains with a pattern + NER pipeline, but I report its recall on a
+    labelled set (say ~0.93) and name the miss classes, because recall is never 1 and the misses cluster
+    around non-Western names and unusual formats. Redaction is a risk-reduction layer, not a guarantee, so
+    for anything leaving our trust boundary I add provider controls — no training on our data, short
+    retention — and access controls upstream. And I set explicit retention TTLs with hard deletion,
+    because the data you don't keep can't leak.</p>
+  </details>
+  <details>
+    <summary>"What does it mean for a model to be fair?"</summary>
+    <p>There's no single definition — fairness is a family of formal criteria (demographic parity,
+    equalised odds, calibration) that provably can't all hold at once when base rates differ. So "fair"
+    means: we chose the definition our context requires — in a clinical setting that's usually equalised
+    recall, don't miss sick patients — measured it per slice, and were explicit about what we traded. I'd
+    never claim "unbiased"; I'd show a disaggregated table with TPR, FPR and raw missed-person counts per
+    group, state which metric we're optimising and why, and document the residual gap. The number that
+    persuades people isn't the ratio, it's "80 missed high-risk patients versus 30".</p>
+  </details>
+  <details>
+    <summary>"Why isn't aggregate accuracy enough to evaluate a model?"</summary>
+    <p>Because it's a blend that hides the distribution of errors. Two groups can have identical accuracy
+    while one suffers mostly false negatives and the other false positives — clinically, a missed diagnosis
+    and an unnecessary follow-up are not the same harm. Aggregate accuracy can sit at a respectable 0.82
+    over a 25-point recall gap between groups. The fix is disaggregated evaluation: split by slice, compute
+    TPR/FPR per slice, and translate the ratios into person counts so the harm is legible. Aggregate hides;
+    per-slice reveals.</p>
+  </details>
+  <details>
+    <summary>"When would you use differential privacy?"</summary>
+    <p>When I'm releasing aggregate statistics or training a shareable model on sensitive records and need
+    a provable, composable bound on what any individual's presence reveals — it's the right defence against
+    re-identification and membership inference. I'm equally clear on when not to: DP doesn't fix an
+    over-scoped retrieval index leaking a raw record, or a missing access check — those are access-control
+    problems, and DP noise would just cost utility while leaving the hole open. Most of our privacy risk is
+    handled better by minimisation, redaction, access control and retention; DP is a specialised tool for
+    the aggregate-release case.</p>
+  </details>
+  <details>
+    <summary>"What goes in a model card, and why does it matter?"</summary>
+    <p>Intended and out-of-scope use, training-data provenance, disaggregated performance per slice, known
+    limitations and fairness trade-offs, PII/privacy handling with measured numbers, and a date. The
+    load-bearing part is the disaggregated evaluation — a single aggregate number is precisely what lets
+    fairness problems hide, so the per-slice table is the point. It matters because it's the evidence the
+    governance function and the compliance frameworks consume: it turns "we care about fairness" into a
+    dated, checkable claim, and it forces the team to have actually measured before shipping.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can explain why PII redaction recall is never 1.0 and what to do about it</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can state the difference between minimisation, retention, and redaction</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can say when differential privacy matters and when it's overkill</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can compute demographic parity and equalised-odds gaps from a confusion table</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can translate a TPR gap into a missed-person count and explain why that matters</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I know the fairness impossibility result and how it forces a choice</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: measured redaction recall, per-slice fairness metrics, and a model card</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s80.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>
