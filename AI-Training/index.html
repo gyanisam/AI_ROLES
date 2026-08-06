@@ -9,6 +9,10 @@
   .role-card { cursor: pointer; position: relative; }
   .role-card.sel { border-color: var(--accent, #7c5cff); box-shadow: 0 0 0 2px var(--accent, #7c5cff) inset; }
   .role-card .pills { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.6rem; }
+  /* These pills carry whole sentences (code level, timeline), not the short
+     status labels .pill is designed for — let them wrap inside the card
+     instead of overflowing its edge. */
+  .role-card .pills .pill { white-space:normal; max-width:100%; }
   .flow-step { display:flex; gap:.9rem; align-items:flex-start; }
   .flow-step .num { flex:none; width:2rem; height:2rem; border-radius:50%; display:flex; align-items:center; justify-content:center;
     font-weight:700; border:1.5px solid var(--accent, #7c5cff); color:var(--accent, #7c5cff); margin-top:.15rem; }

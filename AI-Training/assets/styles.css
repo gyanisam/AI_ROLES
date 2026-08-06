@@ -475,6 +475,10 @@ figcaption { font-size: .82rem; color: var(--fg-faint); margin-top: .5rem; text-
   .site-header .inner { padding: .5rem .8rem; gap: .6rem; }
   .header-links { display: none; }
   .header-links.open { display: flex; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg-elev); border-bottom: 1px solid var(--border); padding: .6rem .8rem; flex-direction: column; }
+  /* The role-name pill is a nowrap sentence; on a narrow header it would push
+     the menu/theme buttons off-screen. Cap it and ellipsis rather than let it
+     overflow — the header-spacer keeps the buttons hard right. */
+  .site-header .brand + .pill { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; }
   .pager { flex-direction: column; }
   .pager a.next { text-align: left; }
 }
