@@ -202,7 +202,10 @@ const ROLES = {
         "Requirements, use-case discovery, business cases and honest feasibility calls. The person who stops the " +
         "organisation from building the wrong thing expensively.",
       fit: "For BAs and consultants adding AI literacy. Framing plus evaluation literacy is the whole differentiator.",
-      jd: "manager",
+      // IC map, not manager: a BA's route is framing + prompting + evaluation
+      // (t1/t3/t5), which the IC jdMap covers in 8 rows; the manager map is
+      // team/portfolio/budget (t8) and matched only 2, most of them dimmed.
+      jd: "ic",
       flow: [
         { track: "t0",  note: "Foundations — first API calls make everything else concrete." },
         { track: "t1",  note: "The core of the role: business ask → scoped, scored solution brief." },
