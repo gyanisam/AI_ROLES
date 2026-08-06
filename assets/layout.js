@@ -45,6 +45,7 @@
     { label: "Reference", items: [
       ["model-atlas.html", "Model atlas"],
       ["ml-reference.html", "ML reference"],
+      ["model-playbook.html", "Model playbook"],
       ["rag-reference.html", "RAG reference"],
       ["finops-reference.html", "FinOps reference"],
       ["ai-lifecycle.html", "AI lifecycle"],
@@ -157,7 +158,8 @@
       });
     }
     ROLE_LINKS.forEach(([id, name]) => items.push({ label: name, meta: "role kit", href: `roles/${id}.html` }));
-    [["rag-reference.html","RAG reference"],["ml-reference.html","ML reference"],["finops-reference.html","FinOps reference"],
+    [["rag-reference.html","RAG reference"],["ml-reference.html","ML reference"],
+     ["model-playbook.html","Model playbook"],["finops-reference.html","FinOps reference"],
      ["ai-lifecycle.html","AI lifecycle"],["glossary.html","Glossary"],["model-atlas.html","Model atlas"],
      ["usecases.html","Use-case gallery"],["system-design.html","System-design drills"],["resources.html","Resources"],
      ["ai-pm-playbook.html","AI PM playbook"],["switching-in.html","Switching in"],["final-exam.html","Final assessment"],
