@@ -145,6 +145,27 @@
     <div><p><strong>Model answer:</strong> With an assessment against the specific use case, because "AI-ready" in the abstract is unanswerable — data ready for a support chatbot is not the same as data ready for demand forecasting. For a given use case I score five dimensions with evidence: Access — can we technically and legally reach the data, with entitlements defined? (This is where most projects actually die, and I check it first.) Quality — sampled and measured: null rates, duplication, contradictory content between sources, format consistency. Freshness — how current is it, is there an update path or just a one-off dump, and who owns the source? Coverage — does the data actually contain answers to the questions users will ask? A retrieval dry-run against a sample of real questions makes this concrete fast. Governance — PII classification, retention rules, deletion lineage. The output is a one-page traffic-light per dimension with the two or three remediation items and their cost, not a yes/no — because the honest answer is almost always "ready for this narrower version now, ready for the full ambition after these fixes". That framing turns a blocking question into a plan, and it's usually received far better than either false confidence or a flat no.</p></div>
   </details>
 
+  <h2>Going deeper</h2>
+  <p class="meta">Depth sources for after the tracks — where this role's learning continues once the course material is behind you.</p>
+  <ul class="watch">
+    <li><span class="w-ico">📗</span><div class="w-body">
+      <div class="w-title"><a href="https://dataintensive.net/" target="_blank" rel="noopener">Kleppmann — Designing Data-Intensive Applications</a></div>
+      <div class="w-why">The canonical depth book for everything under your pipelines.</div>
+      <div class="w-meta">book · the classic</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.getdbt.com/docs/introduction" target="_blank" rel="noopener">dbt documentation</a></div>
+      <div class="w-why">The transformation-layer idiom most modern data teams assume you know.</div>
+      <div class="w-meta">docs</div></div></li>
+    <li><span class="w-ico">🛠</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector README</a></div>
+      <div class="w-why">Small enough to read fully; the index types and their trade-offs are interview material.</div>
+      <div class="w-meta">repo · ~1 hr</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://airflow.apache.org/docs/" target="_blank" rel="noopener">Apache Airflow docs</a></div>
+      <div class="w-why">Orchestration concepts (DAGs, idempotent tasks, backfills) transfer to every scheduler.</div>
+      <div class="w-meta">docs</div></div></li>
+  </ul>
+
   <div class="note key"><span class="label">Also</span> Stage s03 (data &amp; SQL) in Track 0.5 is your core chapter — go deep, not fast. Keep the <a href="../ml-reference.html">ML reference</a> open for metric and drift questions, and read the <a href="../usecases.html">use-case gallery</a> asking "what data does this need, and what breaks when it's wrong?" The <a href="../final-exam.html">final assessment</a> checks the whole route.</div>
 </div>
 <script src="../assets/curriculum.js"></script>
