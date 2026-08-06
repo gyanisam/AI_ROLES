@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start here — how to study this site</title>
+<link rel="stylesheet" href="assets/styles.css">
+<script>try{var t=localStorage.getItem("aise-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root=".">
+
+<div class="page">
+  <div class="kicker">Start here</div>
+  <h1>How to study this site</h1>
+  <p class="lede">
+    Five minutes that will save you weeks: how the pieces fit together, exactly what to do in your first hour, a
+    weekly rhythm that survives a real job, and what to do when life interrupts and you come back after a gap.
+  </p>
+
+  <h2>How the site works</h2>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 210" role="img" aria-label="The study loop: pick a role, follow its route of tracks, work each stage with its quiz, drill misses weekly, sit the track exam and a rehearsal, build the capstone throughout, finish with the final assessment">
+      <defs>
+        <marker id="ast" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:10.6px;font-weight:665} .dgm .s{font-size:9.2px}
+        .dgm .tag{font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <rect class="box-a" x="14" y="30" width="120" height="52" rx="8"/>
+      <text x="26" y="50" class="h">1 · Pick a role</text>
+      <text x="26" y="66" class="s mut">index page — once</text>
+
+      <rect class="box" x="158" y="30" width="120" height="52" rx="8"/>
+      <text x="170" y="50" class="h">2 · Follow route</text>
+      <text x="170" y="66" class="s mut">ordered tracks</text>
+
+      <rect class="box-a" x="302" y="30" width="140" height="52" rx="8" stroke="var(--ok)"/>
+      <text x="314" y="50" class="h">3 · The stage loop</text>
+      <text x="314" y="64" class="s mut">watch → read → run →</text>
+      <text x="314" y="76" class="s mut">capstone bit → quiz</text>
+
+      <rect class="box" x="466" y="30" width="130" height="52" rx="8"/>
+      <text x="478" y="50" class="h">4 · Track exam</text>
+      <text x="478" y="66" class="s mut">+ one rehearsal</text>
+
+      <rect class="box-a" x="620" y="30" width="126" height="52" rx="8"/>
+      <text x="632" y="50" class="h">5 · Final exam</text>
+      <text x="632" y="66" class="s mut">+ capstone demo</text>
+
+      <g class="ln">
+        <path d="M134 56 H158" marker-end="url(#ast)"/>
+        <path d="M278 56 H302" marker-end="url(#ast)"/>
+        <path d="M442 56 H466" marker-end="url(#ast)"/>
+        <path d="M596 56 H620" marker-end="url(#ast)"/>
+      </g>
+
+      <rect class="box" x="158" y="120" width="438" height="46" rx="8" stroke="var(--warn)"/>
+      <text x="172" y="140" class="h">Weekly: drill your misses</text>
+      <text x="172" y="156" class="s mut">review.html builds a session from ONLY the questions you got wrong — the loop that makes it stick</text>
+      <g class="ln" stroke-dasharray="4 3">
+        <path d="M372 120 V82" marker-end="url(#ast)"/>
+        <path d="M531 120 V82" marker-end="url(#ast)"/>
+      </g>
+
+      <text x="14" y="196" class="s mut">Progress, quiz scores and your role live only in this browser (localStorage). Export a backup from the Progress page — a cleared browser is a cleared course.</text>
+    </svg>
+    <figcaption>
+      Steps 1–2 happen once. Step 3 repeats per stage; the review loop runs weekly across everything you've done
+      so far. The capstone grows in the background the whole time — it's the credential.
+    </figcaption>
+  </figure>
+
+  <ul>
+    <li><strong>Roles</strong> (<a href="index.html">home page</a>) — pick the job you're aiming at. Your route,
+      progress bars and readiness meter all follow that choice. You can change it any time without losing progress.</li>
+    <li><strong>Tracks and stages</strong> — a track is a themed course (~1–2 weeks); a stage is one sitting
+      (45 min–4 h) with the same twelve blocks every time: the one-sentence summary, why it matters, a video, the
+      concept, a worked example with real output, common mistakes, limits, a capstone increment, exercises, a
+      graded quiz, interview questions, and a self-check.</li>
+    <li><strong>Quizzes feed everything</strong> — the <a href="progress.html">dashboard</a>, the weak-topics
+      panel, the readiness meter, and the weekly <a href="review.html">review session</a>.</li>
+    <li><strong>The capstone</strong> (<a href="capstone/README.md">CareAssist</a>) — a real, runnable project you
+      extend a little in almost every stage. Interviewers don't ask about courses; they ask what you built.</li>
+    <li><strong>Reference pages</strong> (Model atlas, ML/RAG/FinOps references, the lifecycle) — lookups, not
+      reading assignments. Keep them open while you work; don't "study" them.</li>
+  </ul>
+
+  <h2>Your first hour</h2>
+  <ol>
+    <li><strong>0–10 min:</strong> On the <a href="index.html">home page</a>, read three role cards that sound
+      plausible and pick one. Use the Tuesday test: what do you want to be doing at 2pm on a random Tuesday —
+      building, deciding, or governing? If torn between builder and manager routes,
+      <a href="switching-in.html">Switching in</a> settles it.</li>
+    <li><strong>10–15 min:</strong> Skim your route top to bottom once, so the shape is familiar. Note which
+      tracks are optional — they're extra, not homework.</li>
+    <li><strong>15–45 min:</strong> Do your route's first stage (usually
+      <a href="stages/s00.html">s00 · Orientation</a>). Actually do it — watch the video, read, tick the
+      self-checks.</li>
+    <li><strong>45–55 min:</strong> Take that stage's quiz. Wrong answers are the point — every miss is explained,
+      and it seeds your first review session.</li>
+    <li><strong>55–60 min:</strong> Open the <a href="progress.html">dashboard</a> once so nothing on it ever
+      surprises you, and hit Export to see what a backup looks like.</li>
+  </ol>
+
+  <div class="note tip">
+    <span class="label">The one habit that predicts finishing</span>
+    Decide <em>when</em> you study, not just <em>that</em> you study. "Two hours somewhere" loses to "7–9am before
+    work" every time. The timelines below assume ~2 focused hours a day, five days a week — half the pace means
+    double the calendar, and that's fine; the route doesn't expire.
+  </div>
+
+  <h2>A weekly rhythm that survives real life</h2>
+
+<pre><code>MON–THU   ~2h/day · new material
+  · One stage per sitting where possible (don't split the loop)
+  · Watch → read → RUN the worked example → capstone increment → quiz
+  · Under 70% on the quiz? Re-read before moving on — the next stage
+    usually assumes this one.
+
+FRI       ~2h · consolidation, no new material
+  · Review session (review.html) — drills only what you've missed
+  · Re-run one worked example from earlier in the week, change one thing
+  · End of a track this week? Sit the track exam
+    + one interview rehearsal (rehearse.html) for your role
+
+WEEKEND   optional
+  · Capstone catch-up — the increments you skipped during the week
+  · One item from the Depth shelf on resources.html, for pleasure
+</code></pre>
+
+  <p>
+    Why day 5 has no new material: recall you have to work for is what converts "I read that" into "I know that".
+    A quiz taken the day you read the stage measures your short-term memory; a review session on Friday measures
+    what you'll actually have in the interview.
+  </p>
+
+  <h2>Coming back after a gap</h2>
+  <p><strong>Don't restart from the beginning.</strong> Restarting is how people end up doing Track 0 three times
+  and quitting during the third. Instead:</p>
+  <ol>
+    <li>Open the <a href="progress.html">dashboard</a> — it remembers where you were even if you don't.</li>
+    <li>Run one <a href="review.html">review session</a>. It rebuilds context from exactly the things you'd
+      started to forget — that's the fastest possible re-entry.</li>
+    <li>Re-take the quiz of the <em>last stage you completed</em>. Score holds up? Continue to the next stage.
+      Dropped a lot? Re-read just that stage, not the track.</li>
+    <li>Resume the route. A two-week gap costs you about two days of re-entry, not two weeks — as long as you
+      re-enter through review rather than through page one.</li>
+  </ol>
+
+  <h2>Honest timelines, computed</h2>
+  <p>
+    These come from the actual study minutes on each route — core tracks only, at ~2 focused hours a day, five
+    days a week. Optional tracks are shown separately. Reference pages and the capstone's polish time aren't
+    counted, so treat these as floors, not promises.
+  </p>
+  <div id="timeTable" class="table-wrap"></div>
+  <p class="meta">
+    You don't need all of it to start applying. The first framing-and-prompting stretch of any route makes you
+    conversational; a finished capstone plus your role kit's interview bank makes you interviewable. The rest is
+    depth.
+  </p>
+
+  <h2>Where things are</h2>
+  <div class="grid c3">
+    <a class="card" href="index.html"><h3>🎯 Roles &amp; routes</h3><p class="meta">Pick or change your target role. Everything follows it.</p></a>
+    <a class="card" href="progress.html"><h3>📈 Progress</h3><p class="meta">Scores, weak topics, readiness meter, export/import.</p></a>
+    <a class="card" href="review.html"><h3>🔁 Review</h3><p class="meta">Weekly drill built from only your missed questions.</p></a>
+    <a class="card" href="rehearse.html"><h3>🎤 Rehearse</h3><p class="meta">Timed interview practice for your role, self-scored.</p></a>
+    <a class="card" href="usecases.html"><h3>🗂 Use cases</h3><p class="meta">20 worked solution designs — the pattern library.</p></a>
+    <a class="card" href="capstone/README.md"><h3>🏗 Capstone</h3><p class="meta">The project that becomes your portfolio.</p></a>
+  </div>
+
+</div>
+
+<script src="assets/curriculum.js"></script>
+<script src="assets/roles.js"></script>
+<script src="assets/progress.js"></script>
+<script src="assets/quiz.js"></script>
+<script>
+(() => {
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const sel = RoleStore.get();
+  document.getElementById("timeTable").innerHTML = `
+    <table>
+      <thead><tr><th>Role</th><th>Core study time</th><th>Calendar at 2h/day</th><th>Optional extra</th></tr></thead>
+      <tbody>
+        ${ROLES.roles.map(r => {
+          const e = ROLES.estimate(r.id);
+          const you = r.id === sel ? ' <span class="pill ok">your role</span>' : "";
+          if (r.timelineOverride) {
+            return `<tr${r.id === sel ? ' class="hl"' : ""}><td>${r.emoji} ${esc(r.name)}${you}</td>
+              <td>≈${e.hours}h of foundations here</td><td colspan="2">${esc(r.timelineOverride)}</td></tr>`;
+          }
+          return `<tr${r.id === sel ? ' class="hl"' : ""}><td>${r.emoji} ${esc(r.name)}${you}</td>
+            <td>≈${e.hours} hours</td><td>~${e.weeks} weeks</td>
+            <td>${e.optionalHours ? "+" + e.optionalHours + "h optional tracks" : "—"}</td></tr>`;
+        }).join("")}
+      </tbody>
+    </table>`;
+})();
+</script>
+<script src="assets/layout.js"></script>
+</body>
+</html>

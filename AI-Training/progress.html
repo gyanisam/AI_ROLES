@@ -45,7 +45,13 @@
 
   <h2>Topics to review</h2>
   <p class="meta">Pulled automatically from the questions you missed. Newest first.</p>
+  <div id="drill" style="margin-bottom:.8rem"></div>
   <div id="weak"></div>
+
+  <h2>Interview rehearsal</h2>
+  <p class="meta">Self-scored spoken practice from your role's interview bank. Deliberately separate from the
+     readiness meter — self-grades don't mix with measured scores.</p>
+  <div id="rehearsalCard"></div>
 
   <h2>Exams</h2>
   <p class="meta">
@@ -76,6 +82,7 @@
 <script src="assets/roles.js"></script>
 <script src="assets/progress.js"></script>
 <script src="assets/quiz.js"></script>
+<script src="assets/interview-banks.js"></script>
 <script>
 (() => {
   const C = 2 * Math.PI * 52;
@@ -117,19 +124,35 @@
       </div>`;
     }).join("");
 
-    document.getElementById("readiness").innerHTML = Progress.readiness().map(row => {
+    // Rows whose tracks lie entirely outside the chosen route aren't this
+    // role's requirement — show them dimmed at the end, not scored as zero.
+    const rrows = Progress.readiness();
+    const inRoute = rrows.filter(r => r.inRoute !== false);
+    const outRoute = rrows.filter(r => r.inRoute === false);
+    const renderRow = (row, dim) => {
       const cls = row.score >= 75 ? "ok" : row.score >= 40 ? "warn" : "bad";
       const links = row.tracks.map(id => {
         const t = CURRICULUM.trackById(id);
         return `<a href="tracks/${id}.html">${t.emoji} ${t.name}</a>`;
       }).join(" · ");
+      if (dim) {
+        return `<div class="trackrow" style="opacity:.45">
+          <div class="tname" style="font-weight:550">${esc(row.req)}</div>
+          <div class="tnum"><span class="pill">n/a</span></div>
+          <div class="tbar bar"><i style="width:0%"></i></div>
+          <div class="tbar meta">not in your route · ${links}</div>
+        </div>`;
+      }
       return `<div class="trackrow">
         <div class="tname" style="font-weight:550">${esc(row.req)}</div>
         <div class="tnum"><span class="pill ${cls}">${row.score}%</span></div>
         <div class="tbar bar ${cls}"><i style="width:${row.score}%"></i></div>
         <div class="tbar meta">${links}</div>
       </div>`;
-    }).join("");
+    };
+    document.getElementById("readiness").innerHTML =
+      inRoute.map(r => renderRow(r, false)).join("") +
+      outRoute.map(r => renderRow(r, true)).join("");
 
     // Manager-role readiness — same calculation, separate list, clearly labelled.
     // Hidden when the selected role already scores against the manager map above.
@@ -158,6 +181,46 @@
         <div class="tbar meta">${links}</div>
       </div>`;
     }).join("");
+
+    /* Interview-rehearsal card */
+    (() => {
+      const mount = document.getElementById("rehearsalCard");
+      const roleId = localStorage.getItem("airready-role");
+      const bank = roleId && typeof INTERVIEW !== "undefined" ? INTERVIEW.bank(roleId) : null;
+      if (!bank) {
+        mount.innerHTML = `<div class="note tip">Pick a role on the <a href="index.html">home page</a>, then
+          <a href="rehearse.html">rehearse</a> — five questions at a time, out loud, self-scored.</div>`;
+        return;
+      }
+      const st = Progress.getRehearsal(roleId);
+      const perQ = (st && st.perQ) || {};
+      const attempted = Object.keys(perQ).length;
+      if (!attempted) {
+        mount.innerHTML = `<div class="note tip">None yet. <a href="rehearse.html"><strong>Start a rehearsal</strong></a> —
+          five questions from your role's ${bank.length}-question bank, out loud, self-scored.</div>`;
+        return;
+      }
+      const scores = Object.values(perQ);
+      const avg = scores.reduce((a, e) => a + (e.best || 0), 0) / scores.length;
+      const weakest = bank.filter(q => perQ[q.id] && perQ[q.id].best < 3)
+        .sort((a, b) => perQ[a.id].best - perQ[b.id].best).slice(0, 3);
+      mount.innerHTML = `<div class="card">
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+          <span class="pill">${attempted} / ${bank.length} questions attempted</span>
+          <span class="pill ${avg >= 2.5 ? "ok" : avg >= 1.8 ? "warn" : "bad"}">avg best self-score ${avg.toFixed(1)} / 3</span>
+          <a class="btn sm" href="rehearse.html">Rehearse five more</a>
+        </div>
+        ${weakest.length ? `<p style="margin:.7rem 0 .3rem"><strong style="font-size:.85rem">Weakest so far:</strong></p>
+          <ul style="margin-bottom:0">${weakest.map(q =>
+            `<li>${esc(q.q)} <span class="meta">(best ${perQ[q.id].best}/3 · <a href="${esc(q.source)}">full answer</a>)</span></li>`).join("")}</ul>` : ""}
+      </div>`;
+    })();
+
+    const pending = Progress.missedEntries().length;
+    document.getElementById("drill").innerHTML = pending
+      ? `<a class="btn" href="review.html">🔁 Drill my misses (${pending})</a>
+         <span class="meta" style="margin-left:.6rem">a session built from only the questions you got wrong</span>`
+      : "";
 
     const weak = Progress.weakAreas();
     document.getElementById("weak").innerHTML = weak.length

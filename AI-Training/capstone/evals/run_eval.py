@@ -152,9 +152,40 @@ def print_report(report: dict) -> None:
     print()
 
 
+def gate(report: dict) -> list[str]:
+    """The CI gate — Stage 75 (t12). Returns the list of threshold breaches.
+
+    The point of encoding thresholds in a FILE is that lowering the bar
+    becomes a reviewable diff with a name on it, not a quiet judgement call
+    at 5pm on release day.
+    """
+    t = json.loads((Path(__file__).parent / "thresholds.json").read_text())
+    breaches: list[str] = []
+    if report["pass_rate"] < t["pass_rate_min"]:
+        breaches.append(f"pass_rate {report['pass_rate']:.3f} < {t['pass_rate_min']}")
+    for cat, score in report["by_category"].items():
+        floor = t.get("category_overrides", {}).get(cat, t["category_min"])
+        if score < floor:
+            breaches.append(f"category {cat} {score:.3f} < {floor}")
+    ans = report.get("answerability") or {}
+    if len(ans.get("missing", [])) > t.get("answerability_missing_max", 0):
+        breaches.append(f"answerability: {ans['missing']} not in corpus")
+    return breaches
+
+
 if __name__ == "__main__":
     report = run()
     print_report(report)
     out = Path(__file__).parent / "RESULTS.json"
     out.write_text(json.dumps({k: v for k, v in report.items() if not k.startswith("_")}, indent=2))
     print(f"  written to {out.relative_to(Path.cwd()) if out.is_relative_to(Path.cwd()) else out}\n")
+
+    if "--gate" in sys.argv:
+        breaches = gate(report)
+        if breaches:
+            print("  GATE: FAIL")
+            for b in breaches:
+                print(f"    ✗ {b}")
+            print()
+            raise SystemExit(1)
+        print("  GATE: PASS — all thresholds met\n")

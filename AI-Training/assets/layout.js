@@ -38,6 +38,7 @@
   ];
   const nav = [
     ["index.html", "Home"],
+    ["start.html", "Start here"],
     ["progress.html", "Progress"],
     { label: "Courses", items: (typeof CURRICULUM !== "undefined" ? CURRICULUM.tracks : [])
         .map(t => [`tracks/${t.id}.html`, `${t.emoji} ${t.name}`]) },
@@ -54,6 +55,8 @@
       ["resources.html", "Resources"]
     ]},
     { label: "Career", items: [
+      ["review.html", "Review — drill your misses"],
+      ["rehearse.html", "Interview rehearsal"],
       ["usecases.html", "Use cases"],
       ["system-design.html", "System-design drills"],
       ["ai-pm-playbook.html", "AI PM playbook"],
@@ -163,7 +166,9 @@
      ["ai-lifecycle.html","AI lifecycle"],["glossary.html","Glossary"],["model-atlas.html","Model atlas"],
      ["usecases.html","Use-case gallery"],["system-design.html","System-design drills"],["resources.html","Resources"],
      ["ai-pm-playbook.html","AI PM playbook"],["switching-in.html","Switching in"],["final-exam.html","Final assessment"],
-     ["spec-driven.html","Spec-driven development"],["progress.html","Progress dashboard"]]
+     ["spec-driven.html","Spec-driven development"],["progress.html","Progress dashboard"],
+     ["start.html","Start here — how to study"],["review.html","Review — drill your misses"],
+     ["rehearse.html","Interview rehearsal"]]
       .forEach(([h, l]) => items.push({ label: l, meta: "page", href: h }));
     return items;
   }
@@ -330,6 +335,33 @@
       };
       paint();
       document.addEventListener("progress:changed", paint);
+    }
+
+    /* Track pager: prev/next within the learner's ROLE FLOW when a role is
+       chosen — so finishing a track exam is never a dead end — falling back
+       to curriculum order when no role is set or ROLES isn't loaded. */
+    const tmount = document.getElementById("pager");
+    if (tmount) {
+      let seq = CURRICULUM.tracks.map(t => t.id);
+      let seqLabel = "course order";
+      try {
+        const roleId = localStorage.getItem("airready-role");
+        if (roleId && typeof ROLES !== "undefined") {
+          const role = ROLES.byId(roleId);
+          if (role) {
+            const rseq = role.flow.filter(s => s.track).map(s => s.track);
+            if (rseq.includes(trackId)) { seq = rseq; seqLabel = "your route"; }
+          }
+        }
+      } catch (e) {}
+      const i = seq.indexOf(trackId);
+      const prevT = i > 0 ? CURRICULUM.trackById(seq[i - 1]) : null;
+      const nextT = i >= 0 && i < seq.length - 1 ? CURRICULUM.trackById(seq[i + 1]) : null;
+      tmount.className = "pager";
+      tmount.innerHTML = `
+        ${prevT ? `<a href="${prevT.id}.html"><div class="dir">← Previous in ${seqLabel}</div><div class="ttl">${prevT.emoji} ${prevT.name}</div></a>` : "<span></span>"}
+        ${nextT ? `<a class="next" href="${nextT.id}.html"><div class="dir">Next in ${seqLabel} →</div><div class="ttl">${nextT.emoji} ${nextT.name}</div></a>`
+                : `<a class="next" href="${r("progress.html")}"><div class="dir">Route complete →</div><div class="ttl">📈 Check your readiness</div></a>`}`;
     }
   }
 

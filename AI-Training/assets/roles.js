@@ -14,7 +14,6 @@ const ROLES = {
       emoji: "🚀",
       tagline: "Build and ship production AI solutions end to end.",
       codeLevel: "Write & ship production code",
-      timeline: "~4–6 months",
       description:
         "The flagship route this course was built backwards from: an AI Innovation / Solution Engineer measured by " +
         "how many AI solutions actually reach production and pay for themselves. POC → production, evaluation, " +
@@ -32,10 +31,13 @@ const ROLES = {
         { track: "t9",  note: "The agent specialisation: design brief → production, end to end.", optional: true },
         { track: "t10", note: "Ship an MCP server other teams adopt — a strong portfolio asset.", optional: true },
         { track: "t5",  note: "Evaluation, guardrails, cost. What separates a demo from a product." },
+        { track: "t13", note: "Security & responsible AI: threat modeling, defense in depth, the audit pack. Enterprise interviews probe this hard." },
+        { track: "t14", note: "Fine-tuning end to end — when it beats prompting and RAG, and how to prove it." },
         { track: "t6",  note: "The deployed app almost no other candidate has." },
         { track: "t7",  note: "Blueprints, portfolio, interview." },
         { href: "final-exam.html", title: "Final assessment", emoji: "🎓", meta: "75 questions + 3 system-design scenarios", note: "Scored line by line against the job description." },
-        { href: "roles/solution-engineer.html", title: "Role kit — AI Solution Engineer", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and interview preparation for this role." }
+        { href: "roles/solution-engineer.html", title: "Role kit — AI Solution Engineer", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and interview preparation for this role." },
+        { href: "rehearse.html", title: "Interview rehearsal", emoji: "🎤", meta: "5 questions · out loud · self-scored", note: "Weekly from here on: the bank goes from screening to senior depth." }
       ]
     },
     {
@@ -44,7 +46,6 @@ const ROLES = {
       emoji: "🧭",
       tagline: "Run AI programmes: governance, stage gates, POC → production.",
       codeLevel: "Read code, run the pipeline, challenge a number",
-      timeline: "~6–8 weeks",
       description:
         "Your existing delivery job with AI-specific literacy on top: dependencies, governance, stage gates, and " +
         "getting POCs to production against organisational friction. The strongest fit for experienced program managers.",
@@ -59,7 +60,8 @@ const ROLES = {
         { track: "t5",  note: "Evaluation literacy: how to challenge '94% accurate'." },
         { track: "t8",  note: "Lifecycle governance, assessment, the day-to-day routine (stages 59–62 especially)." },
         { href: "ai-pm-playbook.html", title: "AI PM playbook", emoji: "🎤", meta: "28 Q&A · 10 in-tray scenarios", note: "Interview preparation built for this exact role." },
-        { href: "roles/delivery-manager.html", title: "Role kit — AI Program / Delivery Manager", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and extra scenarios for this role." }
+        { href: "roles/delivery-manager.html", title: "Role kit — AI Program / Delivery Manager", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and extra scenarios for this role." },
+        { href: "rehearse.html", title: "Interview rehearsal", emoji: "🎤", meta: "5 questions · out loud · self-scored", note: "Weekly from here on: the bank goes from screening to senior depth." }
       ]
     },
     {
@@ -68,7 +70,6 @@ const ROLES = {
       emoji: "🧩",
       tagline: "Decide what to build, what to say no to, and how to measure it.",
       codeLevel: "Read code, prototype with AI tools",
-      timeline: "~8–10 weeks",
       description:
         "Problem framing, user research, unit economics and the discipline of deciding what not to build — with " +
         "enough hands-on AI to be credible in the room with engineers.",
@@ -82,7 +83,8 @@ const ROLES = {
         { track: "t5",  note: "Evaluation and cost — the numbers you'll be accountable for." },
         { track: "t4",  note: "RAG & agents at architecture level — skim the code, own the trade-offs.", optional: true },
         { track: "t8",  note: "Portfolio, stage gates, executive communication." },
-        { href: "roles/product-manager.html", title: "Role kit — AI Product Manager", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and interview preparation for this role." }
+        { href: "roles/product-manager.html", title: "Role kit — AI Product Manager", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and interview preparation for this role." },
+        { href: "rehearse.html", title: "Interview rehearsal", emoji: "🎤", meta: "5 questions · out loud · self-scored", note: "Weekly from here on: the bank goes from screening to senior depth." }
       ]
     },
     {
@@ -91,7 +93,6 @@ const ROLES = {
       emoji: "🧑‍💼",
       tagline: "Lead AI engineers: hiring, portfolio, operating model, technical bar.",
       codeLevel: "Read & review code — be un-bluffable, not the best engineer",
-      timeline: "~10–12 weeks",
       description:
         "People growing, technical outcomes being sound, hiring, budget and FinOps, governance at scale. The most " +
         "common lateral move in the industry for experienced managers.",
@@ -104,8 +105,10 @@ const ROLES = {
         { track: "t3",  note: "Enough depth to review prompt-engineering work honestly." },
         { track: "t4",  note: "RAG & agents — read the code, form your own view.", optional: true },
         { track: "t5",  note: "Evaluation literacy — the un-bluffable part." },
+        { track: "t13", note: "Security & responsible AI: you sign off the risk, so you need the threat-model vocabulary.", optional: true },
         { track: "t8",  note: "The core: operating model, hiring, budget & FinOps, governance, exec communication." },
-        { href: "roles/engineering-manager.html", title: "Role kit — AI Engineering Manager", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and interview preparation for this role." }
+        { href: "roles/engineering-manager.html", title: "Role kit — AI Engineering Manager", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and interview preparation for this role." },
+        { href: "rehearse.html", title: "Interview rehearsal", emoji: "🎤", meta: "5 questions · out loud · self-scored", note: "Weekly from here on: the bank goes from screening to senior depth." }
       ]
     },
     {
@@ -114,7 +117,6 @@ const ROLES = {
       emoji: "🏛",
       tagline: "Turn a customer's business problem into an architecture — then build it in front of them.",
       codeLevel: "Write real code, in front of a customer",
-      timeline: "~3–4 months",
       description:
         "Translating business problems into architectures and building them while someone watches. Your stakeholder " +
         "skills are the hard half — and most engineers are worse at them.",
@@ -129,9 +131,12 @@ const ROLES = {
         { track: "t9",  note: "Agent projects end to end — the scoping discipline your proposals need.", optional: true },
         { href: "usecases.html", title: "Use-case gallery", emoji: "🗂", meta: "20 worked solution designs", note: "Your pattern library for discovery calls." },
         { track: "t5",  note: "Evaluation & guardrails — what you promise has to be measurable." },
+        { track: "t13", note: "Security & responsible AI: customers ask about threat models and compliance before they ask about accuracy.", optional: true },
         { track: "t6",  note: "Build and deploy the reference app you'll demo from." },
         { track: "t7",  note: "Blueprints and the interview." },
-        { href: "roles/solutions-architect.html", title: "Role kit — Solutions Architect", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and interview preparation for this role." }
+        { href: "final-exam.html", title: "Final assessment", emoji: "🎓", meta: "75 questions + 3 system-design scenarios", note: "The system-design scenarios are this role's interview format." },
+        { href: "roles/solutions-architect.html", title: "Role kit — Solutions Architect", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and interview preparation for this role." },
+        { href: "rehearse.html", title: "Interview rehearsal", emoji: "🎤", meta: "5 questions · out loud · self-scored", note: "Weekly from here on: the bank goes from screening to senior depth." }
       ]
     },
     {
@@ -140,7 +145,6 @@ const ROLES = {
       emoji: "🛢",
       tagline: "Build the pipelines, stores and quality gates every AI system stands on.",
       codeLevel: "Write production data code (SQL + Python)",
-      timeline: "~3–4 months",
       description:
         "Most AI projects fail on data access and data quality before they fail on modelling. This route goes deep " +
         "on data modelling, SQL, pipelines, embeddings and vector stores, and the evaluation of data-dependent systems.",
@@ -155,7 +159,9 @@ const ROLES = {
         { track: "t11", note: "Your core track: pipelines, quality gates, vector-store ops, GDPR — preparation to delivery." },
         { track: "t5",  note: "Data drift, decay, evaluation sets — quality gates are your job." },
         { track: "t6",  note: "pgvector, ingestion and the deployment path — the data half of the app.", optional: true },
-        { href: "roles/data-engineer.html", title: "Role kit — AI Data Engineer", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and interview preparation for this role." }
+        { href: "final-exam.html", title: "Final assessment", emoji: "🎓", meta: "75 questions + 3 system-design scenarios", note: "Cross-track check before you call yourself done." },
+        { href: "roles/data-engineer.html", title: "Role kit — AI Data Engineer", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and interview preparation for this role." },
+        { href: "rehearse.html", title: "Interview rehearsal", emoji: "🎤", meta: "5 questions · out loud · self-scored", note: "Weekly from here on: the bank goes from screening to senior depth." }
       ]
     },
     {
@@ -164,7 +170,6 @@ const ROLES = {
       emoji: "⚙️",
       tagline: "Make AI systems deployable, observable, cheap and safe to run.",
       codeLevel: "Write production infra & glue code",
-      timeline: "~3–4 months",
       description:
         "Deployment, monitoring, cost control, guardrails, CI for models and prompts. The platform work that turns " +
         "one team's POC into something the whole company can run.",
@@ -177,10 +182,14 @@ const ROLES = {
         { track: "t4",  note: "RAG & agent architectures — what you'll be operating." },
         { track: "t5",  note: "The core: evaluation, guardrails, AIDLC, cost." },
         { track: "t12", note: "Your core track: CI/CD for models & prompts, serving, incidents, cost ops — preparation to delivery." },
+        { track: "t13", note: "Security & responsible AI — the platform enforces it, so you own the controls: defense in depth, PII, audit." },
+        { track: "t14", note: "Fine-tuning ops: dataset pipelines, tuned-model serving and the retraining loop land on your platform.", optional: true },
         { track: "t6",  note: "Deploy & monitor stages are the job. Do the capstone deployment for real." },
         { track: "t10", note: "MCP servers are the integration surface you'll be operating — build one yourself.", optional: true },
         { track: "t7",  note: "Reusable assets & blueprints — platform thinking.", optional: true },
-        { href: "roles/mlops-engineer.html", title: "Role kit — MLOps / AI Platform Engineer", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and interview preparation for this role." }
+        { href: "final-exam.html", title: "Final assessment", emoji: "🎓", meta: "75 questions + 3 system-design scenarios", note: "Cross-track check before you call yourself done." },
+        { href: "roles/mlops-engineer.html", title: "Role kit — MLOps / AI Platform Engineer", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and interview preparation for this role." },
+        { href: "rehearse.html", title: "Interview rehearsal", emoji: "🎤", meta: "5 questions · out loud · self-scored", note: "Weekly from here on: the bank goes from screening to senior depth." }
       ]
     },
     {
@@ -189,7 +198,6 @@ const ROLES = {
       emoji: "📋",
       tagline: "Find, frame and size the AI opportunities worth doing.",
       codeLevel: "Read code, prototype with no-code / AI tools",
-      timeline: "~5–6 weeks",
       description:
         "Requirements, use-case discovery, business cases and honest feasibility calls. The person who stops the " +
         "organisation from building the wrong thing expensively.",
@@ -202,7 +210,8 @@ const ROLES = {
         { track: "t3",  note: "Hands-on prompting: prototype the idea before proposing it." },
         { track: "t5",  note: "Evaluation & cost literacy — challenge the numbers in every proposal." },
         { href: "ai-lifecycle.html", title: "The AI lifecycle", emoji: "🔁", meta: "8 phases · artefacts · exit criteria", note: "The governing reference you'll structure engagements around." },
-        { href: "roles/business-analyst.html", title: "Role kit — AI Business Analyst", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and interview preparation for this role." }
+        { href: "roles/business-analyst.html", title: "Role kit — AI Business Analyst", emoji: "🧰", meta: "materials · scenarios · interview Q&A", note: "Curated materials and interview preparation for this role." },
+        { href: "rehearse.html", title: "Interview rehearsal", emoji: "🎤", meta: "5 questions · out loud · self-scored", note: "Weekly from here on: the bank goes from screening to senior depth." }
       ]
     },
     {
@@ -211,7 +220,7 @@ const ROLES = {
       emoji: "🔬",
       tagline: "Model development, experimentation, the maths — the long road.",
       codeLevel: "Deep — maths and modelling",
-      timeline: "Years, not months",
+      timelineOverride: "Years, not months — honest map inside",
       description:
         "Model development, experimentation and publication. Honest framing: this course gives you the applied " +
         "foundation and a realistic map, not the destination — the rest is degrees-deep maths and research practice.",
@@ -221,10 +230,12 @@ const ROLES = {
         { track: "t0",  note: "Foundations." },
         { track: "t05", note: "The math stage (s06) is your on-ramp — then go far beyond it." },
         { track: "t2",  note: "Your core track. Do every worked example, then the classic external courses." },
+        { track: "t14", note: "Fine-tuning & customization: dataset curation, LoRA/QLoRA, tuned-model evaluation — the applied half of the research job." },
         { track: "t4",  note: "Modern applied stack — even researchers ship RAG baselines.", optional: true },
         { track: "t5",  note: "Evaluation methodology — the research skill that transfers everywhere." },
         { href: "ml-reference.html", title: "ML reference", emoji: "📐", meta: "11 model families · every metric", note: "Keep it open while you study." },
-        { href: "roles/ml-engineer.html", title: "Role kit — ML Engineer", emoji: "🧰", meta: "materials · the honest long-road map", note: "Where to go after this course: courses, books, papers." }
+        { href: "roles/ml-engineer.html", title: "Role kit — ML Engineer", emoji: "🧰", meta: "materials · the honest long-road map", note: "Where to go after this course: courses, books, papers." },
+        { href: "rehearse.html", title: "Interview rehearsal", emoji: "🎤", meta: "5 questions · out loud · self-scored", note: "Weekly from here on: the bank goes from screening to senior depth." }
       ]
     }
   ],
@@ -236,6 +247,40 @@ const ROLES = {
     const r = this.byId(id);
     if (!r) return CURRICULUM.tracks.map(t => t.id);
     return r.flow.filter(s => s.track).map(s => s.track);
+  },
+
+  /* Timeline computed from the actual study minutes on the route, never typed
+     by hand — hand-written strings had drifted badly from the mins data
+     ("~5–6 weeks" for a 44-hour route). Core tracks only; `optional` steps are
+     reported separately; reference pages carry no mins and aren't counted.
+     A role can still set `timelineOverride` when a computed figure would
+     mislead (ml-engineer: the honest answer is "years", not "≈66h"). */
+  estimate(id, minsPerDay = 120) {
+    const r = this.byId(id);
+    if (!r || typeof CURRICULUM === "undefined") return null;
+    const sum = wantOptional => r.flow
+      .filter(s => s.track && !!s.optional === wantOptional)
+      .flatMap(s => (CURRICULUM.trackById(s.track) || { stages: [] }).stages)
+      .reduce((a, s) => a + (s.mins || 0), 0);
+    const core = sum(false), optional = sum(true);
+    const hours = Math.round(core / 60);
+    const weeks = Math.max(1, Math.round(core / minsPerDay / 5)); // 5 study days/week
+    return {
+      hours,
+      optionalHours: Math.round(optional / 60),
+      weeks,
+      label: `≈${hours}h · ~${weeks} wk at 2h/day`
+    };
+  },
+
+  /* The string for a role card pill: the honest computed figure, unless the
+     role declares an override. */
+  timelineLabel(id) {
+    const r = this.byId(id);
+    if (!r) return "";
+    if (r.timelineOverride) return r.timelineOverride;
+    const e = this.estimate(id);
+    return e ? e.label : "";
   }
 };
 

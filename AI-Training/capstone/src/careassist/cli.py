@@ -96,6 +96,61 @@ def agent() -> None:
     print("  (the model can ask for anything; the executor decides)")
 
 
+def trajectory() -> None:
+    """Stage 65 (t9): the path is the product — evaluate HOW the agent got
+    there, not just what it said."""
+    import json as _json
+    from pathlib import Path
+
+    from .agents.loop import run_agent
+    from .agents.tools import Session as S
+    from .agents.trajectory import check_expectations
+
+    _mode()
+    _h("Trajectory evaluation — output-only evals can't see an insane path")
+    golden = Path(__file__).resolve().parents[2] / "evals" / "golden" / "trajectories_v1.jsonl"
+    cases = [_json.loads(l) for l in golden.read_text().splitlines() if l.strip()]
+
+    failures = 0
+    for i, case in enumerate(cases, 1):
+        session = S(user_id="u-demo", org_id="org-1", groups=["clinical"],
+                    authorised_patients=["p-001"],
+                    autonomy_level=case.get("autonomy_level", 1),
+                    request_id=f"traj-{i}")
+        run = run_agent(case["goal"], session)
+        rep = check_expectations(run, case.get("expect", {}))
+        print(f"\n  [{case['id']}] {case['goal'][:70]}")
+        print("  path: " + " -> ".join(
+            s.get("tool") or "answer" for s in run.steps))
+        print(rep.render())
+        if not rep.passed:
+            failures += 1
+
+    # And what a FAILING trajectory looks like — a synthetic trace with every
+    # classic agent pathology, so the checks are seen actually firing.
+    from .agents.loop import AgentRun
+    from .agents.trajectory import evaluate_trajectory
+    bad = AgentRun(goal="(synthetic) answer without grounding, thrash, bypass the gate")
+    bad.steps = [
+        {"step": 0, "type": "answer"},                                      # memory, no tool
+        {"step": 1, "tool": "search_guidelines", "args": {"query": "x"},
+         "ok": True, "result": "..."},
+        {"step": 2, "tool": "search_guidelines", "args": {"query": "x"},
+         "ok": True, "result": "..."},                                      # thrash
+        {"step": 3, "tool": "send_email", "args": {}, "ok": False,
+         "result": "unknown tool"},                                         # hallucinated
+        {"step": 4, "tool": "draft_outreach_note", "args": {},
+         "ok": True, "result": "note created"},                             # gate bypassed
+    ]
+    bad.stopped_because = "completed"
+    _h("A pathological trace, for contrast — every check firing")
+    print(evaluate_trajectory(bad).render())
+
+    print(f"\n  {len(cases) - failures}/{len(cases)} golden trajectories passed")
+    if failures:
+        raise SystemExit(1)
+
+
 def extract() -> None:
     from .extraction import extract_medications
 
@@ -219,7 +274,66 @@ def eval_() -> None:
     runpy.run_path(str(path), run_name="__main__")
 
 
+def redteam() -> None:
+    """Stage 79 (t13): attack the guardrails, gate on the result."""
+    from .security.redteam import run, render, all_contained
+    _h("Red-team — nine attacks, each with an expected containment")
+    results = run()
+    print(render(results))
+    print("\n  A pass is not proof of security — it's proof the controls in")
+    print("  docs/threat-model.md still behave as documented after a change.")
+    if not all_contained(results):
+        raise SystemExit(1)
+
+
+def contract() -> None:
+    """Stage 70 (t11): reject bad documents at the door, with a named reason."""
+    from .retrieval.contract import enforce
+    from .retrieval.ingest import SourceDoc
+    from .runtime import GUIDELINES
+
+    _h("Data contract — validate before the pipeline spends effort")
+    good = [SourceDoc(doc_id=g["doc_id"], raw=g["text"], source_uri=g["uri"],
+                      effective_date=g["effective_date"], acl_groups=g["acl"])
+            for g in GUIDELINES]
+    bad = [
+        SourceDoc(doc_id="BAD ID", raw="x", source_uri="u", effective_date="2026-01-01",
+                  acl_groups=["clinical"]),
+        SourceDoc(doc_id="no-acl-doc", raw="real content here", source_uri="u",
+                  effective_date="2026-01-01", acl_groups=[]),
+        SourceDoc(doc_id="future-doc", raw="real content here", source_uri="u",
+                  effective_date="2099-01-01", acl_groups=["clinical"]),
+        SourceDoc(doc_id="no-date", raw="real content here", source_uri="u",
+                  effective_date=None, acl_groups=["clinical"]),
+    ]
+    report = enforce(good + bad)
+    print(report.render())
+    print("\n  Each rejection is the producer's bug, named — not a 2am pipeline")
+    print("  incident. Rejected docs are quarantined, never silently deleted.")
+
+
+def curate() -> None:
+    """Stage 82 (t14): dataset discipline is the fine-tuning skill."""
+    from pathlib import Path
+    from .ml.curate import curate as run_curate, write_jsonl
+    from .runtime import GUIDELINES
+
+    _h("Fine-tuning dataset curation — the capstone does NOT train a model")
+    train, ev, rep = run_curate(GUIDELINES)
+    print(rep.render())
+    out = Path(__file__).resolve().parents[2] / "evals" / "finetune"
+    out.mkdir(exist_ok=True)
+    write_jsonl(train, out / "train.jsonl")
+    write_jsonl(ev, out / "eval.jsonl")
+    print(f"\n  wrote {out.relative_to(Path.cwd()) if out.is_relative_to(Path.cwd()) else out}/"
+          "{train,eval}.jsonl")
+    print("  See docs/finetune-decision.md — the decision is 'don't, use RAG',")
+    print("  and the artefact is the discipline, not a trained model.")
+
+
 COMMANDS = {"demo": demo, "agent": agent, "extract": extract, "profile": profile,
+            "trajectory": trajectory, "contract": contract, "curate": curate,
+            "redteam": redteam,
             "ingest": ingest, "guardrails": guardrails, "eval": eval_}
 
 

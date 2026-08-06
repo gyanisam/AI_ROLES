@@ -37,12 +37,33 @@ const QUIZ = (() => {
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+  /* Stable identity for a question across shuffles and sessions. Questions
+     have no ids, so this is an FNV-1a hash of the only stable content — type
+     and wording. Editing a question's wording orphans its miss record; the
+     review page prunes those rather than erroring. */
+  const qKey = q => {
+    const s = (q.type || "") + "|" + (q.q || "");
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0).toString(36);
+  };
+
+  /* Which stage a graded question belongs to, for the miss ledger.
+     Review-session questions carry their source stage in _src; ordinary
+     chapter quizzes ARE the stage; exams span stages and aren't tracked. */
+  const srcOf = (q, quizId) =>
+    q._src || (kindOf(quizId) === "stage" && quizId !== "review" ? quizId : null);
+
   /* Exams are not chapters, so they get their own wording — telling someone who
      has just sat the 75-question final to "re-read this stage" is nonsense. */
-  const KIND = { stage: "chapter", track: "track exam", final: "final assessment" };
+  const KIND = { stage: "chapter", track: "track exam", final: "final assessment", review: "review session" };
 
   function kindOf(quizId) {
     if (quizId === "final-exam") return "final";
+    if (quizId === "review") return "review";
     return /-exam$/.test(quizId) ? "track" : "stage";
   }
 
@@ -51,16 +72,19 @@ const QUIZ = (() => {
       stage: "You can defend this chapter in an interview. Move on.",
       track: "This track will hold up under questioning. Move on.",
       final: "You can defend the technical half of this job description. Spend your remaining time on the demo and the stories, not on more study.",
+      review: "These have stuck. Anything you got right twice in a row retires from the drill pool.",
     }[kind] };
     if (pct >= 70) return { label: "Solid", cls: "warn", msg: {
       stage: "Good enough to continue — but review the flagged topics below first.",
       track: "Good enough to continue — review the flagged topics before the next track.",
       final: "Apply anyway — you will learn more from two interviews than two weeks of revision. Restudy the flagged topics in parallel.",
+      review: "Getting there. The ones you missed again stay in the pool — expect them next session.",
     }[kind] };
     return { label: "Restudy", cls: "bad", msg: {
       stage: "Re-read this stage before moving on. Getting this shaky topic solid now saves you a week later.",
       track: "Go back over the stages behind the flagged topics before taking this again.",
       final: "Look at which tracks the flagged topics cluster in — it is usually one or two, and usually evaluation and RAG debugging.",
+      review: "These aren't sticking from quizzes alone — follow the 'from' link on each and re-read that section, not the whole stage.",
     }[kind] };
   }
 
@@ -81,7 +105,7 @@ const QUIZ = (() => {
       const prev = Progress.getQuiz(quizId);
       mount.innerHTML = `
         <div class="quiz-head">
-          <h3>${quizId === "final-exam" ? "Final assessment" : /-exam$/.test(quizId) ? "Track exam" : "Chapter quiz"}</h3>
+          <h3>${quizId === "final-exam" ? "Final assessment" : quizId === "review" ? "Review session" : /-exam$/.test(quizId) ? "Track exam" : "Chapter quiz"}</h3>
           <span class="pill">${questions.length} questions</span>
           ${prev ? `<span class="pill ${prev.best >= 85 ? "ok" : prev.best >= 70 ? "warn" : "bad"}">best ${prev.best}% · ${prev.attempts} attempt${prev.attempts > 1 ? "s" : ""}</span>` : ""}
         </div>
@@ -108,7 +132,7 @@ const QUIZ = (() => {
     function qHTML(q, i) {
       const head = `
         <div class="q" data-i="${i}">
-          <div class="qtype">${q.type === "multi" ? "select all that apply" : q.type === "tf" ? "true / false" : q.type === "short" ? "short answer — self graded" : "single choice"}${q.topic ? " · " + esc(q.topic) : ""}</div>
+          <div class="qtype">${q.type === "multi" ? "select all that apply" : q.type === "tf" ? "true / false" : q.type === "short" ? "short answer — self graded" : "single choice"}${q.topic ? " · " + esc(q.topic) : ""}${q._srcHref ? ` · <a href="${esc(q._srcHref)}">from ${esc(q._srcTitle || q._src)}</a>` : ""}</div>
           <div class="qtext"><span class="qnum">${i + 1}.</span>${esc(q.q)}</div>
           ${q.code ? `<pre><code>${esc(q.code)}</code></pre>` : ""}`;
 
@@ -137,6 +161,14 @@ const QUIZ = (() => {
       let score = 0, total = 0;
       const weak = new Set();
       const form = mount.querySelector(".quiz-form");
+      // Feed the review ledger: every graded question is a hit or a miss
+      // against its source stage. Exams are skipped (srcOf returns null).
+      const credit = (q, ok) => {
+        const src = srcOf(q, quizId);
+        if (!src) return;
+        if (ok) Progress.recordHit(src, qKey(q));
+        else Progress.recordMiss(src, qKey(q), q.topic);
+      };
 
       questions.forEach((q, i) => {
         const node = mount.querySelector(`.q[data-i="${i}"]`);
@@ -156,6 +188,7 @@ const QUIZ = (() => {
             if (!b.dataset.counted) {
               b.dataset.counted = "1";
               if (yes) { score += 1; } else if (q.topic) { weak.add(q.topic); }
+              credit(q, yes);
               showResult(score, total, weak);
             }
             ma.querySelectorAll("[data-self]").forEach(x => x.disabled = true);
@@ -176,6 +209,7 @@ const QUIZ = (() => {
           });
           const ok = picked && picked.value === right;
           if (ok) score += 1; else if (q.topic) weak.add(q.topic);
+          credit(q, ok);
           node.insertAdjacentHTML("beforeend",
             `<div class="note ${ok ? "tip" : "warn"}"><span class="label">${ok ? "Correct" : "Not quite"}</span>${esc(q.why)}</div>`);
           return;
@@ -200,6 +234,7 @@ const QUIZ = (() => {
         if (q.type === "mc") {
           const ok = chosen.length === 1 && correctIdx.includes(chosen[0]);
           if (ok) score += 1; else if (q.topic) weak.add(q.topic);
+          credit(q, ok);
         } else {
           // partial credit: (hits - false positives) / number correct, floored at 0
           const hits = chosen.filter(j => correctIdx.includes(j)).length;
@@ -207,6 +242,7 @@ const QUIZ = (() => {
           const frac = Math.max(0, (hits - fps) / correctIdx.length);
           score += frac;
           if (frac < 1 && q.topic) weak.add(q.topic);
+          credit(q, frac === 1);   // partial credit still means it hasn't stuck
         }
       });
 
@@ -240,5 +276,5 @@ const QUIZ = (() => {
       }));
   }
 
-  return { register, init, band };
+  return { register, init, band, shuffle, qKey, bank: id => banks[id] || null };
 })();

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review — drill your misses</title>
+<link rel="stylesheet" href="assets/styles.css">
+<script>try{var t=localStorage.getItem("aise-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root=".">
+
+<div class="page">
+  <div class="kicker">Review</div>
+  <h1>Drill your misses</h1>
+  <p class="lede">
+    A session built from <strong>only the questions you've answered wrong</strong>, across every quiz you've taken.
+    Get one right twice in a row and it retires from the pool; miss it again and it comes back next time. Ten
+    minutes of this on a Friday beats an hour of re-reading, because recall you have to work for is what sticks.
+  </p>
+
+  <div id="poolInfo" class="note" style="display:none"></div>
+  <div id="empty" class="note tip" style="display:none">
+    <span class="label">Nothing to drill</span>
+    Your miss pool is empty — either you haven't taken any quizzes yet, or everything you missed has since been
+    answered correctly twice and retired. Take a <a href="index.html">stage quiz</a> or two and come back; wrong
+    answers land here automatically.
+  </div>
+
+  <div class="quiz" data-quiz="review"></div>
+
+  <div class="note" style="margin-top:2rem">
+    <span class="label">How this works</span>
+    Every graded question in a chapter quiz reports to a miss ledger in your browser. This page loads only the
+    question banks you've actually missed from, picks up to <strong>12</strong> questions — the ones you've missed
+    most often first — and grades them the same way a chapter quiz does. Review results
+    <strong>don't</strong> affect your course quiz average or readiness meter: this is practice, not assessment.
+    If a question's wording was updated in a content release, its old miss record is pruned rather than shown
+    stale.
+  </div>
+</div>
+
+<script src="assets/curriculum.js"></script>
+<script src="assets/progress.js"></script>
+<script src="assets/quiz.js"></script>
+<script>
+(() => {
+  const SESSION_SIZE = 12;
+  const entries = Progress.missedEntries();
+  const stageIds = [...new Set(entries.map(e => e.stageId))]
+    .filter(id => CURRICULUM.stageById(id));   // ledger hygiene: real stages only
+
+  const empty = document.getElementById("empty");
+  const info = document.getElementById("poolInfo");
+  const mount = document.querySelector('[data-quiz="review"]');
+
+  if (!stageIds.length) {
+    empty.style.display = "";
+    mount.remove();
+    return;
+  }
+
+  // Load only the banks we actually missed from — not all 88.
+  let pending = stageIds.length;
+  stageIds.forEach(id => {
+    const s = document.createElement("script");
+    s.src = "quizzes/" + id + ".js";
+    s.onload = s.onerror = () => { if (--pending === 0) assemble(); };
+    document.body.appendChild(s);
+  });
+
+  function assemble() {
+    const pool = [];
+    stageIds.forEach(id => {
+      const bank = QUIZ.bank(id);
+      if (!bank) return;
+      const byKey = new Map(bank.map(q => [QUIZ.qKey(q), q]));
+      // content updates change hashes — drop records that no longer match
+      Progress.pruneMisses(id, [...byKey.keys()]);
+      const stage = CURRICULUM.stageById(id);
+      entries.filter(e => e.stageId === id).forEach(e => {
+        const q = byKey.get(e.key);
+        if (!q) return;
+        pool.push({
+          ...q,
+          _src: id,
+          _srcHref: "stages/" + id + ".html",
+          _srcTitle: id + " — " + (stage ? stage.title : id),
+          _misses: e.misses
+        });
+      });
+    });
+
+    if (!pool.length) {          // everything orphaned or already retired
+      empty.style.display = "";
+      mount.remove();
+      return;
+    }
+
+    // most-missed first, then take the session; register() shuffles for display
+    pool.sort((a, b) => b._misses - a._misses);
+    const session = pool.slice(0, SESSION_SIZE);
+    info.style.display = "";
+    info.innerHTML = `<span class="label">Your pool</span>
+      ${pool.length} question${pool.length > 1 ? "s" : ""} pending across
+      ${stageIds.length} stage${stageIds.length > 1 ? "s" : ""} —
+      this session drills the ${session.length} you've missed most.
+      Answer one correctly in two different sessions and it retires.`;
+    QUIZ.register("review", session);
+  }
+})();
+</script>
+<script src="assets/layout.js"></script>
+</body>
+</html>

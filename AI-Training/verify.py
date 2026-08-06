@@ -193,8 +193,12 @@ def check_pages(rep: Report, pages: list[Path], banks: set[str]) -> None:
             if not (f.parent / s).exists():
                 rep.err("script-missing", str(rel), s)
 
-        for qid in re.findall(r'data-quiz="([^"]+)"', src):
-            if qid not in banks:
+        # "review" is assembled at runtime from the learner's miss ledger — the
+        # one mount that legitimately has no static bank. Scanned with script
+        # bodies blanked so a querySelector('[data-quiz="…"]') string in page
+        # JS isn't miscounted as a second mount.
+        for qid in re.findall(r'data-quiz="([^"]+)"', script_free(src)):
+            if qid not in banks and qid != "review":
                 rep.err("quiz-orphan", str(rel), qid)
 
 
