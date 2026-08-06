@@ -1,0 +1,44 @@
+# CI for the CareAssist capstone — Stage 75 (t12).
+#
+# Everything here runs OFFLINE by design: no ANTHROPIC_API_KEY is provided, so
+# the deterministic fake provider is exercised — the same way a reviewer with
+# no key runs it. That is the point: the gate must pass without spending money.
+#
+# Note on location: this file lives inside the capstone so it travels with the
+# project. For it to fire on GitHub it must sit at the REPOSITORY root as
+# .github/workflows/ci.yml — copy or symlink it there when the capstone is
+# extracted to its own repo. Kept here so the artefact is self-contained.
+name: careassist-ci
+
+on:
+  push:
+    paths: ["AI-Training/capstone/**"]
+  pull_request:
+    paths: ["AI-Training/capstone/**"]
+  workflow_dispatch:
+
+jobs:
+  offline-checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: AI-Training/capstone
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install (core + dev, no live extras)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Unit tests (must stay offline and under a second)
+        run: pytest -q
+      - name: Eval gate (fails below evals/thresholds.json)
+        run: python evals/run_eval.py --gate
+      - name: Red-team (guardrail containment)
+        run: python -m careassist.cli redteam
+      - name: Trajectory eval (agent path is sane)
+        run: python -m careassist.cli trajectory
+      - name: Data contract demo
+        run: python -m careassist.cli contract

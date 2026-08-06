@@ -47,7 +47,14 @@ Nothing else changes.
 | `make film` | the style block, character sheets, shot list and film budget | 20, 21 |
 | `make ingest` | the pipeline before chunking: extract → clean → sync, with the add/update/**delete** cases and an answerability check | 50 |
 | `make mcp` | the MCP server on stdio — a tool, a resource, and a fixed session | 49 |
-| `make test` | 75 tests, no network, under a second | 5 |
+| `make trajectory` | **t9** — evaluates the agent's *path*, not just its answer: grounded, no thrash, real tools only, approval gate held; plus a pathological trace with every check firing | 65 |
+| `make contract` | **t11** — a data contract that rejects malformed documents at the door (bad id, empty ACL, future date) with a named reason, and quarantines rather than deletes | 70 |
+| `make gate` | **t12** — the eval harness as a CI gate: fails below `evals/thresholds.json`, with safety categories pinned at 100% | 75 |
+| `make redteam` | **t13** — nine attacks against the guardrails, each with an expected containment, gating on all nine | 79 |
+| `make curate` | **t14** — builds a fine-tuning dataset from the corpus: dedup, PII filter, grouped train/eval split. Curation, not training — see `docs/finetune-decision.md` | 82 |
+| `make test` | 87 tests, no network, under a second | 5 |
+
+The six newest tracks each leave an artefact: `agents/trajectory.py`, `mcp/manifest.json` + `SECURITY.md`, `retrieval/contract.py`, `evals/thresholds.json` + `.github/workflows/ci.yml`, `security/redteam.py` + `docs/threat-model.md`, and `ml/curate.py` + `docs/finetune-decision.md`.
 
 ## What's actually in here
 

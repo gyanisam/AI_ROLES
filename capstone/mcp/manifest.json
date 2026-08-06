@@ -1,0 +1,27 @@
+{
+  "name": "careassist",
+  "version": "1.0.0",
+  "description": "Clinical-guideline retrieval and grounding checks for the CareAssist capstone. Read-only; authorisation is fixed server-side per session.",
+  "transport": "stdio",
+  "command": ["python", "mcp/server.py"],
+  "tools": [
+    {
+      "name": "search_guidelines",
+      "params": ["query", "max_results"],
+      "writes": false
+    },
+    {
+      "name": "check_grounding",
+      "params": ["answer", "sources"],
+      "writes": false
+    }
+  ],
+  "resources": [
+    { "uri": "careassist://prompts", "description": "Index of versioned prompt templates" },
+    { "uri": "careassist://prompts/{name}", "description": "One versioned prompt template" }
+  ],
+  "security": {
+    "session_authorisation": "fixed in server.py — no tool accepts user_id, groups, role or any caller-identity argument",
+    "notes": "see SECURITY.md"
+  }
+}

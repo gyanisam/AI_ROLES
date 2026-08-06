@@ -5,3 +5,4 @@ __pycache__/
 .coverage
 .env
 evals/RESULTS.json
+evals/finetune/

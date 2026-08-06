@@ -72,6 +72,18 @@
       <h3>📐 ML reference</h3>
       <p class="meta">Models, metrics and fit in one lookup: eleven model families with when each wins and fails, every error metric with what it hides, and fit diagnosed from two numbers.</p>
     </a>
+    <a class="card" href="model-playbook.html">
+      <h3>🏗 Model playbook</h3>
+      <p class="meta">Create, build, train and ship a model on one worked example — every number from a real run, including the step where the fancy model loses and the simple one ships.</p>
+    </a>
+    <a class="card" href="system-design.html">
+      <h3>🧱 System-design drills</h3>
+      <p class="meta">Ten interview-style drills with clarifying questions, worked answers with real numbers, and where candidates fail — plus the rubric interviewers actually score against.</p>
+    </a>
+    <a class="card" href="finops-reference.html">
+      <h3>💸 FinOps reference</h3>
+      <p class="meta">The cost model, worked unit economics for five workload shapes, the lever table, self-host break-even and the cost smells that mean a bill is coming.</p>
+    </a>
     <a class="card" href="rag-reference.html">
       <h3>🕸️ RAG reference</h3>
       <p class="meta">The deep lookup: every architecture variant, chunking strategy, retrieval metric and failure mode in one page — plus permissions, cost math and when not to use RAG at all.</p>
@@ -113,17 +125,18 @@
         <li><strong>Run</strong> the worked example. Change one thing and see what breaks.</li>
         <li><strong>Do</strong> the capstone increment. This is the part that becomes your portfolio.</li>
         <li><strong>Take the quiz.</strong> Under 70%? Re-read before moving on.</li>
-        <li>At the end of a track, sit the <strong>track exam</strong>. Then the <a href="final-exam.html">final assessment</a>.</li>
+        <li>Once a week, <a href="review.html"><strong>drill your misses</strong></a> — a review session built only from questions you got wrong.</li>
+        <li>At the end of a track, sit the <strong>track exam</strong> and one <a href="rehearse.html"><strong>interview rehearsal</strong></a>. Then the <a href="final-exam.html">final assessment</a>.</li>
       </ol>
     </div>
     <div class="card">
       <h3>Honest expectations</h3>
-      <p>Timelines assume ~2 hours a day. The full Solution Engineer ladder is <strong>4–5 months</strong>; manager and analyst routes are much shorter. And you don't need all of it to start applying:</p>
-      <ul style="margin-bottom:0">
-        <li><strong>After T0–T1 and T3</strong> (~4 weeks) you can hold a junior GenAI conversation.</li>
-        <li><strong>After T4 and T5</strong> (~10 weeks) you're credible for most "AI Engineer" postings.</li>
-        <li><strong>After T6</strong> you have the thing almost no other candidate has: a deployed app.</li>
-      </ul>
+      <p>Every role card above shows a timeline <strong>computed from the actual study minutes</strong> on its route
+      at ~2 hours a day — not a marketing estimate. Optional tracks are extra. And you don't need all of it to
+      start applying: the first framing-and-prompting stretch of any route already makes you conversational, and a
+      finished capstone is worth more than a finished reading list.</p>
+      <p style="margin-bottom:0"><a href="start.html"><strong>Start here →</strong></a> — how the site works, your
+      first hour, a weekly rhythm that survives real life, and what to do when you come back after a gap.</p>
     </div>
   </div>
 
@@ -191,7 +204,7 @@
         <p class="meta" style="margin:.4rem 0 0">${esc(r.tagline)}</p>
         <div class="pills">
           <span class="pill">${esc(r.codeLevel)}</span>
-          <span class="pill">${esc(r.timeline)}</span>
+          <span class="pill" title="Computed from the study minutes on this route (core tracks, ~2h/day)">${esc(ROLES.timelineLabel(r.id))}</span>
         </div>
       </div>`).join("");
   }

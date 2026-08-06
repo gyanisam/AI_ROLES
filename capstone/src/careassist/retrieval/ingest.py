@@ -201,6 +201,7 @@ class IngestReport:
     deleted: int = 0
     escalated_to_ocr: int = 0
     excluded: int = 0
+    rejected: int = 0     # failed the data contract before extraction (Stage 70)
     suspect: list[str] = field(default_factory=list)
     densities: list[float] = field(default_factory=list)
 
@@ -217,6 +218,7 @@ class IngestReport:
             f"  deleted     {self.deleted}",
             f"  OCR path    {self.escalated_to_ocr}",
             f"  excluded    {self.excluded}",
+            f"  rejected    {self.rejected}   (data contract — producer's bug, named)",
         ]
         if self.densities:
             d = sorted(self.densities)
@@ -231,15 +233,36 @@ class IngestReport:
 
 
 def sync(docs: list[SourceDoc], store: ChunkStore, *,
-         ocr: callable | None = None, **chunk_kwargs) -> IngestReport:
+         ocr: callable | None = None, contract: bool = False,
+         **chunk_kwargs) -> IngestReport:
     """Add, update, delete.
 
     The delete case is the one that gets skipped, and in a clinical or legal
     corpus it is the most serious of the three: without it a retracted policy
     stays answerable indefinitely.
+
+    With contract=True (Stage 70), documents are validated against the data
+    contract BEFORE any extraction spends effort on them. Rejected documents
+    are counted and named, and — deliberately — do NOT count as "seen" for the
+    delete pass: a doc that fails the contract mid-life is retained in the
+    store rather than silently deleted, because a producer bug should not
+    erase previously good content.
     """
     report = IngestReport()
     seen_ids: set[str] = set()
+
+    if contract:
+        from .contract import enforce  # local import: contract depends on us
+        cr = enforce(docs)
+        for v in cr.rejected:
+            log.error("contract rejected %s", v)
+            report.rejected += 1
+            report.suspect.append(f"{v.doc_id} ({v.rule})")
+        # Rejected ids still count as "seen" for the delete pass below —
+        # a producer bug must quarantine the update, not erase the previously
+        # good version already in the store.
+        seen_ids.update(v.doc_id for v in cr.rejected if v.doc_id)
+        docs = cr.accepted
 
     for doc in docs:
         report.seen += 1

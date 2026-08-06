@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interview rehearsal</title>
+<link rel="stylesheet" href="assets/styles.css">
+<script>try{var t=localStorage.getItem("aise-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root=".">
+
+<div class="page">
+  <div class="kicker">Rehearsal</div>
+  <h1>Interview rehearsal</h1>
+  <p class="lede">
+    Five questions from your role's interview bank, one at a time. Read the question, <strong>answer it out
+    loud</strong> — actually out loud — then reveal the model answer and score yourself honestly. The timer is a
+    mirror, not an exam: two minutes of structured speech is what an interview slot actually gives you.
+  </p>
+
+  <div class="note key">
+    <span class="label">The honesty rule</span>
+    Score 1 unless you said it out loud. Recognising a good answer when you read it is a completely different
+    skill from producing one under mild pressure — and only the second one gets you hired. These self-scores stay
+    on this page and the dashboard's rehearsal card; they never touch your readiness meter, precisely because
+    they're self-graded.
+  </div>
+
+  <div id="rolePick" style="display:none">
+    <h2>Pick a role to rehearse</h2>
+    <div id="roleBtns" class="grid c3"></div>
+  </div>
+
+  <div id="session" style="display:none">
+    <div id="sessHead" class="quiz-head"></div>
+    <div id="card" class="card" style="margin-top:1rem"></div>
+    <div id="done" style="display:none"></div>
+  </div>
+</div>
+
+<script src="assets/curriculum.js"></script>
+<script src="assets/roles.js"></script>
+<script src="assets/progress.js"></script>
+<script src="assets/quiz.js"></script>
+<script src="assets/interview-banks.js"></script>
+<script>
+(() => {
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const N = 5;
+  const LEVEL_LABEL = { screening: "screening", mid: "mid-level scenario", senior: "senior depth" };
+
+  let roleId = RoleStore.get();
+  if (!roleId || !INTERVIEW.bank(roleId)) {
+    // fallback picker, mirroring the progress pages
+    document.getElementById("rolePick").style.display = "";
+    document.getElementById("roleBtns").innerHTML = ROLES.roles.map(r =>
+      `<a class="card" href="#" data-role="${r.id}"><h3 style="margin:0">${r.emoji} ${esc(r.name)}</h3></a>`).join("");
+    document.getElementById("roleBtns").addEventListener("click", e => {
+      const el = e.target.closest("[data-role]");
+      if (!el) return;
+      e.preventDefault();
+      RoleStore.set(el.dataset.role);
+      location.reload();
+    });
+    return;
+  }
+
+  const role = ROLES.byId(roleId);
+  const bank = INTERVIEW.bank(roleId);
+  const stats = Progress.getRehearsal(roleId);
+
+  /* Sample N: never-seen first, then lowest best self-score, then oldest. */
+  const seen = (stats && stats.perQ) || {};
+  const ranked = bank.slice().sort((a, b) => {
+    const ea = seen[a.id], eb = seen[b.id];
+    if (!ea && !eb) return Math.random() - 0.5;
+    if (!ea) return -1;
+    if (!eb) return 1;
+    return (ea.best - eb.best) || (ea.at - eb.at);
+  });
+  const session = ranked.slice(0, N);
+  const scores = [];
+  let i = 0, timerId = null;
+
+  document.getElementById("session").style.display = "";
+
+  function head() {
+    const attempted = Object.keys(seen).length;
+    document.getElementById("sessHead").innerHTML = `
+      <h3>${role.emoji} ${esc(role.name)}</h3>
+      <span class="pill">question ${Math.min(i + 1, N)} of ${N}</span>
+      <span class="pill">${attempted}/${bank.length} bank questions attempted so far</span>`;
+  }
+
+  function show() {
+    head();
+    if (i >= session.length) return finish();
+    const q = session[i];
+    const card = document.getElementById("card");
+    let secs = 0;
+    card.innerHTML = `
+      <div class="qtype">${LEVEL_LABEL[q.level] || q.level}</div>
+      <h3 style="margin-top:.3rem">${esc(q.q)}</h3>
+      <p class="meta">Answer out loud, as if the interviewer just asked. Aim to be wrapping up around two minutes.</p>
+      <div style="display:flex;gap:.8rem;align-items:center;margin:.8rem 0">
+        <span class="pill" id="timer">0:00</span>
+        <button class="btn" id="reveal">Reveal model answer</button>
+      </div>
+      <div id="model" hidden></div>`;
+    clearInterval(timerId);
+    timerId = setInterval(() => {
+      secs++;
+      const el = document.getElementById("timer");
+      if (el) el.textContent = Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0")
+        + (secs >= 150 ? " — wrap it up" : "");
+    }, 1000);
+
+    card.querySelector("#reveal").addEventListener("click", () => {
+      clearInterval(timerId);
+      const m = card.querySelector("#model");
+      m.hidden = false;
+      m.innerHTML = `
+        <div class="note key"><span class="label">Model answer</span>${esc(q.model)}
+          <p class="meta" style="margin-top:.6rem">Full prose with context: <a href="${esc(q.source)}">the role kit</a>.</p>
+        </div>
+        <div style="margin-top:.8rem"><strong style="font-size:.9rem">How did your spoken answer compare?</strong>
+          <div style="display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap">
+            <button class="btn ghost" data-score="1">1 · Couldn't produce it</button>
+            <button class="btn ghost" data-score="2">2 · Half of it, unstructured</button>
+            <button class="btn ghost" data-score="3">3 · Covered the substance</button>
+          </div>
+        </div>`;
+      m.querySelectorAll("[data-score]").forEach(b => b.addEventListener("click", () => {
+        const s = +b.dataset.score;
+        scores.push(s);
+        Progress.recordRehearsal(roleId, q.id, s);
+        i++;
+        show();
+      }));
+      card.querySelector("#reveal").disabled = true;
+    });
+  }
+
+  function finish() {
+    clearInterval(timerId);
+    Progress.recordRehearsalSession(roleId, session.map(q => q.id), scores);
+    const avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+    const weakest = session.map((q, j) => ({ q, s: scores[j] }))
+      .filter(x => x.s < 3).sort((a, b) => a.s - b.s).slice(0, 3);
+    document.getElementById("card").style.display = "none";
+    const done = document.getElementById("done");
+    done.style.display = "";
+    done.innerHTML = `
+      <div class="card">
+        <h3>Session done — average self-score ${avg.toFixed(1)} / 3</h3>
+        ${weakest.length ? `<p><strong>Rehearse these again next time:</strong></p>
+          <ul>${weakest.map(x => `<li>${esc(x.q.q)} <span class="meta">(scored ${x.s}) · <a href="${esc(x.q.source)}">full answer</a></span></li>`).join("")}</ul>` : "<p>Everything covered. Move up a level next session — the bank goes to senior depth.</p>"}
+        <p class="meta">Low-scored questions are served first next session. Rerun this weekly; out loud every time.</p>
+        <div style="display:flex;gap:.6rem;margin-top:.6rem">
+          <button class="btn" onclick="location.reload()">Another five</button>
+          <a class="btn ghost" href="progress.html">Back to dashboard</a>
+        </div>
+      </div>`;
+    head();
+  }
+
+  show();
+})();
+</script>
+<script src="assets/layout.js"></script>
+</body>
+</html>

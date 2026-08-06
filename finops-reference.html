@@ -280,6 +280,36 @@
   </table>
   </div>
 
+  <h2 id="finetune">Part 4b · Does fine-tuning pay for itself?</h2>
+  <p>
+    From <a href="stages/s82.html">Stage 82</a> (t14): fine-tuning has a one-off cost and an ongoing one, and the
+    case for it is almost never "quality" — it's <strong>unit cost at volume</strong>, when a tuned small model
+    replaces a prompted large one on a narrow, stable task. The arithmetic that decides it:
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Step</th><th>Quantity</th><th>Arithmetic</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>1 · Baseline</td><td>Prompted large model, ~2k in + 200 out, at 3M requests/month</td><td>illustrative blended ~$9 / M tokens</td><td>~$59k / month</td></tr>
+      <tr><td>2 · Tuned alternative</td><td>Fine-tuned small model, same task, no few-shot prompt needed (tuned in)</td><td>~350 in + 200 out, ~$0.60 / M tokens self-hosted at real utilisation (Part 4)</td><td>~$1.0k / month</td></tr>
+      <tr><td>3 · One-off</td><td>Curation + training + eval build</td><td>engineer-weeks + a few hundred $ of training compute</td><td>illustrative ~$25k</td></tr>
+      <tr class="hl"><td>4 · Payback</td><td>Months to recover the one-off</td><td>$25k ÷ ($59k − $1k)</td><td><strong>&lt; 1 month — if the volume is real</strong></td></tr>
+      <tr><td>5 · The catch</td><td>Retraining as the task drifts</td><td>Stage 85 loop — recurring, not one-off</td><td>fund it, or quality decays silently</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note warn">
+    <span class="label">Where the payback evaporates</span>
+    Row 4 looks decisive and usually isn't, because row 1's volume is assumed. Halve the request volume and the
+    monthly saving halves while the $25k one-off doesn't — payback stretches past the point where the task itself
+    changes and you're retraining anyway. Fine-tuning economics only work on <strong>high, stable, narrow</strong>
+    volume; on spiky or evolving tasks the prompted model's zero one-off cost wins, exactly as the API wins over
+    self-hosting in Part 4. And note what's <em>not</em> in the table: if you need citations or the facts change,
+    fine-tuning is the wrong tool at any price — that's a retrieval problem (<a href="stages/s53.html">Stage 53</a>).
+  </div>
+
   <h2 id="governance">Part 5 · Budgeting &amp; governance</h2>
   <p>
     Cost optimization is a lever; governance is the brake and the speedometer. The
