@@ -94,27 +94,54 @@
     <li><strong>An agent-based workflow use case</strong> — because execs will ask for "agents" in 2026 and you need a grounded view of the extra evaluation and guardrail burden they carry before you commit a date to one.</li>
   </ul>
 
+  <h2>Skills map</h2>
+  <p class="meta">What the role actually rewards, what "good" looks like, and where this course builds each skill.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Skill</th><th>What good looks like</th><th>Build it</th></tr></thead>
+    <tbody>
+      <tr><td><strong>AI literacy</strong></td><td>Can run the pipeline, read an eval notebook, and explain RAG vs fine-tuning to an exec in two sentences each.</td><td><a href="../tracks/t0.html">T0</a>, <a href="../tracks/t3.html">T3</a></td></tr>
+      <tr><td><strong>Evaluation literacy</strong></td><td>Never accepts a bare "94% accurate": asks about base rates, test-set provenance, error concentration and cost of a wrong answer.</td><td><a href="../tracks/t5.html">T5</a>, <a href="../stages/s61.html">Stage 61</a></td></tr>
+      <tr><td><strong>Stage-gate governance</strong></td><td>Gates with artefact-based exit criteria; kill decisions reported as savings, not failures.</td><td><a href="../ai-lifecycle.html">AI lifecycle</a>, <a href="../stages/s60.html">Stage 60</a>, <a href="../stages/s43.html">43</a></td></tr>
+      <tr><td><strong>Data-dependency management</strong></td><td>Data access, quality and ownership treated as critical-path workstreams from day one — not discovered at deployment.</td><td><a href="../stages/s61.html">Stage 61</a>, <a href="../stages/s03.html">Stage 3</a></td></tr>
+      <tr><td><strong>Risk &amp; compliance</strong></td><td>Runs reviews against a named framework (NIST AI RMF, EU AI Act tiering, OWASP LLM Top 10) instead of ad-hoc worry lists.</td><td><a href="../stages/s46.html">Stage 46</a>, <a href="../tracks/t5.html">T5</a></td></tr>
+      <tr><td><strong>Cost / FinOps</strong></td><td>Can estimate run cost per request within an order of magnitude at feasibility, and puts a spend circuit-breaker in every design.</td><td><a href="../stages/s45.html">Stage 45</a>, <a href="../stages/s55.html">55</a></td></tr>
+      <tr><td><strong>Executive communication</strong></td><td>Reports business metrics against gates with dates and owners; translates model talk into money and risk.</td><td><a href="../stages/s46.html">Stage 46</a>, <a href="../ai-pm-playbook.html">Playbook</a></td></tr>
+      <tr><td><strong>Adoption &amp; change</strong></td><td>Plans for the humans: workflow integration, trust calibration, feedback loops, and the pilot team's incentives.</td><td><a href="../stages/s40.html">Stage 40</a>, PAIR guidebook above</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Worked examples</h2>
+  <p class="meta">Concrete artefacts of the kind you'd produce in month one — use them as templates.</p>
+  <details>
+    <summary>Example — gate-2 (feasibility) exit checklist for a RAG assistant POC</summary>
+    <div><ul>
+      <li>☑ Evaluation set: 150 real questions sampled from support tickets, answered and signed off by two SMEs — <em>owner: service lead, done 12 May</em></li>
+      <li>☑ Spike result: 78% answer acceptance on the eval set vs 65% go/no-go threshold; failures concentrated in policy-exception questions (flagged as scope risk R-4)</li>
+      <li>☑ Run cost: ~£0.04/query at current volumes → ~£2.1k/month at full rollout (order-of-magnitude, provider list pricing)</li>
+      <li>☑ Data access: read access to knowledge base confirmed; <strong>PII scrubbing of ticket history still unsigned — blocks gate 3</strong>, escalated to data owner with a date</li>
+      <li>☑ Production owner identified in writing (platform team accepts ownership conditional on eval harness handover)</li>
+      <li>Decision: <strong>proceed to gate 3</strong>, with policy-exception questions explicitly out of scope for v1</li>
+    </ul></div>
+  </details>
+  <details>
+    <summary>Example — RAID entries that are specific to AI delivery</summary>
+    <div><ul>
+      <li><strong>Risk:</strong> Eval set drawn only from last quarter's tickets; seasonal question mix may shift acceptance rate post-launch. <em>Mitigation: re-run eval on a fresh sample monthly for the first quarter.</em></li>
+      <li><strong>Assumption:</strong> Provider pricing stays within 2× of today. <em>If broken: unit economics reviewed at gate 4; circuit-breaker caps daily spend meanwhile.</em></li>
+      <li><strong>Issue:</strong> Legal requires citation links in every answer; retrieval currently returns passages without stable anchors. <em>Owner: eng lead, resolution needed before pilot.</em></li>
+      <li><strong>Dependency:</strong> Security review of the vector store's data flow — booked for 3 June; <em>critical path, two-week lead time, chased weekly.</em></li>
+    </ul></div>
+  </details>
+  <details>
+    <summary>Example — translating a model metric into an executive status line</summary>
+    <div><p><em>Engineer says:</em> "Recall@5 went from 0.71 to 0.83 after we fixed chunking."</p>
+    <p><em>You report:</em> "The assistant now finds the right source document for 83% of questions, up from 71% — that closes about half the gap to the 90% we need before the pilot. Next checkpoint 14 June; remaining gap is concentrated in scanned PDFs, and the fix (better document parsing) is scoped at two weeks."</p>
+    <p>The pattern: metric → plain meaning → distance to target → date → where the remaining risk lives.</p></div>
+  </details>
+
   <h2>Interview preparation</h2>
-  <h2>Going deeper</h2>
-  <p class="meta">Depth sources for after the tracks — where this role's learning continues once the course material is behind you.</p>
-  <ul class="watch">
-    <li><span class="w-ico">📘</span><div class="w-body">
-      <div class="w-title"><a href="https://developers.google.com/machine-learning/guides/rules-of-ml" target="_blank" rel="noopener">Google — Rules of ML</a></div>
-      <div class="w-why">The engineering judgement you need to challenge, condensed into 43 rules.</div>
-      <div class="w-meta">guide · ~1 hr</div></div></li>
-    <li><span class="w-ico">📗</span><div class="w-body">
-      <div class="w-title"><a href="https://www.oreilly.com/library/view/designing-machine-learning-systems/9781098107956/" target="_blank" rel="noopener">Chip Huyen — Designing ML Systems</a></div>
-      <div class="w-why">Read Part I–II: enough depth to never be bluffable in a status meeting.</div>
-      <div class="w-meta">book · selective read</div></div></li>
-    <li><span class="w-ico">📘</span><div class="w-body">
-      <div class="w-title"><a href="https://ml-ops.org/" target="_blank" rel="noopener">ml-ops.org</a></div>
-      <div class="w-why">MLOps principles and maturity levels — the governance frame your stage gates plug into.</div>
-      <div class="w-meta">reference · free</div></div></li>
-    <li><span class="w-ico">📘</span><div class="w-body">
-      <div class="w-title"><a href="https://owasp.org/www-project-top-10-for-large-language-model-applications/" target="_blank" rel="noopener">OWASP Top 10 for LLM applications</a></div>
-      <div class="w-why">The risk register your security reviews will be scored against.</div>
-      <div class="w-meta">reference</div></div></li>
-  </ul>
 
   <div class="note key"><span class="label">Start here</span> The <a href="../ai-pm-playbook.html">AI PM playbook</a> is the main interview-prep asset for this role — 28 Q&amp;A and 10 in-tray scenarios written for exactly this interview. The six below are additional, and lean on the delivery-specific angles.</div>
   <details>
@@ -141,6 +168,44 @@
     <summary>You don't code. How are you credible with an AI engineering team?</summary>
     <div><p><strong>Model answer:</strong> Credibility for this role isn't writing the code, it's never being bluffable about it — and those are different bars. I've done enough hands-on work to have called an LLM API myself, built small prompt-based tools, and run an evaluation notebook end to end, which means when an engineer explains why retrieval quality is hard or why the eval set needs rebuilding, I understand the actual mechanics and can tell a real blocker from a padded estimate. Just as importantly, I know what I don't do: I don't overrule technical design decisions, I make the team defend them in terms of the metrics we agreed. In my experience engineers don't need a manager who codes; they need one who protects them from unscoped asks, gets the data access unblocked, and represents their trade-offs accurately upward — and who knows enough that they can't be waved off with "it's an AI thing, hard to explain". That last part is what this course was for.</p></div>
   </details>
+
+  <h2>Going deeper</h2>
+  <p class="meta">Depth sources for after the tracks — where this role's learning continues once the course material is behind you.</p>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://developers.google.com/machine-learning/guides/rules-of-ml" target="_blank" rel="noopener">Google — Rules of ML</a></div>
+      <div class="w-why">The engineering judgement you need to challenge, condensed into 43 rules.</div>
+      <div class="w-meta">guide · ~1 hr</div></div></li>
+    <li><span class="w-ico">📗</span><div class="w-body">
+      <div class="w-title"><a href="https://www.oreilly.com/library/view/designing-machine-learning-systems/9781098107956/" target="_blank" rel="noopener">Chip Huyen — Designing ML Systems</a></div>
+      <div class="w-why">Read Part I–II: enough depth to never be bluffable in a status meeting.</div>
+      <div class="w-meta">book · selective read</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://ml-ops.org/" target="_blank" rel="noopener">ml-ops.org</a></div>
+      <div class="w-why">MLOps principles and maturity levels — the governance frame your stage gates plug into.</div>
+      <div class="w-meta">reference · free</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://owasp.org/www-project-top-10-for-large-language-model-applications/" target="_blank" rel="noopener">OWASP Top 10 for LLM applications</a></div>
+      <div class="w-why">The risk register your security reviews will be scored against.</div>
+      <div class="w-meta">reference</div></div></li>
+    <li><span class="w-ico">🏛</span><div class="w-body">
+      <div class="w-title"><a href="https://www.nist.gov/itl/ai-risk-management-framework" target="_blank" rel="noopener">NIST AI Risk Management Framework</a></div>
+      <div class="w-why">The vendor-neutral risk vocabulary (govern / map / measure / manage) that enterprise AI governance programmes are converging on — cite it in stage-gate designs.</div>
+      <div class="w-meta">framework · free</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/mlops-maturity-model" target="_blank" rel="noopener">Microsoft — MLOps maturity model</a></div>
+      <div class="w-why">Five levels from "no MLOps" to full automation. Useful for locating your organisation honestly and sequencing what to fix first.</div>
+      <div class="w-meta">guide · ~30 min</div></div></li>
+    <li><span class="w-ico">📰</span><div class="w-body">
+      <div class="w-title"><a href="https://hbr.org/2018/04/a-simple-tool-to-start-making-decisions-with-the-help-of-ai" target="_blank" rel="noopener">HBR — the AI Canvas (Agrawal, Gans, Goldfarb)</a></div>
+      <div class="w-why">A one-page decomposition of any AI decision: prediction, judgement, action, outcome, feedback. The fastest intake tool for a use-case pipeline.</div>
+      <div class="w-meta">article · ~15 min</div></div></li>
+    <li><span class="w-ico">🧭</span><div class="w-body">
+      <div class="w-title"><a href="https://pair.withgoogle.com/guidebook/" target="_blank" rel="noopener">Google PAIR — People + AI Guidebook</a></div>
+      <div class="w-why">Human-AI interaction patterns: expectation setting, feedback, graceful failure. The adoption half of delivery that pure engineering resources skip.</div>
+      <div class="w-meta">guidebook · free</div></div></li>
+  </ul>
+
 
   <div class="note key"><span class="label">Also</span> The <a href="../ai-pm-playbook.html">AI PM playbook</a> (28 Q&amp;A, 10 in-tray scenarios) is the core interview asset for this role; the <a href="../ai-lifecycle.html">AI lifecycle</a> page is the stage-gate reference you'll govern against; and <a href="../stages/s59.html">Stage 59</a> scores your eight gaps and turns them into a study plan.</div>
 </div>
