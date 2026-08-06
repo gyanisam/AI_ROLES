@@ -150,6 +150,27 @@
     <div><p><strong>Model answer:</strong> By making it a design input with named checkpoints instead of a review that ambushes the launch. Concretely: during framing I write down the failure modes that matter — harmful outputs, biased performance across user segments, data leaving the trust boundary, over-reliance by users — and which ones this feature can actually exhibit, because a generic responsible-AI checklist stalls everything while a specific one takes an afternoon. During build, the eval set carries the load: adversarial and sensitive cases go into it alongside quality cases, and segment-level performance gets measured, not assumed — errors concentrated in one user group is a product failure that averages hide. Before launch, legal and security review the actual data flow — what fields go to which provider under what retention terms — which I schedule in week two, not week ten, because that review is only slow when it's a surprise. And post-launch, an incident path exists: users can flag bad outputs, someone owns reading them, and there's a kill switch for the feature. Done this way it's a few percent of the schedule; done as an afterthought it's a two-month stall and a headline risk — so the honest framing to the team is that this is how we protect the launch date, not how we threaten it.</p></div>
   </details>
 
+  <h2>Going deeper</h2>
+  <p class="meta">Depth sources for after the tracks — where this role's learning continues once the course material is behind you.</p>
+  <ul class="watch">
+    <li><span class="w-ico">📗</span><div class="w-body">
+      <div class="w-title"><a href="https://www.svpg.com/books/inspired-how-to-create-tech-products-customers-love/" target="_blank" rel="noopener">Marty Cagan — Inspired</a></div>
+      <div class="w-why">The product discipline this course's T1 assumes; read it before your first PM interview loop.</div>
+      <div class="w-meta">book</div></div></li>
+    <li><span class="w-ico">📰</span><div class="w-body">
+      <div class="w-title"><a href="https://www.lennysnewsletter.com/" target="_blank" rel="noopener">Lenny's Newsletter</a></div>
+      <div class="w-why">Search its archive for 'AI PM' — the current best interview-prep corpus for this exact role.</div>
+      <div class="w-meta">newsletter</div></div></li>
+    <li><span class="w-ico">📚</span><div class="w-body">
+      <div class="w-title"><a href="https://www.deeplearning.ai/short-courses/" target="_blank" rel="noopener">DeepLearning.AI short courses</a></div>
+      <div class="w-why">1-hour hands-on courses; do the prompting and evals ones to stay credible with your engineers.</div>
+      <div class="w-meta">courses · free</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://developers.google.com/machine-learning/guides/rules-of-ml" target="_blank" rel="noopener">Google — Rules of ML</a></div>
+      <div class="w-why">Rule #1: don't be afraid to launch without ML. The PM's best negotiating card.</div>
+      <div class="w-meta">guide · ~1 hr</div></div></li>
+  </ul>
+
   <div class="note key"><span class="label">Also</span> The <a href="../usecases.html">use-case gallery</a> is your pattern library for case interviews; the <a href="../ai-pm-playbook.html">AI PM playbook</a> has 28 further Q&amp;A and 10 in-tray scenarios (written for the program-manager angle, but most transfer directly); and <a href="../ml-reference.html">ML reference</a> is the metrics lookup to keep open when preparing eval answers.</div>
 </div>
 <script src="../assets/curriculum.js"></script>
