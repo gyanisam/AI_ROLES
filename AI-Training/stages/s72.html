@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quality gates, embedding ops &amp; vector-store maintenance</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s72">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t11.html">🛢 Track 11 · Data Engineering for AI</a></div>
+  <h1>Quality gates, embedding ops &amp; vector-store maintenance</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Every batch passes through validation gates before it can touch production, embeddings are versioned assets
+    with real replacement costs, and the vector index is a database structure that degrades without maintenance —
+    this stage is the "test and operate" half of the pipeline you built in Stage 71.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Pipelines fail in two modes: loudly (a crash, which pages someone and gets fixed) and quietly (a schema drift
+    that loads nulls, a parser regression that loads garbage, an embedding-model mismatch that makes similarity
+    scores meaningless). The quiet mode is worse, because the system keeps answering — just increasingly wrongly —
+    and the first detector is a user who has already lost trust. Quality gates convert quiet failures into loud
+    ones. And because AI pipelines end in embeddings and vector indexes rather than plain tables, you also own two
+    concerns classic data engineering doesn't teach: embedding version discipline and index maintenance.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.greatexpectations.io/docs/core/introduction/" target="_blank" rel="noopener">Great Expectations: introduction</a></div>
+      <div class="w-why">The reference vocabulary for data validation — expectations, suites, checkpoints. Read to understand the shape even if you implement the checks in plain Python, which is often the right call at small scale.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/pgvector/pgvector#indexing" target="_blank" rel="noopener">pgvector: indexing (README)</a></div>
+      <div class="w-why">The primary source on HNSW vs IVFFlat in the store you already run from Stage 34 — build parameters, query parameters, and the recall/speed trade explicitly stated.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.anthropic.com/en/docs/build-with-claude/embeddings" target="_blank" rel="noopener">Embeddings guide (Anthropic docs)</a></div>
+      <div class="w-why">Reread with operator's eyes this time: model names and dimensions are things you will pin, record per row, and one day migrate.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=pgvector+HNSW+vs+IVFFlat+performance" target="_blank" rel="noopener">Search: <em>"pgvector HNSW vs IVFFlat"</em></a></div>
+      <div class="w-why">Look for benchmarks that report recall alongside latency — either number alone is marketing.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>Validation gates — the shape</h2>
+  <p>
+    A gate is a set of checks that runs on each batch <em>between</em> processing and promotion: the batch lands in
+    a staging area, the gate inspects it, and only a passing batch is promoted to the tables production retrieval
+    reads. Fail closed: a failing batch is quarantined with a report, yesterday's good data keeps serving, and a
+    human decides. Stale-but-correct beats fresh-but-poisoned in almost every AI use case.
+  </p>
+  <p>The checks worth running on every batch, in rough order of how often they catch something real:</p>
+  <ul>
+    <li><strong>Volume</strong> — row/document count within an expected band vs history. A 60% drop means the
+      extract broke; a 400% spike means a filter broke. Cheapest check, catches the most.</li>
+    <li><strong>Schema &amp; nulls</strong> — required fields present, types right, null rates under threshold.
+      This is the data contract from <a href="s70.html">Stage 70</a>, executed.</li>
+    <li><strong>Freshness</strong> — max <code>updated_at</code> in the batch is recent; the checkpoint advanced.</li>
+    <li><strong>Distribution</strong> — chunk-length percentiles, parse-confidence rates, category mixes near
+      historical norms. Catches the parser regression that halves average chunk length without failing anything.</li>
+    <li><strong>AI-specific</strong> — embedding dimension matches the pinned model's, no NaN/zero vectors,
+      <code>needs_ocr</code> fraction within band, embedding-version uniformity within the batch.</li>
+  </ul>
+
+  <h2>Gates in plain Python</h2>
+  <p>
+    Great Expectations gives you a declarative suite, stored results and data docs — worth it once several people
+    share many pipelines. The same gate in plain Python is ~60 lines, dependency-free, and equally effective for
+    one pipeline. Knowing both means you can argue the build-vs-adopt honestly:
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>pipeline/gates.py</span></div><pre><code>from dataclasses import dataclass, field
+
+EXPECTED_DIM = 1024          # pinned embedding dimension
+EMB_VERSION = "embed-v3"     # pinned model version for new writes
+
+
+@dataclass
+class GateResult:
+    passed: bool = True
+    failures: list[str] = field(default_factory=list)
+
+    def check(self, ok: bool, msg: str) -&gt; None:
+        if not ok:
+            self.passed = False
+            self.failures.append(msg)
+
+
+def run_gate(conn, batch_id: str) -&gt; GateResult:
+    r = GateResult()
+    row = conn.execute(
+        """select count(*) as n,
+                  avg((meta-&gt;&gt;'parse_ok')::int)          as parse_ok_rate,
+                  avg(length(text))                        as avg_len,
+                  percentile_cont(0.5) within group (order by length(text)) as p50_len,
+                  sum((text is null or text = '')::int)    as empty_texts,
+                  count(distinct embedding_version)        as emb_versions,
+                  sum((vector_dims(embedding) != %s)::int) as bad_dims
+           from staging_chunks where batch_id = %s""",
+        (EXPECTED_DIM, batch_id)).fetchone()
+
+    hist = conn.execute(          # trailing 14-batch history for bands
+        """select avg(n) as mean_n, stddev(n) as sd_n, avg(p50_len) as mean_p50
+           from batch_stats order by run_at desc limit 14""").fetchone()
+
+    r.check(row.n &gt; 0, "empty batch")
+    if hist.sd_n:                 # volume within ±3 sigma of history
+        r.check(abs(row.n - hist.mean_n) &lt;= 3 * hist.sd_n,
+                f"volume {row.n} outside band around {hist.mean_n:.0f}")
+    r.check(row.empty_texts == 0, f"{row.empty_texts} empty chunk texts")
+    r.check((row.parse_ok_rate or 0) &gt;= 0.95,
+            f"parse_ok rate {row.parse_ok_rate:.2%} &lt; 95%")
+    r.check(row.bad_dims == 0, f"{row.bad_dims} vectors with wrong dimension")
+    r.check(row.emb_versions == 1, "mixed embedding versions inside one batch")
+    if hist.mean_p50:             # distribution drift on chunk length
+        r.check(0.5 &lt;= row.p50_len / hist.mean_p50 &lt;= 2.0,
+                f"p50 chunk length {row.p50_len:.0f} drifted from {hist.mean_p50:.0f}")
+    return r
+
+
+def promote_or_quarantine(conn, batch_id: str) -&gt; None:
+    result = run_gate(conn, batch_id)
+    with conn.transaction():
+        if result.passed:
+            conn.execute("select promote_batch(%s)", (batch_id,))   # staging -&gt; live
+        conn.execute(
+            "insert into batch_stats (batch_id, passed, failures) "
+            "values (%s, %s, %s)", (batch_id, result.passed, result.failures))
+    if not result.passed:
+        alert(f"batch {batch_id} quarantined: {result.failures}")   # loud, not silent
+</code></pre></div>
+
+  <p>
+    The Great Expectations version of the same thing declares each check as an expectation
+    (<code>expect_column_values_to_not_be_null</code>, <code>expect_table_row_count_to_be_between</code>…) in a
+    suite run by a checkpoint. Same logic, plus persistence, HTML reports, and a shared vocabulary across teams —
+    that's what you're buying.
+  </p>
+
+  <div class="note key">
+    <span class="label">Where the thresholds come from</span>
+    History, not intuition. Run the pipeline for two weeks with gates in <em>report-only</em> mode, look at the
+    distributions, then set bands wide enough that normal variation passes. Gates that cry wolf get bypassed, and
+    a bypassed gate is worse than none because it manufactures false confidence.
+  </div>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 250" role="img" aria-label="Batches land in staging, pass through quality gates, and only on pass are promoted to serving stamped with the embedding version. On fail the batch is quarantined and the previous corpus keeps serving — the gate fails closed.">
+      <defs>
+        <marker id="a72" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <rect class="box" x="16" y="44" width="140" height="56" rx="8"/>
+      <text x="32" y="66" class="h">staging</text>
+      <text x="32" y="84" class="s mut">batch lands, unserved</text>
+
+      <rect class="box-a" x="216" y="44" width="190" height="56" rx="8"/>
+      <text x="232" y="66" class="h">quality gates</text>
+      <text x="232" y="84" class="s mut">schema · nulls · volume · drift</text>
+
+      <rect class="box" x="516" y="44" width="228" height="56" rx="8"/>
+      <text x="532" y="66" class="h">promote to serving</text>
+      <text x="532" y="84" class="s mut">stamped embedding_version = v2</text>
+
+      <g class="ln">
+        <path d="M156 72 H216" marker-end="url(#a72)"/>
+        <path d="M406 72 H516" marker-end="url(#a72)"/>
+      </g>
+      <text x="430" y="64" class="s" fill="var(--ok)">pass</text>
+
+      <rect class="box" x="216" y="150" width="190" height="52" rx="8"/>
+      <text x="232" y="171" class="s" fill="var(--bad)">quarantine batch + alert</text>
+      <text x="232" y="188" class="s mut">nothing bad reaches retrieval</text>
+      <path class="ln" d="M311 100 V150" marker-end="url(#a72)"/>
+      <text x="320" y="126" class="s" fill="var(--bad)">fail → closed</text>
+
+      <rect class="box" x="516" y="150" width="228" height="52" rx="8"/>
+      <text x="532" y="171" class="s">previous corpus keeps serving</text>
+      <text x="532" y="188" class="s mut">query filters on one version only</text>
+      <path class="ln" d="M630 150 V100" marker-end="url(#a72)"/>
+
+      <text x="16" y="234" class="s mut">re-embedding migration: write v2 alongside v1, verify recall, flip the filter, then drop v1 — never mix versions in one similarity search</text>
+    </svg>
+    <figcaption>
+      Fail-closed promotion: batches earn their way from staging into serving by passing gates, carry an embedding
+      version stamp, and a failed batch quarantines while yesterday's good corpus keeps answering queries.
+    </figcaption>
+  </figure>
+
+  <h2>Embedding versioning</h2>
+  <p>
+    An embedding is a function of two inputs: the text and the model. Change either and the vector changes —
+    and vectors from different models are <strong>not comparable</strong>: a query embedded with model B scored
+    against chunks embedded with model A produces similarity numbers that are noise wearing confidence. This is
+    the highest-severity quiet failure in this stage, because nothing errors. Retrieval just gets mysteriously,
+    partially bad — <a href="s24.html">Stage 24</a>'s geometry, violated silently.
+  </p>
+  <p>Discipline:</p>
+  <ul>
+    <li><strong>Pin the model and record it per row.</strong> <code>embedding_version</code> on every chunk,
+      exact model identifier, never "latest".</li>
+    <li><strong>Query-time consistency check.</strong> The retrieval service asserts its query-embedding model
+      matches the corpus version it's searching — a one-line guard that turns the silent failure into a loud one.</li>
+    <li><strong>Migrate atomically from the reader's view.</strong> New model → new column or table, backfill it
+      in the background (raw text is still there — the s70 decision paying off), then flip retrieval over in one
+      switch. Never mix versions inside one searched index.</li>
+  </ul>
+
+  <h2>Re-embedding economics</h2>
+  <p>
+    Why not just re-embed whenever a better model ships? Because re-embedding the estate is a real bill, and you
+    should be able to produce the number in a meeting:
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>ops/reembed_cost.py</span></div><pre><code>def reembed_estimate(n_chunks: int, avg_tokens: int,
+                     usd_per_mtok: float, tokens_per_min: int) -&gt; dict:
+    total_tokens = n_chunks * avg_tokens
+    return {
+        "total_tokens_m": round(total_tokens / 1e6, 1),
+        "api_cost_usd": round(total_tokens / 1e6 * usd_per_mtok, 2),
+        "wall_clock_hours": round(total_tokens / tokens_per_min / 60, 1),
+    }
+
+# 5M chunks x 400 tokens at $0.10/Mtok, 1M tokens/min throughput:
+# {'total_tokens_m': 2000.0, 'api_cost_usd': 200.0, 'wall_clock_hours': 33.3}
+</code></pre></div>
+
+  <p>
+    The API cost is usually the small line. The real costs are wall-clock time under rate limits, engineering time
+    for the dual-version migration, <em>re-tuning</em> — chunk sizes and score thresholds calibrated against the
+    old model's geometry need re-validation on the eval set — and the risk of a regression on your corpus even
+    when the new model wins benchmarks. The decision rule that follows: <strong>upgrade when the eval-set
+    improvement is worth the migration cost, not when the changelog is exciting.</strong> Run the candidate model
+    against your retrieval eval first; if recall@k moves two points, that's a case; if it moves 0.2, skip the
+    version. Content-hash tracking (Stage 71) keeps incremental re-embedding cheap — only changed chunks — but a
+    model change touches every row by definition.
+  </p>
+
+  <h2>pgvector index maintenance — HNSW vs IVFFlat</h2>
+  <p>
+    <a href="s34.html">Stage 34</a> got you a working pgvector store; at production scale the index becomes a
+    thing you choose and maintain. Without an index every query is an exact sequential scan — perfect recall,
+    linear cost. Both index types buy speed by making search approximate; they differ in how and in how they age:
+  </p>
+
+  <table>
+    <thead><tr><th></th><th>HNSW</th><th>IVFFlat</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Structure</strong></td><td>Multi-layer proximity graph</td><td>k-means clusters ("lists"); search probes nearest lists</td></tr>
+      <tr><td><strong>Recall/speed</strong></td><td>Better recall at the same speed, generally</td><td>Good, tunable via <code>lists</code>/<code>probes</code>; recall cliff if probes too low</td></tr>
+      <tr><td><strong>Build</strong></td><td>Slow build, high memory (<code>m</code>, <code>ef_construction</code>)</td><td>Fast build, needs data present first to place centroids</td></tr>
+      <tr><td><strong>Under churn</strong></td><td>Handles inserts/deletes gracefully; degrades slowly</td><td><strong>Centroids go stale as data drifts</strong> — recall decays; periodic reindex required</td></tr>
+      <tr><td><strong>Query knob</strong></td><td><code>hnsw.ef_search</code></td><td><code>ivfflat.probes</code></td></tr>
+      <tr><td><strong>Pick when</strong></td><td>Default for RAG: recall matters, corpus churns</td><td>Memory-constrained, mostly-static corpus, cheap rebuilds acceptable</td></tr>
+    </tbody>
+  </table>
+
+  <div class="codeblock"><div class="cb-head"><span>ops/index.sql</span></div><pre><code>-- HNSW: the usual RAG choice
+create index concurrently chunks_embedding_hnsw
+  on chunks using hnsw (embedding vector_cosine_ops)
+  with (m = 16, ef_construction = 64);
+set hnsw.ef_search = 60;          -- raise for recall, lower for speed
+
+-- IVFFlat alternative: lists ~ rows/1000 up to ~1M rows, sqrt(rows) above
+-- create index on chunks using ivfflat (embedding vector_cosine_ops)
+--   with (lists = 1000);
+-- set ivfflat.probes = 30;
+
+-- maintenance you actually schedule:
+-- 1. dead tuples from churn (Stage 71 delete-and-replace!) bloat the index
+vacuum (verbose, analyze) chunks;
+-- 2. rebuild without blocking reads when bloat or drift has accumulated
+reindex index concurrently chunks_embedding_hnsw;
+</code></pre></div>
+
+  <p>
+    The operational link people miss: the Stage 71 delete-and-replace pattern generates dead tuples on every
+    updated document, so a healthy churny corpus needs autovacuum tuned (or scheduled vacuums) for the chunks
+    table specifically. And measure recall, don't assume it: keep a fixed set of ~100 queries, compare indexed
+    top-k against exact-scan top-k monthly, and reindex when overlap drops. That number is your index health
+    metric; latency alone hides recall decay.
+  </p>
+
+  <h2>Staleness monitoring</h2>
+  <p>
+    The last quiet failure: the pipeline stops running, or one source stops updating, and nobody notices because
+    retrieval keeps serving old data confidently. Monitor the estate's freshness as a first-class metric:
+  </p>
+  <ul>
+    <li><strong>Per-source data age</strong> — <code>now() - max(source_updated_at)</code> per source, alerting on
+      each source's contract-derived threshold. One global threshold hides the monthly source that died.</li>
+    <li><strong>Pipeline liveness</strong> — last successful run and last <em>promoted</em> batch per pipeline.
+      A pipeline that runs but quarantines every batch is down in the way that matters.</li>
+    <li><strong>End-to-end lag</strong> — publish-to-retrievable time for a canary document; this is the number
+      the s70 contract promised ("24h from publish to retrievable"), so measure the promise.</li>
+    <li><strong>Embedding version coverage</strong> — during migrations, fraction of corpus on the target version;
+      after them, an alert if any stragglers remain.</li>
+  </ul>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Gates that warn instead of block.</strong> A warning in a log nobody reads is a diary, not a gate.
+      Fail closed, quarantine, alert.</li>
+    <li><strong>Validating only schema.</strong> Types can be perfect while volume dropped 60% and chunk length
+      halved. Volume and distribution checks catch what schema checks can't.</li>
+    <li><strong>Thresholds by intuition.</strong> Too tight → alarm fatigue → bypassed gate. Derive bands from
+      observed history in report-only mode first.</li>
+    <li><strong>No <code>embedding_version</code> column.</strong> The day you upgrade models you'll have no way
+      to know what state any row is in, mid-migration.</li>
+    <li><strong>Mixing embedding versions in one searched index.</strong> Similarity across versions is noise, and
+      it fails silently — the worst combination.</li>
+    <li><strong>Building IVFFlat on an empty table.</strong> Centroids get placed on nothing; recall is terrible
+      and nothing errors. Load first, index after — and reindex as the corpus drifts.</li>
+    <li><strong>Watching latency but not recall.</strong> An index can stay fast while quietly missing more
+      neighbours. Only the exact-scan comparison shows it.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Gates catch statistical anomalies, not semantic wrongness.</strong> A confidently wrong document
+      that parses cleanly and looks distributionally normal sails through. Gates bound the damage class; they
+      don't replace the correctness sampling from Stage 70 or the retrieval evals from Track 4.</li>
+    <li><strong>History-based bands assume history is normal.</strong> If the pipeline was already broken during
+      calibration, the bands enshrine the breakage. Calibrate on a period you've verified.</li>
+    <li><strong>Re-embedding math above assumes API embeddings.</strong> Self-hosted models trade the per-token
+      bill for GPU provisioning and ops — a different cost shape, not a free one.</li>
+    <li><strong>pgvector isn't the whole vector world.</strong> Dedicated stores (Qdrant, Milvus, Vespa…) change
+      the maintenance specifics, but recall-vs-speed, churn degradation, and measure-recall-against-exact all
+      transfer.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Add <code>staging_chunks</code> and <code>batch_stats</code> tables and route the Stage 71 pipeline
+      through staging → gate → promote.</li>
+    <li>Implement <code>run_gate()</code> with volume, null, parse-confidence, dimension, embedding-version and
+      chunk-length-drift checks; calibrate bands from ten report-only runs.</li>
+    <li>Prove the gate: feed a batch of deliberately broken PDFs and show it quarantined while retrieval kept
+      serving the previous corpus.</li>
+    <li>Add <code>embedding_version</code> to chunks and a query-time assertion in the retrieval path that the
+      query model matches the corpus version.</li>
+    <li>Compute the re-embedding estimate for your corpus at 10× current size; put the number and your
+      upgrade decision rule in the design doc.</li>
+    <li>Build the HNSW index concurrently, then run the recall check: 100 eval queries, indexed top-10 vs
+      exact-scan top-10, report mean overlap. Schedule vacuum for the chunks table.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      A parser update ships and nothing crashes, but two weeks later users say answers "got vaguer". Which gate
+      would have caught this on day one, and how?
+      <details><summary>Answer</summary>
+        <p>The distribution check on chunk length (and/or parse-confidence rate). A parser regression that drops
+        tables or merges sections shifts the chunk-length distribution immediately — p50 halves or doubles —
+        while schema, nulls and volume all stay green. With a ±band vs trailing history, the first post-update
+        batch quarantines and the diff points straight at the parser. This is exactly the quiet failure gates
+        exist for: nothing errored, the data just got worse.</p>
+      </details>
+    </li>
+    <li>
+      Why must a batch that fails the gate leave production serving <em>yesterday's</em> data rather than
+      loading with a warning?
+      <details><summary>Answer</summary>
+        <p>Because the whole gate design assumes stale-but-correct beats fresh-but-poisoned. Once a bad batch is
+        promoted, it's mixed into the corpus, retrieval serves it immediately, and un-promoting means a targeted
+        purge under incident pressure. Quarantined in staging, the failure costs one interval of staleness — which
+        the freshness monitor makes visible — and the fix is rerun-and-promote. Warnings get read after users
+        complain; blocked promotions get read now.</p>
+      </details>
+    </li>
+    <li>
+      Mid-migration to a new embedding model, a teammate proposes searching the single index containing both old
+      and new vectors "since most rows are done". What happens?
+      <details><summary>Answer</summary>
+        <p>Query vectors from the new model get scored against old-model vectors for the unmigrated rows, and
+        those similarities are meaningless — different models put text in different geometries. Old-model chunks
+        don't fail; they rank pseudo-randomly, so retrieval quality degrades in proportion to the unmigrated
+        fraction, silently. Correct pattern: retrieval reads only the completed version — either the old index
+        until cutover, or a filtered view <code>where embedding_version = 'v3'</code> accepting reduced corpus
+        coverage — never a mixed pool.</p>
+      </details>
+    </li>
+    <li>
+      Your IVFFlat-indexed corpus has tripled through daily ingestion since the index was built. Symptoms and
+      remedy?
+      <details><summary>Answer</summary>
+        <p>Recall decay: the centroids were fit to the original data, new vectors pile into whichever old lists
+        are nearest, cluster sizes skew, and a fixed <code>probes</code> now covers a smaller effective fraction
+        of the data. Latency looks fine, so nothing pages. Remedy: <code>reindex concurrently</code> to refit
+        centroids with <code>lists</code> resized for current row count — and detect it via the scheduled
+        recall-vs-exact-scan check, not via user complaints. Longer-term: churny corpora are the argument for
+        HNSW, which degrades far more gracefully.</p>
+      </details>
+    </li>
+    <li>
+      Leadership asks "why haven't we upgraded to the new embedding model that launched last week?" Give the
+      answer that makes you look like an operator, with numbers.
+      <details><summary>Answer</summary>
+        <p>"We ran it against our retrieval eval set: recall@10 improved 0.4 points. Migration costs: ~$200 of
+        API calls, ~30 hours of rate-limited wall clock, the dual-version cutover, and re-validating chunk sizes
+        and score thresholds tuned to the current model — call it a week of engineering. We upgrade when eval
+        improvement justifies that; at 0.4 points it doesn't, and we re-test each major release. The eval harness
+        means this is a one-day decision each time, not a debate." The shape — measured benefit vs enumerated
+        cost — matters more than the specific numbers.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s72"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <ul>
+    <li>"How do you validate data quality per batch, and what happens when a check fails?"</li>
+    <li>"What checks would you run beyond schema validation, and why?"</li>
+    <li>"Why can't you mix vectors from two embedding models in one index?"</li>
+    <li>"Walk me through migrating a large corpus to a new embedding model with zero downtime."</li>
+    <li>"HNSW vs IVFFlat — how do you choose, and how does each behave as the data churns?"</li>
+    <li>"How would you detect that your vector index's recall is degrading?"</li>
+    <li>"How do you know your retrieval corpus is fresh — and how fast would you notice a dead pipeline?"</li>
+  </ul>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name five gate checks and order them by what they catch</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can explain fail-closed promotion and defend staleness over poison</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I calibrate thresholds from history, in report-only mode first</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can explain why cross-model similarity scores are noise</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can estimate a re-embedding migration and state a decision rule</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can choose HNSW vs IVFFlat and describe each one's aging behaviour</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I measure index recall against exact scan, not just latency</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: gated promotion, versioned embeddings, indexed and monitored store</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s72.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

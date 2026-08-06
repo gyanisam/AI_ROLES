@@ -154,6 +154,57 @@ const CURRICULUM = {
       ]
     },
     {
+      id: "t9",
+      name: "Building Agents — Preparation to Delivery",
+      emoji: "🤖",
+      weeks: "~1.5 weeks",
+      outcome: "Take an agent from a one-page design brief to a monitored production deployment — and know when not to build one.",
+      stages: [
+        { id: "s63", title: "Preparation: when an agent, scoping & the design brief", mins: 150 },
+        { id: "s64", title: "Building the agent: loop, tools, memory, error handling", mins: 240 },
+        { id: "s65", title: "Testing agents: evaluation, tracing & failure containment", mins: 180 },
+        { id: "s66", title: "Delivery: deploy, monitor, hand over & operate", mins: 180 }
+      ]
+    },
+    {
+      id: "t10",
+      name: "Writing MCP Servers — Preparation to Delivery",
+      emoji: "🔌",
+      weeks: "~1 week",
+      outcome: "Design, build, secure and ship an MCP server other teams can actually adopt.",
+      stages: [
+        { id: "s67", title: "Preparation: MCP design — primitives, contracts & scope", mins: 120 },
+        { id: "s68", title: "Building & testing the server", mins: 240 },
+        { id: "s69", title: "Delivery: packaging, security review & distribution", mins: 150 }
+      ]
+    },
+    {
+      id: "t11",
+      name: "Data Engineering for AI",
+      emoji: "🛢",
+      weeks: "~1.5 weeks",
+      outcome: "Build the pipelines, quality gates and vector-store operations that AI systems stand on — and prove the data is AI-ready.",
+      stages: [
+        { id: "s70", title: "Preparation: data readiness, contracts & pipeline design", mins: 150 },
+        { id: "s71", title: "Building ingestion: batch, streaming & document pipelines", mins: 240 },
+        { id: "s72", title: "Quality gates, embedding ops & vector-store maintenance", mins: 210 },
+        { id: "s73", title: "Delivery: lineage, access control, GDPR & operating the estate", mins: 180 }
+      ]
+    },
+    {
+      id: "t12",
+      name: "MLOps & AI Platform Operations",
+      emoji: "⚙️",
+      weeks: "~1.5 weeks",
+      outcome: "Run AI in production: CI/CD for models and prompts, serving, monitoring, incident response and cost control.",
+      stages: [
+        { id: "s74", title: "Preparation: platform requirements, environments & versioning strategy", mins: 150 },
+        { id: "s75", title: "CI/CD for models & prompts: eval gates, canaries, rollback", mins: 240 },
+        { id: "s76", title: "Serving & scaling: latency budgets, caching, GPU economics", mins: 210 },
+        { id: "s77", title: "Delivery: observability, incident response, drift & cost operations", mins: 210 }
+      ]
+    },
+    {
       id: "t8",
       name: "AI Leadership & Program Management",
       emoji: "🧑‍💼",

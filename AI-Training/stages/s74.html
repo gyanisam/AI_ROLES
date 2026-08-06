@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preparation: platform requirements, environments &amp; versioning strategy</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s74">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t12.html">⚙️ Track 12 · MLOps &amp; AI Platform Operations</a></div>
+  <h1>Preparation: platform requirements, environments &amp; versioning strategy</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Before you operate AI in production you decide, in writing, who the platform serves, what an environment
+    means for prompts and models, and what "version" means when a release is a model <em>plus</em> a prompt
+    <em>plus</em> an eval set <em>plus</em> a tool schema — because every production incident you'll ever debug
+    starts with "what exactly changed?"
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Everything before this track taught you to build AI systems. This track teaches you to <em>run</em> them —
+    and running starts with a preparation step most teams skip: deciding what the platform actually is.
+    Companies hiring for "AI platform" or "MLOps" roles have usually just lived through the alternative:
+    five teams each calling model APIs their own way, prompts in five formats, no shared evals, and nobody able
+    to answer "which version of the summariser is live?" during an incident.
+  </p>
+  <p>
+    The preparation work in this stage — tenant analysis, environment strategy, versioning strategy, the
+    platform design doc — is what separates a platform from a pile of scripts. It also connects directly to
+    what you already built: <a href="s31.html">Stage 31</a> gave you experiment tracking for one project;
+    this stage scales the same discipline to an organisation. And in interviews, "walk me through how you'd
+    version a prompt change through to production" is a question that instantly sorts people who have operated
+    AI from people who have only demoed it.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.anthropic.com/en/docs/test-and-evaluate/eval-tool" target="_blank" rel="noopener">Anthropic: using the Evaluation tool</a></div>
+      <div class="w-why">Evals are the backbone of every gate in this track. Refresh how eval sets are built and scored before designing a platform around them.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building effective agents (Anthropic engineering)</a></div>
+      <div class="w-why">Re-read the "start simple" argument with platform eyes: every capability a tenant team ships is something you have to version, gate and operate.</div>
+      <div class="w-meta">~25 min · essay</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://ml-ops.org/content/mlops-principles" target="_blank" rel="noopener">MLOps principles (ml-ops.org)</a></div>
+      <div class="w-why">The classic vendor-neutral statement of versioning, testing and automation principles. Written for classical ML — as you read, ask which parts change when the "model" is an API you don't train.</div>
+      <div class="w-meta">~30 min · reference</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=llmops+prompt+versioning+production+platform" target="_blank" rel="noopener">Search: <em>"LLMOps prompt versioning production platform"</em></a></div>
+      <div class="w-why">Several good conference talks cover prompt/model versioning in production. Prefer talks from teams describing their own incidents over vendor pitches.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>Requirements gathering — who are your tenants, and what do they ship?</h2>
+  <p>
+    A platform without named tenants is a hobby. The first artifact you produce is a <strong>tenant
+    inventory</strong>: every team that will run AI workloads through the platform, what they ship, and what
+    they need from you. This is thirty minutes per team of structured questions, and it changes the design
+    more than any technology choice.
+  </p>
+  <table>
+    <thead><tr><th>Question</th><th>Why it changes the platform</th></tr></thead>
+    <tbody>
+      <tr><td>What do you ship — chat, batch extraction, agents, embeddings?</td>
+          <td>Batch tolerates queues and spot capacity; chat needs latency SLOs; agents need multi-step tracing and tool-call auditing.</td></tr>
+      <tr><td>What model(s), and do you care which?</td>
+          <td>Teams pinned to a specific model resist routing and upgrades; teams who only care about quality thresholds give you freedom to optimise cost.</td></tr>
+      <tr><td>What's your traffic shape — steady, spiky, scheduled?</td>
+          <td>Decides capacity planning, whether provisioned throughput pays for itself, and whether you can batch overnight (<a href="s17.html">Stage 17</a>'s batch-API discount applies at platform scale).</td></tr>
+      <tr><td>What breaks if you're down for an hour?</td>
+          <td>Sorts tenants into criticality tiers. A tier-1 clinical assistant and a tier-3 internal doc summariser should not share a failure domain or an on-call severity.</td></tr>
+      <tr><td>Who changes prompts, and how often?</td>
+          <td>If PMs edit prompts weekly, you need a review-and-eval path that doesn't require an engineer. If prompts change quarterly, a git-based flow is enough.</td></tr>
+      <tr><td>What data sensitivity?</td>
+          <td>Decides logging redaction, retention, which providers are allowed, and whether some tenants need a self-hosted route (<a href="s55.html">Stage 55</a>).</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Out of this falls the platform's real requirement list. Notice what it is <em>not</em>: it is not "we need
+    Kubernetes" or "we need a feature store". It is statements like <em>"three tenant teams, two latency-sensitive,
+    one batch; prompts change weekly and are edited by non-engineers; one tenant handles PHI and needs
+    redacted logs"</em>. Every technology decision in the rest of this track should trace back to a line like that.
+  </p>
+
+  <div class="note key">
+    <span class="label">The trap</span>
+    Building the platform for the tenants you wish you had. If nobody trains models, you don't need a training
+    pipeline — most GenAI platforms in 2026 serve teams that consume model APIs and change <em>prompts</em>,
+    not weights. Version and gate what actually changes. A platform is judged by how boring it makes the
+    common case, not by how much of the MLOps landscape diagram it implements.
+  </div>
+
+  <h2>Environment strategy — what does "staging" mean for a prompt?</h2>
+  <p>
+    Classical software has a clean answer: dev, staging, prod, each running the same code against different data.
+    AI systems complicate this because the thing being staged is a <em>configuration</em> — model id, prompt,
+    parameters, tool schemas — and because the behaviour depends on live model endpoints you don't control.
+    You still need three environments, but you must define what each one holds:
+  </p>
+  <table>
+    <thead><tr><th>Environment</th><th>What runs here</th><th>What it's for</th><th>Honest limits</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>dev</strong></td>
+        <td>Any prompt/model/config, freely edited; small eval sets; cheap models where possible</td>
+        <td>Iteration. Playground-speed changes with tracking (<a href="s31.html">Stage 31</a>) so good variants aren't lost.</td>
+        <td>Results don't transfer perfectly — a cheap dev model is not evidence about the prod model.</td>
+      </tr>
+      <tr>
+        <td><strong>staging</strong></td>
+        <td>The exact prod model id and parameters, candidate prompt versions, full eval suites, synthetic + replayed traffic</td>
+        <td>The gate. Eval suites run here against the real model before anything is promoted.</td>
+        <td>Staging traffic is never quite prod traffic. This is why <a href="s75.html">Stage 75</a> adds canaries and shadow traffic — staging reduces risk, it doesn't eliminate it.</td>
+      </tr>
+      <tr>
+        <td><strong>prod</strong></td>
+        <td>Only promoted, versioned configurations; no hand edits, ever</td>
+        <td>Serving. Every config traceable to a registry entry and a passed eval run.</td>
+        <td>The provider can still change behaviour under a pinned model id less often than people fear, but drift monitoring (<a href="s77.html">Stage 77</a>) exists because you don't control the endpoint.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    Two rules do most of the work. First: <strong>staging uses the production model id</strong>. Evals run
+    against a different model are evidence about the wrong thing. Second: <strong>prod is read-only to
+    humans</strong>. The moment someone hand-edits a prompt in production "just to fix one thing", your
+    registry is fiction and your next incident is undebuggable. Every prod change goes through promotion,
+    even the one-line ones — <em>especially</em> the one-line ones, because "it was just a small wording
+    change" is the opening line of half of all AI incident reviews.
+  </p>
+
+  <h2>Versioning strategy — the release is a tuple, not a file</h2>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 260" role="img" aria-label="A release is a tuple of model id, prompt hash, eval set version, and tool schemas. The same tuple is promoted through dev, staging, and prod, and a registry records which tuple is live in each environment.">
+      <defs>
+        <marker id="a74" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="20" class="tag mut">The release tuple — one manifest, hashed</text>
+      <rect class="box-a" x="16" y="30" width="160" height="128" rx="10"/>
+      <text x="32" y="52" class="h">release v41</text>
+      <text x="32" y="76" class="s">model id + params</text>
+      <text x="32" y="94" class="s">prompt hash</text>
+      <text x="32" y="112" class="s">eval set version</text>
+      <text x="32" y="130" class="s">tool schemas</text>
+      <text x="32" y="150" class="s mut">change any one = new release</text>
+
+      <g class="ln">
+        <path d="M176 94 H228" marker-end="url(#a74)"/>
+        <path d="M330 94 H382" marker-end="url(#a74)"/>
+        <path d="M484 94 H536" marker-end="url(#a74)"/>
+      </g>
+      <text x="184" y="86" class="s mut">same</text>
+      <text x="336" y="86" class="s mut">tuple</text>
+      <text x="490" y="86" class="s mut">promoted</text>
+
+      <rect class="box" x="228" y="66" width="102" height="56" rx="8"/>
+      <text x="244" y="88" class="h">dev</text>
+      <text x="244" y="108" class="s mut">edit freely</text>
+      <rect class="box" x="382" y="66" width="102" height="56" rx="8"/>
+      <text x="398" y="88" class="h">staging</text>
+      <text x="398" y="108" class="s mut">gate + evals</text>
+      <rect class="box" x="536" y="66" width="102" height="56" rx="8"/>
+      <text x="552" y="88" class="h">prod</text>
+      <text x="552" y="108" class="s" fill="var(--ok)">pinned tuple</text>
+
+      <rect class="box" x="282" y="182" width="300" height="58" rx="10"/>
+      <text x="300" y="204" class="h">registry</text>
+      <text x="300" y="224" class="s mut">answers "what is live, where, since when?"</text>
+      <g class="ln">
+        <path d="M279 122 V210 H282" marker-end="url(#a74)"/>
+        <path d="M433 122 V182" marker-end="url(#a74)"/>
+        <path d="M587 122 V210 H582" marker-end="url(#a74)"/>
+      </g>
+      <text x="600" y="204" class="s mut">every environment</text>
+      <text x="600" y="220" class="s mut">reports its tuple</text>
+    </svg>
+    <figcaption>
+      The release is the whole tuple — model, prompt, eval set, tool schemas — promoted intact through
+      environments, with a registry as the single answer to "what is live?". If any component changes outside
+      the tuple, your versioning is fiction.
+    </figcaption>
+  </figure>
+  <p>
+    Here is the idea this whole stage exists to install. In classical software, the release is the code.
+    In an AI system, the behaviour your users experience is produced by at least five things, and a change to
+    <em>any one</em> of them is a release:
+  </p>
+  <ul>
+    <li><strong>Model</strong> — the pinned model id (and provider). <code>claude-sonnet-4-5</code> today,
+      something else after the next upgrade evaluation.</li>
+    <li><strong>Prompt</strong> — system prompt and templates, which change far more often than anything else.</li>
+    <li><strong>Parameters</strong> — temperature, max tokens, thinking budget, stop sequences.</li>
+    <li><strong>Tool schemas</strong> — for agents, the tool names, descriptions and JSON schemas. A reworded
+      tool description changes behaviour as surely as a prompt edit (<a href="s49.html">Stage 49</a> taught you
+      the description <em>is</em> prompt text).</li>
+    <li><strong>Eval set</strong> — the cases and graders that scored the release. If the eval set changed, a
+      "pass" means something different than last week's "pass".</li>
+  </ul>
+  <p>
+    Version these <em>together</em>, as one addressable unit. If you version the prompt in git, the model id in
+    an env var, and the tool schemas in code, then "what was live on Tuesday?" requires archaeology across three
+    systems — during an incident, at 2 a.m. The unit that fixes this is a <strong>release manifest</strong>:
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>releases/summarizer/v14.yaml</span></div>
+<pre><code>release: summarizer-v14
+created: 2026-08-03
+owner: clinical-notes-team
+status: production          # draft | staging | production | rolled-back
+
+model:
+  provider: anthropic
+  id: claude-sonnet-4-5     # pinned id, never an alias like "latest"
+  params:
+    max_tokens: 1024
+    temperature: 0.2
+
+prompt:
+  ref: prompts/summarizer/system.md
+  sha256: 9f2c41d8a7...     # content hash — the ref can move, the hash can't
+
+tools:
+  - ref: tools/lookup_patient.json
+    sha256: 77ab03c2e1...
+
+eval:
+  suite: evals/summarizer/core-v6      # eval set is versioned too
+  run_id: eval-2026-08-03-1142         # the run that justified promotion
+  scores: { faithfulness: 0.94, coverage: 0.91, format: 1.00 }
+  baseline: summarizer-v13
+
+notes: >
+  Tightened the "omit normal findings" instruction; fixes over-long
+  summaries on discharge notes. No model or tool changes.
+</code></pre></div>
+
+  <p>
+    Three details are load-bearing. The <strong>content hash</strong> means the manifest proves what text was
+    live, even if someone later edits the referenced file. The <strong>eval run id</strong> means every
+    production config carries the evidence that justified it. And the <strong>baseline</strong> field makes
+    rollback a lookup, not a discussion.
+  </p>
+
+  <h2>The registry — one place that answers "what is live?"</h2>
+  <p>
+    The manifests need a home. Call it the <strong>registry</strong>: the system of record mapping every
+    deployed AI capability to its current release, its history, and its eval evidence. For most organisations
+    this does not need to be a product you buy — a git repo of manifests plus a small index table is a
+    complete, auditable registry. What matters is the contract:
+  </p>
+  <div class="codeblock"><div class="cb-head"><span>registry.py — the contract, not a product</span></div>
+<pre><code>from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Release:
+    capability: str        # "summarizer"
+    version: str           # "v14"
+    manifest_path: str     # releases/summarizer/v14.yaml
+    status: str            # draft | staging | production | rolled-back
+
+
+class Registry:
+    """The four questions a registry must answer instantly."""
+
+    def current(self, capability: str, env: str) -> Release:
+        """What is live for this capability in this environment, right now?"""
+
+    def history(self, capability: str) -> list[Release]:
+        """Every release, in order, with who promoted it and when."""
+
+    def evidence(self, release: Release) -> dict:
+        """The eval run and scores that justified this release."""
+
+    def diff(self, a: Release, b: Release) -> dict:
+        """What changed between two releases: model? prompt? tools? params?"""
+</code></pre></div>
+  <p>
+    The serving layer reads the registry — it never holds its own copy of a prompt. During an incident, the
+    <code>diff</code> call is the one you will love: "v13 → v14 changed the prompt hash and nothing else"
+    turns an open-ended investigation into a one-variable problem. That property — <strong>every change is a
+    diff between two manifests</strong> — is the payoff for all the ceremony above.
+  </p>
+
+  <div class="note warn">
+    <span class="label">Aliases are how registries die</span>
+    Never let anything in production reference <code>latest</code>, <code>current</code>, or an unpinned model
+    alias. An alias is a pointer someone else can move, which reintroduces exactly the "what was live on
+    Tuesday?" problem the registry exists to kill. Production references are pinned versions; the <em>registry</em>
+    is the only thing that moves, and it logs when it does.
+  </div>
+
+  <h2>The platform design doc</h2>
+  <p>
+    The preparation deliverable is a short design doc — the platform equivalent of the agent design brief from
+    <a href="s63.html">Stage 63</a>. One to three pages, and every later stage of this track fills in a section
+    of it. The skeleton:
+  </p>
+  <ol>
+    <li><strong>Tenants and workloads</strong> — the inventory table above: teams, workload types, criticality
+      tiers, sensitivity.</li>
+    <li><strong>Environments</strong> — what dev/staging/prod each contain, and the two rules (staging uses the
+      prod model; prod is read-only to humans).</li>
+    <li><strong>Versioning</strong> — the release tuple, the manifest format, the registry contract, who may
+      promote.</li>
+    <li><strong>Change flow</strong> — how a prompt edit travels from dev to prod, and what gates it
+      (filled in by <a href="s75.html">Stage 75</a>).</li>
+    <li><strong>Serving and cost</strong> — latency SLOs per tier, caching, capacity
+      (filled in by <a href="s76.html">Stage 76</a>).</li>
+    <li><strong>Operations</strong> — metrics, alerts, incident runbooks, drift cadence, cost attribution
+      (filled in by <a href="s77.html">Stage 77</a>).</li>
+    <li><strong>What we are not building</strong> — the explicit non-goals. "No training pipeline: no tenant
+      trains models. No feature store: no tabular ML on the platform." This section prevents a year of
+      speculative work.</li>
+  </ol>
+  <p>
+    Write it to be disagreed with. A design doc that says "we will version prompts" gets nods; one that says
+    "PMs may edit prompts in dev, but promotion to staging requires a passing run of the capability's eval
+    suite, and promotion to prod requires a named engineer's approval" gets the argument you need to have
+    <em>now</em>, in a document, instead of during an incident.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Skipping tenant analysis and building "the platform" in the abstract.</strong> You end up with
+      a training pipeline nobody uses and no answer for the team that just wants prompt review with evals.</li>
+    <li><strong>Versioning the prompt but not the tool schemas or parameters.</strong> A temperature change or
+      a reworded tool description changes behaviour; if it's not in the manifest, your diffs lie.</li>
+    <li><strong>Letting staging run a different model than prod</strong> to save money. The eval evidence
+      becomes evidence about the wrong model. Save money in dev, never in the gate.</li>
+    <li><strong>Hand edits in production.</strong> One "quick fix" outside the promotion path and the registry
+      no longer describes reality. The fix is cultural and technical: take away write access.</li>
+    <li><strong>Not versioning the eval set.</strong> If the eval set silently gains ten easy cases, scores
+      rise and mean nothing. Eval sets get versions and changelogs like everything else.</li>
+    <li><strong>Buying a registry product before writing the contract.</strong> Tools help, but if you can't
+      state the four questions (current / history / evidence / diff) your tool choice is a coin flip.</li>
+    <li><strong>Designing for model training when nobody trains.</strong> The 2026 common case is API models
+      plus fast-changing prompts. Weight your platform where the change velocity is.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Versioning doesn't make behaviour deterministic.</strong> Same manifest, same input, different
+      output — that's sampling. The manifest tells you what <em>configuration</em> was live; evals tell you what
+      that configuration <em>does on average</em>. You need both.</li>
+    <li><strong>You don't control the model endpoint.</strong> A pinned id is a strong but not absolute
+      guarantee; providers deprecate models and occasionally patch behaviour. That risk is managed by drift
+      monitoring and re-evaluation (<a href="s77.html">Stage 77</a>), not by the registry.</li>
+    <li><strong>Process has a price.</strong> Every gate you add slows iteration. For a two-person team
+      pre-product-market-fit, a full promotion pipeline is overhead; a manifest file and discipline may be
+      enough. Scale ceremony with blast radius.</li>
+    <li><strong>The design doc goes stale.</strong> Treat it like code: it lives in the repo, and changes to
+      the platform change the doc in the same PR.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Create <code>capstone/platform/DESIGN.md</code> using the seven-section skeleton. Tenants: CareAssist's
+      own capabilities — the RAG answerer, the summariser, the triage agent — treated as three tenant workloads
+      with different criticality tiers.</li>
+    <li>Create <code>capstone/platform/releases/answerer/v1.yaml</code>: a full release manifest for the
+      current RAG answerer — pinned model id, prompt hash, tool schema hashes, and the eval suite from your
+      Stage 29 work as the evidence block.</li>
+    <li>Write <code>capstone/platform/registry.py</code> implementing the four-question contract over the
+      manifest directory (a directory scan plus YAML parsing is entirely sufficient).</li>
+    <li>Prove <code>diff</code>: create <code>v2.yaml</code> with only a prompt change and show the diff output
+      names the prompt hash and nothing else.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      A tenant team says "we don't need versioning, we just tweak the prompt when users complain." What goes
+      wrong, concretely, and what's the minimum you'd impose?
+      <details><summary>Answer</summary>
+        <p>Concretely: no rollback (nobody knows what the last good prompt was), no attribution (a quality drop
+        can't be tied to a change), no evidence (the tweak that "fixed" one complaint may have broken ten silent
+        cases), and no audit trail when compliance asks. The minimum: prompts live in git, every change is a
+        commit, prod reads a pinned version, and a small eval suite runs on change. That's an afternoon of
+        setup and it preserves iteration speed — the point isn't ceremony, it's that "what changed?" must
+        always have an answer.</p>
+      </details>
+    </li>
+    <li>
+      Why must the eval set itself be versioned in the release manifest?
+      <details><summary>Answer</summary>
+        <p>Because a score is only meaningful relative to the cases and graders that produced it. If the eval
+        set changes — cases added, a grader prompt reworded — then "v14 scored 0.94, v13 scored 0.91" may be
+        comparing different exams. Versioning the suite makes score comparisons honest, and the manifest's
+        eval block records which exam this release passed. It also catches the quiet failure where someone
+        removes the hard cases that a candidate prompt fails.</p>
+      </details>
+    </li>
+    <li>
+      Your staging environment uses a cheaper model to control cost. Argue for and against, then rule.
+      <details><summary>Answer</summary>
+        <p>For: eval suites run on every PR, costs multiply, and many regressions (broken formatting, missing
+        fields) are model-independent enough to catch cheaply. Against: the gate exists to predict prod
+        behaviour, and a different model is a different distribution — a prompt that scores well on the cheap
+        model can regress on the prod one, and vice versa. Ruling: dev iteration can use cheap models freely,
+        and you can add a cheap smoke pass in CI, but the <em>promotion gate</em> runs the pinned prod model on
+        the full suite. Control that cost by batching gate runs and keeping the core suite tight, not by
+        changing the model under the exam.</p>
+      </details>
+    </li>
+    <li>
+      An agent's behaviour changed in production but the prompt file, model id and parameters are all unchanged.
+      The manifest diff is empty. What did your versioning scheme miss?
+      <details><summary>Answer</summary>
+        <p>Most likely: tool schemas or tool <em>descriptions</em> changed outside the manifest — a backend team
+        "improved" a description, which is prompt text to the model. Other unversioned surfaces: retrieved
+        content (the RAG index was re-ingested), a system-level preamble the serving layer injects, or an
+        upstream provider change. The fix is to widen the manifest until everything that reaches the model's
+        context is either hashed in it or explicitly acknowledged as a dynamic input with its own monitoring.</p>
+      </details>
+    </li>
+    <li>
+      Sketch the criticality tiers you'd assign to: an internal meeting-notes summariser, a customer-facing
+      support assistant, and a clinical triage suggester. What does the tier change operationally?
+      <details><summary>Answer</summary>
+        <p>Summariser: tier 3 — degraded output is annoying, not harmful; business-hours support, relaxed SLO,
+        cheapest capable model. Support assistant: tier 2 — customer-visible, revenue-adjacent; p95 SLO,
+        canary deploys, on-call during business hours plus evenings. Triage suggester: tier 1 — patient-safety
+        adjacent; strictest eval gates, mandatory human review of releases, 24/7 paging, and a documented
+        degradation mode (fail closed to "see a clinician" rather than fail open). The tier drives gate
+        strictness, alerting severity, deploy strategy and how much of Stage 77's machinery each one gets.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s74"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How would you version prompts in production?"</summary>
+    <p>As part of a release tuple, not alone. The behaviour of an AI capability is produced by the model id,
+    the prompt, the parameters, the tool schemas and it's evidenced by an eval set — so I version them together
+    in a release manifest with content hashes, and a registry answers what's live, its history, its evidence
+    and the diff between any two releases. Prompts alone in git is better than nothing, but the incidents that
+    hurt are the ones where the prompt was unchanged and the temperature or a tool description wasn't.</p>
+  </details>
+  <details>
+    <summary>"What does staging mean for an LLM application?"</summary>
+    <p>The environment where the promotion gate runs: the exact production model id and parameters, candidate
+    configuration, and the full eval suite plus replayed or synthetic traffic. Two rules make it meaningful —
+    staging must use the prod model, or the eval evidence is about the wrong distribution; and passing staging
+    doesn't end the risk, because staging traffic isn't prod traffic, which is why canary deploys exist
+    downstream of it.</p>
+  </details>
+  <details>
+    <summary>"A stakeholder asks: which version of the assistant answered this customer last Tuesday? How do you make that answerable?"</summary>
+    <p>Every request logs the release id it was served with, and the release id resolves in the registry to a
+    manifest with content hashes for prompt and tools, a pinned model id, and the eval run that justified
+    promotion. That's the whole design goal: production behaviour is always traceable to one immutable
+    manifest, so questions like that are a lookup instead of an investigation.</p>
+  </details>
+  <details>
+    <summary>"What would you deliberately not build in an AI platform's first quarter?"</summary>
+    <p>Anything the tenant inventory doesn't demand. Typically: no training pipeline if nobody trains, no
+    feature store if there's no tabular ML, no bought registry before the manifest contract is proven in a git
+    repo, and no multi-region serving before there's a single-region SLO being met. The first quarter is the
+    change path — versioned releases, eval gates, promotion — because that's where the incidents come from.</p>
+  </details>
+  <details>
+    <summary>"How do you handle non-engineers who need to change prompts?"</summary>
+    <p>Give them a real path instead of pretending they'll stop. PMs edit prompt versions in dev freely; the
+    system runs the capability's eval suite on their candidate automatically and shows the diff against the
+    live version's scores; promotion to prod still requires an engineer's approval for tier-1 capabilities.
+    The alternative — engineers as typists for PM prompt edits — just moves edits into DMs and out of version
+    control.</p>
+  </details>
+  <details>
+    <summary>"How is MLOps for LLM apps different from classical MLOps?"</summary>
+    <p>The centre of gravity moves from training to configuration. Classical MLOps versions data, code and
+    trained weights, and the slow expensive step is training. With API-served LLMs you usually don't own
+    weights — the fast-changing artifacts are prompts, tool schemas and eval sets, changes ship in minutes not
+    days, and the gate is an eval suite rather than a validation-loss check. What's unchanged: pinned versions,
+    promotion discipline, monitoring for drift, and the principle that production must be reconstructible.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name the five components of the release tuple and why each changes behaviour</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can run a tenant interview and turn it into platform requirements</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can state what dev, staging and prod each hold for an LLM app — and the two rules</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can write a release manifest with content hashes and an eval evidence block</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can state the registry's four questions from memory</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I know why staging must run the production model id</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: DESIGN.md, two manifests, and a registry whose diff isolates one change</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s74.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

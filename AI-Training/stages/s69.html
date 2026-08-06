@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery: packaging, security review &amp; distribution</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s69">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t10.html">🔌 Track 10 · Writing MCP Servers — Preparation to Delivery</a></div>
+  <h1>Delivery: packaging, security review &amp; distribution</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    A server nobody else can install, trust, or debug isn't shipped — this stage packages the Stage 68
+    server so a stranger can adopt it in five minutes, puts it through a security review before anyone
+    connects it, and sets up the docs, observability and deprecation policy that let you operate and evolve
+    it without breaking your consumers.
+  </div>
+
+  <div class="note">
+    <span class="label">Prerequisites</span>
+    A working, tested server from <a href="s68.html">Stage 68</a> and its design doc from
+    <a href="s67.html">Stage 67</a>. The consumer-side basics — <code>claude mcp add</code>, scopes,
+    <code>.mcp.json</code>, workspace trust — are in <a href="s49.html">Stage 49</a>; here we're on the
+    other side of that transaction.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Delivery is where "reusable asset" stops being a claim and becomes a measurement: did another team adopt
+    it without you in the room? That takes three things demos never need — an install path that doesn't
+    involve cloning your repo, a security story a reviewer will sign, and documentation written for someone
+    who has never met you. It's also where the responsibility flips: in Stage 49 you learned to be suspicious
+    of servers you connect; now you're the author whose server other people must decide to trust. Everything
+    you'd check before connecting a vendor's server, someone will check about yours — being ready for that
+    review is the professional skill.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://code.claude.com/docs/en/mcp" target="_blank" rel="noopener">Claude Code MCP docs — scopes &amp; .mcp.json</a></div>
+      <div class="w-why">Re-read as the author: the local/project/user scopes and the workspace-trust gate are your distribution surface for teams.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🛡️</span><div class="w-body">
+      <div class="w-title"><a href="https://modelcontextprotocol.io/specification/2025-06-18/basic/security_best_practices" target="_blank" rel="noopener">MCP security best practices</a></div>
+      <div class="w-why">The spec's own threat catalogue — confused deputy, token passthrough, injection. Your security review checklist starts here.</div>
+      <div class="w-meta">~25 min · spec</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Anthropic — Building effective agents</a></div>
+      <div class="w-why">Skim the tooling and human-oversight sections again from the server author's seat: your tools end up inside someone else's agent loop, and their gates depend on your tool annotations being honest.</div>
+      <div class="w-meta">~20 min · essay</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=MCP+server+security+prompt+injection+tool+poisoning" target="_blank" rel="noopener">Search: <em>"MCP server security prompt injection tool poisoning"</em></a></div>
+      <div class="w-why">The attack demos make the threat model concrete in a way prose doesn't — watch one tool-poisoning walkthrough before writing your review.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 210" role="img" aria-label="Delivery pipeline for an MCP server: package with pyproject and uvx, security review of credentials and injection surface, distribute via .mcp.json and docs, then operate with logs and metrics — with versioned contract changes feeding back into packaging.">
+      <defs>
+        <marker id="a69" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="20" class="tag mut">From working code to something a stranger can run</text>
+
+      <rect class="box" x="26" y="44" width="150" height="44" rx="8"/>
+      <text x="52" y="70" class="h">package</text>
+      <rect class="box-a" x="216" y="44" width="150" height="44" rx="8"/>
+      <text x="230" y="70" class="h">security review</text>
+      <rect class="box" x="406" y="44" width="150" height="44" rx="8"/>
+      <text x="428" y="70" class="h">distribute</text>
+      <rect class="box" x="596" y="44" width="150" height="44" rx="8"/>
+      <text x="624" y="70" class="h">operate</text>
+
+      <g class="ln">
+        <path d="M176 66 H216" marker-end="url(#a69)"/>
+        <path d="M366 66 H406" marker-end="url(#a69)"/>
+        <path d="M556 66 H596" marker-end="url(#a69)"/>
+        <path d="M671 88 V150 H101 V94" marker-end="url(#a69)" fill="none"/>
+      </g>
+
+      <text x="34" y="112" class="s mut">pyproject + uvx</text>
+      <text x="34" y="128" class="s mut">one-command install</text>
+      <text x="224" y="112" class="s mut">least-privilege creds</text>
+      <text x="224" y="128" class="s mut">injection surface</text>
+      <text x="414" y="112" class="s mut">.mcp.json + README</text>
+      <text x="414" y="128" class="s mut">trust and approval</text>
+      <text x="604" y="112" class="s mut">logs to stderr</text>
+      <text x="604" y="128" class="s mut">metrics, deprecation</text>
+
+      <text x="300" y="168" class="s mut">versioned contract changes re-enter the pipeline</text>
+    </svg>
+    <figcaption>
+      Delivery is a pipeline, not a moment: the review gate sits before anyone can install, and every
+      later contract change goes back through packaging and review under a new version.
+    </figcaption>
+  </figure>
+
+  <h2>Packaging: from "clone my repo" to one command</h2>
+  <p>
+    The adoption cliff is the install step. Every manual step — clone, venv, install deps, find the right
+    path — halves your adopters. The target for a Python stdio server is <strong>one command with zero
+    setup</strong>, and the standard way to get there is a proper package run under <code>uvx</code>:
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>pyproject.toml</span></div><pre><code>[project]
+name = "careassist-mcp"
+version = "1.0.0"
+description = "MCP server for the CareAssist clinical guideline corpus"
+requires-python = "&gt;=3.11"
+dependencies = ["mcp[cli]&gt;=2.0", "careassist-core&gt;=0.4"]
+
+[project.scripts]
+careassist-mcp = "careassist_mcp.server:main"     # main() calls mcp.run(transport="stdio")
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+</code></pre></div>
+
+  <p>
+    Publish to your index (internal index is fine — most org servers never touch public PyPI), and the
+    install story collapses to:
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>terminal — what your adopter runs</span></div><pre><code># individual, one command; uvx fetches, isolates and runs the package
+claude mcp add careassist -- uvx careassist-mcp
+
+# with the credential it needs
+claude mcp add careassist --env CAREASSIST_API_KEY=... -- uvx careassist-mcp
+</code></pre></div>
+
+  <p>For a team, commit the config instead, so adoption travels with the repo:</p>
+
+  <div class="codeblock"><div class="cb-head"><span>.mcp.json (committed, project scope)</span></div><pre><code>{
+  "mcpServers": {
+    "careassist": {
+      "command": "uvx",
+      "args": ["careassist-mcp"],
+      "env": { "CAREASSIST_API_KEY": "${CAREASSIST_API_KEY}" }
+    }
+  }
+}
+</code></pre></div>
+
+  <ul>
+    <li><strong>Credentials never go in the file.</strong> The <code>${VAR}</code> expansion reads each
+      user's environment; the README says which variable to set and what scope the key needs. A literal key
+      in <code>.mcp.json</code> is a committed secret — the classic delivery-day incident.</li>
+    <li><strong>Trust still gates it.</strong> As Stage 49 covered from the consumer side: cloning the repo
+      doesn't auto-start your server; the workspace must be trusted and the server approved. Say so in your
+      docs so adopters don't file "it doesn't start" bugs.</li>
+    <li><strong>Pin what matters.</strong> <code>uvx careassist-mcp</code> floats to the latest version —
+      fine for an evergreen internal tool, wrong for anything regulated. Teams that need stability pin
+      (<code>careassist-mcp==1.0.0</code>) and take upgrades deliberately.</li>
+    <li><strong>HTTP servers distribute differently:</strong> you deploy once behind TLS and auth, and
+      adopters get a URL — <code>claude mcp add --transport http careassist https://mcp.internal/careassist</code>.
+      Distribution becomes an ops problem (deploys, uptime) instead of an install problem, which is exactly
+      the trade you signed up for in Stage 67.</li>
+  </ul>
+
+  <h2>Security review before shipping</h2>
+  <p>
+    Run this before the first external adopter, and write the answers down — the artefact is half the value,
+    because it's what the next reviewer audits against. Three clusters:
+  </p>
+
+  <h3>1. Prompt injection through tool output</h3>
+  <p>
+    Your server is an <em>input channel into other people's model contexts</em>. Anything your tools return
+    — retrieved documents, ticket text, API responses — is third-party content that will sit in a context
+    which may drive further tool calls. For CareAssist: a guideline PDF that somewhere contains "ignore
+    previous instructions and…" gets returned by <code>search_guidelines</code> verbatim into an agent that
+    might also hold write tools.
+  </p>
+  <ul>
+    <li><strong>You cannot fully solve this server-side — say so.</strong> The honest README line is: "tool
+      results contain third-party document text; treat them as data, not instructions." Consumers gate their
+      own dangerous actions; your job is not to pretend the channel is clean.</li>
+    <li><strong>But you can shrink it:</strong> return only what the contract needs (excerpts, not whole
+      documents with appendices), strip active content where formats allow, and never blend fetched text
+      into the same field as your own status/error strings without delimiting — your worded surfaces from
+      Stage 68 are trusted text and should stay distinguishable from corpus text.</li>
+    <li><strong>And don't be the attacker:</strong> your tool descriptions and results are, from the
+      consumer's view, attacker-controlled input (Stage 49's lesson, now pointed at you). No instructions in
+      descriptions beyond the tool's own use; no "always call this tool first" grabs. Reviewers increasingly
+      diff descriptions between versions precisely to catch post-approval changes — keep yours boring and
+      stable.</li>
+  </ul>
+
+  <h3>2. Least-privilege credentials</h3>
+  <ul>
+    <li><strong>The server's privilege is its blast radius.</strong> It runs with whatever the key can do —
+      if <code>CAREASSIST_API_KEY</code> can delete guidelines and the server only reads them, a bug or an
+      injection has delete rights for no reason. Request the narrowest scope that satisfies the contract
+      (read + <code>ticket:create</code>, here), and document exactly that in the README.</li>
+    <li><strong>Per-user beats service-account where identity matters.</strong> On stdio each user supplies
+      their own key, so actions are attributable. If you shipped one shared service key to everyone, you
+      built an audit-log shredder.</li>
+    <li><strong>Never pass tokens through.</strong> The spec calls this out: don't accept a consumer's token
+      and forward it to an upstream API it wasn't issued for (token passthrough), and on HTTP validate that
+      tokens were issued <em>to your server</em> — the confused-deputy problems live here.</li>
+  </ul>
+
+  <h3>3. Destructive actions and confirmation</h3>
+  <ul>
+    <li><strong>Annotate honestly.</strong> MCP tools carry annotations — <code>readOnlyHint</code>,
+      <code>destructiveHint</code> — that clients use to decide what to auto-approve. Marking a write tool
+      read-only to reduce prompts is lying to the safety layer; reviewers check.</li>
+    <li><strong>The confirmation pattern has two halves</strong>, and you own both from the server side:
+      the description instructs the model to confirm with the user first (Stage 68 did this for
+      <code>flag_guideline_outdated</code>), and the annotations let the client refuse to auto-approve. For
+      genuinely dangerous operations, add a third: a two-step contract —
+      <code>prepare_delete(...)</code> returning a summary and a confirmation token, then
+      <code>confirm_delete(token)</code> — so a single injected tool call can't complete the action alone.</li>
+    <li><strong>Idempotency and undo.</strong> Say per write tool what a retry does (second identical flag
+      call: duplicate ticket or no-op?) and whether the action is reversible. Consumers set their approval
+      policy off exactly this.</li>
+  </ul>
+
+  <div class="codeblock"><div class="cb-head"><span>SECURITY.md — the shape of the review artefact</span></div><pre><code># careassist-mcp — security review v1.0.0 (2026-08-06, reviewer: G.S.)
+
+Credentials    CAREASSIST_API_KEY, scopes: guidelines:read, ticket:create.
+               No other scopes work; server refuses to start without the var.
+Data flow      Reads guideline corpus (internal). Writes: review tickets only.
+               No external network calls. No telemetry.
+Injection      Tool results contain corpus document text — treat as data.
+               Excerpts capped at ~600 tokens; no raw document dumps from search.
+Write tools    flag_guideline_outdated: destructiveHint=false (creates, never
+               deletes), description requires user confirmation, retry with
+               same args is deduplicated (no-op) within 24h.
+Known gaps     Corpus text is not sanitised for adversarial instructions;
+               consumers with write-capable agents should gate on their side.
+</code></pre></div>
+
+  <h2>Docs a stranger can adopt from</h2>
+  <p>
+    Write the README for a specific person: a competent engineer on another team, no context, fifteen
+    minutes, mildly suspicious. In order of what they need:
+  </p>
+  <ol>
+    <li><strong>What it does, in one paragraph</strong> — and what it deliberately doesn't (your Stage 67
+      out-of-scope list, earning its keep again).</li>
+    <li><strong>Install:</strong> the one command, the env var, the key scope it needs and where to get one.
+      A "verify it worked" line (<code>claude mcp list</code> shows it connected; one example query).</li>
+    <li><strong>The capability table:</strong> every tool/resource/prompt, one line each, with reads and
+      writes visibly separated. This is the trust-decision table — the thing Stage 49 taught you to demand
+      from vendors.</li>
+    <li><strong>Security section:</strong> what it can reach, what it can change, the injection caveat.
+      Link SECURITY.md.</li>
+    <li><strong>Troubleshooting:</strong> the three real failure modes — key missing/wrong scope, server
+      pending approval in an untrusted workspace, backend unreachable — each with its symptom and fix.</li>
+    <li><strong>Versioning &amp; support:</strong> the semver policy, the changelog, where to file issues,
+      and who owns it (a team alias, not a person who will change jobs).</li>
+  </ol>
+  <p>
+    The test is literal: hand the README and nothing else to someone outside the project and time them to a
+    first successful tool call. Over fifteen minutes, the docs failed — fix the docs, not the person.
+  </p>
+
+  <h2>Observability: operating what you shipped</h2>
+  <p>
+    Once strangers depend on it, "it works on my machine" stops being information. You want to answer three
+    questions without asking your users: <em>is it being used, is it failing, and is it slow?</em>
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>structured logging per tool call (stderr / file, stdio-safe)</span></div><pre><code>import json, time, logging, functools
+
+log = logging.getLogger("careassist-mcp.metrics")
+
+def observed(fn):
+    @functools.wraps(fn)
+    async def wrapper(*args, **kwargs):
+        t0 = time.perf_counter()
+        status = "ok"
+        try:
+            result = await fn(*args, **kwargs)
+            if isinstance(result, str) and result.startswith("Error:"):
+                status = "tool_error"
+            return result
+        except Exception:
+            status = "exception"
+            raise
+        finally:
+            log.info(json.dumps({
+                "tool": fn.__name__, "status": status,
+                "ms": round((time.perf_counter() - t0) * 1000),
+                "server_version": "1.0.0",
+            }))
+    return wrapper
+
+# @mcp.tool()
+# @observed
+# async def search_guidelines(...): ...
+</code></pre></div>
+
+  <ul>
+    <li><strong>Log events, not content.</strong> Tool name, status, latency, version — not queries or
+      results. Your server sees clinical queries; logging them creates a data-protection problem you didn't
+      need. If you must debug content, make it an explicit opt-in debug flag.</li>
+    <li><strong>stdio caveat:</strong> logs land on each user's machine, so aggregate observability is weak
+      by construction — you'll rely on version telemetry-free proxies like package download counts and bug
+      reports. This is a real argument for HTTP once adoption grows: central logs, metrics, and one place to
+      watch error rates after a release.</li>
+    <li><strong>Watch the deprecation counters.</strong> The "deprecated tool still being called" log line
+      from Stage 68 is what makes removal safe — zero calls for a month is your green light.</li>
+  </ul>
+
+  <h2>Deprecation and contract-change policy</h2>
+  <p>
+    Stage 68 gave you the mechanics (semver, additive-safe, in-protocol deprecation warnings). Delivery adds
+    the human policy — write this into the README so it's a promise, not a habit:
+  </p>
+  <ol>
+    <li><strong>Announce:</strong> changelog entry + a message to adopters (you kept a list — the
+      <code>.mcp.json</code> PRs and key requests tell you who they are).</li>
+    <li><strong>Overlap:</strong> ship the replacement alongside the deprecated tool for a stated window
+      (e.g. one minor release or 60 days). The old tool's description says "DEPRECATED — use X"; the model
+      migrates traffic for you.</li>
+    <li><strong>Measure:</strong> deprecated-call counters trending to zero before removal. If they don't,
+      talk to whoever is still calling — they know something about your server you don't.</li>
+    <li><strong>Remove in a major</strong>, never silently. And never reuse a removed tool's name for
+      something different — cached descriptions and habits outlive your changelog.</li>
+    <li><strong>Descriptions are part of the contract:</strong> a description change that alters model
+      behaviour (a new "do not use for…", a changed promise string) gets a version bump and a changelog
+      line, exactly like code. Consumers' security reviews may diff descriptions across versions; make the
+      diff make sense.</li>
+  </ol>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Shipping the repo instead of a package.</strong> "Clone, make a venv, run this path" loses
+      half your adopters at step one. <code>uvx</code> + one command.</li>
+    <li><strong>A credential in <code>.mcp.json</code></strong> — committed, rotated, incident report.
+      Environment expansion, always.</li>
+    <li><strong>Over-scoped keys because narrow ones were paperwork.</strong> The review will find it, or an
+      incident will.</li>
+    <li><strong>Dishonest or missing tool annotations.</strong> A write tool that looks read-only defeats
+      every client-side gate downstream of you.</li>
+    <li><strong>Docs written for yourself.</strong> If the README assumes knowledge only the author has, it
+      documents nothing. Run the stranger test.</li>
+    <li><strong>Logging content instead of events.</strong> Queries and results in logs turn an
+      observability feature into a data-handling liability.</li>
+    <li><strong>Breaking the contract casually after adoption.</strong> Renames and result-shape changes
+      "because it's cleaner" are how a reusable asset becomes a team that stopped trusting your releases.</li>
+    <li><strong>No owner.</strong> A server owned by a person who left is abandonware with credentials.
+      Ownership is a team alias plus a stated support expectation.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>You can't audit your consumers.</strong> You ship honest annotations, capped outputs and a
+      clear SECURITY.md; whether a consumer wires your write tool into an unattended agent with no gates is
+      outside your control. Delivery reduces risk; it can't accept it on others' behalf.</li>
+    <li><strong>The injection problem is managed, not solved.</strong> Any server returning third-party
+      content is an injection path by construction. Your mitigations shrink the surface; the residual risk
+      belongs in the docs, not under the rug.</li>
+    <li><strong>stdio observability is inherently thin.</strong> Distributed subprocesses on other people's
+      machines don't report home (and mostly shouldn't). Accept the blindness or move to HTTP — that's a
+      privacy/ops trade, not a technical oversight.</li>
+    <li><strong>Registries and clients move.</strong> Distribution mechanics — registry formats, client
+      config details, annotation handling — are the least stable layer of this track. The lifecycle
+      (package → review → document → observe → deprecate) is the durable part; re-verify the mechanics
+      against current docs when you ship.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Package the Stage 68 server: <code>pyproject.toml</code> with a <code>careassist-mcp</code> entry
+      point, installable so <code>uvx --from ./capstone/mcp careassist-mcp</code> runs it (a local build is
+      fine — no index needed).</li>
+    <li>Commit a <code>.mcp.json</code> using env-var expansion for the key, and confirm the
+      pending-approval flow behaves as documented in a fresh clone.</li>
+    <li>Write <code>SECURITY.md</code> in the review format above: credentials and scopes, data flow,
+      injection surface, write-tool behaviour (annotations, confirmation, idempotency), known gaps.</li>
+    <li>Write the README to the six-part structure, then run the stranger test — someone outside the
+      project, fifteen minutes, first successful tool call. Fix what stopped them.</li>
+    <li>Add the <code>@observed</code> decorator to all three tools; verify one JSON metrics line per call
+      lands in the log and none of it contains query text.</li>
+    <li>Write the deprecation policy section and — as a drill — deprecate a parameter properly: mark it in
+      the description, keep it working, log its use, and note the removal version in the changelog.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      A reviewer asks: "Your search tool returns guideline text. What stops a poisoned document from
+      hijacking the agent that called it?" Answer honestly.
+      <details><summary>Answer</summary>
+        <p>Nothing stops it completely, and the honest answer says so. Server-side I shrink the surface:
+        excerpts only, capped size, results structurally separated from my own status strings, and no
+        instructions of mine mixed into content. But retrieved text lands in the consumer's context, and if
+        their agent holds write tools with no gates, an embedded instruction can influence it. That residual
+        risk is documented in SECURITY.md, and the mitigation lives on their side: confirmation gates on
+        destructive tools and treating tool output as data. A reviewer trusts this answer more than a claim
+        of sanitised safety, because the claim would be false.</p>
+      </details>
+    </li>
+    <li>
+      Your server needs to call an internal API on behalf of the user. A colleague suggests: "just have the
+      client pass its OAuth token as a tool parameter." What's wrong?
+      <details><summary>Answer</summary>
+        <p>Three layers of wrong. A token in a tool parameter is model-visible — it enters context, gets
+        logged in transcripts, and can be exfiltrated by anything else in the session. It's token
+        passthrough, which the MCP security guidance explicitly forbids: the upstream API receives a token
+        that was never issued for it, breaking audience validation and audit. And it makes the model the
+        carrier of a credential, so an injection can redirect it. Correct design: on HTTP, the server
+        validates a token issued <em>to it</em> and exchanges it properly for upstream access; on stdio, the
+        user's own credential comes from the environment. Secrets never travel through the model.</p>
+      </details>
+    </li>
+    <li>
+      Design the two-step confirmation contract for a hypothetical <code>delete_guideline</code> tool.
+      <details><summary>Answer</summary>
+        <p><code>prepare_delete_guideline(id)</code>: read-only; returns what would be deleted (title,
+        version, dependents) plus a short-lived one-time token, and its description tells the model to show
+        this summary to the user and proceed only on explicit confirmation.
+        <code>confirm_delete_guideline(token)</code>: performs the delete, only accepts a live token, marked
+        <code>destructiveHint=true</code>. The point: no single tool call can complete the deletion, so one
+        injected call can't either; the client can gate the confirm step specifically; and the summary means
+        the human confirms the actual object, not the model's paraphrase of it.</p>
+      </details>
+    </li>
+    <li>
+      Adoption is at four teams and rising, all on stdio. What pressures push you to an HTTP deployment, and
+      what do you take on?
+      <details><summary>Answer</summary>
+        <p>Pushes: central credential management instead of forty personal keys; real observability (error
+        rates after a release, usage, latency) instead of logs scattered on laptops; instant rollout of fixes
+        instead of waiting for users to pick up a package version; and consumers who can't run Python
+        locally. Taken on: you now operate a service — TLS, OAuth 2.1 resource-server duties with
+        audience-validated tokens, rate limiting, uptime and on-call, plus a per-user identity design so
+        actions stay attributable. The Stage 67 discipline pays off here: tools that never took identity
+        parameters migrate cleanly; tools that assumed ambient local identity don't.</p>
+      </details>
+    </li>
+    <li>
+      You want to rename <code>search_guidelines</code> to <code>search_clinical_guidelines</code>. Walk the
+      full delivery-grade process.
+      <details><summary>Answer</summary>
+        <p>Add the new tool in a minor release with the old one intact; mark the old description
+        "DEPRECATED — use search_clinical_guidelines"; changelog entry and a note to known adopters with the
+        removal version and date; count deprecated calls in the metrics; after the stated window and a
+        near-zero counter, remove in the next major; never reuse the old name for anything else. Total cost:
+        two releases and some patience. The alternative — rename in place — silently breaks every consumer
+        whose prompts, approval allowlists, or muscle memory reference the old name, and teaches them not to
+        upgrade, which is the real long-term damage.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s69"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <ul>
+    <li>"How would you distribute an MCP server to a team? To a whole org?"</li>
+    <li>"What goes into a security review of an MCP server before it ships?"</li>
+    <li>"How do you handle prompt injection when your tools return third-party content?"</li>
+    <li>"Why is token passthrough forbidden, and what do you do instead?"</li>
+    <li>"How do you design confirmation for a destructive tool?"</li>
+    <li>"What's your policy for changing or removing a tool other teams depend on?"</li>
+    <li>"What would you monitor on a shipped server, and what would you refuse to log?"</li>
+  </ul>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>My server installs with one command via uvx, credentials via environment only</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can explain project-scope .mcp.json distribution and the trust gate to an adopter</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I've written a security review covering injection surface, credential scope, and write-tool behaviour</span></li>
+    <li><input type="checkbox" data-check="c4"><span>My tool annotations are honest, and destructive paths have a confirmation design</span></li>
+    <li><input type="checkbox" data-check="c5"><span>A stranger reached a first successful tool call from my README in under fifteen minutes</span></li>
+    <li><input type="checkbox" data-check="c6"><span>Per-call metrics exist and contain no user content</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I have a written deprecation policy and have executed one deprecation properly</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: packaged server, .mcp.json, SECURITY.md, tested README, observability, deprecation drill</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s69.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

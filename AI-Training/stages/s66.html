@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery: deploy, monitor, hand over &amp; operate</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s66">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t9.html">🤖 Track 9 · Building Agents — Preparation to Delivery</a></div>
+  <h1>Delivery: deploy, monitor, hand over &amp; operate</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Shipping an agent means turning a loop that runs on your laptop into a queue-fed, timeout-bounded, idempotent
+    worker with dashboards someone else can read, rollout gates on every prompt change, a handover pack the
+    on-call team accepts, and a calendar entry for re-checking that it still works.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Everything so far — the <a href="s63.html">brief</a>, the <a href="s64.html">loop</a>, the
+    <a href="s65.html">evals</a> — was you and the agent. Delivery is when other people enter: users who hit it at
+    3am, operators who get paged, finance who see the bill, the teammate who inherits it when you move on. The
+    difference between "we built an agent" and "we run an agent" is the material in this stage, and it is what a
+    hiring manager listens for: anyone can demo a loop; the person who talks about intervention rates, canaries on
+    prompt changes, and handover packs has clearly operated one. This stage is also where "delivery" in the
+    track's name pays off — it's the part most tutorials skip.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building effective agents — production sections</a></div>
+      <div class="w-why">Re-read the closing sections with new eyes: simplicity, transparency and measured rollout read very differently after you've built the thing.</div>
+      <div class="w-meta">~15 min · essay</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.anthropic.com/en/api/errors" target="_blank" rel="noopener">API errors, rate limits &amp; timeouts (Anthropic docs)</a></div>
+      <div class="w-why">Production behaviour is dominated by the unhappy paths: 429s, 529s, timeouts. Know the retry semantics before your worker does.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.anthropic.com/en/docs/build-with-claude/batch-processing" target="_blank" rel="noopener">Batch processing (Anthropic docs)</a></div>
+      <div class="w-why">For non-interactive agent workloads, batches cut cost ~50% and change your queue design. Know when your workload qualifies.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=deploying+llm+agents+production+monitoring+canary+lessons" target="_blank" rel="noopener">Search: <em>"deploying LLM agents in production lessons"</em></a></div>
+      <div class="w-why">Production war stories from teams a year in. The recurring themes — cost surprises, silent regressions, injection — are this track's syllabus, confirmed.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>Deployment shape: queue + worker</h2>
+  <p>
+    An agent task is long-running (seconds to minutes), failure-prone, and must never run twice by accident. That
+    profile has a standard answer, and it isn't "handle it in the web request": a <strong>queue</strong> holding
+    task records and <strong>workers</strong> that consume them.
+  </p>
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 250" role="img" aria-label="Producers enqueue tasks; workers pull them, check the circuit breaker, run the agent loop idempotently, and write results. Failed tasks retry with backoff or land in a dead-letter queue reviewed by humans and mined for eval cases.">
+      <defs>
+        <marker id="a66" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <rect class="box" x="20" y="60" width="100" height="36" rx="7"/><text x="46" y="82" class="s">API call</text>
+      <rect class="box" x="180" y="60" width="110" height="36" rx="7"/><text x="212" y="82" class="s">queue</text>
+      <rect class="box-a" x="350" y="46" width="150" height="64" rx="8"/>
+      <text x="376" y="72" class="h">worker</text>
+      <text x="376" y="94" class="s">agent loop + budgets</text>
+      <rect class="box" x="570" y="60" width="110" height="36" rx="7"/><text x="592" y="82" class="s">results</text>
+
+      <g class="ln">
+        <path d="M120 78 H180" marker-end="url(#a66)"/>
+        <path d="M290 78 H350" marker-end="url(#a66)"/>
+        <path d="M500 78 H570" marker-end="url(#a66)"/>
+      </g>
+      <text x="124" y="54" class="s mut">enqueue, return id</text>
+      <text x="296" y="54" class="s mut">visibility timeout</text>
+      <text x="508" y="54" class="s mut">idempotent</text>
+
+      <path class="ln" d="M400 110 V160" marker-end="url(#a66)" fill="none"/>
+      <rect class="box" x="330" y="160" width="150" height="36" rx="7" stroke="var(--bad)"/>
+      <text x="352" y="182" class="s">dead-letter queue</text>
+      <text x="412" y="140" class="s mut">after MAX_ATTEMPTS</text>
+
+      <path class="ln" d="M330 178 H235 V96" marker-end="url(#a66)" fill="none"/>
+      <text x="96" y="172" class="s mut">transient → retry w/ backoff</text>
+
+      <path class="ln" d="M480 178 H600" marker-end="url(#a66)" fill="none"/>
+      <text x="512" y="168" class="s mut">humans review,</text>
+      <text x="512" y="222" class="s" fill="var(--ok)">failures become eval cases</text>
+      <rect class="box" x="600" y="160" width="120" height="36" rx="7"/><text x="628" y="182" class="s">on-call</text>
+    </svg>
+    <figcaption>
+      The loop from Stage 64 sits unchanged inside the worker; everything new in this stage is the machinery
+      around it — and the breaker check before every task is the kill switch, wired in.
+    </figcaption>
+  </figure>
+
+  <ul>
+    <li>The API call that "runs the agent" just enqueues a task and returns an id — the caller polls or gets a
+      webhook. No user is holding an HTTP connection open for a 90-second trajectory.</li>
+    <li>Workers pull tasks, run the Stage 64 loop, write results. Concurrency is worker count — which is also
+      your rate-limit and spend throttle.</li>
+    <li>Retries, timeouts and dead-lettering live in the queue layer, where they're boring and proven, not in
+      your loop.</li>
+  </ul>
+
+<pre><code># worker.py — the consumer around the Stage 64 loop
+import signal
+
+VISIBILITY_TIMEOUT = 180          # &gt; worst-case task time, or tasks double-run
+MAX_ATTEMPTS = 2                  # then dead-letter for a human
+
+def handle(task):
+    if store.result_exists(task.id):          # idempotency: done is done
+        return
+    if breaker.open:                          # Stage 65's kill switch, wired in
+        queue.return_to_queue(task); return
+
+    with time_limit(VISIBILITY_TIMEOUT - 30): # hard wall-clock cap inside
+        result = run_agent(SYSTEM, TOOLS, executor_for(task), task.input)
+
+    store.save_result(task.id, result)        # atomic with marking done
+    metrics.emit(task, result)
+
+def on_failure(task, exc):
+    if task.attempts &gt;= MAX_ATTEMPTS or isinstance(exc, (BudgetExceeded,
+                                                          AuthViolation)):
+        queue.dead_letter(task, reason=str(exc))   # humans review the DLQ
+        alert_if_pattern(task, exc)
+    else:
+        queue.retry_later(task, backoff=60 * task.attempts)
+</code></pre>
+
+  <p>Three properties in that worker deserve names, because interviewers use them:</p>
+  <ul>
+    <li><strong>Timeouts at every layer.</strong> Per model call (SDK timeout), per tool (executor), per task
+      (wall clock), per queue message (visibility timeout) — and each outer one strictly larger than the sum it
+      contains, or you get phantom double-runs.</li>
+    <li><strong>Idempotency.</strong> Queues deliver at-least-once; crashes mid-task mean redelivery. So: check
+      for an existing result before running, key writes on natural ids (<code>referral_id</code> — which is why
+      Stage 64's <code>save_draft_summary</code> was designed idempotent), and make save-result-and-mark-done
+      atomic. An agent that isn't idempotent will eventually send the email twice.</li>
+    <li><strong>Bounded retries into a dead-letter queue.</strong> Retry transient failures once or twice;
+      budget/auth failures don't retry at all (they'll just fail again, expensively). The DLQ is reviewed by
+      humans and — see below — mined for eval cases.</li>
+  </ul>
+
+  <h2>Monitoring — the three numbers that matter</h2>
+  <p>
+    Standard service metrics (latency, error rate, queue depth) apply unchanged. Agents add three that your
+    dashboard must lead with:
+  </p>
+  <table>
+    <thead><tr><th>Metric</th><th>Definition</th><th>What movement means</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Cost per task</strong></td>
+        <td>p50 and p95 dollars, from per-step usage in the trace</td>
+        <td>Creeping p95 = trajectories lengthening: input drift, a degrading tool, or a regressing prompt. Often your <em>earliest</em> quality signal — cost rises before quality visibly falls.</td>
+      </tr>
+      <tr>
+        <td><strong>Success rate</strong></td>
+        <td>Tasks ending in a verified-good terminal state (Stage 65's outcome checks, run cheaply on live traffic), not "didn't crash"</td>
+        <td>The headline number, sliced by input type. A flat overall rate can hide one segment collapsing.</td>
+      </tr>
+      <tr>
+        <td><strong>Intervention rate</strong></td>
+        <td>Fraction of tasks where a human had to act: gate declines, DLQ reviews, edited drafts, escalations</td>
+        <td>The honest measure of autonomy. If clinicians rewrite 60% of drafts, you've built a slow suggestion box — and the trend line is your case for (or against) the next autonomy level.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    Alert on: breaker trips (page), spend rate (page), success-rate drop over a rolling window (page), DLQ depth
+    (ticket), intervention-rate trend (weekly review). Everything else is a dashboard, not an alert — alert
+    fatigue kills agent operations faster than agents do.
+  </p>
+
+  <h2>Rollout gates and canaries — prompts are deploys</h2>
+  <p>
+    The change that takes down an agent system is rarely a code change. It's a prompt edit, a tool-description
+    tweak, or a model version bump — all invisible to CI unless you make them visible. The rule:
+    <strong>anything the model reads is a deployable artifact</strong> — versioned, reviewed, and rolled out
+    through gates like code.
+  </p>
+  <ol>
+    <li><strong>Gate 1 — offline evals.</strong> Every change to prompt/tools/model reruns the Stage 65 suite
+      (traps and injection cases included). Below the shipping bar, no deploy. This is CI for behaviour.</li>
+    <li><strong>Gate 2 — canary.</strong> Route 5–10% of live traffic to the new version, tagged in traces.
+      Compare success, cost, intervention rates against control for a fixed window. Agents make canaries subtle:
+      per-task variance is huge, so compare distributions over enough tasks, not means over an afternoon.</li>
+    <li><strong>Gate 3 — full rollout with instant rollback.</strong> Because versions are config, rollback is
+      repointing config, not rebuilding. Keep the previous prompt warm.</li>
+  </ol>
+  <div class="note warn">
+    <span class="label">The silent deploy</span>
+    Using a model alias (<code>claude-sonnet-latest</code>-style) means the provider can change your agent's
+    behaviour on their schedule, not yours. Pin snapshot versions in production; treat a model upgrade as a
+    normal change through all three gates. The same discipline applies when an MCP server you consume
+    (<a href="s49.html">Stage 49</a>) updates its tool descriptions — that's a deploy into your context too.
+  </div>
+
+  <h2>The operational handover pack</h2>
+  <p>
+    You are not done when it works; you're done when someone who isn't you can operate it. The pack — one
+    directory, versioned with the code:
+  </p>
+  <ul>
+    <li><strong>The brief</strong> (<a href="s63.html">Stage 63</a>, updated to as-built) — goal, autonomy level,
+      tool inventory with risk classes, budgets. The "what is this and what may it do" page.</li>
+    <li><strong>Runbook</strong> — for each alert: what it means, first diagnostic step (usually "pull the trace
+      for a failing task id"), and the remediation ladder ending in "open the breaker". Include the three most
+      likely incidents with worked examples from real traces.</li>
+    <li><strong>Kill switch</strong> — exactly how to stop it (trip the breaker / pause the queue), who may, and
+      what happens to in-flight tasks. If this paragraph doesn't exist, the on-call inherits an unexploded loop.</li>
+    <li><strong>Change process</strong> — how to edit a prompt safely: where versions live, how to run the evals,
+      the canary procedure, rollback.</li>
+    <li><strong>Cost model</strong> — expected per-task and monthly spend, the caps, and where the invoice
+      lands.</li>
+    <li><strong>Eval assets</strong> — how to run the suite, current baseline scores, how to add a task from a
+      production failure.</li>
+    <li><strong>Data &amp; access map</strong> — what the agent can read and write, with which credentials, and
+      the trace retention/redaction rules. For CareAssist this is the page compliance asks for.</li>
+  </ul>
+  <p>
+    The acceptance test for the pack: someone who didn't build the agent handles a simulated incident using only
+    the pack. If they had to ask you something, that answer was missing — add it.
+  </p>
+
+  <h2>Drift and the re-evaluation cadence</h2>
+  <p>
+    An agent that passed evals in March is a hypothesis about September, because everything around it moves:
+    input distribution shifts, the tools' underlying systems change, retrieved corpora get edited
+    (<a href="s50.html">Stage 50</a>'s ingestion keeps running), model snapshots are deprecated, and users adapt
+    their behaviour to the agent. Operating means scheduled re-verification:
+  </p>
+  <ul>
+    <li><strong>Continuous:</strong> the three metrics, sliced by segment — drift usually appears in one input
+      type first.</li>
+    <li><strong>Weekly:</strong> human review of a small random sample of <em>passing</em> traces (quality can
+      sag inside "success"), plus the DLQ and gate-declines.</li>
+    <li><strong>Monthly:</strong> rerun the full eval suite unchanged — catches environment drift with the agent
+      constant. Refresh the eval set from production: every interesting failure becomes a task; retire tasks that
+      no longer resemble traffic.</li>
+    <li><strong>Per external change:</strong> model deprecation, tool/API migration, corpus overhaul each trigger
+      the full gate sequence, exactly like your own changes.</li>
+    <li><strong>Quarterly:</strong> re-read the brief. Is the autonomy level still right — in either direction?
+      The intervention-rate trend is your evidence. Agents earn autonomy gradually; the review is where it's
+      granted.</li>
+  </ul>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Running trajectories inside web requests.</strong> Timeouts, no retry story, no backpressure.
+      Queue it.</li>
+    <li><strong>Non-idempotent workers on an at-least-once queue.</strong> The double-sent email is a
+      when-not-if.</li>
+    <li><strong>Visibility timeout shorter than task time.</strong> The queue redelivers mid-run and two workers
+      race on one task — looks exactly like "the agent did it twice", because it did.</li>
+    <li><strong>Retrying budget and auth failures.</strong> They fail identically on retry; you just pay again.
+      Classify before retrying.</li>
+    <li><strong>Measuring "didn't crash" as success.</strong> A confidently wrong draft returns HTTP 200. Success
+      is a verified terminal state.</li>
+    <li><strong>Editing prompts in production "because it's just text".</strong> It's the highest-leverage deploy
+      surface you have. Gates, canary, rollback — every time.</li>
+    <li><strong>Floating model aliases in production.</strong> Behaviour changes on the provider's schedule.</li>
+    <li><strong>A handover pack written from memory.</strong> Write the runbook from real traces of real
+      incidents during the canary period, or it will describe an agent that doesn't exist.</li>
+    <li><strong>Treating launch as the finish line.</strong> The cadence work is the job; launch just starts it.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Queue + worker fits async tasks.</strong> Interactive agents (chat-embedded, streaming) need the
+      loop close to the user with streaming and partial results — a different architecture with the same controls
+      re-derived. This stage's pattern is for the "do this task" shape.</li>
+    <li><strong>Canaries need volume.</strong> At ten tasks a day, a 5% canary is one task every two days —
+      statistics won't converge. Low-volume agents lean harder on offline evals and human review.</li>
+    <li><strong>Success checks on live traffic are proxies.</strong> The full Stage 65 grading is too heavy to run
+      on everything; the cheap production checks miss what only the judge or a human catches. Hence the weekly
+      passing-sample review.</li>
+    <li><strong>The handover pack decays like all docs.</strong> Tie updates to the change process (a prompt
+      deploy PR must touch the runbook if behaviour changed) or accept that it rots.</li>
+    <li><strong>Operating cost is real and continuous.</strong> Eval maintenance, trace review, cadence meetings —
+      budget people-hours, not just tokens. If the task's value doesn't cover both, that's a Stage 63 conclusion
+      you're allowed to reach late: decommissioning an agent that isn't paying rent is also good engineering.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Wrap the Stage 64 loop in a worker: file-based or SQLite queue is fine
+      (<code>capstone/agent/queue.py</code>, <code>worker.py</code>) — what matters is demonstrating visibility
+      timeout, idempotency (re-enqueue a completed referral; prove nothing re-runs), bounded retries and a DLQ.</li>
+    <li>Emit per-task metrics (cost, steps, success, intervention flag) to <code>metrics.jsonl</code>; build a
+      tiny <code>dashboard.py</code> that prints p50/p95 cost, success rate and intervention rate.</li>
+    <li>Version the prompt (<code>prompts/intake_v1.md</code>, <code>v2</code>); make a deliberate small change
+      and take it through the gates: eval suite → 20% canary over fixtures → comparison table → rollout or
+      rollback decision, recorded in <code>CHANGES.md</code>.</li>
+    <li>Write <code>capstone/agent/HANDOVER.md</code> with all seven sections, runbook grounded in your actual
+      traces.</li>
+    <li>Acceptance test: hand it to someone (or a fresh model session), simulate "breaker tripped at 2am", and
+      log what the pack failed to answer. Fix it.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      Users report the agent occasionally "does the task twice". List the mechanisms that produce this in a
+      queue + worker design and the fix for each.
+      <details><summary>Answer</summary>
+        <p>(1) Visibility timeout shorter than task duration — the queue redelivers while worker one is still
+        running; fix: timeout &gt; worst-case task time, plus a heartbeat/extension. (2) Worker crashes after
+        doing the side effect but before marking done — redelivery re-runs it; fix: idempotency keys on writes
+        and result-exists checks, with save-and-mark-done atomic. (3) Producer enqueues the same task twice; fix:
+        deduplicate on a natural task id at enqueue. At-least-once delivery makes "exactly-once processing"
+        something you build from idempotency, not something the queue gives you.</p>
+      </details>
+    </li>
+    <li>
+      Cost per task p95 has risen 40% over three weeks; success rate is flat. Give three hypotheses and the trace
+      query that tests each.
+      <details><summary>Answer</summary>
+        <p>(1) Trajectories lengthening — input drift or a degrading tool forcing more searches; query: p95 steps
+        per task over time, grouped by input segment. (2) Tool results growing — an upstream change returning
+        fatter payloads; query: mean tool-result size by tool by week. (3) Cache hit rate fell — a prompt or
+        toolset edit broke prefix stability; query: cache-read tokens as a fraction of input tokens over time.
+        The lesson: flat success with rising cost is drift's early warning — the agent is working harder to stay
+        even.</p>
+      </details>
+    </li>
+    <li>
+      Why isn't a green eval suite sufficient to skip the canary?
+      <details><summary>Answer</summary>
+        <p>The suite is a sample of imagined traffic under sandboxed conditions. The canary tests the change
+        against real traffic distribution, real tool latency and data, real user behaviour — and it measures the
+        metrics evals can't, like intervention rate. Evals catch regressions you thought to encode; canaries
+        catch the ones you didn't. Skipping either gate means one class of failure ships unobserved.</p>
+      </details>
+    </li>
+    <li>
+      Design the alert policy: which of breaker trip, DLQ depth &gt; 10, p95 latency +20%, intervention rate
+      trending up, spend rate 3× baseline should page a human at night?
+      <details><summary>Answer</summary>
+        <p>Page: breaker trip (the system stopped itself — a human must decide) and 3× spend rate (actively
+        burning money, bounded only by the monthly cap). DLQ depth: ticket for morning — tasks are parked safely,
+        that's the DLQ working. p95 latency: dashboard/ticket unless it breaches an SLA. Intervention trend:
+        weekly review — it's a strategy signal, not an incident. The principle: page only on "a human decision is
+        needed now"; everything else erodes the on-call's trust in the pager.</p>
+      </details>
+    </li>
+    <li>
+      Your provider announces the pinned model snapshot is deprecated in 60 days. Walk the migration.
+      <details><summary>Answer</summary>
+        <p>Treat it as a full change: run the eval suite on the successor snapshot — expect surprises in both
+        directions, including trajectory-check failures that are actually improvements (re-examine over-specified
+        checks, per Stage 65). Recalibrate the LLM judge if it shares the deprecated model. Fix real regressions
+        with prompt adjustments, re-run. Canary the new snapshot alongside the old, compare distributions, roll
+        out with the old config warm until deprecation day. Update the handover pack and record baselines. Time
+        it early — the deadline is theirs, but the pace should be yours.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s66"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How would you deploy an agent to production?"</summary>
+    <p>Queue + worker, not request-response: enqueue returns a task id, workers run the loop with timeouts at
+    every layer — model call, tool, task wall-clock, queue visibility — each outer bound larger than what it
+    contains. Idempotent processing because queues are at-least-once: result-exists checks, natural-id keyed
+    writes, atomic completion. Bounded retries into a dead-letter queue, with budget and auth failures never
+    retried. The circuit breaker from testing wired in as the kill switch, and worker concurrency doubling as the
+    spend throttle.</p>
+  </details>
+  <details>
+    <summary>"What do you monitor for a production agent?"</summary>
+    <p>Beyond service basics: cost per task at p50/p95 — often the earliest quality signal, since trajectories
+    lengthen before quality visibly drops; success rate defined as verified-good terminal state, not absence of
+    crashes, sliced by input segment; and intervention rate — how often a human had to act — which is the honest
+    measure of autonomy and the evidence base for changing it. Paging is reserved for breaker trips, spend
+    spikes, and success-rate drops; everything else is dashboards and cadence reviews.</p>
+  </details>
+  <details>
+    <summary>"How do you safely change a prompt in production?"</summary>
+    <p>By treating everything the model reads — prompts, tool descriptions, model version — as a deployable
+    artifact. Three gates: the offline eval suite including traps and injection cases as behavioural CI; a canary
+    on 5–10% of tagged live traffic comparing success, cost and intervention distributions over enough volume;
+    then rollout with the previous version warm for instant rollback. And pinned model snapshots, so the provider
+    isn't deploying into my system on their schedule.</p>
+  </details>
+  <details>
+    <summary>"What goes into handing an agent over to an operations team?"</summary>
+    <p>A pack that passes one test: someone who didn't build it can handle an incident without calling me. The
+    as-built brief with tool risk classes and budgets; a runbook per alert grounded in real traces; the kill
+    switch — how, who, and what happens to in-flight work; the change process with eval and canary procedure;
+    the cost model; the eval assets and how to grow them from production failures; and the data-access and trace
+    retention map. Then a simulated 2am incident to find what's missing.</p>
+  </details>
+  <details>
+    <summary>"The agent worked at launch. Why would it degrade, and what's your cadence?"</summary>
+    <p>Everything around it moves: input distribution shifts, upstream tools and corpora change, model snapshots
+    deprecate, users adapt. So: continuous metrics by segment; weekly human review of a sample of <em>passing</em>
+    traces plus the DLQ; monthly full eval reruns — same suite, changed world — and eval-set refresh from
+    production failures; the full gate sequence on any external change; and a quarterly brief review where the
+    intervention trend decides whether autonomy moves up or down. Launch isn't the finish line; the cadence is
+    the job.</p>
+  </details>
+  <details>
+    <summary>"When would you kill an agent project post-launch?"</summary>
+    <p>When the operating math stops working: intervention rate stuck high enough that humans are doing the job
+    with extra steps, cost per successful task exceeding what the task is worth, or drift outpacing the team's
+    capacity to re-validate. The Stage 63 question — is autonomy worth its cost here? — doesn't expire at launch,
+    and decommissioning with a tidy migration is a better line on the record than operating a zombie.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can draw the queue + worker design and place every timeout</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can explain why at-least-once delivery forces idempotent workers, and how to build them</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I know which failures retry, which dead-letter, and why budget failures never retry</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can define cost per task, success rate and intervention rate — and what each moving means</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can walk a prompt change through evals → canary → rollout, and justify pinned snapshots</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can list the handover pack's sections and its acceptance test</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I can state the full re-evaluation cadence and what triggers off-schedule reruns</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: worker demonstrated idempotent, gates walked, HANDOVER.md passed its incident test</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s66.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

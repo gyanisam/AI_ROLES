@@ -1,0 +1,120 @@
+/* Track 12 exam — MLOps & AI platform operations. */
+QUIZ.register("t12-exam", [
+{type:"mc",topic:"versioning",q:"An agent's production behaviour changed. Prompt file, model id and parameters are unchanged; the manifest diff is empty. Most likely gap in your versioning scheme?",
+ options:[
+ {t:"Tool schemas or tool descriptions changed outside the manifest — description text is prompt text to the model.",correct:true,why:"The classic unversioned surface. Widen the manifest until everything reaching the model's context is hashed in it or explicitly tracked as a dynamic input."},
+ {t:"The model became sentient.",why:"No."},
+ {t:"Git corrupted the prompt file.",why:"The hash in the manifest would catch that instantly — that's what hashes are for."},
+ {t:"Users imagined the change.",why:"Possible for one report; a measured behaviour change means a real cause is unversioned."}]},
+{type:"mc",topic:"environments",q:"To cut CI costs, a teammate proposes running the promotion gate's eval suite on a cheaper model than production. Your ruling?",
+ options:[
+ {t:"No — the gate exists to predict prod behaviour, and a different model is a different distribution. Cut cost by tiering and tightening the suite instead.",correct:true,why:"Dev can use cheap models freely; the promotion gate runs the pinned prod model or its evidence is about the wrong thing."},
+ {t:"Yes — regressions are model-independent.",why:"Some are (format). Many aren't: a prompt can pass on the cheap model and regress on the prod one, and vice versa."},
+ {t:"Yes, if the cheap model is from the same provider.",why:"Same provider doesn't mean same behaviour distribution."},
+ {t:"No — cheaper models can't run evals at all.",why:"They can run them fine; the results just aren't evidence about prod."}]},
+{type:"mc",topic:"gate statistics",q:"A candidate prompt fails the gate by 0.01 on a model-graded metric; a re-run passes by 0.02. The author wants to merge on the passing run. What's the principled response?",
+ options:[
+ {t:"Neither run is evidence — the difference is inside sampling noise. Gate on aggregates of repeated runs, and treat sub-noise deltas as 'no evidence of change'.",correct:true,why:"Re-running until green is p-hacking your own gate. Fix the gate design (repeats, aggregation) rather than cherry-picking runs."},
+ {t:"Merge — the latest run is the valid one.",why:"Recency doesn't make one sample more true than another."},
+ {t:"Block — the first run is the valid one.",why:"Same error in the other direction."},
+ {t:"Average the two runs and decide on that.",why:"Closer, but ad-hoc averaging after seeing results is still biased; repeats must be the designed procedure."}]},
+{type:"mc",topic:"canary",q:"A canary for a new prompt shows thumbs-down rate identical to baseline after 45 minutes at 5%. The author wants to ramp to 100%. Why not?",
+ options:[
+ {t:"Feedback metrics need volume and a full traffic cycle — 45 minutes of a 5% slice has neither the sample size nor the traffic mix to mean anything.",correct:true,why:"Sparse metrics like thumbs-down accumulate signal over ~24h minimum, and Tuesday-morning traffic says nothing about the weekend mix."},
+ {t:"Canaries must always run for exactly a week.",why:"Duration scales with the metric and traffic — the principle is a full cycle and adequate sample, not a fixed number."},
+ {t:"Thumbs-down is not a valid canary metric.",why:"It's valid, just slow — which is exactly why the duration matters."},
+ {t:"Ramping should skip from 5% to 25%, never to 100%.",why:"The staged ramp is right, but the core error here is calling 45 minutes evidence."}]},
+{type:"mc",topic:"rollback",q:"After rolling back a bad prompt release, most users recover but users mid-conversation and users asking common questions still get bad answers. Explain both residuals.",
+ options:[
+ {t:"Multi-turn histories carry the bad release's outputs until sessions end; the semantic cache keeps serving bad answers to queries similar to ones answered during the bad window.",correct:true,why:"Both are state contamination — rollback restores future generation, not the past. Flush or version-key the cache; degraded sessions heal as they end."},
+ {t:"The rollback only applied to some servers.",why:"Then recovery would follow server assignment, not conversation state and query commonality."},
+ {t:"Those users have slow internet.",why:"Latency doesn't reproduce a rolled-back prompt's answers."},
+ {t:"The old prompt is also bad.",why:"Then nobody would have recovered."}]},
+{type:"mc",topic:"shadow",q:"You want to shadow-test a new model id for a tool-using agent on real production traffic. The non-negotiable safeguard?",
+ options:[
+ {t:"The shadow's tool executor must be sandboxed or dry-run — shadow traffic must be side-effect free.",correct:true,why:"A shadowed agent executing real tool calls modifies real records: a scheduled production incident. Summarisers shadow safely; agents need a dry-run harness."},
+ {t:"Shadow only 1% of traffic.",why:"Sampling controls cost, not safety — 1% of real side effects is still real side effects."},
+ {t:"Run the shadow at night.",why:"Night-time writes are still writes."},
+ {t:"Tell users their traffic is duplicated.",why:"Disclosure may matter for policy, but it doesn't prevent the double-execution harm."}]},
+{type:"mc",topic:"latency",q:"p95 is 7 s; time-to-first-token is 800 ms; retrieval is 400 ms. Where is the time, and the first lever?",
+ options:[
+ {t:"Decode — the model is writing long outputs. Cap max_tokens, prompt for terse format, and stream; infra changes come after.",correct:true,why:"TTFT 800ms + retrieval 400ms leaves ~6s of decode/post-work. Output length is the lever that cuts latency and cost together — and it goes through the eval gate, since it changes behaviour."},
+ {t:"Network — move regions.",why:"Network is inside the 800ms TTFT; it can't explain 6 missing seconds."},
+ {t:"Retrieval — replace the vector DB.",why:"Retrieval is 400ms of a 7000ms budget."},
+ {t:"The provider queue — buy provisioned throughput.",why:"Queue time shows up in TTFT, which is fine here."}]},
+{type:"mc",topic:"semantic cache",q:"A semantic cache lifted hit rate to 35%, then the underlying help-docs were rewritten. What happens without intervention, and what wiring prevents it?",
+ options:[
+ {t:"The cache re-broadcasts pre-rewrite answers to every similar future query indefinitely; prevent with corpus-version keys, TTLs, and a flush step in the re-ingestion runbook.",correct:true,why:"Semantic staleness compounds — one stale entry serves a whole similarity neighbourhood. Keying by corpus and release version makes the invalidation automatic."},
+ {t:"Nothing — embeddings update automatically when docs change.",why:"Cache entries are stored answers; nothing about them updates when the source changes."},
+ {t:"Hit rate drops to zero, which is safe.",why:"Hit rate stays high — that's the problem. The hits are stale."},
+ {t:"The provider invalidates it for you.",why:"It's your cache; the provider doesn't know it exists."}]},
+{type:"mc",topic:"gpu economics",q:"A self-host proposal quotes $0.85/1M tokens based on the GPU's benchmark throughput. Traffic is spiky business-hours chat. What's wrong with the number?",
+ options:[
+ {t:"It assumes ~100% utilisation; GPUs bill idle, and spiky dedicated traffic realistically runs 10–35%, multiplying real cost per token by 3–10×.",correct:true,why:"Cost per token is inversely proportional to utilisation — the single fact that decides most self-host debates. Quote cost at measured 24h-average utilisation, or fill troughs with batch work."},
+ {t:"Benchmarks always overstate GPU speed.",why:"Throughput may be optimistic for your traffic shape, but the dominant error is the utilisation assumption."},
+ {t:"Token prices should be quoted per thousand.",why:"Units are cosmetic."},
+ {t:"Nothing — hardware quotes are reliable.",why:"The hardware is fine; the arithmetic is dishonest."}]},
+{type:"mc",topic:"incident triage",q:"03:10: error dashboards flood with provider/timeout and provider/overloaded across four capabilities and three tenants at once. No promotions in a week. First move?",
+ options:[
+ {t:"Engage degraded mode — evaluated failover where defined, queue what can wait, fail closed what can't — and confirm against the provider status page.",correct:true,why:"The multi-capability provider/* flood with no deploy is the provider-incident signature. You cannot fix their side; your job is the blast-radius plan you wrote in advance."},
+ {t:"Roll back all four capabilities to previous releases.",why:"No promotion aligned with onset — rollback fixes nothing and muddies four timelines."},
+ {t:"Increase client retries to push through.",why:"A retry storm amplifies the outage and can extend it — backoff and circuit breakers exist for exactly this."},
+ {t:"Start a drift analysis.",why:"Drift is gradual and errorless; this is a step-change error flood."}]},
+{type:"mc",topic:"drift",q:"Over three weeks: intervention rate up, cache hit rate down, input token lengths shifting, error rate flat, no deploys. The frozen eval suite still passes; a refreshed suite from recent traffic fails. Conclusion and action?",
+ options:[
+ {t:"World drift: the system is unchanged (frozen passes) but traffic has moved (refreshed fails). Refresh the eval suite from current traffic, retune prompts/retrieval, ship fixes through the normal gate — no rollback.",correct:true,why:"The frozen/refreshed pair exists precisely to make this call. Rolling back is useless: every old release faces the same new world."},
+ {t:"Provider-side change: roll back the model.",why:"A provider change would fail the frozen suite — a fixed exam against the live system."},
+ {t:"Bad deploy: roll back the prompt.",why:"No deploys in the window, and the frozen suite passing says the system behaves as it always did."},
+ {t:"Grader failure: ignore both suites.",why:"A broken grader would tank both suites, not just the refreshed one."}]},
+{type:"mc",topic:"rollback state",q:"You roll back a bad prompt release at 14:00. At 16:00, users who never saw the bad release start reporting the bad behaviour on common questions. What happened?",
+ options:[
+ {t:"The semantic cache stored answers generated during the bad window and is now serving them to anyone whose query lands in the same similarity neighbourhood — rollback without a cache flush spreads the contamination.",correct:true,why:"Rollback restores future generation only. Any state written during the bad window — cache entries, conversation histories, stored summaries — keeps replaying it. The rollback runbook must include a state-flush step keyed by release version."},
+ {t:"The rollback silently failed on some replicas.",why:"Then affected users would correlate with server assignment, not with asking common questions."},
+ {t:"The old prompt has the same bug.",why:"Then the 14:00 rollback would have changed nothing for anyone."},
+ {t:"Users are sharing screenshots of old answers.",why:"That doesn't produce live bad responses from the system."}]},
+{type:"mc",topic:"canary abort",q:"Before ramping a canary, the deploy checklist asks for 'abort criteria'. A teammate writes: 'abort if it looks worse'. Why is that inadequate, and what belongs there instead?",
+ options:[
+ {t:"'Looks worse' gets renegotiated in the moment, under sunk-cost pressure. Abort criteria are numeric thresholds on named metrics with a comparison window, written before the ramp — e.g. 'error rate > baseline + 2σ over 30 min, or any safety-class failure: auto-abort'.",correct:true,why:"The point of writing criteria in advance is to remove judgment from the moment when the author is most motivated to explain the anomaly away. Vague criteria are no criteria."},
+ {t:"It's inadequate because canaries can never be aborted manually.",why:"Manual aborts are fine; the problem is undefined triggers, not manual action."},
+ {t:"It's fine — operators know 'worse' when they see it.",why:"Post-hoc judgment under deadline pressure is exactly the failure mode written criteria exist to prevent."},
+ {t:"It should say 'abort on any metric change'.",why:"Every metric wiggles; abort-on-anything means either constant aborts or an ignored rule."}]},
+{type:"mc",topic:"semantic cache incident",q:"Support tickets say the assistant cites a discontinued pricing plan. The docs were updated three weeks ago; the release manifest is current; spot-checking with novel phrasings gives correct answers. Diagnosis?",
+ options:[
+ {t:"Semantic cache staleness: common phrasings hit cached pre-update answers while novel phrasings miss the cache and generate fresh, correct ones. Fix: flush or version-key entries against corpus version, add a flush step to the re-ingestion runbook.",correct:true,why:"Correct-on-novel-phrasings but wrong-on-common-ones is the cache-staleness signature — generation is healthy, the stored answers aren't."},
+ {t:"Model drift toward old training data.",why:"Drift wouldn't split cleanly along common-vs-novel phrasing lines."},
+ {t:"The docs update never reached the retrieval index.",why:"Then novel phrasings would also cite the old plan — retrieval feeds both paths."},
+ {t:"A bad deploy of the prompt.",why:"The manifest is current and fresh generations are correct."}]},
+{type:"mc",topic:"gpu economics",q:"Finance asks why the self-hosted cluster costs 4× the per-token price in the original proposal despite the hardware performing to benchmark. The workload is business-hours chat. Most likely explanation?",
+ options:[
+ {t:"Utilisation: the proposal priced tokens at near-full utilisation, but spiky chat traffic runs the GPUs at ~20–25% average — and GPUs bill for idle hours too, so real cost per token is the quote divided by real utilisation.",correct:true,why:"Cost per token scales inversely with utilisation. The remedies are filling troughs with batch workloads, right-sizing the cluster, or admitting the API was cheaper at this traffic shape."},
+ {t:"Electricity prices quadrupled.",why:"Power is a minor fraction of GPU total cost of ownership; it can't produce 4×."},
+ {t:"The benchmark numbers were fabricated.",why:"Stipulated: the hardware performs to benchmark. The gap is arithmetic, not silicon."},
+ {t:"Token counts are being measured wrong.",why:"A 4× systematic metering error across both sides is far less likely than the standard utilisation omission."}]},
+{type:"mc",topic:"gate flakiness",q:"The eval gate fails ~1 run in 6 on unchanged code, and engineers have started re-running until green. What is the right fix?",
+ options:[
+ {t:"Treat gate flakiness as a defect in the gate: find the noisy metrics, add repeats and aggregate scoring for model-graded checks, and set thresholds with a noise margin — a gate people re-run until green selects for luck, not quality.",correct:true,why:"Retry-until-green converts the gate into a random filter and trains the team to distrust it. The gate's own variance must be measured and engineered down, like any flaky test suite."},
+ {t:"Delete the flaky checks entirely.",why:"That may be right for a hopeless check, but wholesale deletion trades a noisy signal for none — repair comes before removal."},
+ {t:"Require three consecutive green runs to merge.",why:"That triples cost and still gates on run-level luck instead of fixing the variance at its source."},
+ {t:"Make the gate advisory instead of blocking.",why:"An advisory gate is a dashboard; regressions ship. The gate needs to be trustworthy, not optional."}]},
+{type:"mc",topic:"chargeback",q:"Under new chargeback, a tenant team disputes their bill: 'the platform's retries and verbose system prompt aren't our usage'. What does a defensible chargeback design require?",
+ options:[
+ {t:"Metering at the request level with labels for tenant, capability and release, plus explicit policy on shared costs — platform-injected tokens and retries either go to a platform cost centre or are priced into a published rate, decided before the first invoice.",correct:true,why:"Chargeback disputes are almost always attribution-boundary disputes. Per-request labelled metering makes the numbers auditable; a written shared-cost policy makes them arguable in advance instead of after the invoice."},
+ {t:"Bill by number of API keys per team.",why:"Key-count ignores actual usage entirely — heavy and idle tenants pay the same."},
+ {t:"Refuse disputes: the total bill matches the provider invoice.",why:"Matching the total doesn't make the split fair — the dispute is about attribution, not the sum."},
+ {t:"Skip chargeback and keep everything on a central budget.",why:"Showback-first is a legitimate stage, but it abandons the goal instead of fixing the design."}]},
+{type:"mc",topic:"alerting",q:"The on-call gets ~30 AI-platform alerts a week; nearly all are transient provider blips that self-resolve. Last week a real quality regression alert sat unread for six hours. The core fix?",
+ options:[
+ {t:"Cut alert count by alerting only on actionable, sustained conditions: route self-resolving blips to a dashboard or daily digest, add duration windows and deduplication, and reserve pages for 'a human must act now' — a page that is usually noise trains humans to ignore it.",correct:true,why:"Alert fatigue is a design defect, not an attention defect. Every page should have a runbook and an action; everything else is a metric, not an alert."},
+ {t:"Add a second on-call to share the load.",why:"Two people ignoring 30 noisy alerts ignore them twice as fast — the noise remains."},
+ {t:"Raise all alert thresholds until the volume drops.",why:"Blunt threshold inflation silences real incidents along with noise; the fix is actionability and duration, not uniform deafness."},
+ {t:"Make the quality alert louder than the others.",why:"An arms race of loudness still leaves a channel nobody trusts."}]},
+{type:"mc",topic:"provider outage",q:"Your provider's status page confirms a regional outage; your degraded-mode runbook offers failover to a second provider's model. What must be true before that failover is safe to flip?",
+ options:[
+ {t:"The failover path was evaluated in advance — the alternate model ran your eval suites and its prompt variant, limits and tool-call formats are pre-tested — because an unevaluated model swap during an outage trades a visible outage for invisible wrong answers.",correct:true,why:"Failover is a release like any other; the outage just removes your time to test it. Runbooks earn their keep by containing only pre-verified moves — plus queueing and fail-closed options for capabilities where no evaluated failover exists."},
+ {t:"The second provider must be cheaper.",why:"Cost is irrelevant mid-incident; correctness of the failover path is the gate."},
+ {t:"Legal must approve during the incident.",why:"Data-processing approval belongs in runbook preparation, not at 03:10."},
+ {t:"Nothing — any working model beats an outage.",why:"Silent wrong answers at full traffic can be strictly worse than an honest 'temporarily unavailable'."}]},
+{type:"short",topic:"platform design",q:"You join a company where five teams each call model APIs directly: prompts in code, no shared evals, one shared API key, and nobody can say what's live. Lay out your first 90 days as the platform engineer.",
+ model:"First, inventory: interview the five teams — workloads, criticality tiers, change frequency, data sensitivity — and write the platform design doc with explicit non-goals. Second, versioning: release manifests (model id, prompt hash, params, tool schemas, eval evidence) and a minimal registry answering current/history/evidence/diff; get every team's live config captured as manifest v1 so 'what is live?' becomes answerable before anything else changes. Third, the change path: per-capability eval suites seeded from real traffic, a CI eval gate comparing candidates against a re-run baseline, and canary-with-written-abort-criteria for the tier-1 capabilities. Fourth, operations: per-tenant API keys with budgets and concurrency caps replacing the shared key (one tenant's incident must stay theirs), request labelling by tenant/capability/release, the eight-metric dashboard, spend-rate alerts with a kill switch, and the triage-plus-three runbooks. Deliberately deferred: self-hosting (do the break-even math first), chargeback (showback first), and anything the tenant inventory didn't demand. The 90-day test: an incident on day 91 is triaged by registry check and taxonomy in minutes, and every dollar has an owner.",
+ rubric:["Starts with tenant inventory and a design doc with non-goals","Establishes manifests/registry before process changes","Adds eval gates and canaries scoped by tier","Kills the shared API key with per-tenant limits and attribution","Defers self-hosting and chargeback with reasons"]}
+]);

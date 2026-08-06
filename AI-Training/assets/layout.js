@@ -30,6 +30,7 @@
     { label: "Reference", items: [
       ["model-atlas.html", "Model atlas"],
       ["ml-reference.html", "ML reference"],
+      ["rag-reference.html", "RAG reference"],
       ["ai-lifecycle.html", "AI lifecycle"],
       ["glossary.html", "Glossary"],
       ["spec-driven.html", "Spec-driven"]

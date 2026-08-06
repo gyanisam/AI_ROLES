@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI/CD for models &amp; prompts: eval gates, canaries, rollback</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s75">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t12.html">⚙️ Track 12 · MLOps &amp; AI Platform Operations</a></div>
+  <h1>CI/CD for models &amp; prompts: eval gates, canaries, rollback</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    A prompt or model change ships through the same machinery as code — CI runs the eval suite as a merge gate,
+    the deploy goes to a small canary slice with pre-agreed rollback criteria, and rollback is a tested
+    one-command path — because "we'll watch it closely" is not a deployment strategy.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    <a href="s37.html">Stage 37</a> gave you CI/CD for the application: tests gate merges, Docker images
+    deploy, dashboards watch. This stage extends the same discipline to the thing that changes most in an AI
+    system and is least protected by ordinary tests: the model configuration. A prompt edit passes every unit
+    test you own — the code didn't change — and can still halve answer quality. The eval gate is the test suite
+    for behaviour, and the canary is the admission that even the gate can't see everything.
+  </p>
+  <p>
+    In hiring terms, this is the sharpest operational question in AI platform interviews: <em>"a PM wants to
+    change the system prompt — walk me through how that reaches production safely."</em> A complete answer names
+    the gate, the canary, the rollback criteria and who decides. After this stage you'll have built each piece.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.github.com/en/actions/writing-workflows/quickstart" target="_blank" rel="noopener">GitHub Actions workflow quickstart</a></div>
+      <div class="w-why">If Actions syntax isn't fresh from Stage 37, skim this — the eval-gate workflow below assumes you can read a job matrix and a step.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.anthropic.com/en/docs/test-and-evaluate/define-success" target="_blank" rel="noopener">Anthropic: defining success criteria &amp; building evals</a></div>
+      <div class="w-why">The gate is only as good as the suite. Re-read with a CI hat on: which of your criteria are cheap and deterministic enough to run on every PR?</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://sre.google/workbook/canarying-releases/" target="_blank" rel="noopener">Google SRE Workbook: canarying releases</a></div>
+      <div class="w-why">The canonical treatment of canary sizing, duration and evaluation — written for services, and nearly everything transfers to model/prompt rollouts.</div>
+      <div class="w-meta">~40 min · chapter</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=llm+eval+gates+ci+cd+prompt+deployment" target="_blank" rel="noopener">Search: <em>"LLM eval gates CI CD prompt deployment"</em></a></div>
+      <div class="w-why">Look for engineering talks showing real pipelines with pass/fail thresholds — the interesting content is always how they chose the thresholds.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The eval gate — CI for behaviour</h2>
+  <p>
+    The principle: <strong>a change to anything in the release tuple triggers the eval suite, and the merge is
+    blocked unless the suite passes against the baseline.</strong> Mechanically it's ordinary CI — the novelty
+    is what "pass" means. You are comparing two probabilistic systems, so the gate needs three things a unit
+    test doesn't:
+  </p>
+  <ul>
+    <li><strong>A baseline, not an absolute bar.</strong> "Faithfulness ≥ 0.90" ages badly as the suite evolves.
+      The durable form is "no metric regresses more than X against the current production release, and the
+      headline metric doesn't regress at all."</li>
+    <li><strong>Repetition where variance is high.</strong> LLM outputs vary run to run. For flaky metrics, run
+      each case k times and gate on the aggregate, or you'll be rerunning CI to get lucky — which is gaming
+      your own gate.</li>
+    <li><strong>Tiering, because full suites cost real money.</strong> A deterministic smoke tier (format checks,
+      required fields, refusal patterns — cheap, every push) and a full graded tier (model-graded quality — on
+      PRs labelled for promotion).</li>
+  </ul>
+
+  <div class="codeblock"><div class="cb-head"><span>.github/workflows/eval-gate.yml</span></div>
+<pre><code>name: eval-gate
+on:
+  pull_request:
+    paths:
+      - "prompts/**"
+      - "tools/**"
+      - "releases/**"
+      - "evals/**"
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - name: Deterministic checks (no model-graded evals)
+        run: python ci/eval_gate.py --suite evals/summarizer/core-v6 \
+               --tier smoke --candidate releases/summarizer/candidate.yaml
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+  full-eval:
+    needs: smoke
+    if: contains(github.event.pull_request.labels.*.name, 'promote')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - name: Full graded suite vs production baseline
+        run: python ci/eval_gate.py --suite evals/summarizer/core-v6 \
+               --tier full --candidate releases/summarizer/candidate.yaml \
+               --baseline $(python ci/registry.py current summarizer prod) \
+               --repeats 3 --report eval-report.md
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: Post report to PR
+        uses: marocchino/sticky-pull-request-comment@v2
+        with: { path: eval-report.md }
+</code></pre></div>
+
+  <p>The gate script itself is small. The load-bearing part is the comparison logic and the exit code:</p>
+
+  <div class="codeblock"><div class="cb-head"><span>ci/eval_gate.py</span></div>
+<pre><code>"""Run an eval suite for a candidate release and gate against a baseline.
+
+Exit 0 = pass (merge allowed), exit 1 = regression (merge blocked).
+"""
+import argparse, json, statistics, sys
+from pathlib import Path
+
+from platform_lib import load_release, run_suite  # your Stage 29/74 code
+
+# Per-metric rules: how much regression vs baseline is tolerated.
+GATE = {
+    "faithfulness": {"max_regression": 0.00},   # headline: no regression at all
+    "coverage":     {"max_regression": 0.02},
+    "format_valid": {"min_absolute": 1.00},     # hard floor: always 100%
+    "refusal_ok":   {"min_absolute": 0.98},
+}
+
+def aggregate(runs: list[dict]) -> dict:
+    """Mean each metric across repeated runs to damp sampling variance."""
+    return {m: statistics.mean(r[m] for r in runs) for m in runs[0]}
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--suite", required=True)
+    ap.add_argument("--tier", choices=["smoke", "full"], default="smoke")
+    ap.add_argument("--candidate", required=True)
+    ap.add_argument("--baseline")
+    ap.add_argument("--repeats", type=int, default=1)
+    ap.add_argument("--report")
+    args = ap.parse_args()
+
+    cand = load_release(args.candidate)
+    cand_scores = aggregate(
+        [run_suite(args.suite, cand, tier=args.tier) for _ in range(args.repeats)]
+    )
+
+    failures = []
+    for metric, rule in GATE.items():
+        if metric not in cand_scores:
+            continue
+        score = cand_scores[metric]
+        floor = rule.get("min_absolute")
+        if floor is not None and score &lt; floor:
+            failures.append(f"{metric}: {score:.3f} below hard floor {floor:.2f}")
+
+    base_scores = {}
+    if args.baseline:
+        base = load_release(args.baseline)
+        base_scores = aggregate(
+            [run_suite(args.suite, base, tier=args.tier) for _ in range(args.repeats)]
+        )
+        for metric, rule in GATE.items():
+            allowed = rule.get("max_regression")
+            if allowed is None or metric not in base_scores:
+                continue
+            drop = base_scores[metric] - cand_scores[metric]
+            if drop &gt; allowed:
+                failures.append(
+                    f"{metric}: {cand_scores[metric]:.3f} vs baseline "
+                    f"{base_scores[metric]:.3f} (drop {drop:.3f} &gt; allowed {allowed:.2f})"
+                )
+
+    if args.report:
+        Path(args.report).write_text(render_report(cand_scores, base_scores, failures))
+
+    if failures:
+        print("EVAL GATE FAILED:\n  " + "\n  ".join(failures))
+        return 1
+    print("Eval gate passed:", json.dumps(cand_scores, indent=2))
+    return 0
+
+def render_report(cand, base, failures) -&gt; str:
+    rows = "\n".join(
+        f"| {m} | {base.get(m, float('nan')):.3f} | {v:.3f} |" for m, v in cand.items()
+    )
+    verdict = "✅ pass" if not failures else "❌ " + "; ".join(failures)
+    return (f"## Eval gate\n\n| metric | baseline | candidate |\n|---|---|---|\n"
+            f"{rows}\n\n**Verdict:** {verdict}\n")
+
+if __name__ == "__main__":
+    sys.exit(main())
+</code></pre></div>
+
+  <div class="note key">
+    <span class="label">Why re-run the baseline?</span>
+    Notice the gate re-runs the baseline release, rather than comparing against its stored scores from last
+    month. This costs double, and it's worth it: it controls for everything that drifted since the stored run —
+    grader model updates, suite edits, provider-side changes. Candidate and baseline face the same exam on the
+    same day. If the budget genuinely can't take it, cache baseline runs per (suite version, model id) and
+    refresh on a schedule — but know you've traded rigour for cost.
+  </div>
+
+  <h2>Canary deploys — because the suite can't see everything</h2>
+  <p>
+    A passing gate says the candidate matches or beats the baseline <em>on the cases you thought to write</em>.
+    Production traffic contains the cases you didn't. So promotion isn't a switch, it's a ramp: route a small
+    slice of real traffic to the new release, compare live metrics against the old one, and only then widen.
+  </p>
+  <ol>
+    <li><strong>Slice</strong> — start at 5% (or one low-stakes tenant). Route by stable hash of user or
+      session id, never per-request randomness — a user bouncing between prompt versions mid-conversation
+      produces incoherent behaviour and garbage metrics.</li>
+    <li><strong>Duration</strong> — long enough to cover a full traffic cycle for the metric you care about.
+      For most chat workloads that's 24 hours minimum; an hour of canary on Tuesday morning tells you nothing
+      about Saturday's traffic mix.</li>
+    <li><strong>Comparison</strong> — the same metrics <a href="s52.html">Stage 52</a> taught you to trust:
+      error rate, p95 latency, cost per task, guardrail trigger rate, thumbs-down rate, and any capability-specific
+      quality proxy you can compute online.</li>
+    <li><strong>Ramp</strong> — 5% → 25% → 100%, each step gated on the comparison holding.</li>
+  </ol>
+  <p>
+    The part teams skip, and must not: <strong>rollback criteria are written down before the canary starts.</strong>
+    Not "we'll roll back if it looks bad" — a table:
+  </p>
+  <div class="codeblock"><div class="cb-head"><span>releases/summarizer/v15-canary.yaml</span></div>
+<pre><code>canary:
+  slice: 5%
+  route_by: hash(session_id)
+  min_duration: 24h
+  abort_if:                       # any one of these rolls back, no meeting required
+    - error_rate &gt; baseline * 1.5
+    - p95_latency_ms &gt; baseline + 800
+    - guardrail_trigger_rate &gt; baseline * 2
+    - thumbs_down_rate &gt; baseline + 2pp    # needs ~24h to accumulate signal
+    - cost_per_task &gt; baseline * 1.3
+  on_abort: promote_none; registry.rollback(summarizer, to=v14); page owner
+  approver_to_widen: platform-oncall
+</code></pre></div>
+  <p>
+    Pre-agreed criteria exist because the person watching the canary at 11 p.m. should be executing a decision,
+    not making one. If a threshold trips, rollback happens first and the discussion happens tomorrow.
+  </p>
+
+  <h2>Shadow traffic — evaluation without exposure</h2>
+  <p>
+    Between the gate and the canary sits an optional, powerful step: <strong>shadow mode</strong>. Production
+    requests are duplicated to the candidate release; users receive only the current release's answer; the
+    candidate's outputs are logged and scored offline. You get the real traffic distribution with zero user
+    exposure.
+  </p>
+  <ul>
+    <li><strong>Best for:</strong> model upgrades (new model id — the riskiest change you'll ship), and any
+      change where offline evals disagree with your intuition.</li>
+    <li><strong>Cost:</strong> you pay for every shadowed request twice. Shadow a sample (10–20%), not the firehose.</li>
+    <li><strong>Hard rule:</strong> shadow calls must be <em>side-effect free</em>. For a summariser that's
+      automatic. For an agent with tools it absolutely is not — a shadowed agent that executes real tool calls
+      is a production incident you scheduled yourself. Shadow agents against sandboxed or dry-run tool
+      executors only.</li>
+    <li><strong>Limit:</strong> shadow mode can't measure anything that depends on the user reacting — no
+      thumbs-down rate, no conversation-level outcomes, no "did the user rephrase?". It measures output
+      quality, latency and cost; the canary measures the rest.</li>
+  </ul>
+
+  <h2>Rollback — and the trap that makes it lie</h2>
+  <p>
+    Rollback for a config change is beautifully cheap: repoint the registry at the previous manifest. No image
+    rebuild, no migration. Seconds. Which is why teams trust it — and why the trap below catches them.
+  </p>
+  <div class="note warn">
+    <span class="label">The failed-rollback trap: state contamination</span>
+    You roll back the prompt, and the metrics don't recover. Why? Because the bad release <strong>wrote its
+    outputs into state that outlives the rollback</strong>. The bad summariser's summaries are saved in the
+    database and get fed back as context for follow-up questions. The bad agent's tool calls modified records.
+    The bad answers are sitting in a response cache — or worse, a <em>semantic</em> cache (<a href="s76.html">Stage 76</a>)
+    that keeps serving them to similar future queries. Multi-turn conversations that started under the bad
+    release carry its outputs in their history for every subsequent turn.
+    <br><br>
+    Rolling back the config restores future <em>generation</em>; it does not un-write the past. A real rollback
+    runbook therefore has two halves: <em>repoint the release</em>, and <em>decontaminate state</em> — flush or
+    version-key the caches, identify artifacts written during the bad window (you can, because every output
+    logs its release id — <a href="s74.html">Stage 74</a>), and regenerate, quarantine or flag them. Keying
+    caches by release version turns the flush into a no-op, which is the cheapest fix: do it before you need it.
+  </div>
+  <p>
+    And test the path. A rollback that has never been executed is a hypothesis. Run a rollback drill in staging
+    quarterly: promote, break, roll back, verify metrics <em>and state</em> recover. The drill's most common
+    finding is exactly the contamination above.
+  </p>
+
+  <h2>Release notes discipline</h2>
+  <p>
+    Every promotion writes release notes — three lines, in the manifest or beside it, written by the person
+    promoting:
+  </p>
+  <ul>
+    <li><strong>What changed</strong> — in behaviour terms, not diff terms. "Summaries now omit normal findings"
+      beats "edited system.md".</li>
+    <li><strong>Why</strong> — the complaint, metric or experiment that motivated it.</li>
+    <li><strong>What to watch</strong> — the metric that would show this change going wrong.</li>
+  </ul>
+  <p>
+    This feels bureaucratic until the first incident where the on-call engineer — not the author — reads
+    "watch: summary length on discharge notes" and finds the cause in four minutes. Release notes are a letter
+    to the person debugging at 2 a.m., who is statistically not you but might be.
+  </p>
+
+  <h2>The whole flow, end to end</h2>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 250" role="img" aria-label="CI pipeline: a candidate release passes the eval gate, then a canary slice, then full rollout. Failing the gate blocks the merge; tripping canary abort criteria triggers rollback to the previous release.">
+      <defs>
+        <marker id="a75" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="22" class="tag mut">Promotion pipeline</text>
+
+      <rect class="box" x="16" y="44" width="130" height="52" rx="8"/>
+      <text x="32" y="66" class="h">candidate</text>
+      <text x="32" y="84" class="s mut">PR + manifest</text>
+
+      <rect class="box-a" x="196" y="44" width="140" height="52" rx="8"/>
+      <text x="212" y="66" class="h">eval gate</text>
+      <text x="212" y="84" class="s mut">vs re-run baseline</text>
+
+      <rect class="box-a" x="386" y="44" width="140" height="52" rx="8"/>
+      <text x="402" y="66" class="h">canary 5%</text>
+      <text x="402" y="84" class="s mut">written abort criteria</text>
+
+      <rect class="box" x="576" y="44" width="150" height="52" rx="8"/>
+      <text x="592" y="66" class="h">full rollout</text>
+      <text x="592" y="84" class="s" fill="var(--ok)">registry updated</text>
+
+      <g class="ln">
+        <path d="M146 70 H196" marker-end="url(#a75)"/>
+        <path d="M336 70 H386" marker-end="url(#a75)"/>
+        <path d="M526 70 H576" marker-end="url(#a75)"/>
+      </g>
+      <text x="150" y="62" class="s" fill="var(--ok)">pass</text>
+      <text x="342" y="62" class="s" fill="var(--ok)">pass</text>
+      <text x="532" y="62" class="s" fill="var(--ok)">ramp</text>
+
+      <path class="ln" d="M266 96 V150" marker-end="url(#a75)"/>
+      <rect class="box" x="196" y="150" width="140" height="46" rx="8"/>
+      <text x="212" y="170" class="s" fill="var(--bad)">fail: merge blocked</text>
+      <text x="212" y="186" class="s mut">report on the PR</text>
+
+      <path class="ln" d="M456 96 V150" marker-end="url(#a75)"/>
+      <rect class="box" x="386" y="150" width="180" height="46" rx="8"/>
+      <text x="402" y="170" class="s" fill="var(--bad)">abort: metric trips</text>
+      <text x="402" y="186" class="s mut">rollback to previous release</text>
+      <path class="ln" d="M566 173 H656 V96" marker-end="url(#a75)"/>
+      <text x="600" y="216" class="s mut">previous tuple restored — then flush state</text>
+    </svg>
+    <figcaption>
+      Every promotion runs the same gauntlet: eval gate blocks bad candidates before merge, the canary catches
+      what the suite can't see, and the abort path rolls back to the previous release — written down before the
+      ramp, not improvised during it.
+    </figcaption>
+  </figure>
+  <ol>
+    <li>PM edits the prompt in dev; tracked run shows it improving the target metric (<a href="s31.html">Stage 31</a>).</li>
+    <li>PR opens with the candidate manifest. Smoke tier runs on push; <code>promote</code> label triggers the
+      full gate against the re-run baseline. Report lands on the PR.</li>
+    <li>Gate passes; engineer approves; merge. Registry marks the release <code>staging</code>.</li>
+    <li>(For model upgrades:) shadow 10% of prod traffic for two days; offline-score the pairs.</li>
+    <li>Canary at 5% with written abort criteria; 24h; ramp 25% → 100% with on-call approval at each step.</li>
+    <li>Registry marks <code>production</code>; release notes published; the previous version stays warm as the
+      rollback target.</li>
+    <li>If any abort criterion trips at any point: repoint registry, decontaminate state, page the owner,
+      review tomorrow.</li>
+  </ol>
+  <p>
+    That's seven steps for a wording change, and each exists because of a specific failure mode. For a tier-3
+    internal tool you might collapse 4–5 into "deploy and watch the dashboard" — ceremony scales with blast
+    radius, as always.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Gating on absolute thresholds instead of a baseline comparison.</strong> Absolute bars go stale
+      as suites evolve; regressions hide under a bar set generously a year ago.</li>
+    <li><strong>Comparing against stored baseline scores.</strong> The grader, suite or provider drifted since
+      the stored run. Re-run the baseline (or cache with explicit invalidation) so both face the same exam.</li>
+    <li><strong>Re-running CI until the flaky metric passes.</strong> That's p-hacking your own gate. Fix it
+      with repeats and aggregates, or move the metric to the canary where sample size is real.</li>
+    <li><strong>Per-request canary randomisation.</strong> Users flip between versions mid-conversation.
+      Route by stable hash of user/session.</li>
+    <li><strong>Canarying for an hour and calling it clean.</strong> Feedback metrics like thumbs-down need
+      volume; traffic mix changes by day and hour. Minimum one full cycle.</li>
+    <li><strong>Shadowing an agent with live tool execution.</strong> Shadow traffic must be side-effect free.
+      Dry-run executors or don't shadow.</li>
+    <li><strong>Assuming rollback ends the incident.</strong> State contamination — caches, saved outputs,
+      conversation histories — outlives the config change. Decontamination is half the runbook.</li>
+    <li><strong>No release notes.</strong> The promotion history becomes a list of hashes nobody can interpret
+      during an incident.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Eval gates measure what you thought to measure.</strong> Novel failure modes sail through. The
+      gate reduces regressions on known behaviour; canaries and monitoring catch the unknown — nothing
+      catches everything.</li>
+    <li><strong>Statistical honesty is expensive.</strong> With 200 eval cases and 3 repeats, small true
+      regressions are still within noise. Widen the suite for the metrics that matter most, and treat
+      sub-noise-floor differences as "no evidence", not "no difference".</li>
+    <li><strong>Canaries need traffic.</strong> At 200 requests/day, a 5% canary is 10 requests — you'll wait
+      weeks for significance. Low-traffic capabilities lean harder on the eval gate and shadow replay of
+      historical traffic.</li>
+    <li><strong>Model-graded metrics in the gate inherit the grader's flaws.</strong> A grader model update can
+      shift scores for both candidate and baseline; the comparison survives, the absolute numbers don't.
+      Pin the grader model id like everything else.</li>
+    <li><strong>This machinery protects changes you make.</strong> Provider-side changes and data drift arrive
+      without a PR; <a href="s77.html">Stage 77</a>'s monitoring exists for those.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Add <code>capstone/ci/eval_gate.py</code> — the gate script above, wired to your Stage 29 eval suite
+      and the Stage 74 registry, with a <code>GATE</code> table you can defend line by line.</li>
+    <li>Add <code>.github/workflows/eval-gate.yml</code> with the smoke/full tiering, path-triggered on
+      <code>prompts/**</code>, <code>tools/**</code>, <code>releases/**</code>.</li>
+    <li>Write <code>capstone/platform/canary-policy.yaml</code> for the answerer: slice, routing, duration and
+      five abort criteria with numbers.</li>
+    <li>Run a rollback drill in your dev environment: promote a deliberately bad prompt (e.g. one that answers
+      in French), watch the gate catch it; force-promote past the gate, then roll back — and write down every
+      place the bad outputs persisted. That list is your decontamination checklist.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      Your eval gate passes a candidate prompt, the canary aborts on thumbs-down rate. What are the plausible
+      explanations, and what do you change?
+      <details><summary>Answer</summary>
+        <p>Either the suite doesn't cover the traffic that's complaining (most likely — pull the canary's
+        thumbs-down transcripts, cluster them, and add the missing cases to the suite so the gate learns), or
+        the online metric is measuring something the suite can't (tone, latency-feel, conversational fit), or
+        it's noise from an undersized canary. The permanent change: every canary abort feeds cases back into
+        the eval set — the gate should get harder to fool every time it's fooled.</p>
+      </details>
+    </li>
+    <li>
+      Why route canary traffic by hash of session id rather than randomising per request?
+      <details><summary>Answer</summary>
+        <p>Per-request randomisation means one user's conversation alternates between prompt versions —
+        incoherent behaviour (style, format and policy shifting turn to turn), and contaminated metrics,
+        because outcomes attributed to v15 were produced by conversations partly shaped by v14. A stable hash
+        gives each session one version for its whole life, which is both a better experience and a valid
+        experimental unit — the same reasoning as assignment units in Stage 52.</p>
+      </details>
+    </li>
+    <li>
+      You rolled back a bad prompt release and p95 quality metrics recovered, but a subset of users keep
+      getting bad answers. Diagnose.
+      <details><summary>Answer</summary>
+        <p>State contamination. Prime suspects: a semantic cache serving answers generated by the bad release
+        to similar queries (flush it, or key it by release version); multi-turn conversations that started
+        under the bad release carrying its outputs in history (those sessions stay degraded until they end);
+        and bad outputs saved to the database now being retrieved as context. Query by release id for
+        artifacts written during the bad window and regenerate or quarantine them.</p>
+      </details>
+    </li>
+    <li>
+      A model upgrade (new model id) is proposed. Design the promotion path, and say where it differs from a
+      prompt change.
+      <details><summary>Answer</summary>
+        <p>Same skeleton, more caution at every step. Full gate, never smoke-only — a model change shifts the
+        whole behaviour distribution, so also re-tune per-metric noise estimates. Add a shadow phase (this is
+        the case shadow mode exists for): 10–20% of real traffic for several days, offline-scored pairs, with
+        special attention to cost and latency since a new model changes both. Canary longer (a week, not a
+        day), because model-change regressions are subtler and slower to surface. And check every prompt that
+        was tuned against the old model — prompt/model pairs are tuned together, which is exactly why the
+        release tuple versions them together.</p>
+      </details>
+    </li>
+    <li>
+      Your team has 150 requests/day on a capability. Full canary machinery or not? What do you do instead?
+      <details><summary>Answer</summary>
+        <p>Not — 5% of 150 is 7 requests/day; you'd wait a month for any statistically meaningful comparison.
+        Lean on what doesn't need live volume: a bigger, better eval suite (cheap at this traffic level),
+        shadow replay of the full historical request log against the candidate (150/day means you can replay a
+        month of traffic for pennies), and then a 50/100 ramp with human review of early outputs rather than
+        statistical thresholds. Blast radius is small at this scale; the expensive machinery isn't earning
+        its keep.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s75"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"A PM wants to change the system prompt. Walk me through how that reaches production."</summary>
+    <p>The PM edits in dev with tracking, opens a PR carrying a candidate release manifest. CI runs a smoke
+    tier of deterministic checks on push, and the full model-graded suite — candidate versus a re-run of the
+    current production baseline, repeated to damp variance — when the PR is labelled for promotion. Passing
+    the gate plus an engineer's approval merges it to staging. Then a canary: 5% of traffic routed by session
+    hash for at least a day, with abort criteria written down in advance — error rate, p95, guardrail rate,
+    cost, feedback. Ramp to 100% with approval at each step; release notes say what changed, why, and what to
+    watch; the previous version stays as the one-command rollback target.</p>
+  </details>
+  <details>
+    <summary>"How is CI for prompts different from CI for code?"</summary>
+    <p>The assertions are statistical rather than exact. You're comparing distributions, so the gate is
+    baseline-relative rather than absolute, high-variance metrics need repeated runs and aggregates, and the
+    baseline gets re-run rather than compared from stored scores so both sides face the same graders on the
+    same day. And the gate is necessary but not sufficient — it only covers cases you thought to write, which
+    is why canaries exist downstream of it.</p>
+  </details>
+  <details>
+    <summary>"You rolled back a bad release but the metrics didn't recover. What happened?"</summary>
+    <p>Almost certainly state contamination: the bad release's outputs outlived it. Cached responses —
+    especially a semantic cache — still serving the bad generation, outputs saved to the database being
+    re-used as context, multi-turn conversations carrying bad turns in their history, or an agent's tool calls
+    having modified real records. Rollback restores future generation, not the past. The runbook needs a
+    decontamination half: flush or version-key caches, find artifacts by release id from the bad window,
+    regenerate or quarantine.</p>
+  </details>
+  <details>
+    <summary>"When would you use shadow traffic, and what can't it tell you?"</summary>
+    <p>For model upgrades above all — the real traffic distribution against the new model with zero user
+    exposure — and whenever offline evals and intuition disagree. It can't measure anything requiring a user
+    reaction: feedback rates, rephrasing, task completion. And it must be side-effect free, which makes
+    shadowing tool-using agents dangerous unless the tool executor is dry-run.</p>
+  </details>
+  <details>
+    <summary>"How do you set canary abort criteria?"</summary>
+    <p>In advance, in writing, as baseline-relative thresholds on the metrics that reflect harm: error rate,
+    p95 latency, guardrail trigger rate, cost per task, negative feedback. Multipliers or deltas against the
+    control slice, sized so noise doesn't trip them at the canary's traffic volume. The point of pre-agreement
+    is that the on-call person executes a decision instead of making one — a tripped criterion means rollback
+    now, discussion tomorrow.</p>
+  </details>
+  <details>
+    <summary>"Your eval suite passes but users complain after deploy. What's your process fix?"</summary>
+    <p>Close the loop: complaints and canary aborts become eval cases. Pull the failing transcripts, cluster
+    them, add representative cases to the versioned suite, and the gate gets harder to fool each time it's
+    fooled. A static eval suite decays into a rubber stamp; the feedback loop is what keeps the gate honest.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can explain why the gate compares against a re-run baseline, not stored scores</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can write the two-tier CI workflow and the gate script's comparison logic</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can design a canary: slice, routing, duration, and written abort criteria</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I know what shadow traffic can and cannot measure, and its side-effect rule</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can explain the state-contamination trap and the decontamination half of rollback</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I write release notes with what/why/what-to-watch</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: gate wired to CI, canary policy written, rollback drill run with a contamination list</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s75.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

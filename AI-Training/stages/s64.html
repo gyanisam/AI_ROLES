@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building the agent: loop, tools, memory, error handling</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s64">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t9.html">🤖 Track 9 · Building Agents — Preparation to Delivery</a></div>
+  <h1>Building the agent: loop, tools, memory, error handling</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    An agent is a while-loop around a model call — the model returns tool requests, your executor runs them and
+    appends the results, and everything hard lives in what you wrap around that loop: budgets, gates, error
+    handling and context management.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    The brief from <a href="s63.html">Stage 63</a> becomes code here, and the code is smaller than people expect —
+    the core loop fits on a screen. That's exactly why building it once from scratch matters: after this stage,
+    every framework you meet (LangGraph, the Claude Agent SDK, CrewAI) decomposes into "the same loop, plus
+    opinions", and you can evaluate the opinions instead of being impressed by them. Interviewers increasingly ask
+    candidates to sketch this loop on a whiteboard; it has become the fizzbuzz of agent engineering.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.anthropic.com/en/docs/agents-and-tools/tool-use/overview" target="_blank" rel="noopener">Tool use (Anthropic docs)</a></div>
+      <div class="w-why">The request/response shapes this stage's code is built on: tool definitions, tool_use blocks, tool_result blocks, stop reasons. Read fully this time.</div>
+      <div class="w-meta">~30 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents" target="_blank" rel="noopener">Effective context engineering for AI agents</a></div>
+      <div class="w-why">Context management is the part of agent building that separates toys from production. Compaction, tool-result trimming, and why "just use the big context window" fails.</div>
+      <div class="w-meta">~25 min · essay</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching" target="_blank" rel="noopener">Prompt caching (Anthropic docs)</a></div>
+      <div class="w-why">The single biggest cost lever for agents: the growing prefix is resent every step, and caching cuts its price ~90%.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=build+an+ai+agent+from+scratch+python+tool+use+loop+anthropic" target="_blank" rel="noopener">Search: <em>"build an AI agent from scratch python tool use loop"</em></a></div>
+      <div class="w-why">Watching someone live-code the loop cements it. Prefer versions using raw API calls over framework tutorials for this stage.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The loop, from scratch</h2>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 240" role="img" aria-label="The agent loop: messages go to the model; if stop reason is end turn the loop returns the answer; if tool use, the executor checks authorisation and runs the tools, results are appended to messages, and the loop repeats — all inside step and cost budgets.">
+      <defs>
+        <marker id="a64" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <rect class="box" x="16" y="16" width="728" height="208" rx="10" stroke-dasharray="5 4"/>
+      <text x="32" y="38" class="tag mut">budgets: max steps · max cost · wall clock</text>
+
+      <rect class="box" x="40" y="70" width="110" height="36" rx="7"/><text x="60" y="92" class="s">messages</text>
+      <rect class="box-a" x="210" y="70" width="110" height="36" rx="7"/><text x="240" y="92" class="h">model</text>
+      <rect class="box" x="390" y="70" width="120" height="36" rx="7"/><text x="408" y="92" class="s">executor</text>
+      <rect class="box" x="580" y="70" width="120" height="36" rx="7"/><text x="616" y="92" class="s">tools</text>
+
+      <g class="ln">
+        <path d="M150 88 H210" marker-end="url(#a64)"/>
+        <path d="M320 88 H390" marker-end="url(#a64)"/>
+        <path d="M510 88 H580" marker-end="url(#a64)"/>
+      </g>
+      <text x="326" y="64" class="s mut">tool_use</text>
+      <text x="516" y="64" class="s mut">auth · gate</text>
+
+      <path class="ln" d="M640 106 V160 H95 V106" marker-end="url(#a64)" fill="none"/>
+      <text x="300" y="152" class="s mut">append tool_result → next step</text>
+
+      <path class="ln" d="M265 106 V196" marker-end="url(#a64)" fill="none"/>
+      <text x="280" y="190" class="s" fill="var(--ok)">stop_reason end_turn → answer</text>
+    </svg>
+    <figcaption>
+      Forty lines of Python. The dashed border is the part people forget: without budgets, the loop's
+      termination is entirely the model's decision.
+    </figcaption>
+  </figure>
+
+  <p>
+    The protocol underneath every agent: you send messages plus tool definitions; the model either answers
+    (<code>stop_reason: "end_turn"</code>) or asks for tools (<code>stop_reason: "tool_use"</code>); you execute
+    the requests, append results, and call again. Here it is with the safety rails from the brief built in —
+    step budget, cost tracking, and a gate hook:
+  </p>
+
+<pre><code># agent/loop.py
+import json
+import anthropic
+
+client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY
+
+MODEL = "claude-sonnet-4-5"
+MAX_STEPS = 15
+MAX_COST_USD = 0.50
+
+
+class BudgetExceeded(Exception): ...
+
+
+def run_agent(system: str, tools: list[dict], executor, user_task: str) -> dict:
+    """Run one task. Returns {'answer', 'steps', 'cost', 'trace'}."""
+    messages = [{"role": "user", "content": user_task}]
+    cost, trace = 0.0, []
+
+    for step in range(MAX_STEPS):
+        resp = client.messages.create(
+            model=MODEL,
+            max_tokens=4096,
+            system=system,
+            tools=tools,
+            messages=messages,
+        )
+        cost += estimate_cost(resp.usage)
+        if cost &gt; MAX_COST_USD:
+            raise BudgetExceeded(f"${cost:.2f} at step {step}")
+
+        # model is done — no tool requests
+        if resp.stop_reason != "tool_use":
+            text = "".join(b.text for b in resp.content if b.type == "text")
+            return {"answer": text, "steps": step + 1, "cost": cost, "trace": trace}
+
+        # model asked for one or more tools: run them ALL, answer them ALL
+        messages.append({"role": "assistant", "content": resp.content})
+        results = []
+        for block in resp.content:
+            if block.type != "tool_use":
+                continue
+            trace.append({"step": step, "tool": block.name, "input": block.input})
+            results.append({
+                "type": "tool_result",
+                "tool_use_id": block.id,          # must match, or a 400
+                "content": executor(block.name, block.input),
+            })
+        messages.append({"role": "user", "content": results})
+
+    # step budget exhausted — fail loudly, never silently
+    return {"answer": None, "steps": MAX_STEPS, "cost": cost, "trace": trace,
+            "error": "step_budget_exhausted"}
+</code></pre>
+
+  <p>
+    Four details in that code cause real-world bugs when missed:
+  </p>
+  <ul>
+    <li><strong>Every <code>tool_use</code> gets a <code>tool_result</code>, matched by id.</strong> The model may
+      request several tools in one turn; skip one, or mismatch an id, and the API returns a 400.</li>
+    <li><strong>The assistant's full content goes back in the history</strong> — including its text blocks
+      alongside tool_use blocks. Dropping them silently degrades the model's own chain of reasoning.</li>
+    <li><strong>Loop exit is the model's decision, bounded by yours.</strong> <code>end_turn</code> means it
+      believes it's done; <code>MAX_STEPS</code> means you've decided it isn't going to be. Both exits must exist.</li>
+    <li><strong>The trace is built as you go</strong>, not reconstructed later. <a href="s65.html">Stage 65</a>
+      depends on it.</li>
+  </ul>
+
+  <h2>Tool schemas and the executor</h2>
+  <p>
+    A tool definition is a JSON Schema plus the description the model actually reads. The CareAssist inventory
+    from the brief:
+  </p>
+
+<pre><code># agent/tools.py
+TOOLS = [
+    {
+        "name": "search_patient_history",
+        "description": (
+            "Search a patient's medical history by topic. Use when you need "
+            "prior conditions, medications, or allergies for this referral. "
+            "Returns up to 5 dated excerpts, most recent first. Returns "
+            "'no records found' if nothing matches — report that explicitly, "
+            "never infer history from the referral text alone."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "patient_id": {"type": "string"},
+                "topic": {"type": "string",
+                          "description": "e.g. 'diabetes medication', 'allergies'"},
+            },
+            "required": ["patient_id", "topic"],
+        },
+    },
+    {
+        "name": "save_draft_summary",
+        "description": (
+            "Save the intake summary as a DRAFT for clinician review. Call "
+            "exactly once, as your final action, after history and interaction "
+            "checks are complete. Idempotent per referral_id: calling again "
+            "overwrites the draft."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "referral_id": {"type": "string"},
+                "summary_markdown": {"type": "string"},
+                "flags": {"type": "array", "items": {"type": "string"},
+                          "description": "e.g. 'interaction-warning', 'incomplete'"},
+            },
+            "required": ["referral_id", "summary_markdown"],
+        },
+    },
+    # search_guidelines and check_drug_interactions omitted for length
+]
+</code></pre>
+
+  <p>
+    The executor is where the brief's <em>permissions</em> become code. Note what it does that the prompt cannot:
+  </p>
+
+<pre><code># agent/executor.py
+import json
+
+READ_TOOLS  = {"search_patient_history", "search_guidelines",
+               "check_drug_interactions"}
+WRITE_TOOLS = {"save_draft_summary"}
+MAX_RESULT_CHARS = 6000        # protect the context window from any tool
+
+
+def make_executor(session, gate=None):
+    def execute(name: str, args: dict) -&gt; str:
+        # 1. allowlist — an unknown tool name is an error, not a guess
+        if name not in READ_TOOLS | WRITE_TOOLS:
+            return f"error: unknown tool '{name}'"
+
+        # 2. authorisation from the SESSION, never from model-supplied args
+        if name in WRITE_TOOLS and not session.can_write:
+            return "error: writes not permitted in this session"
+
+        # 3. optional human gate for writes (autonomy L3)
+        if gate and name in WRITE_TOOLS and not gate(name, args):
+            return "error: action declined by reviewer"
+
+        # 4. run, catching failures as INFORMATION for the model
+        try:
+            out = dispatch(name, args, session)
+        except TimeoutError:
+            return f"error: {name} timed out after 10s — try a narrower query"
+        except Exception as e:
+            return f"error: {name} failed: {type(e).__name__}: {e}"
+
+        # 5. bound the result size — truncation is stated, not silent
+        out = json.dumps(out) if not isinstance(out, str) else out
+        if len(out) &gt; MAX_RESULT_CHARS:
+            out = out[:MAX_RESULT_CHARS] + "\n[truncated — refine the query]"
+        return out
+    return execute
+</code></pre>
+
+  <div class="note key">
+    <span class="label">Errors are context, not crashes</span>
+    A failed tool call returns an <em>error string to the model</em>, because the model can often recover — retry
+    with a narrower query, use another tool, or report honestly that it couldn't check. Reserve exceptions for
+    <em>your</em> failures: budget breaches, auth violations, the loop itself breaking. This one design decision —
+    which errors go to the model and which abort the run — is most of "error handling" in agents. For transient
+    infrastructure errors (rate limits, 529s) retry <em>outside</em> the model with exponential backoff; the model
+    should never see those.
+  </div>
+
+  <h2>Context and memory management</h2>
+  <p>
+    The loop's messages list grows every step, and it is resent in full every step. Three consequences and their
+    countermeasures:
+  </p>
+  <ul>
+    <li><strong>Cost grows quadratically</strong> with trajectory length. Countermeasure #1 is prompt caching:
+      mark the system prompt and tool definitions with <code>cache_control</code> and the stable prefix costs
+      ~10% of normal input price on every subsequent step. For agents this is routinely a 5–10× cost cut.</li>
+    <li><strong>Old tool results are mostly dead weight.</strong> The 4KB of search hits from step 2 rarely matter
+      at step 12 — the model already extracted what it needed into its own turns. Countermeasure: once the
+      transcript passes a threshold, replace old tool_result contents with a stub like
+      <code>[result elided — 4,102 chars, see trace step 2]</code>, keeping the most recent few intact.</li>
+    <li><strong>Very long tasks outgrow any window.</strong> Countermeasure: <em>compaction</em> — summarise the
+      trajectory so far into a structured note ("done, learned, remaining"), start a fresh messages list seeded
+      with it. And for state that must survive steps or sessions reliably, don't trust the transcript at all:
+      give the agent a scratchpad file or a <code>save_note</code>/<code>read_notes</code> tool pair.
+      <strong>Context is a cache; externalised state is memory.</strong></li>
+  </ul>
+
+<pre><code># trimming old tool results (countermeasure 2)
+def trim_history(messages, keep_recent=3, stub="[result elided — see trace]"):
+    seen = 0
+    for msg in reversed(messages):
+        if msg["role"] != "user" or not isinstance(msg["content"], list):
+            continue
+        for block in msg["content"]:
+            if isinstance(block, dict) and block.get("type") == "tool_result":
+                seen += 1
+                if seen &gt; keep_recent and len(str(block["content"])) &gt; 500:
+                    block["content"] = stub
+    return messages
+</code></pre>
+
+  <h2>Sandboxing side effects</h2>
+  <p>
+    The brief said writes run unattended only in a sandbox or with a tested undo. Making that real, in ascending
+    order of strength:
+  </p>
+  <ul>
+    <li><strong>Logical sandbox:</strong> writes land somewhere humans review before it counts — a drafts table, a
+      branch and PR instead of a push, a staged email instead of a sent one. CareAssist's
+      <code>save_draft_summary</code> is exactly this, and it's why the agent needs no irreversible tools.</li>
+    <li><strong>Environment sandbox:</strong> the executor runs against staging, a database transaction you roll
+      back, or a container with no production credentials mounted. The agent's code <em>cannot</em> reach prod
+      even if every other control fails.</li>
+    <li><strong>Dry-run first:</strong> tools accept <code>dry_run=true</code> at eval time so
+      <a href="s65.html">Stage 65</a> can score full trajectories, writes included, without side effects.</li>
+  </ul>
+
+  <h2>Human-in-the-loop gates</h2>
+  <p>
+    The <code>gate</code> hook in the executor is deliberately just a callable — because <em>where</em> approval
+    happens is a product decision. Three real shapes:
+  </p>
+  <ul>
+    <li><strong>Synchronous</strong> (CLI/dev): block on input. Fine for tools-for-yourself, useless at scale.</li>
+    <li><strong>Pause-and-resume</strong> (production): persist the whole state — messages, pending tool_use id —
+      return "awaiting approval", and resume the loop when the human decides. This is why the loop's state must
+      be serialisable, and it interacts with the queue design in <a href="s66.html">Stage 66</a>.</li>
+    <li><strong>Policy-scoped:</strong> auto-approve within bounds (refund ≤ $50), escalate beyond. The bounds
+      live in code, versioned and reviewed — never in the prompt.</li>
+  </ul>
+  <p>
+    A gate that fires on every step is a smell worth taking seriously: it means the autonomy level was wrong, and
+    what you want is a workflow with a human step (<a href="s63.html">Stage 63</a>).
+  </p>
+
+  <h2>Multi-step planning pitfalls</h2>
+  <ul>
+    <li><strong>Stale plans.</strong> The model writes a five-step plan at step 1, step 2 invalidates it, and the
+      model marches on regardless. Mitigation: prompt for re-assessment after surprising results, and prefer
+      short plans — plan two steps, act, replan.</li>
+    <li><strong>Loops.</strong> Search → no results → identical search → repeat until the step cap. Detect repeated
+      (tool, args) pairs in the executor and return "you already tried this exact call; change approach or report
+      what you could not find."</li>
+    <li><strong>Goal drift.</strong> Twenty steps in, the original task has scrolled far behind a wall of tool
+      results and the model optimises for something adjacent. Mitigation: restate the task and remaining budget in
+      a short reminder appended near the end of context (recency wins attention), and cap trajectories.</li>
+    <li><strong>Premature confidence.</strong> The model declares done without the required final action (never
+      called <code>save_draft_summary</code>). Mitigation: validate the terminal state in code — if the loop exits
+      without the draft saved, that run <em>failed</em>, whatever the answer text says.</li>
+    <li><strong>Compounding hallucination.</strong> One misread tool result at step 3 becomes a confident premise
+      by step 9. This is why trajectory-level evaluation exists (<a href="s65.html">Stage 65</a>) — the final
+      answer looks fine.</li>
+  </ul>
+
+  <h2>Hand-rolled loop vs frameworks — the honest comparison</h2>
+  <table>
+    <thead><tr><th></th><th>Raw loop (this stage)</th><th>Framework / SDK (LangGraph, Claude Agent SDK, …)</th></tr></thead>
+    <tbody>
+      <tr><td><strong>You get</strong></td><td>Total visibility; every token and control decision is yours; ~150 lines you fully own</td><td>Prebuilt loop, retries, state persistence, streaming, subagents, often context compaction and permission prompts for free</td></tr>
+      <tr><td><strong>You pay</strong></td><td>Building persistence, caching, gate plumbing yourself — and maintaining it</td><td>Abstraction layers between you and the prompt; debugging through someone else's callstack; upgrade churn; framework opinions that fight your design</td></tr>
+      <tr><td><strong>Fails badly when</strong></td><td>The team re-invents (worse) framework features one incident at a time</td><td>You can't answer "what exactly was in the context?" — the question every hard bug reduces to</td></tr>
+      <tr><td><strong>Choose it when</strong></td><td>Learning; tight cost/latency budgets; unusual control flow; audits demand full transparency</td><td>Standard shapes at normal budgets; the framework's persistence/HITL machinery would cost you weeks to replicate</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <span class="label">The defensible position</span>
+    Build the raw loop once so nothing is magic; use a framework in production when its machinery genuinely
+    replaces work you'd do anyway — and reject any framework that can't show you the exact messages array it sent.
+    "We used X because it's popular" fails interviews; "we used X for its pause/resume persistence and verified
+    we can dump raw context" passes.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>No step or cost cap</strong> — "it usually finishes in six". Usually. The cap is for the other days.</li>
+    <li><strong>Dropping unanswered tool_use blocks</strong> or mismatching <code>tool_use_id</code> — the classic
+      400, and it means your history bookkeeping is wrong.</li>
+    <li><strong>Letting exceptions crash the loop</strong> when they should become error strings the model can
+      react to — or the reverse: swallowing auth violations as friendly errors the model can talk its way around.</li>
+    <li><strong>Unbounded tool results.</strong> One enthusiastic search fills the window; every later decision
+      degrades. Bound at the executor so no individual tool can forget.</li>
+    <li><strong>No prompt caching.</strong> Leaving 90% of your input bill on the table for one missing parameter.</li>
+    <li><strong>Authorisation from model-supplied arguments</strong> ("the model passes its role"). The session
+      decides; the model's claims about itself are just tokens.</li>
+    <li><strong>Trusting the transcript as memory.</strong> It gets trimmed and compacted; anything that must
+      survive belongs in externalised state.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>The loop is sequential.</strong> One model, one context, one step at a time; long tasks are slow
+      and single-threaded. Parallelism means orchestrator patterns (<a href="s28.html">Stage 28</a>), at the price
+      of coordination failures.</li>
+    <li><strong>Context management is lossy.</strong> Trimming and compaction discard information, occasionally
+      the piece that mattered. There is no free lunch — only choosing your losses.</li>
+    <li><strong>The executor guards actions, not judgement.</strong> It can stop a forbidden write; it cannot stop
+      a permitted-but-wrong one. That gap is what <a href="s65.html">Stage 65</a>'s evaluation exists to measure.</li>
+    <li><strong>This code isn't a service yet.</strong> A loop in a process dies with the process. Queues,
+      timeouts, idempotency and monitoring are <a href="s66.html">Stage 66</a>'s problem, and they roughly double
+      the code.</li>
+    <li><strong>Skills and MCP change the packaging, not the physics.</strong> Tools may arrive via MCP servers
+      (<a href="s49.html">Stage 49</a>) or expertise via Skills (<a href="s47.html">Stage 47</a>) — the loop,
+      budgets and gates remain exactly as built here.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Implement <code>capstone/agent/loop.py</code>, <code>tools.py</code>, <code>executor.py</code> as above,
+      wiring <code>search_guidelines</code> to the real Track 4 retrieval stack and stubbing the other tools with
+      fixture data in <code>capstone/agent/fixtures/</code>.</li>
+    <li>Enforce the brief's numbers: 15 steps, $0.50, 60s. Exceeding any produces a saved draft flagged
+      <code>incomplete</code> — implement that terminal-state validation.</li>
+    <li>Add <code>trim_history</code> and prompt caching; run the same referral with and without caching and
+      record both costs in <code>capstone/agent/NOTES.md</code>.</li>
+    <li>Add loop detection for repeated identical tool calls.</li>
+    <li>Run three fixture referrals end-to-end; commit one full trace as
+      <code>capstone/agent/traces/example.json</code> — Stage 65 builds on it.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      The API returns 400: "tool_use ids were found without tool_result blocks". What happened, and where's the bug?
+      <details><summary>Answer</summary>
+        <p>The model requested multiple tools in one assistant turn and your code answered only the first — or
+        appended results with wrong/missing <code>tool_use_id</code>s. The bug is in history bookkeeping: every
+        tool_use block in the assistant message needs a matching tool_result in the very next user message. Iterate
+        over all blocks, carry the ids.</p>
+      </details>
+    </li>
+    <li>
+      Your agent's p95 cost is 4× its p50. Name two likely causes and one countermeasure for each.
+      <details><summary>Answer</summary>
+        <p>Long-tail trajectories — hard inputs spiralling toward the step cap (countermeasure: lower the cap and
+        escalate earlier; investigate what makes those inputs hard) — and loops or oversized tool results
+        inflating context growth (countermeasures: repeated-call detection; result-size bounds at the executor).
+        Prompt caching helps both tails but doesn't fix the underlying behaviour.</p>
+      </details>
+    </li>
+    <li>
+      A teammate implements the approval gate by adding "always ask the user before saving" to the system prompt.
+      What do you say in review?
+      <details><summary>Answer</summary>
+        <p>That's a request to the model, not a control on it. Under injection, confusion, or a long context the
+        model may skip it, and nothing stops the call. The gate belongs in the executor: writes pause for approval
+        in code, regardless of what the model intends. Prompt guidance is fine <em>additionally</em> — it reduces
+        friction — but the enforcement is mechanical.</p>
+      </details>
+    </li>
+    <li>
+      Which failures should be retried outside the model, which returned to it, and which should abort the run?
+      Give two examples each.
+      <details><summary>Answer</summary>
+        <p>Outside retry (invisible to the model): transient infrastructure — API 429/529, network timeouts on the
+        model call itself. Return to the model: tool-level failures it can adapt to — a search timing out ("narrow
+        the query"), a record not found. Abort: your invariants breaking — cost/step budget exceeded, an
+        authorisation violation, corrupted history. Model-visible errors are information; invariant breaches are
+        never negotiable with the thing being bounded.</p>
+      </details>
+    </li>
+    <li>
+      Why is "just rely on the 200K context window" a losing strategy for a 40-step agent even before you hit
+      the limit?
+      <details><summary>Answer</summary>
+        <p>Three reasons. Cost: the full context is resent each step, so spend grows roughly quadratically —
+        caching softens but doesn't remove it. Latency: bigger prompts take longer every single step. Quality:
+        attention over a huge transcript full of stale tool dumps degrades — goal drift and missed details
+        increase with clutter. Trim, compact, externalise state; the window is headroom, not a strategy.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s64"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Walk me through implementing an agent loop from scratch."</summary>
+    <p>Messages list seeded with the task; loop bounded by a step cap. Each iteration: call the model with system
+    prompt, tools and messages. If stop_reason is end_turn, extract text and return. If tool_use, append the full
+    assistant content, execute every requested tool through an executor, append one tool_result per tool_use with
+    matching ids, continue. Around it: a cost budget checked from usage each step, a trace built as I go, and
+    hard-fail behaviour when the caps hit. The loop is 40 lines; the engineering is the executor — allowlist,
+    session-based auth, gates on writes, bounded results, errors returned as strings the model can react to.</p>
+  </details>
+  <details>
+    <summary>"How do you manage context in a long-running agent?"</summary>
+    <p>Three layers. Caching: the stable prefix (system, tools) marked for prompt caching, cutting resent-input
+    cost ~90%. Trimming: old tool results stubbed out once the transcript grows — the model already extracted
+    what mattered — keeping the recent few. Compaction and externalisation: for very long tasks, summarise
+    progress into a structured note and restart the messages list from it, and keep anything that must survive in
+    external state (a scratchpad file or notes tool), because the transcript is a cache, not memory.</p>
+  </details>
+  <details>
+    <summary>"How do you handle errors in an agent?"</summary>
+    <p>By deciding, per class, who should see them. Transient infrastructure errors are retried with backoff
+    outside the model — it never knows. Tool-level failures become error strings in the tool_result, because the
+    model can adapt: narrow the query, try another tool, or report honestly. Invariant breaches — budget, auth,
+    protocol — abort the run; those are never negotiable with the model. And terminal-state validation in code:
+    if the required final action didn't happen, the run failed regardless of how confident the answer sounds.</p>
+  </details>
+  <details>
+    <summary>"Would you use an agent framework or build your own loop?"</summary>
+    <p>I'd build the loop once to know exactly what's underneath — it's 150 lines. In production I'd take a
+    framework when its machinery replaces real work — pause/resume persistence, streaming, subagent management —
+    and only if it can show me the exact context it sent, because every hard agent bug reduces to "what was in
+    the context?". I'd avoid one for tight-budget or unusual-control-flow systems where its opinions fight the
+    design. The wrong answers are both extremes: hand-rolling forever out of pride, or adopting one because it's
+    popular.</p>
+  </details>
+  <details>
+    <summary>"How do you stop an agent from looping or drifting off-goal?"</summary>
+    <p>Detection plus bounds. Repeated identical (tool, args) calls are caught in the executor, which tells the
+    model to change approach. Goal drift is countered by restating the task and remaining budget near the end of
+    context, and by preferring short plan-act-replan cycles over long upfront plans. And bounds catch what
+    detection misses: step cap, cost cap, wall clock — the loop always terminates, by decision or by budget.</p>
+  </details>
+  <details>
+    <summary>"Where does authorisation live in your agent, and why not in the prompt?"</summary>
+    <p>In the executor, keyed off the session — never off model-supplied arguments or prompt instructions. The
+    prompt is advisory: the model can be confused or injected into ignoring it. The executor is mechanical: an
+    unauthorised write returns an error no matter how the model asks. Prompt-level guidance still exists, but as
+    UX, not as security.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can write the tool-use loop from memory, including both exit paths</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I know why every tool_use needs a matched tool_result, and what happens otherwise</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can sort failures into retry-outside / return-to-model / abort</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can explain prompt caching's effect on agent economics</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can describe trimming, compaction, and externalised state — and what each loses</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can name three sandbox strengths and three gate shapes</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I can argue both sides of loop-vs-framework with specifics</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: agent runs end-to-end within budget; a full trace is committed</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s64.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

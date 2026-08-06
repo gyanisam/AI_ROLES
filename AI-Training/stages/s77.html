@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery: observability, incident response, drift &amp; cost operations</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s77">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t12.html">⚙️ Track 12 · MLOps &amp; AI Platform Operations</a></div>
+  <h1>Delivery: observability, incident response, drift &amp; cost operations</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Operating AI in production means watching a small set of metrics that actually predict harm, alerting only
+    on what demands action, running different runbooks for bad-deploy versus drift versus provider-outage,
+    re-evaluating on a cadence because the world moves under a frozen system, and attributing every dollar to
+    the team that spent it.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Everything in this track so far protects the moment of change. This stage covers the other 99% of the
+    time: the system is live, nobody deployed anything, and things still go wrong — quietly (drift), suddenly
+    (provider outage), or expensively (a tenant's costs triple). <a href="s37.html">Stage 37</a> gave you
+    logging, tracing and dashboards for one application; this stage decides <em>what to watch, when to wake
+    someone, and what the woken person does</em> — at platform scale, across tenants.
+  </p>
+  <p>
+    This is also the stage that makes you the person who can be handed the pager. Teams can hire prompt
+    writers; what they struggle to hire is someone who can answer "how do you know it's still working?" and
+    "what happens at 2 a.m. when it isn't?" with specifics. This stage is those specifics, and the
+    operational handover at the end is the deliverable that proves the whole track.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://sre.google/sre-book/monitoring-distributed-systems/" target="_blank" rel="noopener">Google SRE book: monitoring distributed systems</a></div>
+      <div class="w-why">The symptoms-vs-causes and "pages must be actionable" doctrine that this stage applies to AI. Short chapter, foundational.</div>
+      <div class="w-meta">~30 min · chapter</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://sre.google/sre-book/effective-troubleshooting/" target="_blank" rel="noopener">Google SRE book: effective troubleshooting</a></div>
+      <div class="w-why">The triage discipline the three-runbook section below builds on: mitigate first, diagnose second.</div>
+      <div class="w-meta">~25 min · chapter</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.anthropic.com/en/docs/test-and-evaluate/eval-tool" target="_blank" rel="noopener">Anthropic: evaluation tooling</a></div>
+      <div class="w-why">Re-read with an operations hat: the same suites that gate releases become your scheduled re-evaluation probes.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=llm+observability+production+monitoring+drift+incident" target="_blank" rel="noopener">Search: <em>"LLM observability production monitoring drift"</em></a></div>
+      <div class="w-why">Prefer talks with real dashboards and real incidents over tool demos. The good ones show the metric that caught (or missed) a live failure.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The metrics that matter — a short list, on purpose</h2>
+  <p>
+    You can measure a hundred things. Alert fatigue and dashboard blindness come from trying. The platform
+    dashboard earns its keep with roughly eight metrics per capability, each chosen because it predicts a
+    specific harm:
+  </p>
+  <table>
+    <thead><tr><th>Metric</th><th>Predicts</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Cost per task</strong></td><td>Budget harm</td>
+          <td>Not cost per request — per <em>completed task</em>. An agent that retries five times shows flat request cost and tripled task cost. The single most honest AI economics number.</td></tr>
+      <tr><td><strong>p95 latency</strong> (TTFT and TTLT)</td><td>User harm</td>
+          <td>Averages hide the tail; the tail is what users remember. Segment budgets from <a href="s76.html">Stage 76</a>.</td></tr>
+      <tr><td><strong>Error rate, by taxonomy</strong></td><td>Availability harm</td>
+          <td>See below — an undifferentiated "error rate" is nearly useless for diagnosis.</td></tr>
+      <tr><td><strong>Guardrail trigger rate</strong></td><td>Safety harm</td>
+          <td>A step change means either an attack, a bad release, or drifted traffic. All three matter.</td></tr>
+      <tr><td><strong>Intervention rate</strong></td><td>Quality harm, honestly</td>
+          <td>How often does a human override, edit, or escalate the AI's output? For agents with review gates this is the ground-truth quality signal — thumbs-up rates are polite; intervention rates are true.</td></tr>
+      <tr><td><strong>Feedback rate</strong> (thumbs-down, complaints)</td><td>Quality harm, lagging</td>
+          <td>Sparse and biased, but it's the user's voice; watch trend, not level.</td></tr>
+      <tr><td><strong>Token volumes in/out</strong></td><td>Cost drivers, drift symptom</td>
+          <td>A creeping input-token trend means prompts or retrieved context are growing; an output spike often precedes a cost incident.</td></tr>
+      <tr><td><strong>Cache hit rate</strong></td><td>The economics silently changing</td>
+          <td>A falling hit rate means traffic changed shape — often the first visible symptom of drift.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The <strong>error taxonomy</strong> deserves its own line because it's what makes error rate diagnostic
+    instead of decorative. Every failure is tagged at source:
+  </p>
+  <div class="codeblock"><div class="cb-head"><span>error taxonomy — tag at the point of failure</span></div>
+<pre><code>provider/timeout        provider/rate_limited      provider/5xx
+provider/overloaded     schema/invalid_json        schema/missing_field
+guardrail/input_block   guardrail/output_block     tool/execution_failed
+tool/not_authorised     context/overflow           retrieval/empty
+app/bug                 unknown                    # 'unknown' &gt; 5% = your logging has a gap
+</code></pre></div>
+  <p>
+    The payoff is that the three big incident classes below have <em>different taxonomy signatures</em> —
+    which is what lets the on-call person branch in minutes instead of hours. Every metric is labelled by
+    <code>(tenant, capability, release)</code>: the release label is what connects an incident to
+    <a href="s74.html">Stage 74</a>'s registry diff in one query.
+  </p>
+
+  <h2>Alerting without pager fatigue</h2>
+  <p>
+    The SRE rule transfers intact: <strong>a page must be actionable, urgent, and about symptoms users feel.</strong>
+    Everything else is a ticket or a dashboard. AI systems tempt you to page on quality wobble — resist; quality
+    signals are noisy and slow, and paging on noise trains on-call to ignore the pager.
+  </p>
+  <ul>
+    <li><strong>Page (wake someone):</strong> error rate over threshold for N minutes on a tier-1 capability;
+      p95 breaching SLO sustained; guardrail trigger rate step-change; cost rate exceeding X× baseline
+      (a runaway loop is spending real money <em>right now</em>); provider hard-down with degraded mode not
+      engaging.</li>
+    <li><strong>Ticket (next business day):</strong> intervention rate trending up over a week; scheduled
+      re-eval score dropping; cache hit rate declining; a tenant approaching budget.</li>
+    <li><strong>Dashboard only:</strong> everything else. If nobody would act on it, it isn't an alert.</li>
+  </ul>
+  <div class="note key">
+    <span class="label">Rate-of-spend is the AI-specific page</span>
+    Classical services page on errors and latency. AI systems add a third: <strong>money per minute</strong>.
+    An agent stuck in a retry loop, a tenant's bug fanning out to the expensive model, a prompt change that
+    doubled output length — all burn budget in real time while error rate and latency look healthy. Alert on
+    spend rate per tenant against a rolling baseline, with a hard per-tenant kill switch. This alert pays for
+    the whole monitoring system the first time it fires.
+  </div>
+
+  <h2>Incident response — three failure classes, three runbooks</h2>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 260" role="img" aria-label="Incident triage tree: ask whether we changed something, the world changed, or the provider changed. Bad deploy leads to the rollback runbook, drift to the re-evaluation runbook, provider outage to the degraded-mode runbook.">
+      <defs>
+        <marker id="a77" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <rect class="box-a" x="250" y="16" width="260" height="52" rx="9"/>
+      <text x="268" y="38" class="h">"The AI is broken" — triage</text>
+      <text x="268" y="56" class="s mut">us, the world, or the provider?</text>
+
+      <g class="ln">
+        <path d="M300 68 L138 108" marker-end="url(#a77)"/>
+        <path d="M380 68 V108" marker-end="url(#a77)"/>
+        <path d="M460 68 L622 108" marker-end="url(#a77)"/>
+      </g>
+      <text x="140" y="88" class="s mut">promotion near onset?</text>
+      <text x="322" y="94" class="s mut">gradual, no deploy?</text>
+      <text x="520" y="88" class="s mut">provider/* error flood?</text>
+
+      <rect class="box" x="30" y="108" width="210" height="56" rx="8"/>
+      <text x="46" y="130" class="h">bad deploy</text>
+      <text x="46" y="148" class="s mut">step change aligned with a release</text>
+
+      <rect class="box" x="275" y="108" width="210" height="56" rx="8"/>
+      <text x="291" y="130" class="h">drift</text>
+      <text x="291" y="148" class="s mut">frozen suite passes, refreshed fails</text>
+
+      <rect class="box" x="520" y="108" width="210" height="56" rx="8"/>
+      <text x="536" y="130" class="h">provider outage</text>
+      <text x="536" y="148" class="s mut">multi-capability, no change of ours</text>
+
+      <g class="ln">
+        <path d="M135 164 V196" marker-end="url(#a77)"/>
+        <path d="M380 164 V196" marker-end="url(#a77)"/>
+        <path d="M625 164 V196" marker-end="url(#a77)"/>
+      </g>
+
+      <rect class="box" x="30" y="196" width="210" height="52" rx="8"/>
+      <text x="46" y="216" class="s" fill="var(--bad)">runbook: rollback</text>
+      <text x="46" y="234" class="s mut">previous tuple + flush cached state</text>
+
+      <rect class="box" x="275" y="196" width="210" height="52" rx="8"/>
+      <text x="291" y="216" class="s" fill="var(--warn)">runbook: re-evaluate</text>
+      <text x="291" y="234" class="s mut">refresh suite, retune, ship via gate</text>
+
+      <rect class="box" x="520" y="196" width="210" height="52" rx="8"/>
+      <text x="536" y="216" class="s" fill="var(--ok)">runbook: degraded mode</text>
+      <text x="536" y="234" class="s mut">failover, queue, fail closed — no rollback</text>
+    </svg>
+    <figcaption>
+      One triage question fans out to three different first moves. Rolling back is only the answer when you
+      changed something; drift needs re-evaluation, and a provider outage needs the blast-radius plan you wrote
+      before 03:10.
+    </figcaption>
+  </figure>
+  <p>
+    "The AI is broken" resolves into one of three classes, and they need <em>different first moves</em>. The
+    triage question that separates them: <strong>did we change something, did the world change, or did the
+    provider change?</strong>
+  </p>
+  <table>
+    <thead><tr><th></th><th>Bad deploy</th><th>Drift</th><th>Provider incident</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Onset</strong></td>
+          <td>Step change, aligned with a promotion in the registry</td>
+          <td>Gradual trend over days/weeks</td>
+          <td>Step change, NOT aligned with any promotion; often org-wide</td></tr>
+      <tr><td><strong>Signature</strong></td>
+          <td>One capability/release; quality or schema errors up; taxonomy shows <code>schema/*</code> or guardrail shifts</td>
+          <td>Intervention rate and re-eval scores sag; cache hit rate falls; token mix shifts; no errors</td>
+          <td>Taxonomy floods with <code>provider/*</code>; multiple capabilities and tenants at once; provider status page confirms</td></tr>
+      <tr><td><strong>First move</strong></td>
+          <td><strong>Roll back</strong> via registry, then decontaminate state (<a href="s75.html">Stage 75</a>). Mitigate before diagnosing.</td>
+          <td><strong>Don't roll back</strong> — there's nothing to roll back to; yesterday's config faces the same today's-world. Escalate to analysis: what changed in the inputs?</td>
+          <td><strong>Engage degraded mode</strong>: failover model where evaluated, queue what can wait, fail closed what can't. You cannot fix the provider.</td></tr>
+      <tr><td><strong>Verify</strong></td>
+          <td>Metrics recover post-rollback (if not: state contamination)</td>
+          <td>Re-run the eval suite on <em>current traffic samples</em> vs the frozen suite — divergence confirms drift</td>
+          <td>Provider recovery; then drain queues, watch for the retry-storm echo</td></tr>
+      <tr><td><strong>Afterwards</strong></td>
+          <td>Failing cases into the eval suite; gate learns</td>
+          <td>Refresh eval set from current traffic; retune prompts/retrieval; consider re-ingestion</td>
+          <td>Review failover behaviour; renegotiate limits; test degraded mode actually engaged</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The most expensive mistake is applying runbook 1 to class 2 or 3: rolling back a healthy release because
+    drift or a provider blip made metrics sag — now you have the original problem <em>plus</em> a pointless
+    rollback muddying the timeline. The registry check ("was anything promoted near the onset?") is
+    literally the first line of the triage runbook because it forks everything after it.
+  </p>
+  <div class="codeblock"><div class="cb-head"><span>runbooks/triage.md — the first five minutes</span></div>
+<pre><code>1. Which alert fired? Note (tenant, capability, release) labels.
+2. registry.history(capability) — any promotion within ±2h of onset?
+   YES → suspect bad deploy → runbook-deploy.md (rollback first, ask later)
+3. Error taxonomy for the window:
+   provider/* dominant AND multi-capability → runbook-provider.md
+4. No promotion, no provider errors, gradual onset in quality metrics
+   → runbook-drift.md (analysis path — do NOT roll back)
+5. None of the above → app bug → ordinary engineering on-call.
+Every step: paste findings into the incident channel as you go.
+</code></pre></div>
+
+  <h2>Drift detection and the re-evaluation cadence</h2>
+  <p>
+    Drift is the failure mode with no triggering event: you changed nothing, and quality decayed anyway,
+    because the <em>inputs</em> changed. New product names your prompts have never seen, users asking about a
+    feature launched yesterday, document formats evolving under your RAG index, seasonal traffic shifts. Two
+    detection mechanisms, one cheap and one honest:
+  </p>
+  <ul>
+    <li><strong>Cheap proxies, continuously:</strong> input/output token length distributions, topic mix (a
+      lightweight classifier over queries), retrieval hit scores, cache hit rate, intervention rate. None
+      proves drift; a trend in two or more is a strong hint that costs almost nothing to compute.</li>
+    <li><strong>Scheduled re-evaluation, the honest check:</strong> on a cadence, run two eval passes —
+      the <em>frozen</em> suite against the live release (did the system change under a fixed exam? catches
+      provider-side change), and a <em>refreshed</em> suite sampled from recent real traffic, graded, against
+      the live release (did the exam change under a fixed system? catches world drift). The pair
+      disambiguates what a single score cannot.</li>
+  </ul>
+  <div class="codeblock"><div class="cb-head"><span>ops/reeval.py — scheduled, not heroic</span></div>
+<pre><code>"""Weekly re-evaluation: frozen suite + refreshed traffic sample.
+
+Cron: every Monday 06:00. Output: scores logged to the metrics store,
+ticket auto-filed if either score drops &gt; threshold vs 4-week median.
+"""
+from platform_lib import registry, run_suite, sample_recent_traffic, grade
+
+def weekly_reeval(capability: str):
+    release = registry.current(capability, env="prod")
+
+    # 1. Fixed exam, live system: catches provider/model-side change.
+    frozen = run_suite(f"evals/{capability}/frozen-v1", release)
+
+    # 2. Fresh exam from real traffic: catches world drift.
+    cases = sample_recent_traffic(capability, days=7, n=100,
+                                  redact_pii=True, stratify_by="topic")
+    refreshed = grade(cases, release, grader="claude-sonnet-4-5")  # pinned
+
+    log_scores(capability, release, frozen=frozen, refreshed=refreshed)
+    for name, scores in (("frozen", frozen), ("refreshed", refreshed)):
+        if regressed(scores, baseline_weeks=4, threshold=0.05):
+            file_ticket(capability, name, scores)   # ticket, not page
+</code></pre></div>
+  <p>
+    Cadence scales with stakes and traffic velocity: weekly for tier-1 customer-facing capabilities, monthly
+    for stable internal ones, plus an unscheduled run after any known world event (product launch, policy
+    change, provider model deprecation notice). And the refreshed samples don't just detect drift — they're
+    the raw material for the fix, becoming the next version of the eval suite.
+  </p>
+
+  <h2>Cost attribution — chargeback and showback</h2>
+  <p>
+    A platform without cost attribution has one number — the org's terrifying monthly API bill — and no way
+    to act on it. Attribution means every request carries <code>(tenant, capability, release, user_or_job)</code>
+    labels, token counts are logged per request, and costs roll up daily. Then a policy choice:
+  </p>
+  <ul>
+    <li><strong>Showback</strong> — each team sees its spend, trend and unit costs, but the platform holds the
+      budget. Start here: it changes behaviour surprisingly well on visibility alone ("why is our
+      cost-per-task 4× team B's?" is a self-answering question once dashboards exist), with zero billing
+      politics.</li>
+    <li><strong>Chargeback</strong> — costs land in tenant budgets. Stronger incentive, real friction:
+      arguments about shared costs (platform overhead, eval runs, canary duplicates — who pays for the
+      gate?), and the perverse incentive to skip evals to save money. If you charge back, price the safety
+      machinery into the platform fee, never per-use, or you've taxed the behaviour you require.</li>
+  </ul>
+  <p>
+    Either way, publish <strong>unit costs</strong>, not just totals: cost per task, per tenant, per release.
+    A rising total with flat unit cost is growth (good); flat traffic with rising unit cost is a regression
+    someone shipped (find the release in the registry — the label makes it one query).
+  </p>
+
+  <h2>The operational handover</h2>
+  <p>
+    A platform you can't hand over is a bus-factor-one liability. The handover pack is the proof that
+    operations is a system, not a person. Contents — and every item is something this track already built:
+  </p>
+  <ol>
+    <li><strong>The design doc</strong> (<a href="s74.html">Stage 74</a>), current, with the non-goals intact.</li>
+    <li><strong>The registry</strong> and how to answer its four questions; how to promote and roll back,
+      including decontamination steps.</li>
+    <li><strong>Dashboards</strong> — the eight metrics per capability, with the "normal" ranges annotated.
+      A dashboard without stated normals forces the new on-call to guess.</li>
+    <li><strong>Alert catalogue</strong> — every page and ticket rule, its threshold, its rationale, and which
+      runbook it points to. Any alert without a runbook link gets deleted or written up; there is no third state.</li>
+    <li><strong>The three runbooks</strong> plus triage, tested in a game day: pick a past incident, replay
+      it on paper with the incoming on-call driving, and fix everything they had to ask you.</li>
+    <li><strong>Cost model</strong> — attribution labels, dashboards, budgets, kill-switch procedure, the
+      dated self-host analysis (<a href="s76.html">Stage 76</a>).</li>
+    <li><strong>Cadences</strong> — re-eval schedule, rollback drill schedule, suite-refresh process, and who
+      owns each.</li>
+  </ol>
+  <p>
+    The test of a handover is behavioural, not documentary: <strong>the incoming team runs an incident
+    game-day without you in the room.</strong> Every question they'd have asked you becomes a line in a
+    runbook. When the game day generates no questions, the handover is done — and you have, in the honest
+    sense of the phrase, delivered a platform.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Measuring cost per request instead of per task.</strong> Retries and multi-step agents make
+      request cost flat while task cost explodes. Per-task is the honest unit.</li>
+    <li><strong>One undifferentiated error rate.</strong> Without the taxonomy, every incident starts with an
+      hour of log spelunking to learn what kind of failure it even is.</li>
+    <li><strong>Paging on quality metrics.</strong> They're noisy and slow; pages train on-call. Quality
+      trends are tickets; symptoms users feel right now are pages.</li>
+    <li><strong>No spend-rate alert.</strong> The AI-specific incident is a healthy-looking system burning
+      money. Rate-of-spend per tenant, with a kill switch.</li>
+    <li><strong>Rolling back on drift.</strong> There's no good config to roll back to — yesterday's release
+      faces the same changed world. The registry check exists to prevent exactly this reflex.</li>
+    <li><strong>A frozen eval suite forever.</strong> It measures the world of six months ago. The refreshed
+      pass and suite-update cadence are what keep "passing" meaningful.</li>
+    <li><strong>Grading re-evals with an unpinned grader.</strong> A grader model update shifts every score
+      and manufactures fake drift. Pin the grader; version its prompt.</li>
+    <li><strong>Chargeback that taxes safety.</strong> Bill eval runs per-use and teams will skip evals.
+      Safety machinery goes in the platform fee.</li>
+    <li><strong>Handover as a documents dump.</strong> Untested runbooks are fiction. The game day is the
+      handover.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Observability sees symptoms, not meaning.</strong> All the metrics can be green while the
+      system gives subtly wrong answers to a class of query nobody measures. Intervention rate and refreshed
+      evals narrow this gap; nothing closes it.</li>
+    <li><strong>Drift detection lags.</strong> Weekly re-evals catch weekly-scale drift; a same-day world
+      event (a product recall, a breaking news topic) reaches users before any cadence. For those, the
+      mitigation is editorial, not statistical: a fast path to inject updated context or a topical block.</li>
+    <li><strong>Proxy metrics can all move for innocent reasons.</strong> A marketing campaign changes topic
+      mix without any quality problem. Proxies open investigations; only graded evals close them.</li>
+    <li><strong>Provider incidents cap your availability.</strong> Multi-provider failover helps but doubles
+      the eval and prompt-maintenance surface — every failover pair needs its own gate evidence. Most teams
+      should accept the dependency for most tiers and design honest degraded modes instead.</li>
+    <li><strong>Attribution precision has diminishing returns.</strong> Allocating shared platform overhead to
+      the third decimal wastes the finance meeting. Get requests labelled and unit costs published; refine
+      only when a decision depends on it.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Add metrics emission to the CareAssist answerer: per-request <code>(tenant, capability, release)</code>
+      labels, token counts, latency segments, and taxonomy-tagged errors. A JSONL metrics log plus a small
+      aggregation script is a complete implementation.</li>
+    <li>Build the dashboard (a static HTML page over the aggregates is fine): the eight metrics, with
+      annotated normal ranges.</li>
+    <li>Write <code>capstone/platform/runbooks/</code> — <code>triage.md</code> plus the three class
+      runbooks, specific to CareAssist: real capability names, real registry commands, real cache-flush
+      steps.</li>
+    <li>Implement <code>ops/reeval.py</code> against your Stage 29 suite: frozen pass plus a refreshed pass
+      over sampled logged traffic; run it twice a week apart and write down what moved and why.</li>
+    <li>Run the game day: have someone else (or yourself, a week later, cold) resolve a simulated incident —
+      a planted bad release and a planted provider outage — using only the runbooks. Fix every gap they hit.
+      That completed game day is the track's capstone deliverable.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      Quality complaints are rising. Error rate flat, latency flat, no recent promotions in the registry.
+      Which class, and what do you do?
+      <details><summary>Answer</summary>
+        <p>The signature of drift: gradual, no deploy alignment, no provider errors. Confirm with the proxy
+        set (topic mix, token lengths, retrieval scores, intervention rate) and then the honest check — run
+        the frozen suite (if it still passes, the system didn't change) and a refreshed suite from recent
+        traffic (if it fails, the world did). Do not roll back — there's nothing to roll back to. Fix
+        forward: refresh the eval suite from current traffic, retune prompts/retrieval against it, possibly
+        re-ingest, and ship the fix through the normal gate.</p>
+      </details>
+    </li>
+    <li>
+      Design the spend-rate alert: what exactly do you compare, and what's the automated response?
+      <details><summary>Answer</summary>
+        <p>Per-tenant (and per-capability) cost per minute against a rolling baseline for that hour-of-week —
+        traffic is cyclic, so a flat threshold false-positives every Monday morning. Page at something like
+        3× baseline sustained 10 minutes; at a higher bound (say 10× or an absolute hourly cap) trip the
+        per-tenant kill switch automatically — pausing one tenant is recoverable, a five-figure overnight
+        burn is not. The alert body links the top spending (capability, release) so the on-call lands one
+        query from the cause.</p>
+      </details>
+    </li>
+    <li>
+      Your Monday re-eval shows the frozen suite's score dropped 6 points with no release change on your
+      side. What are the hypotheses, in order, and how do you check each?
+      <details><summary>Answer</summary>
+        <p>(1) The grader changed — did the grader model id or grader prompt version move? Check first
+        because it manufactures fake drift and costs nothing to check. (2) Provider-side behaviour change
+        under your pinned model id — check the provider changelog/status, and diff a handful of frozen-case
+        outputs against last week's stored outputs; changed outputs on identical inputs and config is the
+        confirmation. (3) An unversioned surface changed — retrieval index re-ingested, a serving-layer
+        preamble edited; check the manifest coverage. (4) Sampling noise — re-run with more repeats before
+        acting on a small delta. Note the frozen suite pointing at the system, not the world, is exactly why
+        the frozen/refreshed pair exists.</p>
+      </details>
+    </li>
+    <li>
+      Finance wants full chargeback next quarter. Argue the sequencing and the one pricing rule you'd insist on.
+      <details><summary>Answer</summary>
+        <p>Sequence: labels and unit-cost dashboards first (showback), one quarter of stable numbers, then
+        chargeback — you cannot bill on numbers teams haven't seen and disputed. Showback alone usually
+        captures most of the behaviour change. The rule: safety and quality machinery — eval runs, canary
+        duplicates, shadow traffic, guardrail calls — is priced into the flat platform fee, never per-use.
+        Bill evals per-run and you've created a financial incentive to skip the gate, which is the platform
+        taxing the behaviour it exists to require.</p>
+      </details>
+    </li>
+    <li>
+      What makes an operational handover complete?
+      <details><summary>Answer</summary>
+        <p>A behavioural test, not a document count: the incoming team resolves a game-day incident — a
+        planted bad deploy, a simulated provider outage — using only the pack, with the outgoing owner out
+        of the room. Every question they would have asked becomes a runbook line; when a game day generates
+        no questions, it's done. The pack itself: current design doc, registry and promotion/rollback
+        procedure with decontamination, dashboards with annotated normals, an alert catalogue where every
+        alert links a runbook, the triage plus three class runbooks, the cost model and kill switch, and the
+        cadences with named owners.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s77"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"What metrics would you track for an LLM system in production?"</summary>
+    <p>A deliberately short list per capability, each predicting a specific harm: cost per completed task —
+    not per request, because retries hide there; p95 for time-to-first and last token; error rate broken down
+    by a taxonomy (provider, schema, guardrail, tool, context) so incidents are diagnosable; guardrail
+    trigger rate; intervention rate — how often humans override the output, which is the honest quality
+    signal; feedback trend; token volumes; cache hit rate as an early drift symptom. Everything labelled by
+    tenant, capability and release, so any anomaly joins to the registry in one query.</p>
+  </details>
+  <details>
+    <summary>"How do you tell a bad deploy from drift from a provider issue?"</summary>
+    <p>Onset shape plus taxonomy plus the registry. Step change aligned with a promotion: bad deploy — roll
+    back first, diagnose after. Taxonomy flooding with provider errors across multiple capabilities at once:
+    provider incident — engage degraded mode; you can't fix their side. Gradual sag in quality proxies with
+    no promotion and no errors: drift — and crucially you don't roll back, because yesterday's config faces
+    the same changed world; you re-evaluate against current traffic and fix forward. The first triage line is
+    always the registry check, because it forks the whole response.</p>
+  </details>
+  <details>
+    <summary>"How do you detect drift in a system nobody has touched?"</summary>
+    <p>Cheap proxies continuously — token length distributions, topic mix, retrieval scores, cache hit rate,
+    intervention rate — as tripwires, and scheduled re-evaluation as the honest check: a frozen suite against
+    the live release catches the system changing under a fixed exam, and a refreshed suite sampled and graded
+    from recent real traffic catches the world changing under a fixed system. The pair disambiguates what a
+    single score can't, and the refreshed samples become the next version of the eval suite, so detection
+    feeds repair.</p>
+  </details>
+  <details>
+    <summary>"How would you keep AI costs under control across many teams?"</summary>
+    <p>Attribution first: every request labelled by tenant, capability and release, unit costs — cost per
+    task — published per team. Showback before chargeback; visibility alone changes behaviour. A spend-rate
+    page per tenant against a rolling baseline with a kill switch, because the AI-specific incident is a
+    healthy-looking system burning money. Structural levers from the serving stage: routing, caching, batch
+    APIs. And if chargeback comes, safety machinery is in the platform fee, never per-use — don't tax the
+    evals you require.</p>
+  </details>
+  <details>
+    <summary>"What's your on-call philosophy for AI systems?"</summary>
+    <p>Pages are for actionable, urgent, user-felt symptoms: sustained error or SLO breach on a tier-1
+    capability, guardrail step changes, spend-rate runaways, provider hard-down without degraded mode.
+    Quality trends are tickets — they're noisy and slow, and paging on them trains people to ignore the
+    pager. Every alert links a runbook or it doesn't exist. And the runbooks are tested in game days, because
+    an unrehearsed runbook is a hypothesis.</p>
+  </details>
+  <details>
+    <summary>"You're leaving the team. How do you hand over the platform?"</summary>
+    <p>A pack that's mostly artifacts that already exist if the platform was run well — design doc, registry
+    procedures including rollback decontamination, dashboards with annotated normal ranges, an alert
+    catalogue with runbook links, triage plus the three class runbooks, cost model, cadences with owners —
+    and then the actual handover: a game day where the incoming team resolves planted incidents without me in
+    the room. Their questions become runbook lines; a silent game day is the definition of done.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name the ~8 metrics and the harm each predicts, and defend cost-per-task over cost-per-request</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can write an error taxonomy and explain what it buys during triage</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can sort signals into page / ticket / dashboard and justify each</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can run the three-class triage and know why drift is never rolled back</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can explain the frozen/refreshed re-eval pair and what each catches</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can design showback→chargeback and state the don't-tax-safety rule</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I know the handover pack contents and its behavioural completion test</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: metrics, dashboard, runbooks, re-eval job, and a completed game day</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s77.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

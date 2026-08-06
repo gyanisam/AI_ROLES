@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serving &amp; scaling: latency budgets, caching, GPU economics</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s76">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t12.html">⚙️ Track 12 · MLOps &amp; AI Platform Operations</a></div>
+  <h1>Serving &amp; scaling: latency budgets, caching, GPU economics</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Serving AI at scale is an arithmetic discipline — decompose the latency budget to find where the
+    milliseconds actually go, cache what repetition allows, batch what latency tolerates, and do the
+    tokens-per-second-per-dollar math before anyone says "let's self-host".
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    <a href="s17.html">Stage 17</a> taught cost and latency optimisation for a single application: caching,
+    routing, prompt trimming. This stage is the platform view of the same problem — when you serve many
+    tenants, the questions become structural: where does the latency budget go and who owns each slice, which
+    caching layers are safe, when does batching pay, and — the question every platform team gets asked
+    eventually — <em>should we run the models ourselves?</em> That last one is answered with arithmetic, not
+    opinions, and <a href="s55.html">Stage 55</a> gave you the self-hosting mechanics; this stage gives you
+    the economics.
+  </p>
+  <p>
+    Interview relevance is direct: "our p95 is 8 seconds, walk me through how you'd attack it" and "make the
+    case for or against self-hosting at our volume" are staple system-design questions for AI platform roles,
+    and both are pure this-stage material.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching" target="_blank" rel="noopener">Anthropic: prompt caching</a></div>
+      <div class="w-why">Provider-side prefix caching: what's cacheable, TTLs, and the pricing (cache writes cost more, cache reads far less). The numbers here feed the worked examples below.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.anthropic.com/en/api/batch-processing" target="_blank" rel="noopener">Anthropic: batch processing</a></div>
+      <div class="w-why">The 50% batch discount is the largest single cost lever for non-interactive workloads. Know the constraints: async, up to 24h turnaround.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.vllm.ai/en/latest/" target="_blank" rel="noopener">vLLM documentation</a></div>
+      <div class="w-why">The reference open-source serving stack: continuous batching, PagedAttention, throughput vs latency trade-offs. Read the serving concepts even if you never self-host — they explain provider behaviour too.</div>
+      <div class="w-meta">~30 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=llm+inference+optimization+continuous+batching+kv+cache" target="_blank" rel="noopener">Search: <em>"LLM inference optimization continuous batching KV cache"</em></a></div>
+      <div class="w-why">Several strong talks explain why LLM serving throughput is a memory-bandwidth game. Watch one that shows real tokens/sec measurements.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>Latency budget decomposition — find out where the time goes</h2>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 250" role="img" aria-label="A request's wall-clock time decomposes into network, queue, inference (prefill plus decode), and postprocess segments. Exact and semantic caches sit in front and can short-circuit the expensive inference segment entirely.">
+      <defs>
+        <marker id="a76" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="20" class="tag mut">Where a 7 s request actually goes</text>
+
+      <rect class="box" x="16" y="36" width="70" height="44" rx="7"/>
+      <text x="26" y="55" class="s">network</text>
+      <text x="26" y="71" class="s mut">~100 ms</text>
+
+      <rect class="box" x="116" y="36" width="70" height="44" rx="7"/>
+      <text x="128" y="55" class="s">queue</text>
+      <text x="126" y="71" class="s mut">~200 ms</text>
+
+      <rect class="box-a" x="216" y="36" width="300" height="44" rx="7"/>
+      <text x="232" y="55" class="h">inference</text>
+      <text x="232" y="71" class="s mut">prefill ~500 ms · decode ~5.5 s — the bulk</text>
+
+      <rect class="box" x="546" y="36" width="100" height="44" rx="7"/>
+      <text x="558" y="55" class="s">postprocess</text>
+      <text x="558" y="71" class="s mut">~300 ms</text>
+
+      <g class="ln">
+        <path d="M86 58 H116" marker-end="url(#a76)"/>
+        <path d="M186 58 H216" marker-end="url(#a76)"/>
+        <path d="M516 58 H546" marker-end="url(#a76)"/>
+        <path d="M646 58 H690" marker-end="url(#a76)"/>
+      </g>
+      <text x="690" y="62" class="s" fill="var(--ok)">reply</text>
+
+      <text x="16" y="120" class="tag mut">Cache layers — skip the expensive part</text>
+      <rect class="box" x="16" y="132" width="180" height="48" rx="8"/>
+      <text x="32" y="152" class="h">exact cache</text>
+      <text x="32" y="170" class="s mut">same string → stored answer</text>
+      <rect class="box" x="226" y="132" width="200" height="48" rx="8"/>
+      <text x="242" y="152" class="h">semantic cache</text>
+      <text x="242" y="170" class="s mut">similar query → stored answer</text>
+      <g class="ln">
+        <path d="M106 132 V96 H300" marker-end="url(#a76)"/>
+        <path d="M326 132 V110 H420" marker-end="url(#a76)"/>
+      </g>
+      <text x="120" y="110" class="s" fill="var(--ok)">hit: short-circuits inference</text>
+      <text x="452" y="152" class="s mut">miss → full pipeline above;</text>
+      <text x="452" y="170" class="s" fill="var(--bad)">stale hits need version keys + TTL</text>
+    </svg>
+    <figcaption>
+      Instrument the segment boundaries before optimising anything: here decode dominates, so output length is
+      the first lever — and caches, when they hit, delete the whole inference segment, which is why their
+      staleness discipline matters as much as their hit rate.
+    </figcaption>
+  </figure>
+  <p>
+    "The AI is slow" is not a diagnosis. A request's wall-clock time decomposes into segments, each owned by a
+    different part of the system and each attacked differently. Instrument these boundaries first — you cannot
+    optimise a budget you haven't measured:
+  </p>
+  <table>
+    <thead><tr><th>Segment</th><th>Typical share</th><th>You attack it with</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Network</strong> (client→you→provider, TLS, region hops)</td><td>50–300 ms</td>
+          <td>Same-region deployment as the provider endpoint, connection reuse, HTTP/2.</td></tr>
+      <tr><td><strong>Your pre-work</strong> (auth, retrieval, prompt assembly)</td><td>50–2000 ms</td>
+          <td>Parallelise retrieval with anything else; cache embeddings; tune the retriever — RAG lookup is often the hidden hog.</td></tr>
+      <tr><td><strong>Provider queue + prefill</strong> (time to first token)</td><td>200–1500 ms</td>
+          <td>Shorter prompts, prompt caching (cached prefixes skip re-prefill), smaller/faster model where quality allows.</td></tr>
+      <tr><td><strong>Decode</strong> (output tokens × per-token time)</td><td>often the majority</td>
+          <td>Fewer output tokens — the single biggest lever. Cap max_tokens, ask for terse formats, stream so perceived latency drops.</td></tr>
+      <tr><td><strong>Your post-work</strong> (parsing, guardrails, storage)</td><td>10–500 ms</td>
+          <td>Run guardrail checks on the stream, not after completion; async the storage.</td></tr>
+    </tbody>
+  </table>
+  <p>Worked example — a RAG answer with a measured p95 of 6.2 s:</p>
+  <div class="codeblock"><div class="cb-head"><span>latency budget — worked decomposition</span></div>
+<pre><code>segment                     p95      note
+network (client↔api)        180 ms
+retrieval (hybrid + rerank) 900 ms   rerank model is 600 of this
+prompt assembly              40 ms
+time-to-first-token        1100 ms   8k-token prompt, no caching
+decode: 450 tokens         2250 ms   ~5 ms/token effective
+guardrail check (post)      600 ms   full-answer check, blocking
+parse + store               130 ms
+                           ------
+                           5200 ms  (p95 tail adds ~1s of queue noise → 6.2 s)
+
+attack plan, in value order:
+1. cap answers at 250 tokens + terse format        -1000 ms
+2. prompt-cache the 6k-token static prefix          -700 ms  (prefill mostly skipped)
+3. stream + guardrail-on-stream                     -600 ms  perceived; check overlaps decode
+4. cheaper reranker on top-20 only                  -400 ms
+→ projected p95 ≈ 3.5 s, perceived first-token &lt; 1 s
+</code></pre></div>
+  <div class="note key">
+    <span class="label">The two numbers that matter</span>
+    <strong>Time to first token</strong> (perceived responsiveness — streaming makes users judge you on this)
+    and <strong>time to last token</strong> (what downstream systems and SLOs see). They have different levers:
+    TTFT is prompt length, caching and model choice; TTLT adds output length, which is why "make the model
+    stop writing essays" beats almost every infrastructure optimisation you can buy.
+  </div>
+
+  <h2>Caching layers — exact, semantic, and the staleness trap</h2>
+  <p>Three distinct layers, often confused; they cache different things and fail differently:</p>
+  <table>
+    <thead><tr><th>Layer</th><th>What's stored</th><th>Hit condition</th><th>Risk</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Provider prompt cache</strong></td><td>The processed <em>prefix</em> (KV state) of your prompt</td>
+          <td>Identical prefix, within TTL</td><td>Low — output still generated fresh. Costs: cache writes are billed at a premium, reads at a deep discount, so it pays only if the prefix is reused within the TTL.</td></tr>
+      <tr><td><strong>Exact response cache</strong></td><td>The full response, keyed by hash(release, normalized input, context)</td>
+          <td>Byte-identical key</td><td>Low if the key includes everything that shapes the answer — release version, user permissions, retrieved-corpus version. Omit one and you serve wrong answers, not just stale ones.</td></tr>
+      <tr><td><strong>Semantic cache</strong></td><td>The full response, keyed by embedding similarity to past queries</td>
+          <td>similarity ≥ threshold</td><td>High — see below.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The semantic cache is the seductive one: "how do I reset my password?" and "password reset help" hit the
+    same entry, and hit rates of 20–40% on support-style traffic are real. Two failure modes make it a
+    sharp tool:
+  </p>
+  <ul>
+    <li><strong>False hits.</strong> "Cancel my subscription" and "how do I cancel my subscription?" are
+      near-identical in embedding space — one is an instruction, one is a question. At any threshold, some
+      pairs of importantly-different queries fall inside it. Mitigate with a high threshold, an intent check,
+      and never semantic-caching anything personalised or permissioned.</li>
+    <li><strong>Staleness — the one that compounds.</strong> A semantic cache doesn't just serve one stale
+      answer; it serves the stale answer to an expanding neighbourhood of future similar queries. If the
+      underlying doc changed, or a bad release wrote entries (<a href="s75.html">Stage 75</a>'s contamination
+      trap), the cache re-broadcasts the wrong answer indefinitely. Mitigations: short TTLs, keying entries by
+      release version <em>and</em> corpus version so either bump invalidates, and an explicit flush in the
+      rollback and re-ingestion runbooks.</li>
+  </ul>
+  <div class="note warn">
+    <span class="label">Rule of thumb</span>
+    Exact caching is a free lunch if the key is honest. Provider prompt caching is a free lunch if the prefix
+    is stable and reused. Semantic caching is <em>engineering</em>: it needs a threshold study on your real
+    traffic, invalidation wiring, and an exclusion list — earn the hit rate, don't assume it.
+  </div>
+
+  <h2>Batching — throughput's best friend, latency's enemy</h2>
+  <ul>
+    <li><strong>Provider batch APIs</strong>: for anything that doesn't need an answer now — overnight
+      summarisation, re-embedding a corpus, bulk classification, eval suite runs — the batch API is typically
+      <strong>50% off</strong> with results within 24h (usually much faster). At platform level, your job is
+      to <em>find</em> the batchable traffic: tenants habitually call the interactive API for jobs a queue
+      would serve better. Moving one nightly 2M-token pipeline to batch is often the quarter's easiest cost win.</li>
+    <li><strong>Continuous batching (self-hosted)</strong>: GPU inference throughput comes from processing many
+      sequences per forward pass. Modern servers (vLLM et al.) admit new requests into the running batch as
+      others finish. The dial: bigger effective batches raise tokens/sec/GPU and raise per-request latency.
+      You tune it per workload tier — interactive pools favour latency, offline pools run hot.</li>
+    <li><strong>Client-side micro-batching</strong>: for embeddings especially — one call with 100 inputs beats
+      100 calls, on both cost-per-call overhead and rate limits.</li>
+  </ul>
+
+  <h2>GPU economics — the worked example</h2>
+  <p>
+    Whether you rent GPUs or buy provisioned throughput, the unit that makes decisions comparable is
+    <strong>cost per million tokens</strong>. Here's the arithmetic pattern (illustrative numbers — plug in
+    current prices, which move):
+  </p>
+  <div class="codeblock"><div class="cb-head"><span>gpu_economics.py — the arithmetic that decides self-hosting debates</span></div>
+<pre><code>"""Cost per 1M output tokens for a self-hosted open model. Illustrative prices."""
+
+gpu_hourly = 3.50          # $/hr for one rented H100-class GPU
+gpus = 2                   # model needs 2 for the target model + KV headroom
+peak_tps = 2400            # measured tokens/sec at full continuous batching, both GPUs
+utilisation = 0.35         # fraction of capacity actually used, averaged over 24h
+
+# Effective throughput is what you actually serve, not what the box can do.
+effective_tps = peak_tps * utilisation                      # 840 tok/s
+tokens_per_hour = effective_tps * 3600                      # ~3.02M
+cost_per_hour = gpu_hourly * gpus                           # $7.00
+cost_per_1m = cost_per_hour / (tokens_per_hour / 1e6)       # ≈ $2.31 / 1M tokens
+
+print(f"effective: {effective_tps:.0f} tok/s")
+print(f"cost per 1M tokens: ${cost_per_1m:.2f}")
+
+# The kicker: utilisation is the whole game.
+for u in (0.10, 0.35, 0.70):
+    c = cost_per_hour / ((peak_tps * u * 3600) / 1e6)
+    print(f"utilisation {u:.0%}: ${c:.2f} / 1M tokens")
+# → 10%: $8.10   35%: $2.31   70%: $1.16
+</code></pre></div>
+  <p>
+    Read the last three lines twice. <strong>The GPU bills by the hour whether it's generating or idle</strong>,
+    so cost per token is inversely proportional to utilisation. An API provider aggregates thousands of
+    customers and runs their fleet hot; your two rented GPUs serve your spiky traffic at 10–35% utilisation
+    unless you deliberately fill the troughs with batch work. That single fact decides most
+    self-host-vs-API arguments.
+  </p>
+
+  <h2>Self-hosted vs API — the trade-off math</h2>
+  <p>The honest comparison has four terms; teams usually argue about only the first:</p>
+  <ol>
+    <li><strong>Unit cost.</strong> Self-host cost/1M tokens (above, at <em>your</em> realistic utilisation)
+      vs the API sheet price for equivalent quality — and "equivalent quality" needs an eval, because if the
+      open model needs 20% more tokens of prompting and retries to match output quality, its effective price
+      rises 20%.</li>
+    <li><strong>Engineering cost.</strong> Serving stack, GPU capacity management, model updates, security
+      patching, an on-call rotation that now includes CUDA errors. Realistically a fraction-to-whole engineer
+      ongoing; at a loaded cost of $100k+/yr, that's the price of tens of billions of API tokens — a floor
+      below which self-hosting can't win on money alone.</li>
+    <li><strong>Capability gap.</strong> Frontier API models vs the best open model you can serve — for some
+      workloads (classification, extraction, embedding) open models are at parity; for hard reasoning they
+      may not be. The eval decides, per workload.</li>
+    <li><strong>The non-cost reasons.</strong> Data residency and PHI constraints, air-gapped environments,
+      latency floors (on-prem can beat a WAN round trip), fine-tuned model ownership. These are often the
+      <em>real</em> reason to self-host, and they're legitimate — just don't dress a compliance decision as a
+      cost win. (<a href="s55.html">Stage 55</a> covers the how.)</li>
+  </ol>
+  <div class="codeblock"><div class="cb-head"><span>break-even sketch</span></div>
+<pre><code>API route:   $3.00 / 1M output tokens (sheet price, frontier-class)
+Self-host:   $2.31 / 1M at 35% utilisation  + engineering
+Engineering: 0.5 FTE ≈ $75k/yr ≈ $6,250/month
+
+monthly volume where self-host saves money:
+  savings/1M = 3.00 − 2.31 = $0.69
+  break-even = 6250 / 0.69 ≈ 9,060M tokens ≈ 9B tokens/month
+
+→ below ~9B tokens/month, the API is cheaper even with favourable
+  utilisation. And this assumed quality parity — check it with evals.
+→ at 10% utilisation, self-host costs $8.10/1M and NEVER breaks even.
+</code></pre></div>
+  <p>
+    The template survives any price changes: <em>(api_price − selfhost_price_at_your_utilisation) × volume
+    vs engineering cost</em>. Run it with current numbers and your measured utilisation, present the sheet,
+    and the meeting gets short. Also compare against the cheaper API tiers first — routing easy traffic to a
+    small fast model (<a href="s17.html">Stage 17</a>) plus batch discounts often captures most of the saving
+    with none of the ops burden.
+  </p>
+
+  <h2>Capacity planning and degradation</h2>
+  <ul>
+    <li><strong>Rate limits are a shared resource.</strong> One tenant's runaway retry loop can exhaust the
+      org's provider quota. The platform enforces per-tenant token budgets and concurrency caps <em>below</em>
+      the provider limit, so one tenant's incident stays one tenant's incident.</li>
+    <li><strong>Backpressure beats retries.</strong> On 429/529s, exponential backoff with jitter and a
+      circuit breaker; a fleet of clients retrying hot turns a provider hiccup into a self-inflicted outage.</li>
+    <li><strong>Design the degraded mode now.</strong> When the primary model is unavailable: which workloads
+      fail over to a secondary model (accepting an evaluated quality drop), which queue, and which fail
+      closed? A tier-1 clinical capability fails closed with a clear message; a tier-3 summariser queues.
+      Writing this down is <a href="s77.html">Stage 77</a>'s incident-response input.</li>
+  </ul>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Optimising before decomposing.</strong> Teams buy faster infrastructure while 60% of the
+      latency is the model writing 500-token answers nobody reads. Measure the segments first.</li>
+    <li><strong>Ignoring output length as a lever.</strong> Decode time scales with output tokens. Capping and
+      tersening output is routinely worth more than any infra change, and it cuts cost simultaneously.</li>
+    <li><strong>Semantic caching without invalidation wiring.</strong> The cache re-broadcasts stale or
+      contaminated answers to every similar future query. TTLs, release/corpus version keys, and runbook
+      flushes are mandatory, not optional.</li>
+    <li><strong>Dishonest exact-cache keys.</strong> Omitting user permissions or corpus version from the key
+      serves <em>wrong</em> answers, including cross-tenant leaks — worse than no cache.</li>
+    <li><strong>Quoting self-host cost at 100% utilisation.</strong> Nobody runs at 100%. Cost per token at
+      your realistic 24h-average utilisation is the only honest number.</li>
+    <li><strong>Comparing self-host against your current API bill instead of your optimised one.</strong>
+      Route, cache and batch first; the remaining bill is the fair comparator.</li>
+    <li><strong>Letting interactive and batch share one capacity pool.</strong> Batch work eats the headroom
+      and p95 spikes exactly when traffic peaks. Separate pools or strict priority.</li>
+    <li><strong>Retry storms.</strong> Aggressive client retries against a struggling endpoint amplify the
+      outage. Backoff, jitter, circuit breakers.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>The arithmetic uses prices that move.</strong> Provider prices, GPU rents and open-model
+      quality all shift quarterly. The <em>method</em> is durable; re-run the numbers before any decision, and
+      date every cost analysis you write.</li>
+    <li><strong>You can't budget what you don't control.</strong> Provider queue time varies with their load;
+      you can measure and route around it, not fix it. SLOs must leave room for provider tail latency, or be
+      written as objectives on the parts you control.</li>
+    <li><strong>Caching helps repeated traffic only.</strong> Long-tail, personalised or agentic traffic has
+      low hit rates; measure your repetition before promising cache savings.</li>
+    <li><strong>Throughput numbers are workload-specific.</strong> Tokens/sec depends on prompt/output length
+      mix, batch size and sequence lengths. Benchmark with <em>your</em> traffic shape, not the number from a
+      blog post.</li>
+    <li><strong>This stage optimises serving, not quality.</strong> Every lever here (smaller model, capped
+      output, caching) can degrade answers. Each one goes through the <a href="s75.html">Stage 75</a> gate
+      like any other release change.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Instrument the CareAssist answerer with per-segment timing (network / retrieval / TTFT / decode /
+      guardrail / post) and produce a real decomposition table for 50 requests:
+      <code>capstone/platform/latency-budget.md</code>.</li>
+    <li>Execute the top two items of your attack plan (typically: output cap + prompt-cache the static
+      prefix) and record before/after p50/p95 — through the eval gate, since output capping is a behaviour
+      change.</li>
+    <li>Add an exact response cache keyed by (release id, corpus version, user role, normalised query) and
+      measure the hit rate over your test traffic; write one paragraph on why you did or didn't add a
+      semantic layer.</li>
+    <li>Write <code>capstone/platform/selfhost-analysis.md</code>: the break-even template with current
+      real prices for an open model that passes your eval suite, your projected volume and an honest
+      utilisation estimate. End with a dated recommendation.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      p95 is 8 s. TTFT is 900 ms. Where is the time, and what's your first move?
+      <details><summary>Answer</summary>
+        <p>If first token arrives at 900 ms, roughly 7 s is decode (or post-work) — the model is writing a
+        long answer, or post-processing blocks. First move: measure output token counts at p95; almost
+        certainly you cap max_tokens, prompt for terse format, and stream so perceived latency collapses to
+        the 900 ms TTFT. Only after output length is controlled do infra changes earn attention.</p>
+      </details>
+    </li>
+    <li>
+      Your exact response cache shows a 30% hit rate and support starts reporting users seeing other
+      customers' account details. What did the cache key omit?
+      <details><summary>Answer</summary>
+        <p>Something user-scoped — user id/permissions, tenant id, or session context that shaped the
+        original answer. An exact cache is only safe if the key includes <em>everything</em> that influences
+        the response: release version, corpus version, user identity/role for personalised answers, locale.
+        Immediate action: flush the cache and disable it, fix the key, and treat it as a data-leak incident,
+        not a performance bug.</p>
+      </details>
+    </li>
+    <li>
+      A teammate proposes a semantic cache with a 0.80 similarity threshold to hit a 40% hit-rate target.
+      What do you require before shipping?
+      <details><summary>Answer</summary>
+        <p>A threshold study on real traffic: sample query pairs at various similarities and human-label
+        whether the cached answer is genuinely correct for the new query — 0.80 is almost certainly too loose
+        (instruction-vs-question pairs and negation live above it). An exclusion policy: nothing personalised,
+        permissioned, or time-sensitive. Invalidation wiring: TTL, keys carrying release and corpus versions,
+        flush steps in the rollback and re-ingestion runbooks. And a monitored false-hit metric after launch.
+        The hit-rate target is achieved after those, at whatever threshold survives the study.</p>
+      </details>
+    </li>
+    <li>
+      Marketing wants "all our AI on our own GPUs to save money". Volume: 800M tokens/month. GPU route costs
+      $2.30/1M at an optimistic 35% utilisation vs $3.00 API. Rule.
+      <details><summary>Answer</summary>
+        <p>Savings: 0.70 × 800 = $560/month. Any engineering cost above ~0.07 FTE erases it — and serving
+        infrastructure realistically costs several times that in ongoing attention, before the quality-parity
+        eval and the utilisation risk (at their real utilisation, likely under 35%, the "saving" may be
+        negative). Recommend: stay on the API; capture savings via routing cheap traffic to smaller models,
+        prompt caching, and moving batch workloads to the 50%-off batch API. Revisit if volume grows ~10× or
+        a non-cost driver (residency, fine-tuned ownership) appears — and say so in a dated document.</p>
+      </details>
+    </li>
+    <li>
+      Why does a provider run the same GPUs cheaper per token than you can?
+      <details><summary>Answer</summary>
+        <p>Utilisation, mostly: they aggregate thousands of customers' uncorrelated traffic, so their fleet
+        runs near capacity around the clock, while your dedicated GPUs idle through your troughs — and cost
+        per token is inversely proportional to utilisation. Add scale purchasing of hardware and power,
+        mature serving stacks (continuous batching, prefix sharing across customers where safe), and
+        amortised engineering. You can partially close the gap by filling troughs with batch work — which is
+        precisely what the arithmetic in this stage prices.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s76"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Our AI feature's p95 is 8 seconds. How do you attack it?"</summary>
+    <p>Decompose before optimising: instrument network, retrieval and pre-work, time to first token, decode,
+    and post-work, and get a per-segment p95 table. In practice the top finding is decode — output length —
+    so the first levers are capping and tersening output, then prompt caching the static prefix to cut
+    prefill, streaming to fix perceived latency, and parallelising or trimming retrieval. Infra changes come
+    last, once the table proves where the time is. And any lever that changes behaviour, like output capping
+    or a smaller model, goes through the eval gate like a release.</p>
+  </details>
+  <details>
+    <summary>"When is a semantic cache a bad idea?"</summary>
+    <p>When answers are personalised or permissioned — similarity-keyed reuse across users is a leak by
+    design. When content changes under it — it re-broadcasts stale answers to a growing neighbourhood of
+    similar queries unless entries are keyed by release and corpus version and flushed on rollback and
+    re-ingestion. And when traffic is long-tail, where the hit rate never pays for the false-hit risk. Exact
+    caching with an honest key is the safe default; semantic caching is earned with a threshold study.</p>
+  </details>
+  <details>
+    <summary>"Make the case for or against self-hosting models at our volume."</summary>
+    <p>It's four terms of arithmetic. Unit cost: self-host cost per million tokens at your <em>realistic</em>
+    utilisation — cost per token is inversely proportional to utilisation because GPUs bill idle — versus the
+    API price after you've already routed, cached and batched. Engineering: a standing fraction of an
+    engineer, which sets a volume floor below which self-hosting can't win. Quality parity, decided by evals
+    not vibes. And the non-cost drivers — residency, air-gap, fine-tuned ownership — which are often the real
+    justification and shouldn't be dressed as savings. I'd present the break-even volume and a dated
+    recommendation.</p>
+  </details>
+  <details>
+    <summary>"What's the difference between prompt caching and response caching?"</summary>
+    <p>Prompt caching is provider-side reuse of the processed prompt <em>prefix</em> — the KV state — so
+    prefill is skipped on repeated prefixes; the output is still generated fresh, so it's behaviour-safe, and
+    the economics work when a stable prefix is reused within the TTL since writes bill at a premium and reads
+    at a discount. Response caching stores the finished answer on your side and skips the model entirely —
+    bigger savings, but correctness now depends entirely on the cache key including everything that shaped
+    the answer.</p>
+  </details>
+  <details>
+    <summary>"How do you stop one tenant from taking down the platform?"</summary>
+    <p>Per-tenant budgets and concurrency caps enforced below the shared provider limit, so a runaway retry
+    loop exhausts its own allocation and not the org's quota. Plus backpressure discipline — backoff with
+    jitter and circuit breakers so clients don't amplify a provider hiccup — and separate capacity pools or
+    strict priority between interactive and batch, so bulk jobs can't eat interactive headroom at peak.</p>
+  </details>
+  <details>
+    <summary>"Why is output length the biggest latency lever?"</summary>
+    <p>Decoding is sequential — each output token costs a forward pass, so time to last token scales roughly
+    linearly with output length, and a 500-token answer costs about twice the decode of a 250-token one.
+    Prompt-side costs are amortised by parallel prefill and caching, but decode you pay per token, in both
+    milliseconds and dollars. Capping and tersening output attacks latency and cost with one change — which
+    is also why it must pass the eval gate, since it can change answer quality.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can decompose a latency budget into segments and name the lever for each</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I know why output length is usually the biggest lever, for latency and cost</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can distinguish prompt, exact and semantic caching and their failure modes</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can explain semantic-cache staleness and its invalidation wiring</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can compute cost per 1M tokens for a GPU deployment at a given utilisation</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can run the self-host break-even template and defend the result</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I can design per-tenant limits and a degraded mode</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: measured decomposition, two executed levers, cache with honest keys, dated self-host analysis</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s76.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

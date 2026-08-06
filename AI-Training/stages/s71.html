@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building ingestion: batch, streaming &amp; document pipelines</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s71">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t11.html">🛢 Track 11 · Data Engineering for AI</a></div>
+  <h1>Building ingestion: batch, streaming &amp; document pipelines</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    You build ingestion that can be re-run safely — idempotent, checkpointed, incremental, deletion-aware — because
+    the difference between a script that loaded data once and a pipeline is what happens the second time it runs.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Anyone can write a script that loads documents into a vector store — <a href="s50.html">Stage 50</a> did
+    exactly that, and it was the right amount of machinery for learning retrieval. This stage is about what
+    production adds: the run that crashes halfway, the document that changed, the document that was
+    <em>deleted</em>, the backfill after a parser fix, the PDF that parses into garbage. Pipeline engineering is
+    the discipline of making all of those boring, and it's a skill interviewers probe hard because it separates
+    "has done a tutorial" from "has operated a system".
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.anthropic.com/en/docs/build-with-claude/embeddings" target="_blank" rel="noopener">Embeddings guide (Anthropic docs)</a></div>
+      <div class="w-why">Refresher on the embedding step your pipeline feeds — batching, dimensions, and provider choices. Pairs with Stage 24 if it's gone hazy.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://pymupdf.readthedocs.io/en/latest/the-basics.html" target="_blank" rel="noopener">PyMuPDF basics</a></div>
+      <div class="w-why">The workhorse PDF library. Read "the basics" so you know what text extraction can and cannot give you — the gap is where document pipelines fail.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://kafka.apache.org/documentation/#gettingStarted" target="_blank" rel="noopener">Kafka: getting started</a></div>
+      <div class="w-why">You don't need to run Kafka for this stage, but you need the vocabulary — topics, partitions, offsets, consumer groups — because "offset" is checkpointing with a different hat on.</div>
+      <div class="w-meta">~25 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=chunking+strategies+RAG+document+ingestion" target="_blank" rel="noopener">Search: <em>"chunking strategies RAG"</em></a></div>
+      <div class="w-why">Prefer talks that show retrieval metrics changing with chunk strategy over ones that just enumerate splitters.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>Idempotency — the property everything else hangs off</h2>
+  <p>
+    A pipeline step is <strong>idempotent</strong> when running it twice with the same input leaves the system in
+    the same state as running it once. This is the single most important property in ingestion, because
+    <em>reruns are not exceptional</em> — crashes, retries, backfills and "just run it again" are the normal life
+    of a pipeline. Non-idempotent ingestion turns every rerun into duplicate chunks, and duplicate chunks turn
+    into the same passage appearing three times in a retrieval top-k.
+  </p>
+  <p>The two standard mechanics:</p>
+  <ul>
+    <li><strong>Deterministic keys + upsert.</strong> Derive each record's ID from its content and position —
+      <code>chunk_id = hash(doc_id, chunk_index, content_hash)</code> — and write with
+      <code>INSERT ... ON CONFLICT DO UPDATE</code>. Rerunning overwrites identical rows instead of duplicating.</li>
+    <li><strong>Delete-then-insert per document.</strong> When a document changes, chunk boundaries shift, so
+      upserting chunks can leave orphans from the old chunking. The robust unit of replacement is the
+      document: in one transaction, delete all its chunks, insert the new set.</li>
+  </ul>
+
+  <div class="codeblock"><div class="cb-head"><span>pipeline/load.py</span></div><pre><code>import hashlib
+import json
+
+import psycopg
+
+
+def content_hash(text: str) -&gt; str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def load_document(conn: psycopg.Connection, doc: dict, chunks: list[dict]) -&gt; None:
+    """Idempotent load: replacing at document granularity avoids
+    orphaned chunks when chunk boundaries shift between runs."""
+    with conn.transaction():
+        conn.execute(
+            """insert into documents (doc_id, source_uri, content_hash,
+                                      effective_date, access_groups)
+               values (%s, %s, %s, %s, %s)
+               on conflict (doc_id) do update
+                 set source_uri = excluded.source_uri,
+                     content_hash = excluded.content_hash,
+                     effective_date = excluded.effective_date,
+                     access_groups = excluded.access_groups""",
+            (doc["doc_id"], doc["source_uri"], doc["content_hash"],
+             doc["effective_date"], json.dumps(doc["access_groups"])))
+
+        # the whole document is the unit of replacement
+        conn.execute("delete from chunks where doc_id = %s", (doc["doc_id"],))
+        for i, ch in enumerate(chunks):
+            conn.execute(
+                """insert into chunks (chunk_id, doc_id, chunk_index,
+                                       heading_path, text)
+                   values (%s, %s, %s, %s, %s)""",
+                (f'{doc["doc_id"]}:{i}:{content_hash(ch["text"])[:12]}',
+                 doc["doc_id"], i, ch["heading_path"], ch["text"]))
+</code></pre></div>
+
+  <div class="note key">
+    <span class="label">The test that proves it</span>
+    Run the pipeline twice on the same input and diff the row counts and content hashes. Identical → idempotent.
+    This two-line test catches more real pipeline bugs than any amount of code review, and it belongs in CI.
+  </div>
+
+  <h2>Checkpointing and incremental sync</h2>
+  <p>
+    A full re-extract of every source on every run is fine at 800 documents and hopeless at 800,000. Incremental
+    sync means asking the source only for <em>what changed since the checkpoint</em> — a persisted high-water
+    mark, usually the source's <code>updated_at</code> or a change sequence number. Rules that keep it correct:
+  </p>
+  <ul>
+    <li><strong>Persist the checkpoint transactionally with the data.</strong> If the checkpoint advances but the
+      write failed (or vice versa), you get silent gaps or harmless-only-if-idempotent replays. Same transaction,
+      or checkpoint-after-commit with idempotent writes.</li>
+    <li><strong>Overlap the window.</strong> Query <code>updated_at &gt;= checkpoint - overlap</code> rather than
+      <code>&gt;</code>. Clock skew and same-timestamp races drop records at the boundary; a small overlap plus
+      idempotent writes costs nothing and removes the whole class of bug.</li>
+    <li><strong>Checkpoint on the source's clock, not yours.</strong> "Now" on your machine and "now" on the
+      source diverge; use the max <code>updated_at</code> you actually received.</li>
+  </ul>
+
+  <div class="codeblock"><div class="cb-head"><span>pipeline/incremental.py</span></div><pre><code>from datetime import timedelta
+
+OVERLAP = timedelta(minutes=5)
+
+
+def run_incremental(conn, source):
+    row = conn.execute(
+        "select last_updated_at from checkpoints where source = %s",
+        (source.name,)).fetchone()
+    since = (row[0] - OVERLAP) if row else source.EPOCH
+
+    max_seen = row[0] if row else source.EPOCH
+    for doc in source.fetch_changed(since=since):     # pages internally
+        chunks = chunk_document(parse(doc))
+        load_document(conn, doc, chunks)              # idempotent, so overlap is safe
+        max_seen = max(max_seen, doc["updated_at"])
+
+    conn.execute(
+        """insert into checkpoints (source, last_updated_at)
+           values (%s, %s)
+           on conflict (source) do update
+             set last_updated_at = excluded.last_updated_at""",
+        (source.name, max_seen))
+    conn.commit()
+</code></pre></div>
+
+  <p>
+    A <strong>backfill</strong> is now just "reset the checkpoint and rerun" — after a parser fix, a chunking
+    change, or onboarding history. This is why idempotency comes first: with it, backfill is an operation; without
+    it, backfill is an incident. For large backfills, run in bounded batches with the checkpoint advancing per
+    batch, so a crash resumes instead of restarting.
+  </p>
+
+  <h2>Deletion propagation</h2>
+  <p>
+    Incremental sync has a structural blind spot: a deleted row simply stops appearing in "changed since X"
+    queries. Nothing tells you it's gone. Three ways to see deletions, in descending order of niceness:
+  </p>
+  <ul>
+    <li><strong>Tombstones</strong> — the source marks records deleted (<code>deleted_at</code>) or publishes a
+      deletions feed. Your incremental query picks them up like any change; you purge instead of upsert. This is
+      what the contract's deletion clause (<a href="s70.html">Stage 70</a>) buys you.</li>
+    <li><strong>CDC</strong> — delete events arrive from the replication log like every other change.</li>
+    <li><strong>Full-key reconciliation</strong> — periodically fetch the complete set of live IDs from the source
+      and diff against yours; anything you have that the source doesn't is a deletion. The fallback for sources
+      offering nothing better; cheap enough if you only fetch keys.</li>
+  </ul>
+
+  <div class="codeblock"><div class="cb-head"><span>pipeline/deletions.py</span></div><pre><code>def reconcile_deletions(conn, source) -&gt; list[str]:
+    """Fallback for sources with no deletion signal: diff key sets.
+    Run less often than incremental sync (e.g. nightly)."""
+    source_ids = set(source.fetch_all_ids())          # keys only — cheap
+    local_ids = {r[0] for r in conn.execute(
+        "select doc_id from documents where source = %s", (source.name,))}
+
+    to_delete = sorted(local_ids - source_ids)
+    for doc_id in to_delete:
+        with conn.transaction():
+            # chunks (and their embeddings, via FK cascade) go with the doc
+            conn.execute("delete from chunks where doc_id = %s", (doc_id,))
+            conn.execute("delete from documents where doc_id = %s", (doc_id,))
+            conn.execute(
+                "insert into deletion_log (doc_id, source, reason) "
+                "values (%s, %s, 'reconciliation')", (doc_id, source.name))
+    return to_delete
+</code></pre></div>
+
+  <p>
+    The <code>deletion_log</code> line matters more than it looks: it's the audit evidence that erasure happened,
+    which <a href="s73.html">Stage 73</a> turns into a GDPR story.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 260" role="img" aria-label="An ingestion run reads from the last checkpoint with an overlap window, processes changes with idempotent delete-then-insert per document, propagates deletions to derived stores, and advances the checkpoint on source time only after commit.">
+      <defs>
+        <marker id="a71" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="22" class="tag mut">One ingestion run</text>
+
+      <rect class="box" x="16" y="40" width="160" height="56" rx="8"/>
+      <text x="32" y="62" class="h">read since checkpoint</text>
+      <text x="32" y="80" class="s mut">minus overlap window</text>
+
+      <rect class="box-a" x="236" y="40" width="200" height="56" rx="8"/>
+      <text x="252" y="62" class="h">idempotent replace</text>
+      <text x="252" y="80" class="s mut">deterministic IDs · delete-then-insert</text>
+
+      <rect class="box" x="496" y="40" width="200" height="56" rx="8"/>
+      <text x="512" y="62" class="h">advance checkpoint</text>
+      <text x="512" y="80" class="s mut">max source timestamp, post-commit</text>
+
+      <g class="ln">
+        <path d="M176 68 H236" marker-end="url(#a71)"/>
+        <path d="M436 68 H496" marker-end="url(#a71)"/>
+      </g>
+
+      <path class="ln" d="M596 96 V128 H96 V96" fill="none" marker-end="url(#a71)"/>
+      <text x="300" y="122" class="s mut">crash anywhere → next run resumes; replays are no-ops</text>
+
+      <rect class="box" x="236" y="156" width="200" height="56" rx="8"/>
+      <text x="252" y="178" class="h">deletion propagation</text>
+      <text x="252" y="196" class="s mut">tombstones or key reconciliation</text>
+      <path class="ln" d="M336 96 V156" marker-end="url(#a71)"/>
+
+      <rect class="box" x="496" y="156" width="200" height="56" rx="8"/>
+      <text x="512" y="178" class="s">purge derived stores</text>
+      <text x="512" y="196" class="s mut">chunks · vectors · deletion_log</text>
+      <path class="ln" d="M436 184 H496" marker-end="url(#a71)"/>
+
+      <text x="16" y="242" class="s" fill="var(--ok)">run twice, diff the store: no change proves idempotency</text>
+      <text x="496" y="242" class="s" fill="var(--bad)">skip any step and reruns duplicate or deletions linger</text>
+    </svg>
+    <figcaption>
+      The three disciplines composed into one loop: checkpointed incremental reads with an overlap window,
+      idempotent document-level replacement, and explicit deletion propagation — together they make crashes,
+      retries and backfills boring.
+    </figcaption>
+  </figure>
+
+  <h2>Document pipelines for RAG — parsing</h2>
+  <p>
+    Documents are where AI ingestion earns its own stage. The path is <strong>fetch → parse → chunk → enrich →
+    embed → load</strong>, and parsing is the step with the widest quality variance. Text extraction from PDFs in
+    particular ranges from perfect to garbage on inputs that look identical to a human:
+  </p>
+  <ul>
+    <li><strong>Digital-native PDFs</strong> extract well, but reading order is not guaranteed — two-column
+      layouts can interleave, headers/footers repeat into the text, tables flatten into word soup.</li>
+    <li><strong>Scanned PDFs</strong> contain no text at all, only images. You need OCR, and OCR quality becomes
+      your data quality.</li>
+    <li><strong>Office documents</strong> (docx, pptx, html) carry real structure — headings, lists, tables — and
+      you should preserve it, because chunking on structure beats chunking on characters.</li>
+  </ul>
+
+  <div class="codeblock"><div class="cb-head"><span>pipeline/parse_pdf.py</span></div><pre><code>import pymupdf  # PyMuPDF
+
+
+def parse_pdf(path: str) -&gt; dict:
+    doc = pymupdf.open(path)
+    pages, empty_pages = [], 0
+    for page in doc:
+        text = page.get_text("text")
+        if len(text.strip()) &lt; 20:        # likely scanned or image-only
+            empty_pages += 1
+        pages.append({"page": page.number + 1, "text": text})
+
+    scanned_fraction = empty_pages / max(len(doc), 1)
+    return {
+        "pages": pages,
+        "page_count": len(doc),
+        "scanned_fraction": scanned_fraction,
+        # don't silently ingest garbage — route or reject (s72 gates on this)
+        "needs_ocr": scanned_fraction &gt; 0.5,
+    }
+</code></pre></div>
+
+  <p>
+    The design point: <strong>parsing must report its own confidence.</strong> A parser that returns empty strings
+    for a scanned PDF without flagging it has converted a visible failure into an invisible one — the document
+    "ingested fine" and simply never gets retrieved. Emit <code>needs_ocr</code>, extracted-character counts, and
+    parse warnings as metadata, and let the s72 gates decide what's acceptable.
+  </p>
+
+  <h2>Chunking strategies — with the trade-offs stated</h2>
+  <p>
+    Chunking decides what retrieval can find (<a href="s24.html">Stage 24</a> covered why: one embedding per
+    chunk, so the chunk is the unit of both matching and context). The strategies, honestly ranked:
+  </p>
+  <table>
+    <thead><tr><th>Strategy</th><th>How</th><th>Good</th><th>Bad</th></tr></thead>
+    <tbody>
+      <tr><td>Fixed-size + overlap</td><td>Every N chars/tokens, overlap ~10-15%</td><td>Trivial, works on structureless text</td><td>Cuts mid-sentence and mid-thought; overlap duplicates content</td></tr>
+      <tr><td>Recursive</td><td>Split on paragraphs, then sentences, then chars, until under budget</td><td>Respects natural boundaries; good default</td><td>Still structure-blind — doesn't know a heading from a footnote</td></tr>
+      <tr><td><strong>Structure-aware</strong></td><td>Split on headings/sections; carry the heading path into each chunk</td><td>Chunks are coherent units; heading path recovers lost context</td><td>Needs structure to exist — hence caring about parsing</td></tr>
+      <tr><td>Semantic</td><td>Split where embedding similarity between adjacent sentences drops</td><td>Boundaries follow topic shifts</td><td>Costs embeddings at chunking time; benefits over structure-aware are modest and corpus-dependent</td></tr>
+    </tbody>
+  </table>
+
+  <div class="codeblock"><div class="cb-head"><span>pipeline/chunk.py</span></div><pre><code>import re
+
+MAX_CHARS = 1800          # ~450 tokens; tune against your eval set, not folklore
+MIN_CHARS = 200
+
+
+def chunk_markdown(md: str, doc_title: str) -&gt; list[dict]:
+    """Structure-aware chunking: split on headings, keep the heading
+    path in each chunk, split oversize sections on paragraphs."""
+    chunks, path = [], [doc_title]
+    section: list[str] = []
+
+    def flush():
+        text = "\n".join(section).strip()
+        section.clear()
+        if len(text) &lt; MIN_CHARS:
+            return                      # don't emit fragments; they pollute top-k
+        header = " › ".join(path)
+        for piece in split_paragraphs(text, MAX_CHARS):
+            chunks.append({"heading_path": header,
+                           "text": f"{header}\n\n{piece}"})
+
+    for line in md.splitlines():
+        m = re.match(r"^(#{1,4})\s+(.*)", line)
+        if m:
+            flush()
+            level = len(m.group(1))
+            path = path[:level] + [m.group(2).strip()]
+        else:
+            section.append(line)
+    flush()
+    return chunks
+
+
+def split_paragraphs(text: str, max_chars: int) -&gt; list[str]:
+    parts, buf = [], ""
+    for para in text.split("\n\n"):
+        if len(buf) + len(para) + 2 &gt; max_chars and buf:
+            parts.append(buf.strip()); buf = ""
+        buf += para + "\n\n"
+    if buf.strip():
+        parts.append(buf.strip())
+    return parts
+</code></pre></div>
+
+  <p>
+    Two deliberate choices worth defending in a review: the heading path is <em>prepended into the embedded
+    text</em>, so a chunk that says only "Dose adjustment is not required" still embeds near queries about the
+    drug named in its heading; and fragments under <code>MIN_CHARS</code> are dropped rather than emitted, because
+    tiny chunks match everything weakly and pollute top-k. And the numbers are starting points — the only defence
+    of a chunk size is a retrieval eval score, which is why the eval harness from Track 4 runs on every chunking
+    change.
+  </p>
+
+  <h2>Metadata extraction and the streaming case</h2>
+  <p>
+    Every chunk carries metadata beyond its text, and cheap metadata at ingestion time buys expensive capabilities
+    later: <code>doc_id</code> and <code>chunk_index</code> (citation and replacement), <code>heading_path</code>
+    (context), <code>effective_date</code> (recency filtering), <code>access_groups</code> (the ACL filter in
+    <a href="s73.html">Stage 73</a> can only filter on what you stored), <code>source_uri</code> (lineage),
+    <code>parser_version</code> and <code>chunker_version</code> (so s72 can find exactly which chunks a bug
+    affected). Extraction is mostly plumbing — carry fields from the source record — plus targeted enrichment
+    (dates from filing headers, doc-type classification) where retrieval needs it.
+  </p>
+  <p>
+    <strong>Streaming ingestion</strong>, when the staleness requirement demands it, reuses everything above with
+    the names changed: the Kafka offset <em>is</em> the checkpoint (consumers commit offsets after processing);
+    at-least-once delivery means duplicates <em>will</em> arrive, and idempotent loads are what makes that safe
+    rather than corrupting; tombstone events are the deletion signal. The genuinely new problems are operational —
+    consumer lag monitoring, rebalancing, poison messages that crash the consumer loop (park them in a dead-letter
+    queue, don't retry forever). If you built the batch pipeline with the disciplines above, the streaming version
+    is a different driver around the same core.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Append-only loads.</strong> Every rerun duplicates the corpus; retrieval returns the same passage
+      three times. Idempotency is not optional polish.</li>
+    <li><strong>Upserting chunks instead of replacing documents.</strong> When boundaries shift, old chunk 7 has
+      no new counterpart and survives as an orphan serving stale text.</li>
+    <li><strong>Checkpointing your clock, with no overlap.</strong> Records with boundary timestamps are silently
+      dropped, and you find out from a user, months later.</li>
+    <li><strong>Trusting parsers.</strong> A scanned PDF "ingests fine" as empty text. Parsers must report
+      confidence; gates must read it.</li>
+    <li><strong>Chunking by character count on structured documents.</strong> You had headings and threw them
+      away, then paid at retrieval time.</li>
+    <li><strong>Ignoring deletions because inserts are the demo.</strong> The pipeline that only ever adds is the
+      pipeline that fails its first erasure request.</li>
+    <li><strong>No <code>parser_version</code>/<code>chunker_version</code> on rows.</strong> After a bug fix you
+      can't tell which chunks need re-processing, so you re-process everything, at full re-embedding cost.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Parsing has a ceiling.</strong> Complex tables, charts, and forms don't survive text extraction.
+      Layout-aware models and OCR help at real cost per page; sometimes the honest answer is "this document class
+      needs a different representation, not a better parser."</li>
+    <li><strong>Chunking is a lossy compromise everywhere.</strong> No strategy preserves both precise matching
+      and full context; you're choosing a point on a curve per corpus, and only an eval set tells you where.</li>
+    <li><strong>Incremental sync trusts source timestamps.</strong> If the source backfills rows with old
+      <code>updated_at</code> values, no overlap window saves you — that's what periodic full reconciliation
+      is for.</li>
+    <li><strong>This stage's code is single-node Python.</strong> The disciplines transfer to Spark/Beam/warehouse
+      pipelines directly, but the operational surface at that scale (partitioning, shuffle, cluster cost) is its
+      own topic.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Rebuild the <a href="s50.html">Stage 50</a> ingestion as <code>capstone/pipeline/</code> with the split:
+      <code>parse.py</code>, <code>chunk.py</code>, <code>load.py</code>, <code>incremental.py</code>.</li>
+    <li>Make loading idempotent (document-granularity replace) and prove it: a test that runs ingestion twice and
+      asserts identical row counts and content hashes.</li>
+    <li>Add checkpointed incremental sync with a 5-minute overlap window; demonstrate that touching one document
+      re-processes only that document.</li>
+    <li>Implement <code>reconcile_deletions()</code> and the <code>deletion_log</code> table; delete a source file
+      and show the chunks disappear and the log records it.</li>
+    <li>Switch chunking to structure-aware with heading paths; run the Track 4 retrieval eval before and after and
+      record both scores in the design doc — whatever they show.</li>
+    <li>Stamp every chunk with <code>parser_version</code> and <code>chunker_version</code>.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      Your nightly job crashed at document 60,000 of 100,000. What does the rerun story look like in a
+      well-built pipeline, and what makes it possible?
+      <details><summary>Answer</summary>
+        <p>You just run it again. Idempotent loads mean the first 60,000 are harmlessly re-processed or skipped
+        (their hashes match), and batch-level checkpointing means the run resumes near the failure rather than
+        from zero. No dedupe script, no manual cleanup. The properties doing the work: deterministic IDs,
+        document-granularity replace, and checkpoints persisted transactionally with the data.</p>
+      </details>
+    </li>
+    <li>
+      Why is <code>updated_at &gt; checkpoint</code> (strict, no overlap) a bug, and what's the fix?
+      <details><summary>Answer</summary>
+        <p>Two records can share a timestamp with the checkpoint boundary, and source clock skew can write rows
+        "in the past" relative to your high-water mark — both get skipped forever. Fix: query with
+        <code>&gt;= checkpoint - overlap</code>, checkpoint on the max source timestamp actually received, and rely
+        on idempotent writes to make re-seeing records free. The replay costs nothing; the gap costs a silent
+        correctness hole.</p>
+      </details>
+    </li>
+    <li>
+      A colleague chunks every document at 500 tokens with 50 overlap, "because that's standard." Make the case
+      for structure-aware chunking — and name the case where the colleague is right.
+      <details><summary>Answer</summary>
+        <p>Fixed windows cut mid-thought, so retrieval matches half-ideas and generation gets fragments; headings
+        that disambiguate a passage ("Dosing › Renal impairment") are discarded exactly where they carry most
+        meaning. Structure-aware chunks are coherent units with the heading path embedded, which measurably helps
+        both matching and answering on document corpora. The colleague is right when there is no structure —
+        transcripts, chat logs, OCR soup — where recursive/fixed splitting is the only option. And either way the
+        decision is settled by the retrieval eval, not by taste.</p>
+      </details>
+    </li>
+    <li>
+      Your source API offers no deletion signal of any kind. Design the least-bad option and state its window of
+      wrongness.
+      <details><summary>Answer</summary>
+        <p>Full-key reconciliation: on a schedule, fetch the complete set of live IDs (keys only, so it's cheap),
+        diff against local IDs, purge anything local that the source no longer has, and log each purge. The window
+        of wrongness is the reconciliation interval — a document deleted at source remains retrievable until the
+        next run, so the interval must be chosen against the erasure obligation (24h nightly run vs a 30-day GDPR
+        clock is fine; against a contractual "purge within 1h" it isn't). Also worth saying: push back on the
+        source team first — a tombstone feed is cheap for them and better for everyone.</p>
+      </details>
+    </li>
+    <li>
+      Where does a Kafka consumer's "checkpoint" live, and why does at-least-once delivery make idempotency
+      non-negotiable?
+      <details><summary>Answer</summary>
+        <p>The committed offset per partition per consumer group — the streaming equivalent of the batch high-water
+        mark. At-least-once means a crash between processing a message and committing its offset causes redelivery
+        on restart: the same document event arrives twice by design, not by accident. With idempotent loads that's
+        a no-op; without them every consumer crash mints duplicates. Exactly-once processing exists in narrow
+        setups but is fragile across system boundaries — idempotent consumers are the robust answer.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s71"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <ul>
+    <li>"What does idempotency mean in a data pipeline and how do you achieve it?"</li>
+    <li>"Walk me through designing incremental sync against a REST API."</li>
+    <li>"How do deletions propagate through your ingestion into a vector store?"</li>
+    <li>"Compare chunking strategies for RAG — how do you pick one?"</li>
+    <li>"What goes wrong when parsing PDFs at scale, and how do you detect it?"</li>
+    <li>"How would you run a backfill after fixing a parser bug, and what does it cost?"</li>
+    <li>"What changes when you move this pipeline from batch to streaming?"</li>
+  </ul>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can explain idempotency and the run-twice-and-diff test</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I know why documents, not chunks, are the unit of replacement</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can design checkpointed incremental sync with an overlap window</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can name three deletion-propagation mechanisms and rank them</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can argue a chunking strategy from eval results, not folklore</span></li>
+    <li><input type="checkbox" data-check="c6"><span>My parsers report confidence instead of failing silently</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: idempotent, incremental, deletion-aware pipeline with versioned chunks</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s71.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>
