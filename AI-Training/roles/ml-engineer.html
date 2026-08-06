@@ -89,6 +89,67 @@
     <li><strong>Recommendation / ranking</strong> — offline metrics versus online behaviour, and the feedback-loop problem where the model shapes the data it will be trained on next.</li>
   </ul>
 
+  <h2>Skills map</h2>
+  <p class="meta">What applied-ML screening actually rewards, what "good" looks like, and where this course starts each skill — the external materials above carry them further.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Skill</th><th>What good looks like</th><th>Build it</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Bias/variance diagnosis</strong></td><td>Computes the train/validation gap before touching anything, and can say which direction to move and why — never "tried a bigger model" without a diagnosis behind it.</td><td><a href="../tracks/t2.html">T2</a>, <a href="../ml-reference.html">ML reference</a></td></tr>
+      <tr><td><strong>Leakage detection</strong></td><td>Treats any too-good number as a bug report; audits every feature with "could I have known this at prediction time?" and knows the procedural forms — preprocessing fit before the split, duplicates, group and temporal leakage.</td><td><a href="../tracks/t2.html">T2</a>, <a href="../stages/s61.html">Stage 61</a></td></tr>
+      <tr><td><strong>Baselines-first discipline</strong></td><td>No model result is reported without the boring baseline next to it — majority class, last value, seasonal-naive, logistic regression — and skill is quoted relative to it, not standalone.</td><td><a href="../tracks/t2.html">T2</a>, <a href="../ml-reference.html">ML reference</a></td></tr>
+      <tr><td><strong>Metric selection</strong></td><td>Chooses the metric from the cost structure, not habit: precision/recall per class on imbalance, PR curves over ROC, and always reports the base rate alongside.</td><td><a href="../tracks/t5.html">T5</a>, <a href="../ml-reference.html">ML reference</a></td></tr>
+      <tr><td><strong>Temporal validation</strong></td><td>Never random-splits time-structured data; uses rolling-origin evaluation and audits every lag/rolling feature for quiet peeks at the future.</td><td><a href="../tracks/t2.html">T2</a>, <a href="../usecases.html">Use cases (forecasting)</a></td></tr>
+      <tr><td><strong>Error analysis by hand</strong></td><td>Reads fifty failures and buckets them before proposing any fix; can name the worst-performing slice of the data and its base rate from memory.</td><td><a href="../tracks/t5.html">T5</a>, <a href="../stages/s29.html">Stage 29</a></td></tr>
+      <tr><td><strong>Experiment hygiene</strong></td><td>Every run has a logged config, seed, data version and metric; results are reproducible next month and comparisons are like-for-like — no "I think that was with the old features".</td><td><a href="../tracks/t2.html">T2</a>, <a href="../tracks/t6.html">T6</a></td></tr>
+      <tr><td><strong>Drift &amp; production awareness</strong></td><td>Ships nothing without input-distribution monitoring and a continuously scored holdout; knows training/serving skew causes most "mysterious" failures before the model does.</td><td><a href="../tracks/t5.html">T5</a>, <a href="../tracks/t6.html">T6</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Worked examples</h2>
+  <p class="meta">Concrete artefacts of the kind you'd produce in month one — use them as templates.</p>
+  <details>
+    <summary>Example — experiment log from a churn model, including the leakage discovery</summary>
+    <div><ul>
+      <li><strong>exp-001</strong> (14 Jul) — logistic regression, 12 features, random 80/20 split. AUC 0.71, recall@p50 0.44. Baseline established.</li>
+      <li><strong>exp-004</strong> (17 Jul) — gradient-boosted trees, same split. AUC 0.79. Feature importance sane. Kept.</li>
+      <li><strong>exp-007</strong> (21 Jul) — added <code>days_since_last_login</code> and <code>support_ticket_count_90d</code>. <strong>AUC 0.94 — flagged as too good.</strong></li>
+      <li><strong>exp-008</strong> (22 Jul) — audit: <code>days_since_last_login</code> was computed at <em>export</em> date, not prediction date — churned users trivially have huge values. Textbook temporal leakage. Recomputed as-of prediction date: AUC back to 0.81.</li>
+      <li><strong>exp-009</strong> (23 Jul) — second audit pass found preprocessing (imputer) fit on the full set before splitting. Refit inside the CV loop: AUC 0.80. Small drop, honest number.</li>
+      <li><strong>exp-011</strong> (28 Jul) — ☒ <strong>failed:</strong> tried a small neural net on the 9,400-row table; validation AUC 0.76, below the trees, training unstable across seeds. Abandoned with notes rather than tuned into a maybe.</li>
+      <li><strong>Reported to stakeholders:</strong> GBT, AUC 0.80 on a chronological split, with the leakage story included — because the 0.94 had already been mentioned in a meeting, and walking it back explicitly cost less than being caught by production later.</li>
+    </ul></div>
+  </details>
+  <details>
+    <summary>Example — baseline vs model comparison table where the boring model nearly wins</summary>
+    <div><div class="table-wrap"><table>
+      <thead><tr><th>Model</th><th>MAE (units/day)</th><th>vs seasonal-naive</th><th>Train time</th><th>Explainable?</th><th>Serving</th></tr></thead>
+      <tbody>
+        <tr><td>Naive (yesterday's value)</td><td>41.2</td><td>−18%</td><td>—</td><td>trivially</td><td>free</td></tr>
+        <tr><td><strong>Seasonal-naive (same day last week)</strong></td><td><strong>34.9</strong></td><td>baseline</td><td>—</td><td>trivially</td><td>free</td></tr>
+        <tr><td>Moving average (4-week)</td><td>33.8</td><td>+3%</td><td>seconds</td><td>trivially</td><td>free</td></tr>
+        <tr><td>Gradient-boosted trees, 14 features</td><td>31.1</td><td>+11%</td><td>4 min</td><td>mostly</td><td>cheap</td></tr>
+        <tr><td>LSTM (2 weeks of tuning)</td><td>30.6</td><td>+12%</td><td>3 hrs</td><td>no</td><td>pipeline + GPU</td></tr>
+      </tbody>
+    </table></div>
+    <p>Decision: ship the GBT. The LSTM's extra 0.5 MAE (~1 pt of skill) doesn't buy back its training cost, serving complexity and opacity — and on the two demand-shock weeks in the test window, seasonal-naive actually beat both models, which went in the report because that's exactly when the business leans on the forecast. Revisit if the SKU count grows past the point where per-series models are manageable.</p></div>
+  </details>
+  <details>
+    <summary>Example — error-analysis slice table from a document classifier (50 failures read by hand)</summary>
+    <div><div class="table-wrap"><table>
+      <thead><tr><th>Failure bucket</th><th>Count</th><th>Share of errors</th><th>Base rate in data</th><th>Diagnosis</th><th>Action &amp; owner</th></tr></thead>
+      <tbody>
+        <tr><td>Scanned PDFs, OCR garbled</td><td>17</td><td>34%</td><td>8%</td><td>Input quality, not model</td><td>OCR preprocessing pass — <em>me, 18 Aug</em></td></tr>
+        <tr><td>"Amendment" vs "contract" confusion</td><td>12</td><td>24%</td><td>11%</td><td>Genuinely ambiguous; 4 of 12 were label errors</td><td>Relabel batch with SME; merge classes if disagreement persists — <em>SME booked 20 Aug</em></td></tr>
+        <tr><td>Non-English documents</td><td>9</td><td>18%</td><td>3%</td><td>Out of scope, silently misclassified</td><td>Detect language, route to "unsupported" — <em>me, done 11 Aug</em></td></tr>
+        <tr><td>Multi-document files</td><td>7</td><td>14%</td><td>2%</td><td>Pipeline assumes one doc per file</td><td>☒ <strong>blocked:</strong> splitter needs the ingestion team's parser; ticket ING-482 open 3 weeks, escalated 12 Aug</td></tr>
+        <tr><td>Long tail (no pattern)</td><td>5</td><td>10%</td><td>—</td><td>Accepted noise</td><td>none</td></tr>
+      </tbody>
+    </table></div>
+    <p>Note the shape: 90% of the errors sit in four fixable buckets, three of which are data and pipeline work, not modelling. The aggregate accuracy number suggested "model needs improving"; fifty hand-read failures said otherwise. This table moved the roadmap more than any hyperparameter search that month.</p></div>
+  </details>
+
   <h2>Interview preparation</h2>
   <p>These are applied-ML screening questions — the kind asked for ML engineer roles and the ML rounds of adjacent roles. Research interviews (paper deep-dives, derivations, your own publications) are a different game that the materials above, not this page, prepare you for.</p>
   <details>
@@ -159,6 +220,22 @@
       <div class="w-title"><a href="https://www.statlearning.com/" target="_blank" rel="noopener">Introduction to Statistical Learning</a></div>
       <div class="w-why">The stats foundation interviewers actually probe; free PDF.</div>
       <div class="w-meta">book · free</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://developers.google.com/machine-learning/guides/rules-of-ml" target="_blank" rel="noopener">Google — Rules of ML</a></div>
+      <div class="w-why">Forty-three rules of applied judgement — "first pipeline, simple model" is the baselines-first discipline this role is screened on, written down by the people who learned it expensively.</div>
+      <div class="w-meta">guide · ~1 hr</div></div></li>
+    <li><span class="w-ico">📊</span><div class="w-body">
+      <div class="w-title"><a href="https://mlu-explain.github.io/" target="_blank" rel="noopener">MLU-Explain (Amazon)</a></div>
+      <div class="w-why">Visual, interactive explainers of exactly the screening topics — bias/variance, cross-validation, ROC vs PR, trees. The clarity bar your interview answers should hit.</div>
+      <div class="w-meta">interactive articles · free</div></div></li>
+    <li><span class="w-ico">📕</span><div class="w-body">
+      <div class="w-title"><a href="https://www.deeplearningbook.org/" target="_blank" rel="noopener">Goodfellow, Bengio, Courville — Deep Learning</a></div>
+      <div class="w-why">The theory reference for the road's later miles — read chapters after you've built the thing in Karpathy/d2l, not before. Part I is also a fine maths refresher.</div>
+      <div class="w-meta">book · free online</div></div></li>
+    <li><span class="w-ico">📚</span><div class="w-body">
+      <div class="w-title"><a href="https://www.kaggle.com/learn" target="_blank" rel="noopener">Kaggle Learn</a></div>
+      <div class="w-why">Short hands-on micro-courses — the data-leakage and time-series lessons are the fastest drills anywhere for the two mistakes that fail applied-ML candidates most often.</div>
+      <div class="w-meta">micro-courses · free</div></div></li>
   </ul>
 
   <div class="note key"><span class="label">Also</span> Keep the <a href="../ml-reference.html">ML reference</a> open while you study — it's the metric and model-family lookup these answers lean on. <a href="../tracks/t2.html">Track 2</a> is your core track; the <a href="../final-exam.html">final assessment</a>'s ML questions are a fair preview of screening-round difficulty.</div>

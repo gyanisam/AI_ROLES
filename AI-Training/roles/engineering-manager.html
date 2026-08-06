@@ -100,6 +100,64 @@
     <li><strong>A classical-ML case (churn/forecasting)</strong> — because a team that reaches for an LLM on tabular prediction needs a manager who notices, and interviewers test for exactly that.</li>
   </ul>
 
+  <h2>Skills map</h2>
+  <p class="meta">What the role actually rewards, what "good" looks like, and where this course builds each skill.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Skill</th><th>What good looks like</th><th>Build it</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Technical bar (un-bluffable)</strong></td><td>Reads the team's PRs, prompts and eval reports weekly; holds the five standard questions — eval set, error analysis, cost per outcome, failure behaviour, simplest rejected design — and knows when the answers are evasive.</td><td><a href="../tracks/t3.html">T3</a>, <a href="../tracks/t5.html">T5</a>, <a href="../stages/s57.html">Stage 57</a></td></tr>
+      <tr><td><strong>Design review</strong></td><td>Makes teams argue away from workflows-before-agents, not toward it; treats a missing evaluation section as an unreviewable design, not a gap to note.</td><td><a href="../tracks/t6.html">T6</a>, <a href="../stages/s57.html">Stage 57</a></td></tr>
+      <tr><td><strong>Hiring signal extraction</strong></td><td>Interviews on failure taxonomies and error-analysis depth, not keyword density; can tell operated-in-production from demoed-at-a-hackathon in twenty minutes.</td><td><a href="../tracks/t8.html">T8</a>, <a href="../tracks/t5.html">T5</a></td></tr>
+      <tr><td><strong>Portfolio kill discipline</strong></td><td>Kill criteria set at funding time; reads plateaued eval trajectories as ceilings, not staffing problems; kills in person with the reasoning written down.</td><td><a href="../stages/s60.html">Stage 60</a>, <a href="../ai-lifecycle.html">AI lifecycle</a></td></tr>
+      <tr><td><strong>FinOps</strong></td><td>Requires per-feature, per-tier, per-token-direction cost attribution within a day; budgets inference at target adoption, not last invoice plus growth.</td><td><a href="../stages/s45.html">Stage 45</a>, <a href="../stages/s55.html">Stage 55</a></td></tr>
+      <tr><td><strong>Operating model</strong></td><td>Embeds AI capability in product teams with a small platform group owning the gateway, eval tooling and cost observability — and can defend that structure to a reorg-minded exec.</td><td><a href="../tracks/t8.html">T8</a>, <a href="../ai-lifecycle.html">AI lifecycle</a></td></tr>
+      <tr><td><strong>Governance without bureaucracy</strong></td><td>Four checkpoints wired into delivery, a light path for low-risk work, and legal seeing the real data-flow diagram in week two, not week ten.</td><td><a href="../stages/s46.html">Stage 46</a>, <a href="../tracks/t5.html">T5</a></td></tr>
+      <tr><td><strong>Performance management of probabilistic work</strong></td><td>Assesses decision quality and discipline, not model luck; publicly credits the clean negative result and the unglamorous eval-harness owner.</td><td><a href="../tracks/t8.html">T8</a>, <a href="../stages/s61.html">Stage 61</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Worked examples</h2>
+  <p class="meta">Concrete artefacts of the kind you'd produce in month one — use them as templates.</p>
+  <details>
+    <summary>Example — interview debrief with signal extraction (senior AI engineer loop)</summary>
+    <div><ul>
+      <li><strong>Candidate claim:</strong> "Built a production GenAI support assistant at scale."</li>
+      <li><strong>Failure probe:</strong> Named three error categories unprompted (stale KB answers 40%, multi-intent tickets 35%, tone violations), described rebuilding the eval set twice as usage drifted, and volunteered the fix that didn't work (re-ranking, +1pt for 2× latency). <em>Strong operate signal.</em></li>
+      <li><strong>Simplicity probe:</strong> Given our document-pipeline problem, proposed a fixed pipeline with per-stage evals; explicitly rejected agents "until routing decisions are actually dynamic". <em>Matches our bar.</em></li>
+      <li><strong>Eval instinct:</strong> Asked "how would you know it works?" back to us before designing. <em>Rare; weight heavily.</em></li>
+      <li><strong>Concern (honest):</strong> Thin on cost — couldn't estimate per-outcome cost of their own system ("platform team handled billing"). Not disqualifying at this level, flagged for onboarding.</li>
+      <li><strong>Decision:</strong> Hire, L5. Panel calibration note: interviewer B scored "communication: weak" — on review this was accent bias over content; corrected in calibration, rubric example added. <em>Debrief filed 14 May, owner: hiring manager.</em></li>
+    </ul></div>
+  </details>
+  <details>
+    <summary>Example — portfolio review one-pager (8 initiatives, budget for 5)</summary>
+    <div><ul>
+      <li><strong>Invoice extraction:</strong> 96.2% vs 95% threshold, trajectory ↑ 3 checkpoints, £41k spent. <em>Fund — promote to production gate.</em></li>
+      <li><strong>Support draft assistant:</strong> 61% acceptance vs 60% target, ↑, £68k. <em>Fund.</em></li>
+      <li><strong>RAG knowledge assistant:</strong> 74% vs 80%, ↑ slowly, credible chunking hypothesis in latest error analysis. <em>Fund with a 2-checkpoint deadline.</em></li>
+      <li><strong>Contract-clause agent:</strong> 71% → 72% → 71% across three checkpoints, no new hypothesis, £83k spent, burn £9k/mo. <em>Kill. Write-up of the negative result due 30 May; both engineers move to invoice extraction Monday. Sponsor (VP Legal) pre-briefed with the trajectory chart 22 May — appealed, then accepted.</em></li>
+      <li><strong>Churn prediction (LLM-based):</strong> re-scoped to gradient-boosted baseline after review; classical model beat the LLM at 1/40th the run cost. <em>Fund the boring version.</em></li>
+      <li><strong>Sales-email generator:</strong> no eval harness exists after 8 weeks — the metric is the finding. <em>Pause; un-pause criterion is a frozen eval set, not a demo.</em></li>
+      <li><strong>Two remaining ideas:</strong> below the line; parked with written reasons and re-entry criteria.</li>
+    </ul></div>
+  </details>
+  <details>
+    <summary>Example — design-review question list (printed, on the table, every review)</summary>
+    <div><ul>
+      <li>Why does this need an LLM at all — and what's the simplest design you considered and rejected, with the evidence from where it broke?</li>
+      <li>Show me the eval set. How was it sampled, how does it resemble production traffic, and what are the per-category targets?</li>
+      <li>What did the last error analysis change in this design?</li>
+      <li>What happens on a wrong answer, a timeout, a hallucinated citation — and who or what catches each?</li>
+      <li>Tokens per interaction, cost per successful outcome at target scale, and which model tier — why not one tier cheaper?</li>
+      <li>What's the regression story when the prompt, the model version, or the provider changes?</li>
+      <li>Monitoring: which per-category quality metric alerts, at what threshold, to whom?</li>
+      <li>If this works, what does the bill look like at 10× adoption — and where's the circuit-breaker?</li>
+      <li><em>Review discipline: the sections a team didn't write get discussed first. Adversarial about the design, generous about the people.</em></li>
+    </ul></div>
+  </details>
+
   <h2>Interview preparation</h2>
   <details>
     <summary>You're not the strongest engineer on the team you'd manage. How do you hold the technical bar?</summary>
@@ -169,6 +227,22 @@
       <div class="w-title"><a href="https://www.lennysnewsletter.com/" target="_blank" rel="noopener">Lenny's Newsletter</a></div>
       <div class="w-why">The management-of-AI-teams essays are the freshest writing on this role.</div>
       <div class="w-meta">newsletter</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://owasp.org/www-project-top-10-for-large-language-model-applications/" target="_blank" rel="noopener">OWASP Top 10 for LLM applications</a></div>
+      <div class="w-why">The checklist your security reviews will be scored against — knowing it lets you pre-empt findings in design review instead of absorbing them at launch.</div>
+      <div class="w-meta">reference · free</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/mlops-maturity-model" target="_blank" rel="noopener">Microsoft — MLOps maturity model</a></div>
+      <div class="w-why">Five levels for locating your team honestly — the answer to "what's your MLOps maturity and what's the plan" that you'll be asked in interviews and budget meetings alike.</div>
+      <div class="w-meta">guide · ~30 min</div></div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://www.nist.gov/itl/ai-risk-management-framework" target="_blank" rel="noopener">NIST AI Risk Management Framework</a></div>
+      <div class="w-why">The govern/map/measure/manage vocabulary your governance checkpoints should cite — it converts "my four checkpoints" into a defensible, framework-backed process.</div>
+      <div class="w-meta">framework · free</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://press.stripe.com/an-elegant-puzzle" target="_blank" rel="noopener">Will Larson — An Elegant Puzzle</a></div>
+      <div class="w-why">Systems thinking for org design, team sizing and migrations — the operating-model half of this role that AI-specific material never covers.</div>
+      <div class="w-meta">book</div></div></li>
   </ul>
 
   <div class="note key"><span class="label">Also</span> <a href="../stages/s57.html">Stage 57</a> is the whole EM path in one stage — technical bar and sequencing; Track 8's stages on operating model, hiring, budget &amp; FinOps carry the day-to-day; the <a href="../ai-lifecycle.html">AI lifecycle</a> is your governance reference; and the <a href="../final-exam.html">final assessment</a> system-design scenarios are worth doing even as a manager — they're exactly what you'll review others on.</div>

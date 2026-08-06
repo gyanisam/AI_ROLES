@@ -82,6 +82,62 @@
     <li><strong>A case you'd argue against</strong> — pick one from the gallery and be ready to explain when it's the wrong investment. Interviewers rate the ability to say no above the ability to say yes.</li>
   </ul>
 
+  <h2>Skills map</h2>
+  <p class="meta">What the role actually rewards, what "good" looks like, and where this course builds each skill.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Skill</th><th>What good looks like</th><th>Build it</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Feasibility judgement</strong></td><td>Runs the four kill-order checks — data, error tolerance, baseline, pattern match — and verifies data reality with their own eyes, never via assurances.</td><td><a href="../tracks/t1.html">T1</a>, <a href="../usecases.html">Use-case gallery</a></td></tr>
+      <tr><td><strong>Baseline-first business cases</strong></td><td>Refuses to size value without a measured baseline; models conservatively and includes the cost of being wrong at the measured accuracy.</td><td><a href="../tracks/t1.html">T1</a>, <a href="../stages/s45.html">Stage 45</a></td></tr>
+      <tr><td><strong>Use-case intake &amp; scoring</strong></td><td>A short structured form, published scoring criteria, and a living not-now list with reasons — rejected ideas get an answer, not silence.</td><td><a href="../usecases.html">Use-case gallery</a>, <a href="../ai-lifecycle.html">AI lifecycle</a></td></tr>
+      <tr><td><strong>Vendor claim interrogation</strong></td><td>Never accepts a single blended number: asks whose data, what class balance, what the 5% look like, and forces a pilot with pre-agreed acceptance criteria.</td><td><a href="../tracks/t5.html">T5</a>, <a href="../ml-reference.html">ML reference</a></td></tr>
+      <tr><td><strong>Cost arithmetic</strong></td><td>Sketches "roughly £X per thousand documents" on the whiteboard in the meeting, at projected volume, not pilot pricing.</td><td><a href="../stages/s45.html">Stage 45</a>, <a href="../stages/s55.html">Stage 55</a></td></tr>
+      <tr><td><strong>Probabilistic requirements</strong></td><td>Elicits performance envelopes and failure behaviour — annoying vs catastrophic errors, abstain vs escalate — and seeds the eval set from stakeholder examples.</td><td><a href="../tracks/t5.html">T5</a>, <a href="../stages/s61.html">Stage 61</a></td></tr>
+      <tr><td><strong>The boring recommendation</strong></td><td>Recommends rules, a form redesign, or "no AI" in writing when the checklist test says so — and treats that as credibility earned, not enthusiasm lost.</td><td><a href="../tracks/t1.html">T1</a>, <a href="../tracks/t2.html">T2</a></td></tr>
+      <tr><td><strong>Pilot-to-production judgement</strong></td><td>Designs pilots as experiments with acceptance criteria fixed up front, and reads per-category results — the honest verdict is usually "scale this segment, hold that one".</td><td><a href="../ai-lifecycle.html">AI lifecycle</a>, <a href="../stages/s60.html">Stage 60</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Worked examples</h2>
+  <p class="meta">Concrete artefacts of the kind you'd produce in month one — use them as templates.</p>
+  <details>
+    <summary>Example — completed use-case intake form (claims correspondence triage)</summary>
+    <div><ul>
+      <li><strong>Process:</strong> routing inbound claims correspondence to the right handler team — <em>submitted by: claims ops manager, sponsor: Head of Claims (confirmed in writing 9 May)</em></li>
+      <li><strong>Volume:</strong> ~3,200 items/week; current cycle time 1.8 days to first touch (baseline from workflow system, Apr average)</li>
+      <li><strong>Current cost:</strong> 2.5 FTE triage effort ≈ £96k/yr</li>
+      <li><strong>Data:</strong> 18 months of routed correspondence with destination labels in the DMS; owner: records team. ☑ Sample of 200 inspected — 11% routed then re-routed, so labels are ~89% reliable at best; eval set must use corrected labels</li>
+      <li><strong>Error tolerance:</strong> mis-route costs ~1 day delay, caught by receiving team — survivable. Exception: complaints misrouted away from the regulated 3-day acknowledgement path — must be a high-recall category or human-checked</li>
+      <li><strong>Pattern match:</strong> document classification — known-good pattern</li>
+      <li><strong>Score:</strong> value 3/5, feasibility 4/5 → <em>recommended: next quarter, after the extraction pilot. Blocked item: records team has not yet approved bulk export for eval-set construction — request logged 12 May, chasing weekly</em></li>
+    </ul></div>
+  </details>
+  <details>
+    <summary>Example — business case summary with baseline and sensitivity (invoice data entry)</summary>
+    <div><ul>
+      <li><strong>Baseline (measured, not estimated):</strong> 38k invoices/yr, 9.5 min average manual entry, error rate 2.3% (sampled 400 invoices with finance, w/c 5 May) → ~£118k/yr processing cost + ~£31k/yr error-correction cost</li>
+      <li><strong>Proposal:</strong> extraction with confidence routing; auto-process high-confidence (~80% of volume), human review the rest</li>
+      <li><strong>Value (conservative case):</strong> £74k/yr saving at 80% auto-processing and 99% precision on the auto lane</li>
+      <li><strong>Full cost side:</strong> inference ~£6k/yr + integration build (est. £45k one-off) + eval construction and quarterly re-runs (£8k/yr) + retained review capacity (£24k/yr) → year-1 net ≈ −£9k, year-2+ net ≈ +£36k/yr</li>
+      <li><strong>Sensitivity:</strong> auto-processing at 70% instead of 80% → year-2 net falls to +£21k; below 60% the case fails. Optimistic-only case rejected: "if it only works at the optimistic estimate, it doesn't work"</li>
+      <li><strong>Cost of being wrong:</strong> a wrong amount entering the ledger costs ~£40 to unwind; at 1% slip-through on the auto lane that's ~£12k/yr, included above</li>
+      <li><strong>Recommendation:</strong> proceed to a 4-week pilot on the top three supplier formats only; acceptance criteria fixed before start</li>
+    </ul></div>
+  </details>
+  <details>
+    <summary>Example — vendor-claim challenge memo ("97% accurate document AI")</summary>
+    <div><p><em>Context: procurement pressing for a Friday recommendation after a strong demo. Memo sent Wednesday.</em></p>
+    <ul>
+      <li><strong>Claim as marketed:</strong> "97% field-level accuracy." Vendor confirmed on the call this is measured on their benchmark corpus, majority machine-printed US invoices. Our volume is 40% scanned, ~15% handwritten-annotated, UK VAT layouts.</li>
+      <li><strong>Asked and unanswered:</strong> precision/recall per field type (they offered the blended number twice); performance on documents >5 pages; what happens below the confidence threshold (silent best-guess or flagged?).</li>
+      <li><strong>Answered honestly (credit where due):</strong> zero-retention API tier exists; per-page pricing at our volume is £0.011, not the pilot's £0.004 — a 2.7× difference procurement had not seen.</li>
+      <li><strong>Recommendation:</strong> not a no — a two-week structured pilot on 500 of our own documents, stratified across our real mix, scored against acceptance criteria we fix first: ≥95% precision on amount/VAT fields, ≥90% on line items, all failures categorised. Draft criteria attached; vendor has agreed.</li>
+      <li><strong>Failed item, noted honestly:</strong> our first pilot attempt (w/c 28 Apr) used the vendor's sample-upload tool and their pre-processing defaults — results discarded as unrepresentative. Re-running on raw exports; that mistake is now a line in the pilot checklist.</li>
+    </ul></div>
+  </details>
+
   <h2>Interview preparation</h2>
   <details>
     <summary>Why move from business analysis into AI specifically?</summary>
@@ -151,6 +207,22 @@
       <div class="w-title"><a href="https://www.lennysnewsletter.com/" target="_blank" rel="noopener">Lenny's Newsletter</a></div>
       <div class="w-why">Case-study language for business cases that survive executive review.</div>
       <div class="w-meta">newsletter</div></div></li>
+    <li><span class="w-ico">📰</span><div class="w-body">
+      <div class="w-title"><a href="https://hbr.org/2018/04/a-simple-tool-to-start-making-decisions-with-the-help-of-ai" target="_blank" rel="noopener">HBR — the AI Canvas (Agrawal, Gans, Goldfarb)</a></div>
+      <div class="w-why">A one-page intake tool — prediction, judgement, action, outcome, feedback — that structures a use-case discovery call better than any blank template.</div>
+      <div class="w-meta">article · ~15 min</div></div></li>
+    <li><span class="w-ico">🧭</span><div class="w-body">
+      <div class="w-title"><a href="https://pair.withgoogle.com/guidebook/" target="_blank" rel="noopener">Google PAIR — People + AI Guidebook</a></div>
+      <div class="w-why">The error-tolerance and expectation-setting questions your requirements workshops should ask — written for probabilistic systems, which BABOK-era elicitation never was.</div>
+      <div class="w-meta">guidebook · free</div></div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://www.nist.gov/itl/ai-risk-management-framework" target="_blank" rel="noopener">NIST AI Risk Management Framework</a></div>
+      <div class="w-why">Pairs with your EU AI Act tiering: the risk vocabulary to flag a compliance-shaped use case in the first discovery call, in language governance teams accept.</div>
+      <div class="w-meta">framework · free</div></div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning" target="_blank" rel="noopener">Google Cloud — MLOps maturity levels</a></div>
+      <div class="w-why">Knowing the maturity levels lets you sanity-check delivery timelines in your business cases — an organisation at level 0 will not ship in the quarter the sponsor hopes.</div>
+      <div class="w-meta">~40 min · Google Cloud docs</div></div></li>
   </ul>
 
   <div class="note key"><span class="label">Also</span> The <a href="../ai-lifecycle.html">AI lifecycle</a> is the reference you'll structure engagements around, and the <a href="../ai-pm-playbook.html">AI PM playbook</a>'s in-tray scenarios are excellent extra practice — the BA and PM interview loops overlap heavily. Finish with the <a href="../final-exam.html">final assessment</a>.</div>

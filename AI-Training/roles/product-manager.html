@@ -100,6 +100,60 @@
     <li><strong>A predictive/classical-ML case (e.g. churn or forecasting)</strong> — so you can show you know when the answer is a classifier and a threshold, not an LLM at all.</li>
   </ul>
 
+  <h2>Skills map</h2>
+  <p class="meta">What the role actually rewards, what "good" looks like, and where this course builds each skill.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Skill</th><th>What good looks like</th><th>Build it</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Problem framing</strong></td><td>Turns "add AI" into a problem statement with a metric, a baseline and a does-this-need-AI-at-all check — and kills half a backlog with written reasoning.</td><td><a href="../tracks/t1.html">T1</a>, <a href="../usecases.html">Use-case gallery</a></td></tr>
+      <tr><td><strong>Eval-as-spec discipline</strong></td><td>Writes eval cases personally from real user asks; treats the eval set as the definition of done, not an engineering internal they get shown.</td><td><a href="../tracks/t5.html">T5</a>, <a href="../stages/s61.html">Stage 61</a></td></tr>
+      <tr><td><strong>Success-metric layering</strong></td><td>Connects offline evals → acceptance rate → business metric explicitly, and knows the eval set is what's broken when the layers disagree.</td><td><a href="../tracks/t5.html">T5</a>, <a href="../ml-reference.html">ML reference</a></td></tr>
+      <tr><td><strong>Unit economics</strong></td><td>Sketches cost per successful outcome on a whiteboard — calls × tokens × price, at target scale — and quotes each cost lever's quality trade-off from evals, not guesses.</td><td><a href="../stages/s45.html">Stage 45</a>, <a href="../stages/s55.html">Stage 55</a></td></tr>
+      <tr><td><strong>Error-budget design</strong></td><td>Never ships without a defined acceptable failure rate and a designed failure path; uses confidence routing to ship an 85% model as a 99%-precise product.</td><td><a href="../tracks/t5.html">T5</a>, <a href="../ml-reference.html">ML reference</a></td></tr>
+      <tr><td><strong>Saying no</strong></td><td>Kills popular ideas with findings, not opinions — intent data, eval impossibility, upside-down economics — and the reasoning survives the idea's return.</td><td><a href="../tracks/t1.html">T1</a>, <a href="../ai-pm-playbook.html">Playbook</a></td></tr>
+      <tr><td><strong>Hands-on prototyping</strong></td><td>Builds a working LLM prototype in a day to test with real users; discovery uses actual probabilistic output, never scripted mocks.</td><td><a href="../tracks/t3.html">T3</a>, <a href="../tracks/t4.html">T4</a></td></tr>
+      <tr><td><strong>Launch judgement</strong></td><td>Blocks a launch on missing eval evidence or unmodelled success-case cost, and can say which — demo enthusiasm never converts into a commitment.</td><td><a href="../ai-lifecycle.html">AI lifecycle</a>, <a href="../stages/s60.html">Stage 60</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Worked examples</h2>
+  <p class="meta">Concrete artefacts of the kind you'd produce in month one — use them as templates.</p>
+  <details>
+    <summary>Example — the success-metrics section of a PRD for a support-drafting assistant</summary>
+    <div><ul>
+      <li><strong>Business (verdict):</strong> median first-response time on the pilot queue from 4.1 hrs (baseline, measured 3–14 Apr) to ≤2.5 hrs by week 8 — <em>owner: support ops lead</em></li>
+      <li><strong>Product (confirmation):</strong> draft acceptance rate ≥60% (agent sends with minor or no edits); week-4 retention of agents using the feature ≥70%</li>
+      <li><strong>Eval (leading):</strong> on the 200-case eval set built from real tickets — factual-accuracy ≥90%, tone-policy pass ≥95%, hallucinated-refund-promise rate 0%. Go/no-go gate before pilot: all three thresholds met on the frozen set, signed off by PM + eng lead</li>
+      <li><strong>Error budget:</strong> up to 10% drafts needing heavy edits is acceptable (failure path: agent rewrites, cost ≈ today's baseline); any invented policy commitment is a launch blocker</li>
+      <li>☑ Eval set v1 complete (PM wrote 80 cases, SMEs 120) — <em>done 28 Apr</em></li>
+      <li><strong>Blocked:</strong> baseline for the DE-language queue not yet measured — analytics access request pending since 21 Apr; pilot scope excludes DE until resolved</li>
+    </ul></div>
+  </details>
+  <details>
+    <summary>Example — kill memo for an "ask anything about your account" chatbot</summary>
+    <div><p><em>Recommendation: do not build. Findings, not opinions:</em></p>
+    <ul>
+      <li><strong>Demand:</strong> intent analysis of 2,400 support contacts (Mar) shows 5 intents cover 81% of volume; the open-ended surface is solving for the remaining 19% at unbounded scope.</li>
+      <li><strong>Evaluability:</strong> no success criteria are writable for "anything" — we could never prove it works or detect it failing. If we can't define the eval, we haven't defined the product.</li>
+      <li><strong>Economics:</strong> projected £1.10–£1.60 per resolved query at expected context lengths vs £0.85 blended human cost for the residual hard cases it would receive.</li>
+      <li><strong>Instead:</strong> five task-specific assisted flows (one per dominant intent), each with its own eval set and acceptance metric — first flow scoped for next sprint, <em>owner: PM + eng lead</em>.</li>
+      <li><strong>Revisit trigger:</strong> if intent concentration drops below 60% or per-token costs fall by 5×, re-run this analysis. <em>Filed 6 May; sponsor briefed 7 May, accepted with the note that the chatbot idea will return next planning cycle — this memo is the pre-written answer.</em></li>
+    </ul></div>
+  </details>
+  <details>
+    <summary>Example — unit-economics worksheet for a document-extraction feature</summary>
+    <div><ul>
+      <li><strong>Per-document cost:</strong> 1 classify call (~3k in / 0.2k out) + 1 extract call (~6k in / 1.2k out) ≈ £0.021/doc at current list pricing, mid-tier model</li>
+      <li><strong>At target scale:</strong> 45k docs/month → ~£950/month inference; + human review of the ~15% low-confidence routed docs at £0.9/doc → ~£6.1k/month total</li>
+      <li><strong>Cost per successful outcome:</strong> 96% end-to-end success → ~£0.157 per correctly processed doc vs £1.4 baseline manual cost → ~£560k/yr gross saving at volume</li>
+      <li><strong>Sensitivity:</strong> if confidence routing degrades to 25% human review, saving drops ~£120k/yr — routing threshold is the metric to watch, not accuracy</li>
+      <li>☑ Frontier-model variant priced and rejected: 4% quality gain on evals for ~7× inference cost — <em>decision logged 19 May</em></li>
+      <li><strong>Honest gap:</strong> ingestion-pipeline engineering cost (est. 6 wks) not yet in the model; finance review scheduled 2 Jun with that number or the sheet doesn't go forward</li>
+    </ul></div>
+  </details>
+
   <h2>Interview preparation</h2>
   <details>
     <summary>Why do you want to be an AI product manager rather than staying a generalist PM?</summary>
@@ -169,6 +223,22 @@
       <div class="w-title"><a href="https://developers.google.com/machine-learning/guides/rules-of-ml" target="_blank" rel="noopener">Google — Rules of ML</a></div>
       <div class="w-why">Rule #1: don't be afraid to launch without ML. The PM's best negotiating card.</div>
       <div class="w-meta">guide · ~1 hr</div></div></li>
+    <li><span class="w-ico">🧭</span><div class="w-body">
+      <div class="w-title"><a href="https://pair.withgoogle.com/guidebook/" target="_blank" rel="noopener">Google PAIR — People + AI Guidebook</a></div>
+      <div class="w-why">The design patterns for probabilistic products — expectation setting, graceful failure, feedback — that your specs will be judged against once shipping starts.</div>
+      <div class="w-meta">guidebook · free</div></div></li>
+    <li><span class="w-ico">📰</span><div class="w-body">
+      <div class="w-title"><a href="https://hbr.org/2018/04/a-simple-tool-to-start-making-decisions-with-the-help-of-ai" target="_blank" rel="noopener">HBR — the AI Canvas (Agrawal, Gans, Goldfarb)</a></div>
+      <div class="w-why">A one-page decomposition — prediction, judgement, action, feedback — that doubles as the fastest "does this feature need AI?" screen a PM can run.</div>
+      <div class="w-meta">article · ~15 min</div></div></li>
+    <li><span class="w-ico">📗</span><div class="w-body">
+      <div class="w-title"><a href="https://www.oreilly.com/library/view/prediction-machines-updated/9781647824686/" target="_blank" rel="noopener">Prediction Machines — Agrawal, Gans, Goldfarb</a></div>
+      <div class="w-why">The economics of AI as cheap prediction — the framework behind every unit-economics and pricing argument you'll make to finance and execs.</div>
+      <div class="w-meta">book</div></div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://www.nist.gov/itl/ai-risk-management-framework" target="_blank" rel="noopener">NIST AI Risk Management Framework</a></div>
+      <div class="w-why">Knowing its structure lets you write the responsible-AI section of a PRD in the vocabulary your risk and legal reviewers already use — which is how launches stop stalling.</div>
+      <div class="w-meta">framework · free</div></div></li>
   </ul>
 
   <div class="note key"><span class="label">Also</span> The <a href="../usecases.html">use-case gallery</a> is your pattern library for case interviews; the <a href="../ai-pm-playbook.html">AI PM playbook</a> has 28 further Q&amp;A and 10 in-tray scenarios (written for the program-manager angle, but most transfer directly); and <a href="../ml-reference.html">ML reference</a> is the metrics lookup to keep open when preparing eval answers.</div>
