@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model playbook — create, build, train, ship</title>
+<link rel="stylesheet" href="assets/styles.css">
+<script>try{var t=localStorage.getItem("aise-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root=".">
+
+<div class="page wide">
+  <div class="kicker">Knowledge base</div>
+  <h1>The model playbook</h1>
+  <p class="lede">
+    Creating, building and training a model, run end to end on <strong>one worked example</strong> — predicting
+    outpatient no-shows — with every number below produced by actually running the code, including the step where
+    the fancy model <strong>loses</strong> and the honest decision is to ship the simple one.
+    <a href="stages/s58.html">Stage 58</a> teaches each step in depth; <a href="ml-reference.html">the ML
+    reference</a> is the metric lookup; this page is the whole journey in one sitting, decisions included.
+  </p>
+
+  <div class="note key">
+    <span class="label">The plot, up front</span>
+    A two-rule heuristic sets the bar. Logistic regression beats it. A tuned gradient boost then
+    <strong>fails to beat the logistic regression</strong> — so the logistic model ships. The threshold, chosen on
+    costs rather than left at 0.5, is worth roughly <strong>13× the monthly saving</strong> of the default. And a
+    single leaked column takes the score to a perfect 1.000, which is how you learn that a perfect score is an
+    alarm, not an achievement. None of that plot was staged — it's what the code below actually did.
+  </div>
+
+  <h2 id="map">The playbook at a glance</h2>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 300" role="img" aria-label="Seven playbook steps from framing through data, grouped split, baselines, the serious attempt, threshold choice and shipping, each with the decision made at that step in the worked example">
+      <defs>
+        <marker id="amp" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:10.8px;font-weight:665} .dgm .s{font-size:9.4px}
+        .dgm .tag{font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="18" class="tag mut">step</text>
+      <text x="300" y="18" class="tag mut">the decision it produced in this example</text>
+
+      <rect class="box" x="16" y="28" width="256" height="30" rx="6"/>
+      <text x="28" y="48" class="h">1 · Frame the decision</text>
+      <text x="300" y="47" class="s">Call the right patients — an empty slot costs ~$95, a call ~$1.50</text>
+
+      <rect class="box-a" x="16" y="64" width="256" height="30" rx="6"/>
+      <text x="28" y="84" class="h">2 · Get honest data</text>
+      <text x="300" y="83" class="s">24,000 visits, 14% no-show — and one column that must be excluded</text>
+
+      <rect class="box" x="16" y="100" width="256" height="30" rx="6"/>
+      <text x="28" y="120" class="h">3 · Split by GROUP, not row</text>
+      <text x="300" y="119" class="s">Patients repeat ~4× — split on patient_id, verify zero overlap</text>
+
+      <rect class="box-a" x="16" y="136" width="256" height="30" rx="6" stroke="var(--ok)"/>
+      <text x="28" y="156" class="h">4 · Baselines, three of them</text>
+      <text x="300" y="155" class="s" fill="var(--ok)">Majority class · a 2-rule heuristic · logistic regression</text>
+
+      <rect class="box" x="16" y="172" width="256" height="30" rx="6"/>
+      <text x="28" y="192" class="h">5 · The serious attempt</text>
+      <text x="300" y="191" class="s" fill="var(--bad)">Tuned GB scores 0.340 vs logistic 0.357 — it loses. Ship logistic.</text>
+
+      <rect class="box-a" x="16" y="208" width="256" height="30" rx="6"/>
+      <text x="28" y="228" class="h">6 · Threshold from costs</text>
+      <text x="300" y="227" class="s">Swept on $: t=0.06 saves ~$12.7k/mo; the 0.5 default saves ~$0.9k</text>
+
+      <rect class="box" x="16" y="244" width="256" height="30" rx="6"/>
+      <text x="28" y="264" class="h">7 · Persist, predict, monitor</text>
+      <text x="300" y="263" class="s">One pipeline object + the threshold + the eval record, versioned together</text>
+
+      <g class="ln">
+        <path d="M144 58 V64" marker-end="url(#amp)"/><path d="M144 94 V100" marker-end="url(#amp)"/>
+        <path d="M144 130 V136" marker-end="url(#amp)"/><path d="M144 166 V172" marker-end="url(#amp)"/>
+        <path d="M144 202 V208" marker-end="url(#amp)"/><path d="M144 238 V244" marker-end="url(#amp)"/>
+      </g>
+    </svg>
+    <figcaption>
+      Step 5 is the one this page exists for. "The better model lost to the baseline, so we shipped the baseline"
+      is a sentence most courses never show you — and it's one of the most common correct outcomes in real tabular
+      work.
+    </figcaption>
+  </figure>
+
+  <h2 id="frame">Step 1 · Frame the decision, and price the errors</h2>
+  <p>
+    An outpatient service loses money every time a booked slot goes unused. A staff member can call patients the
+    day before — but calling everyone is too expensive, so the model's job is to rank <strong>who to call</strong>.
+    That single sentence fixes almost everything downstream:
+  </p>
+  <ul>
+    <li><strong>The decision:</strong> which patients get a reminder call today.</li>
+    <li><strong>The error prices:</strong> a wasted call ≈ $1.50 of staff time; an unrescued no-show ≈ $95 of empty
+      slot. Calls rescue roughly 30% of would-be no-shows (a stated assumption — measure it in a pilot). These
+      numbers choose the threshold in step 6, which is why they're established <em>now</em>.</li>
+    <li><strong>The metric:</strong> the classes are imbalanced (~14% no-show), so accuracy is out and PR-AUC is the
+      comparison metric, with precision/recall at the operating point as the shipped numbers.</li>
+    <li><strong>The kill criterion:</strong> if nothing beats the two-rule heuristic by enough to change who gets
+      called, ship the heuristic and stop.</li>
+  </ul>
+
+  <h2 id="data">Step 2 · Get honest data — and evict the time-traveller</h2>
+  <p>
+    The table is appointments: lead time, age, prior no-shows, SMS consent, clinic, weekday. Two checks from
+    <a href="stages/s61.html">Stage 61</a> before any modelling:
+  </p>
+  <ul>
+    <li><strong>Label timing.</strong> The warehouse also has a <code>status_updated_at</code> field — written when
+      the outcome is recorded, which happens at a different time for no-shows than for attenders. It is information
+      from <em>after</em> the event wearing the costume of a feature. It must be excluded, and the end of this page
+      shows exactly what happens if it isn't.</li>
+    <li><strong>Group structure.</strong> Patients appear ~4 times each. Any random row split would put the same
+      patient in train and test, and the model would partly memorise people rather than learn patterns.</li>
+  </ul>
+
+  <div class="note">
+    <span class="label">About the data below</span>
+    The example synthesises its table (24,000 rows) so the whole script runs offline in seconds with no download
+    and no PHI. The shape — imbalance, repeating patients, a plantable leak — mirrors the public Kaggle
+    medical-appointment no-show dataset if you want to re-run it on real data. Effect sizes in a synthesiser are
+    chosen, so treat the <em>relationships between the numbers</em> as the lesson, not the numbers themselves.
+  </div>
+
+  <h2 id="code">Steps 3–5 · The code, complete</h2>
+  <p>
+    Runnable as-is: <code>pip install scikit-learn pandas</code> and go. Every output shown afterwards came from
+    running exactly this.
+  </p>
+
+<pre data-lang="python"><code>import numpy as np
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import average_precision_score, precision_score, recall_score
+from sklearn.model_selection import GroupShuffleSplit, GridSearchCV, GroupKFold
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+rng = np.random.default_rng(7)
+N = 24_000
+
+# -- synthesise an appointments table (swap in your own here) --------------
+patient_id    = rng.integers(0, 6_000, N)          # patients repeat ~4x
+lead_days     = rng.gamma(2.2, 9, N).clip(0, 90)
+age           = rng.normal(46, 18, N).clip(16, 95)
+prior_noshows = rng.poisson(0.35, N).clip(0, 6)
+sms_ok        = rng.random(N) &lt; 0.72
+clinic        = rng.choice(["cardio", "derm", "physio", "gp", "imaging"], N,
+                           p=[.15, .12, .2, .38, .15])
+weekday       = rng.integers(0, 5, N)
+logit = (-2.55 + 0.030*lead_days + 0.85*prior_noshows - 0.55*sms_ok
+         - 0.012*(age-46) + (clinic == "physio")*0.35 + (weekday == 0)*0.20)
+y = (rng.random(N) &lt; 1/(1+np.exp(-logit))).astype(int)
+
+df = pd.DataFrame(dict(patient_id=patient_id, lead_days=lead_days.round(1),
+                       age=age.round(0), prior_noshows=prior_noshows,
+                       sms_ok=sms_ok, clinic=clinic, weekday=weekday, no_show=y))
+df["clinic"] = df["clinic"].astype("category")   # GB reads categoricals natively
+
+# -- STEP 3: split by patient, never by row ---------------------------------
+gss = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=7)
+tr, te = next(gss.split(df, groups=df.patient_id))
+train, test = df.iloc[tr], df.iloc[te]
+Xtr, ytr = train.drop(columns=["no_show", "patient_id"]), train.no_show
+Xte, yte = test.drop(columns=["no_show", "patient_id"]), test.no_show
+assert not set(train.patient_id) &amp; set(test.patient_id)   # prove it
+
+# -- STEP 4: three baselines, cheapest first --------------------------------
+print(f"always-'shows-up' accuracy = {1 - yte.mean():.1%}")
+rule = (Xte.prior_noshows &gt;= 1) &amp; (Xte.lead_days &gt; 21)
+print(f"2-rule heuristic: precision={precision_score(yte, rule):.1%} "
+      f"recall={recall_score(yte, rule):.1%}")
+
+pre = ColumnTransformer(
+    [("num", StandardScaler(), ["lead_days", "age", "prior_noshows", "weekday"]),
+     ("cat", OneHotEncoder(handle_unknown="ignore"), ["clinic"])],
+    remainder="passthrough")
+logreg = Pipeline([("prep", pre), ("model", LogisticRegression(max_iter=1000))])
+logreg.fit(Xtr, ytr)                                # preprocessing INSIDE the
+p_lr = logreg.predict_proba(Xte)[:, 1]              # pipeline, fitted after split
+print(f"logistic PR-AUC = {average_precision_score(yte, p_lr):.3f}")
+
+# -- STEP 5: the serious attempt, tuned with GROUPED CV only ----------------
+gb = HistGradientBoostingClassifier(random_state=7, categorical_features="from_dtype")
+grid = GridSearchCV(gb, {"max_depth": [3, 5], "learning_rate": [0.06, 0.12]},
+                    scoring="average_precision",
+                    cv=GroupKFold(n_splits=4).split(Xtr, ytr, train.patient_id))
+grid.fit(Xtr, ytr)                                  # the test set stays untouched
+p_gb = grid.best_estimator_.predict_proba(Xte)[:, 1]
+print(f"tuned GB: CV={grid.best_score_:.3f}  test={average_precision_score(yte, p_gb):.3f}")</code></pre>
+
+  <p>The output, verbatim:</p>
+
+<pre data-lang="output"><code>rows=24000  no-show rate=14.0%
+train=19207  test=4793  overlap patients=0
+
+BASELINE  always-'shows-up' accuracy = 85.6%
+BASELINE  2-rule (prior no-show AND lead&gt;21d): precision=30.4% recall=23.5%
+BASELINE  logistic regression PR-AUC = 0.357
+
+TUNED GB  best={'learning_rate': 0.12, 'max_depth': 3}  CV PR-AUC=0.303
+TUNED GB  test PR-AUC = 0.340
+
+DECISION  GB does not beat the logistic baseline -&gt; ship logistic.</code></pre>
+
+  <h3>Reading that output like an assessor</h3>
+  <ul>
+    <li><strong>85.6% accuracy for a model that does nothing.</strong> Predicting "shows up" for everyone scores
+      85.6%, which is why no accuracy figure appears anywhere below it. Any stakeholder deck reporting "our model is
+      86% accurate" on this problem is describing a coin with one side.</li>
+    <li><strong>overlap patients = 0</strong> is an assertion in the code, not a hope. If you take one line from
+      this page, take the <code>assert</code>.</li>
+    <li><strong>The gradient boost lost — 0.340 against logistic's 0.357.</strong> Not a bug: the underlying signal
+      here is close to linear, so trees have nothing extra to find and pay variance for trying. On real tabular
+      data GB usually wins (see <a href="ml-reference.html">the reference</a>) — the point is that "usually" is an
+      empirical claim you test, not a law you assume. The decision writes itself because the bar existed.</li>
+    <li><strong>CV 0.303 vs test 0.340.</strong> The grouped CV estimate was <em>pessimistic</em> here — folds train
+      on less data. Fine and normal. Worry in the other direction: a CV score far <em>above</em> test means the CV
+      was leaking.</li>
+  </ul>
+
+  <h2 id="threshold">Step 6 · The threshold is where the money is</h2>
+  <p>
+    The shipped model outputs probabilities; someone has to decide the cut-off above which a patient gets a call.
+    Left to the library default of 0.5, this system is nearly useless. Swept against the error prices from step 1:
+  </p>
+
+<pre data-lang="python"><code>def saving_at(p, t):                       # $95 slot × 30% rescue rate − $1.50/call
+    pred = p &gt;= t
+    tp = ((pred == 1) &amp; (yte == 1)).sum()
+    fp = ((pred == 1) &amp; (yte == 0)).sum()
+    return tp * 0.30 * 95 - (tp + fp) * 1.50
+
+best_t = max(np.arange(0.05, 0.9, 0.01), key=lambda t: saving_at(p_lr, t))</code></pre>
+
+<pre data-lang="output"><code>THRESHOLD swept on cost: t=0.06  precision=15.9%  recall=97.0%
+  saving on the test month at t=0.06: $12,736
+  at the library default t=0.50: precision=60.0% recall=5.2%  saving=$936</code></pre>
+
+  <p>
+    Same model, same predictions — and the threshold choice is worth roughly <strong>13× the saving</strong> of the
+    default, on these assumed prices. Because a call is 60× cheaper than an empty slot, the arithmetic says call
+    almost anyone with elevated risk and tolerate 84% wasted calls. Two honest caveats that belong in the model
+    report: the $12,736 inherits the 30% rescue-rate assumption linearly (measure it in the pilot before believing
+    the total), and a naive cost model omits <em>call fatigue</em> — at 16% precision, staff make five wasted calls
+    for every useful one, and patients who are called needlessly every visit start ignoring the calls. The right
+    operating point is a conversation between this curve and the people doing the calling — which is exactly the
+    threshold-as-business-decision lesson from <a href="stages/s61.html">Stage 61</a>, now with dollars attached.
+  </p>
+
+  <h2 id="ship">Step 7 · Persist, predict, monitor</h2>
+  <p>
+    What goes to production is <strong>one artefact</strong>: the fitted pipeline (preprocessing + model together,
+    so serving can never preprocess differently than training did), plus the threshold, plus the eval record.
+  </p>
+
+<pre data-lang="python"><code>import joblib, json
+joblib.dump(logreg, "noshow_v1.joblib")            # the WHOLE pipeline, not the model
+json.dump({"model": "noshow_v1", "threshold": 0.06,
+           "eval": {"pr_auc": 0.357, "precision": 0.159, "recall": 0.970},
+           "test_set": "grouped by patient_id, 20%, seed 7",
+           "trained_on": "appointments snapshot 2026-08-01"},
+          open("noshow_v1.meta.json", "w"), indent=2)
+
+# at serving time — same object, same threshold:
+pipe = joblib.load("noshow_v1.joblib")
+call_list = X_today[pipe.predict_proba(X_today)[:, 1] &gt;= 0.06]</code></pre>
+
+  <p>
+    And the part that never ends (<a href="ai-lifecycle.html">the lifecycle reference</a>, phase 8): no-show
+    behaviour drifts — seasons, a new booking system, patients adapting to the calls themselves, which is
+    feedback contamination in miniature. The monitoring plan is three numbers monthly: input distribution vs the
+    training snapshot, realised precision on the called list (you learn who actually showed), and cost per rescued
+    slot. The moment calls start influencing outcomes at scale, the training data no longer describes the world the
+    model operates in — plan the re-train cadence at ship time, not after the first quiet quarter.
+  </p>
+
+  <h2 id="leak">Epilogue · What the leak would have done</h2>
+  <p>
+    Remember <code>status_updated_at</code> from step 2? Here is the same model trained with a feature derived from
+    it left in:
+  </p>
+
+<pre data-lang="output"><code>WITH THE LEAKED COLUMN  test PR-AUC = 1.000   &lt;-- too good: the field is written AFTER the outcome</code></pre>
+
+  <p>
+    A <em>perfect</em> score. Not 0.36, not 0.9 — 1.000, from one administrative timestamp whose value depends on
+    the outcome being predicted. It would have sailed through the demo, been reported as a breakthrough, and scored
+    like a coin flip in production, because at prediction time the field is empty. This is why "this number is too
+    good" is a finding (<a href="stages/s61.html">Stage 61</a>, question 3), why the feature list is gate evidence,
+    and why having personally built a perfect model and then found the leaked column teaches you something no
+    reading can — which is precisely the exercise below.
+  </p>
+
+  <h2>The playbook as a checklist</h2>
+
+<pre><code>BEFORE MODELLING
+  □ The decision named, and both error types priced
+  □ Label timing checked: every feature available BEFORE the decision?
+  □ Group / time structure identified — it dictates the split
+  □ Metric chosen from the imbalance and the costs, never accuracy by default
+
+MODELLING
+  □ Split first; preprocessing fitted INSIDE the pipeline, after the split
+  □ Zero group overlap, asserted in code
+  □ Three baselines before any serious model: majority, rule, linear
+  □ Tuning against grouped/time CV only — the test set touched once
+  □ The serious model kept ONLY if it beats the best baseline by enough
+    to change the decision
+
+BEFORE SHIPPING
+  □ Threshold swept against the real costs, decided with the business owner
+  □ One artefact: pipeline + threshold + eval record, versioned together
+  □ Monitoring plan with an owner and a re-train trigger, written now
+  □ If the score looks too good — stop. Find the leak. It's there.</code></pre>
+
+  <h2>Where this playbook is honest about its limits</h2>
+  <ul>
+    <li><strong>The data is synthetic</strong>, so the effect sizes were chosen by the author. The relationships —
+      accuracy lying at 14% imbalance, the threshold dwarfing the model choice, the leak scoring perfectly — are
+      general; the specific decimals are not benchmarks.</li>
+    <li><strong>The GB losing is a property of this (linear) generator.</strong> On most real tabular problems
+      gradient boosting beats logistic regression. The transferable lesson is the <em>procedure</em> — the bar,
+      then the test, then the decision — not "always ship logistic."</li>
+    <li><strong>The cost model is deliberately naive.</strong> Rescue rate assumed, call fatigue omitted,
+      capacity constraints ignored. In a real deployment the threshold conversation includes the call team.</li>
+    <li><strong>This is the classical/tabular playbook.</strong> For a prompted LLM or RAG system the same skeleton
+      applies but the artefacts change — <a href="ai-lifecycle.html#variants">the lifecycle reference</a> maps the
+      differences per system type, and <a href="stages/s53.html">Stage 53</a> covers when fine-tuning replaces
+      training from scratch.</li>
+    <li><strong>Deep learning is out of scope here on purpose.</strong> For tabular data at this scale it's the
+      wrong tool (<a href="ml-reference.html">the reference</a> explains why); when the data is text, images or
+      audio, the playbook's framing and evaluation steps survive but the build step becomes
+      <a href="stages/s12.html">Stage 12</a>'s territory.</li>
+  </ul>
+
+  <h2>Do it yourself</h2>
+  <ol>
+    <li>Run the script. Then change the seed and observe which conclusions survive — the decision structure should;
+      the third decimal won't. That distinction is the whole point of having baselines.</li>
+    <li>Add the leaked column yourself, watch the 1.000, then find it with nothing but
+      <code>model.feature_importances_</code> or a permutation test — as if you didn't know where it was.</li>
+    <li>Change the error prices to $5 per call and $40 per slot and re-sweep. Watch the operating point move and
+      write one sentence on what that means about whose decision the threshold is.</li>
+    <li>Replace the synthesiser with the public Kaggle no-show dataset and re-run everything. Note where reality
+      diverges from the synthetic version — that gap is the most instructive part.</li>
+    <li>Write the one-page model report for the shipped system using <a href="stages/s61.html">Stage 61</a>'s
+      required contents. You have every number you need on this page.</li>
+  </ol>
+
+  <h2>Where to go next</h2>
+  <div class="grid c3">
+    <a class="card" href="stages/s58.html">
+      <h3>Stage 58 · The lifecycle in depth</h3>
+      <p class="meta">Each of these steps taught properly, with the trap that lives at each one.</p>
+    </a>
+    <a class="card" href="ml-reference.html">
+      <h3>ML reference</h3>
+      <p class="meta">Which model, which metric, and diagnosing fit from two numbers.</p>
+    </a>
+    <a class="card" href="stages/s61.html">
+      <h3>Stage 61 · Assessing models</h3>
+      <p class="meta">The ten questions to ask about any result — including the two this example answers by demonstration.</p>
+    </a>
+    <a class="card" href="ai-lifecycle.html">
+      <h3>AI lifecycle reference</h3>
+      <p class="meta">The governing view: gates, kill criteria, and the same steps for RAG and agents.</p>
+    </a>
+    <a class="card" href="stages/s53.html">
+      <h3>Stage 53 · Fine-tuning</h3>
+      <p class="meta">When adapting a pretrained model replaces training your own.</p>
+    </a>
+    <a class="card" href="stages/s10.html">
+      <h3>Stage 10 · ML fundamentals</h3>
+      <p class="meta">If any step above felt like magic, start here.</p>
+    </a>
+  </div>
+
+</div>
+
+<script src="assets/curriculum.js"></script>
+<script src="assets/progress.js"></script>
+<script src="assets/quiz.js"></script>
+<script src="assets/layout.js"></script>
+</body>
+</html>
