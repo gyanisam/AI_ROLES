@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Use-case gallery — AI-ready</title>
 <link rel="stylesheet" href="assets/styles.css">
+<script>try{var t=localStorage.getItem("aise-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body data-root=".">
 
@@ -12,7 +13,7 @@
   <div class="kicker">Reference</div>
   <h1>Use-case gallery</h1>
   <p class="lede">
-    Sixteen worked solution designs. Each is a compressed <a href="stages/s08.html">solution brief</a>:
+    Twenty worked solution designs. Each is a compressed <a href="stages/s08.html">solution brief</a>:
     the problem, why AI, the architecture, the model choice, how you'd evaluate it, what it costs, and how it fails.
     Read them as worked examples of judgement — the reasoning matters far more than the specific numbers.
   </p>
@@ -20,7 +21,7 @@
   <div class="note">
     <span class="label">How to use this page</span>
     Don't read it end to end. Pick one, cover the answer, write your own version first, then compare.
-    Three done that way are worth more than sixteen skimmed.
+    Three done that way are worth more than twenty skimmed.
     Costs are illustrative order-of-magnitude figures at mid-2026 prices — the <em>shape</em> of the reasoning is what transfers.
   </div>
 
@@ -403,6 +404,116 @@
        events before they take effect.</p>
     <p><strong>Autonomy ceiling.</strong> Level 2 — forecasts and recommendations published automatically; every
        purchasing and tiering decision is human.</p>
+  </details>
+
+  <h2>🏦 Finance &amp; insurance</h2>
+
+  <p>
+    High regulation, high data quality. Transactions, claims and customer records are already structured and
+    audited, which makes the ML easier — and the deployment harder, because every model decision may have to be
+    explained to a regulator or to the customer it affected. Auditability is a design input here, not a bolt-on.
+  </p>
+
+  <details>
+    <summary>17 · Insurance claims triage &amp; fraud signals</summary>
+    <p><strong>Problem.</strong> Claims arrive faster than adjusters can look at them. Most are routine and should be
+       paid quickly; a small fraction deserve investigation. Today everything waits in one queue, so honest customers
+       wait weeks and investigators spend their time on claims that were always fine.</p>
+    <p><strong>Why not GenAI for the scoring.</strong> Claims history is structured, labelled (past claims were paid,
+       denied or proven fraudulent) and plentiful — classic supervised territory. Gradient boosting plus explicit
+       business rules beats a language model on accuracy, cost and explainability. An LLM can help summarise adjuster
+       notes as a feature input, but it has no business making the routing decision.</p>
+    <p><strong>Architecture.</strong> Claim intake → feature build (claim amount vs history, provider patterns, time
+       since policy start, prior-claim graph) → gradient-boosted score plus hard rules → route: fast-track (pay),
+       standard (adjuster), investigate (SIU referral) → every score logged with the features that drove it.</p>
+    <p><strong>The thing nobody plans for.</strong> The cost asymmetry cuts both ways. Fraud is rare, so class
+       imbalance makes naive accuracy meaningless — but the expensive error isn't symmetric either. A missed fraud
+       costs the claim amount; a false accusation costs a loyal customer, a complaint, possibly a regulatory finding.
+       And in most jurisdictions an adverse decision triggers explainability obligations: "the model said so" is not
+       an acceptable adverse-action reason. The score can route; only documented, human-verified findings can deny.</p>
+    <p><strong>Evaluation.</strong> Precision at the investigation-capacity budget — the SIU can work maybe 40 cases a
+       week, so measure precision@40, not AUC. Plus cycle time on fast-tracked claims versus the old single-queue
+       baseline: the business case is honest customers paid in days, not just fraud caught.</p>
+    <p><strong>Autonomy ceiling.</strong> Level 3 for fast-track payment of low-value, low-risk claims with audit
+       trail. Level 1 for any denial or fraud accusation — a human owns every adverse decision, always.</p>
+  </details>
+
+  <details>
+    <summary>18 · KYC / onboarding document intelligence</summary>
+    <p><strong>Problem.</strong> Opening an account means processing passports, utility bills, articles of
+       incorporation, shareholder registers — extracting names, dates and ownership structures, then screening them
+       against sanctions and PEP lists. Manual keying is slow, error-prone, and the backlog is where good customers
+       abandon onboarding.</p>
+    <p><strong>Architecture.</strong> Document classification → layout-aware extraction from IDs and corporate
+       documents (names, dates of birth, registration numbers, beneficial owners) → confidence score per field →
+       screening assist: extracted entities matched against sanctions/PEP lists with fuzzy matching → analyst review
+       queue with everything pre-filled and evidence attached.</p>
+    <p><strong>The hard part is the audit trail.</strong> Extraction accuracy is table stakes; what regulators ask
+       for is provenance. Every extracted field must trace back to the source pixels — which document, which page,
+       which region — so an auditor can verify "date of birth: 1974-03-12" against the exact spot on the exact scan
+       years later. If the pipeline can't answer "where did this value come from?", it fails the audit regardless of
+       how accurate it was.</p>
+    <p><strong>Evaluation.</strong> Field-level extraction accuracy against double-keyed ground truth (two humans key
+       the same documents independently; disagreements adjudicated — that's your gold set). For screening, the number
+       that matters is the false-clear rate: a missed sanctions match is a regulatory event, so measure it directly on
+       a seeded test set of known-listed entities in realistic documents.</p>
+    <p><strong>Autonomy ceiling.</strong> Level 1 for anything that gates account opening — the system extracts,
+       matches and pre-fills; a human verifies before any account opens or any customer is rejected. Auto-processing
+       is fine only for fields that don't gate the decision.</p>
+  </details>
+
+  <h2>🏭 Manufacturing &amp; operations</h2>
+
+  <p>
+    The physical world: machines, sensors, shift workers. The data is abundant but messy, failures are expensive
+    and rare, and the users are technicians on a factory floor — not analysts at a desk. Designs that ignore that
+    last fact die in the pilot.
+  </p>
+
+  <details>
+    <summary>19 · Predictive maintenance on sensor streams</summary>
+    <p><strong>Problem.</strong> Rotating equipment fails, and an unplanned line stop costs orders of magnitude more
+       than a planned intervention. Vibration and temperature sensors stream continuously; the question is whether the
+       stream can say "this bearing has weeks left" early enough to schedule the fix into planned downtime.</p>
+    <p><strong>Architecture.</strong> Vibration/temperature time series per asset → per-asset baseline and anomaly
+       detection (spectral features, drift from healthy signature) → remaining-useful-life estimate with uncertainty
+       for assets flagged anomalous → work order suggestion into the maintenance planning system, scheduled into the
+       next planned window.</p>
+    <p><strong>The thing nobody plans for: label scarcity.</strong> Failures are rare — a well-run plant may see a
+       handful per asset class per year — so there is almost nothing to supervise on. The labels that do exist are
+       buried in maintenance logs: free-text entries like "brg nse, repl 2nd shift" written by a technician at 3am.
+       Here, and only here, an LLM earns its place — parsing the messy log text into structured failure events to
+       label the sensor history. The LLM helps parse the logs; it has nothing to say about the sensors.</p>
+    <p><strong>Evaluation.</strong> Lead time before failure at a fixed false-alarm budget — planners can absorb only
+       so many "inspect this" work orders a week, so measure how much warning you get at that budget. The comparison
+       baseline is honest: run-to-failure plus the existing fixed-interval maintenance schedule. If the model doesn't
+       beat the calendar, the calendar wins.</p>
+    <p><strong>Autonomy ceiling.</strong> Level 2 — the system raises and drafts work orders; a maintenance planner
+       approves and schedules. Never auto-stop a production line.</p>
+  </details>
+
+  <details>
+    <summary>20 · Shop-floor knowledge assistant</summary>
+    <p><strong>Problem.</strong> A fault code appears on a twenty-year-old machine. The answer is in one of four
+       manuals, an SOP, or the memory of the technician who retired last spring. Meanwhile the line is down and the
+       clock is running.</p>
+    <p><strong>Architecture.</strong> RAG over equipment manuals, SOPs and the maintenance history for that specific
+       asset → answers cite manual section and page, and surface "last three times this fault occurred, here's what
+       fixed it" from the history → served on ruggedised tablets at the machine.</p>
+    <p><strong>Two constraints a desk-based design misses.</strong> The workforce is multilingual — the manual is in
+       English, the technician thinks in Polish or Spanish, so retrieval and answers must cross languages without
+       losing the exact part numbers and torque values. And the floor has dead zones: the design needs an offline or
+       edge-cached mode for the core manuals, because "no signal at the machine" is normal, not an edge case.</p>
+    <p><strong>The wrong-manual-version risk.</strong> Same disease as use case 15's version pinning: machine revision
+       B has different clearances than revision A, and a confident answer from the wrong revision's manual is worse
+       than no answer. The asset's actual model and revision must be a hard retrieval filter keyed off the asset ID,
+       not a hope that the technician mentions it.</p>
+    <p><strong>Evaluation.</strong> Technician acceptance rate on real questions — did they follow the answer, and did
+       it work — plus time-to-resolution on faults versus the pre-rollout baseline. If mean line-down time doesn't
+       move, the assistant is a toy.</p>
+    <p><strong>Autonomy ceiling.</strong> Level 1. It finds and cites the procedure; the technician performs it. It
+       never instructs anyone to bypass a safety interlock, and safety-critical SOPs display verbatim, not
+       paraphrased.</p>
   </details>
 
   <h2>The exercise that makes this page worth reading</h2>

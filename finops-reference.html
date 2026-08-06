@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinOps reference — the cost of AI — AI-ready</title>
+<link rel="stylesheet" href="assets/styles.css">
+<script>try{var t=localStorage.getItem("aise-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root=".">
+
+<div class="page wide">
+  <div class="kicker">Reference</div>
+  <h1>AI cost &amp; FinOps</h1>
+  <p class="lede">
+    The lookup page for AI unit economics: <strong>what a request actually costs</strong> and how to decompose it,
+    <strong>which optimization lever</strong> to pull first and what each one breaks, <strong>when self-hosting
+    beats the API</strong> (less often than the GPU spreadsheet says), and <strong>how to budget and govern</strong>
+    spend before the invoice does it for you. The cost math is scattered across
+    <a href="stages/s17.html">Stage 17</a> (optimization), <a href="stages/s45.html">Stage 45</a> (FinOps),
+    <a href="stages/s55.html">Stage 55</a> (open models) and <a href="stages/s76.html">Stage 76</a> (GPU
+    economics) — this page consolidates the tables those stages teach.
+  </p>
+
+  <div class="note key">
+    <span class="label">Read this first</span>
+    Every dollar figure on this page is <strong>illustrative, not a price sheet</strong>. Token prices have dropped
+    roughly 10× every 18 months and will keep moving. What doesn't change is the <em>method</em>: decompose the
+    request, multiply by volume, compare against the lever. Learn the arithmetic here with round numbers
+    ($3 per million input tokens, $15 per million output), then substitute today's real prices — which you should
+    look up, never quote from memory, and never let an LLM quote from memory either.
+  </div>
+
+  <h2 id="cost-model">Part 1 · The cost model of an LLM request</h2>
+  <p>
+    API pricing is per token, and it is <strong>asymmetric in three ways</strong>. Miss any of the three and your
+    forecast is wrong by an integer multiple, not a rounding error.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Token type</th><th>Illustrative price</th><th>Why it's priced that way</th><th>What it means for you</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Input (uncached)</strong></td>
+        <td>$3 / M tokens</td>
+        <td>Processed in one parallel pass (prefill). Cheap compute per token.</td>
+        <td>Long prompts, RAG context and conversation history all bill here. It's cheap per token but it's usually most of your tokens.</td>
+      </tr>
+      <tr>
+        <td><strong>Output</strong></td>
+        <td>$15 / M tokens — typically <strong>3–5× input</strong></td>
+        <td>Generated one token at a time (decode); each token requires a full forward pass. Expensive compute per token.</td>
+        <td>Verbose answers, chain-of-thought and "explain your reasoning" instructions cost real money. Output length is a knob you control in the prompt.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>Cached input</strong></td>
+        <td>$0.30 / M tokens — typically <strong>~10× cheaper</strong> than uncached input (writes may cost a small premium)</td>
+        <td>The provider stores the computed prefix state and skips reprocessing it.</td>
+        <td>The single biggest lever for any workload with a stable prefix: system prompts, tool definitions, few-shot examples, shared documents. Only works if the prefix is <em>byte-identical</em> and comes first.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>A worked decomposition</h3>
+  <p>
+    One RAG Q&amp;A request: a 1,500-token system prompt (stable, cached), 4,000 tokens of retrieved context
+    (changes per query, uncached), a 100-token question, and a 400-token answer.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Component</th><th>Tokens</th><th>Rate</th><th>Cost</th><th>Share</th></tr></thead>
+    <tbody>
+      <tr><td>System prompt (cached read)</td><td>1,500</td><td>$0.30 / M</td><td>$0.00045</td><td>2%</td></tr>
+      <tr><td>Retrieved context (uncached input)</td><td>4,000</td><td>$3 / M</td><td>$0.01200</td><td>59%</td></tr>
+      <tr><td>User question (uncached input)</td><td>100</td><td>$3 / M</td><td>$0.00030</td><td>1%</td></tr>
+      <tr><td>Answer (output)</td><td>400</td><td>$15 / M</td><td>$0.00600</td><td>38%</td></tr>
+      <tr class="hl"><td><strong>Total per request</strong></td><td>6,000</td><td>—</td><td><strong>$0.019</strong></td><td>100%</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>
+    Two things to notice. First, <strong>without caching</strong> the system prompt would cost $0.0045 — caching cut
+    this request by ~18%, and on chat workloads where the whole conversation history is the stable prefix it
+    routinely cuts 50–90%. Second, the answer is 7% of the tokens but 38% of the cost. That's the asymmetry at work.
+  </p>
+
+  <div class="note tip">
+    <span class="label">Which side dominates?</span>
+    <strong>Input-dominated:</strong> RAG, document analysis, long-context summarization, classification over big
+    inputs — lots of tokens in, few out. Optimize with caching, retrieval precision and context compaction.
+    <strong>Output-dominated:</strong> content generation, code generation, chain-of-thought reasoning, verbose
+    agents — few tokens in, many out. Optimize with max-token limits, terse output formats and structured output.
+    Look at your actual token logs before deciding which camp you're in; teams routinely guess wrong.
+  </div>
+
+  <h2 id="unit-economics">Part 2 · Worked unit economics — five workloads</h2>
+  <p>
+    The same arithmetic applied to five representative workloads. Assumptions: frontier-class model at
+    $3 / $15 / $0.30 per million (input / output / cached input); small model at $0.25 / $1.25; embeddings at
+    $0.10 per million. Round numbers, current-era shape — <strong>redo this table with live prices before any
+    real decision</strong>.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Workload</th><th>Token profile per request</th><th>Cost / request</th><th>Cost / 1M requests</th><th>What moves the number</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Support triage</strong><br><span class="meta">classify + route a ticket, small model</span></td>
+        <td>800 in (300 cached) + 50 out</td>
+        <td>500 × $0.25/M + 300 × $0.025/M + 50 × $1.25/M ≈ <strong>$0.0002</strong></td>
+        <td><strong>~$200</strong></td>
+        <td>Model choice. On a frontier model this is ~$0.0025 — 12× more for a task a small model does fine. See also the fine-tuned-encoder row in the <a href="ml-reference.html">ML reference</a>: for pure classification, an LLM may be the wrong tool entirely.</td>
+      </tr>
+      <tr>
+        <td><strong>RAG Q&amp;A</strong><br><span class="meta">the worked example above</span></td>
+        <td>5,600 in (1,500 cached) + 400 out</td>
+        <td><strong>$0.019</strong></td>
+        <td><strong>~$19,000</strong></td>
+        <td>Retrieved-context size. Stuffing 10 chunks instead of 4 roughly doubles the cost and often <em>hurts</em> quality (lost-in-the-middle). Retrieval precision is a cost lever.</td>
+      </tr>
+      <tr>
+        <td><strong>Agent task</strong><br><span class="meta">8 tool-call turns, history resent each turn</span></td>
+        <td>~120,000 in across turns (≈70% cache-hit) + 3,000 out</td>
+        <td>36k × $3/M + 84k × $0.30/M + 3k × $15/M ≈ <strong>$0.18</strong></td>
+        <td><strong>~$180,000</strong></td>
+        <td>Turn count and history growth — cost is roughly <em>quadratic</em> in turns because each turn resends everything before it. Caching and context compaction are what keep agents affordable; an unbounded loop is what makes them a headline. See <a href="stages/s45.html">Stage 45</a>.</td>
+      </tr>
+      <tr>
+        <td><strong>Document extraction</strong><br><span class="meta">30-page contract → structured JSON</span></td>
+        <td>25,000 in (2,000 cached schema/instructions) + 1,200 out</td>
+        <td>23k × $3/M + 2k × $0.30/M + 1.2k × $15/M ≈ <strong>$0.088</strong></td>
+        <td><strong>~$88,000</strong></td>
+        <td>Batch API. Extraction is rarely latency-sensitive, and batch discounts (commonly ~50%) cut this to ~$44k with a config change, not an engineering project.</td>
+      </tr>
+      <tr>
+        <td><strong>Embedding ingest</strong><br><span class="meta">index 1M documents, ~700 tokens each</span></td>
+        <td>700 in, no output (embeddings)</td>
+        <td>700 × $0.10/M = <strong>$0.00007</strong></td>
+        <td><strong>~$70</strong></td>
+        <td>Almost nothing — embedding is the cheap part of RAG. The recurring costs are the vector database and <em>re</em>-indexing cadence, not the embedding calls.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note warn">
+    <span class="label">The spread is the lesson</span>
+    Same "1M requests", three-and-a-half orders of magnitude apart: $70 to $180,000. "What does AI cost?" has no
+    answer; "what does <em>this workload</em> cost at <em>this volume</em>?" always does, and it takes ten minutes
+    with a token log. Do the decomposition before the pilot, not after the invoice.
+  </div>
+
+  <h2 id="levers">Part 3 · The optimization lever table</h2>
+  <p>
+    In rough order of how often they're the right first move. Every lever has a failure mode — the savings ranges
+    are typical, the failure modes are certain if you skip the guardrail. Deep-dive in
+    <a href="stages/s17.html">Stage 17</a>.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Lever</th><th>Typical savings</th><th>Effort</th><th>How it works</th><th>Failure mode</th></tr></thead>
+    <tbody>
+      <tr class="hl">
+        <td><strong>Prompt caching</strong></td>
+        <td>50–90% of input cost on stable-prefix workloads</td>
+        <td>Low</td>
+        <td>Provider stores the computed state of a byte-identical prompt prefix; repeat reads bill at ~10% of normal input.</td>
+        <td>Silent cache misses: a timestamp, request ID or reordered tool list anywhere in the prefix invalidates everything after it. Monitor your cache-hit rate — teams "enable caching" and get 0% without noticing.</td>
+      </tr>
+      <tr>
+        <td><strong>Model right-sizing</strong></td>
+        <td>5–20× on the routed traffic</td>
+        <td>Low–medium</td>
+        <td>Use the smallest model that passes your eval for each task, not the flagship for everything.</td>
+        <td>Right-sizing by vibes instead of by eval. Quality drops on the long tail, nobody notices for a month, then trust in the whole feature erodes. The eval suite is the prerequisite, not an afterthought.</td>
+      </tr>
+      <tr>
+        <td><strong>Routing (small model first)</strong></td>
+        <td>40–80% blended, if most traffic is easy</td>
+        <td>Medium</td>
+        <td>A classifier or the cheap model handles easy requests; hard ones escalate to the expensive model.</td>
+        <td>The router itself. A bad confidence signal either escalates everything (no savings, added latency) or nothing (quality cliff). Escalation adds latency to exactly the hardest requests.</td>
+      </tr>
+      <tr>
+        <td><strong>Batching (batch API)</strong></td>
+        <td>~50% on eligible traffic</td>
+        <td>Low</td>
+        <td>Non-interactive jobs submitted for asynchronous processing (typically within 24h) at a discount.</td>
+        <td>Applying it to anything a user is waiting for, or building a workflow that quietly assumes batch jobs finish fast. Batch is for pipelines, evals and backfills — not chat.</td>
+      </tr>
+      <tr>
+        <td><strong>Truncation / compaction</strong></td>
+        <td>30–70% of input on long-history workloads</td>
+        <td>Medium</td>
+        <td>Summarize or drop old conversation turns; cap retrieved chunks; strip boilerplate from documents before they hit the prompt.</td>
+        <td>Compacting away the fact the model needed. The bug reports say "it forgot what I told it" and are hard to trace back to the compaction policy. Also note aggressive compaction rewrites the prefix — which breaks prompt caching. The levers interact.</td>
+      </tr>
+      <tr>
+        <td><strong>Structured / terse output</strong></td>
+        <td>20–60% of output cost</td>
+        <td>Low</td>
+        <td>Ask for JSON with short keys, enums instead of prose, no preamble, and set max-token limits. Output is your most expensive token class.</td>
+        <td>Over-tightening: a max-token limit that truncates mid-JSON produces unparseable output, and suppressing reasoning can hurt accuracy on tasks that genuinely benefit from thinking aloud. Measure quality before and after.</td>
+      </tr>
+      <tr>
+        <td><strong>Semantic caching</strong></td>
+        <td>20–70% on high-repetition workloads</td>
+        <td>Medium–high</td>
+        <td>Embed the incoming query; if it's near-identical to a previously answered one, serve the stored answer and skip the LLM entirely.</td>
+        <td><strong>Staleness and false hits.</strong> "What's our refund policy?" served from cache after the policy changed is a wrong answer with extra confidence. Similar-looking queries with different intent ("cancel my order" vs "cancel my account") can collide. Needs TTLs, invalidation hooks and a similarity threshold you actually tuned.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note tip">
+    <span class="label">Order of operations</span>
+    Caching and right-sizing first — low effort, no architecture change, and they compound. Routing and compaction
+    second. Semantic caching last, and only when the token logs prove high repetition. And before any of them:
+    <strong>make sure the spend is worth optimizing.</strong> A week of engineering to save $300/month is a loss;
+    the unit-economics table above tells you which workloads clear the bar.
+  </div>
+
+  <h2 id="self-host">Part 4 · Self-host break-even</h2>
+  <p>
+    The recurring question from <a href="stages/s55.html">Stage 55</a> (open models) and
+    <a href="stages/s76.html">Stage 76</a> (GPU economics): at what volume does running an open-weights model on
+    your own GPUs beat the API? The honest answer: later than the naive spreadsheet says, because the naive
+    spreadsheet assumes utilisation you won't get.
+  </p>
+
+  <h3>The worked example</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Step</th><th>Quantity</th><th>Arithmetic</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>1 · GPU cost</td><td>One 8-GPU H100-class node, cloud on-demand</td><td>illustrative $2.50/GPU-hr × 8</td><td>$20 / hour</td></tr>
+      <tr><td>2 · Throughput</td><td>70B-class open model, well-tuned serving stack (vLLM-class), batched</td><td>measured, not datasheet</td><td>~10,000 tokens / sec mixed in+out</td></tr>
+      <tr><td>3 · Ceiling</td><td>Tokens per hour at 100% utilisation</td><td>10,000 × 3,600</td><td>36M tokens / hour</td></tr>
+      <tr class="hl"><td>4 · Ideal cost</td><td>Cost per 1M tokens at 100% utilisation</td><td>$20 ÷ 36</td><td><strong>~$0.56 / M tokens</strong></td></tr>
+      <tr><td>5 · Reality</td><td>Same node at 15% average utilisation</td><td>$20 ÷ (36 × 0.15)</td><td><strong>~$3.70 / M tokens</strong></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>
+    Row 4 is the number that appears in the pitch deck. Row 5 is the number that appears in reality, and it's often
+    <em>above</em> the blended API price for a comparable model — before you've paid for the serving engineers,
+    the on-call rotation, the redundant second node, or the eval work of validating the open model against the one
+    you left.
+  </p>
+
+  <div class="note warn">
+    <span class="label">The utilisation trap</span>
+    A GPU bills 24/7; your traffic doesn't arrive 24/7. Diurnal peaks, provisioning for p99 load, and the second
+    node you need for failover mean real fleets commonly average 10–30% utilisation. <strong>Divide the ideal
+    cost-per-token by your honest utilisation before comparing to the API</strong> — the API's price already has
+    someone else's utilisation problem amortized into it, across thousands of customers. That pooling is the
+    economic moat, not the model.
+  </div>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Situation</th><th>Verdict</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Spiky or low volume (&lt; a few billion tokens/month)</td><td><strong>API wins, almost always</strong></td><td>You're paying for idle metal. Elasticity is exactly what you're buying from the API.</td></tr>
+      <tr><td>Steady, high, predictable volume on a task an open model demonstrably matches</td><td>Self-host can win</td><td>High sustained utilisation is achievable; the eval proves quality parity first, the spreadsheet second.</td></tr>
+      <tr><td>Hard data-residency / air-gap requirement</td><td>Self-host (or dedicated/private deployment)</td><td>Not an economics decision at all — the constraint decides, and you accept the cost.</td></tr>
+      <tr><td>Latency-critical, small specialized model, extreme volume</td><td>Self-host worth pricing</td><td>Small models get excellent throughput per GPU; this is the best-case profile.</td></tr>
+      <tr><td>"We want to own our AI" with none of the above</td><td><strong>API</strong></td><td>Strategy-slide reasoning meets a five-figure monthly hardware bill and a hiring problem. Run the row-5 math in the meeting.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="governance">Part 5 · Budgeting &amp; governance</h2>
+  <p>
+    Cost optimization is a lever; governance is the brake and the speedometer. The
+    <a href="https://www.finops.org/">FinOps Foundation</a> frames the discipline as a loop —
+    <strong>inform</strong> (visibility and attribution) → <strong>optimize</strong> (the levers above) →
+    <strong>operate</strong> (budgets, policy, forecasting) — and its AI-specific guidance ("FinOps for AI") applies
+    the same loop to token spend. <a href="stages/s45.html">Stage 45</a> works through this; the pieces:
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Practice</th><th>What it is</th><th>Implementation notes</th></tr></thead>
+    <tbody>
+      <tr class="hl">
+        <td><strong>Spend circuit breakers</strong></td>
+        <td>Hard automated limits that stop or degrade a runaway workload before it becomes an invoice story.</td>
+        <td>Layer them: per-request max tokens → per-task turn/budget cap for agents → per-key daily limit → org-level alert-then-cutoff. Alerts alone are not a breaker — an unbounded loop outruns a Slack message. Decide the degrade path in advance (fall back to the small model, queue, or refuse) so the breaker is a feature, not an outage.</td>
+      </tr>
+      <tr>
+        <td><strong>Per-tenant / per-feature attribution</strong></td>
+        <td>Tagging every request with feature, team, customer and environment so spend has an owner.</td>
+        <td>Separate API keys per feature is the coarse version; request-level metadata in your gateway is the real one. <strong>Showback</strong> = report each team's spend to them (start here; cheap, changes behavior on its own). <strong>Chargeback</strong> = actually bill their budget (stronger incentive, real accounting overhead — adopt once showback numbers are trusted). Untagged spend is unmanageable spend.</td>
+      </tr>
+      <tr>
+        <td><strong>Forecasting</strong></td>
+        <td>Projecting next quarter's spend from drivers, not from a trendline on the invoice.</td>
+        <td>Per feature: <em>expected adoption curve × requests per active user × unit cost per request</em> — the unit cost coming from a Part-2-style decomposition. Sum features, then stress-test: adoption 2× plan, a price change, one new agent feature. A trendline extrapolation can't answer "what if the assistant launches to all users in March?"; the driver model can. Re-forecast when prices move — they will.</td>
+      </tr>
+      <tr>
+        <td><strong>Unit-metric reporting</strong></td>
+        <td>Reporting <em>cost per business unit</em> (per resolved ticket, per active user, per document processed) rather than raw monthly spend.</td>
+        <td>Raw spend going up can be great news (usage growth) or terrible (efficiency regression); the unit metric distinguishes them. This is the number that belongs on the leadership dashboard, next to the quality metric for the same feature — never one without the other, or you've built an incentive to ship worse answers cheaper.</td>
+      </tr>
+      <tr>
+        <td><strong>Price-change reviews</strong></td>
+        <td>A standing review when a provider reprices or a new model tier ships.</td>
+        <td>A price drop changes the routing table's break-evens and the self-host math above. Teams that hard-coded model choices in 2024 overpaid through every price cut since. Keep model choice a config value with an owner.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="red-flags">Part 6 · Red flags — the cost smells</h2>
+  <p>
+    Each of these has produced a real surprise invoice somewhere. The check column is deliberately cheap: most of
+    these are one query against your token logs.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Smell</th><th>What's happening</th><th>How you catch it</th><th>The fix</th></tr></thead>
+    <tbody>
+      <tr class="hl">
+        <td><strong>Unbounded agent loop</strong></td>
+        <td>An agent retries, re-plans or ping-pongs between tools with no turn cap; cost grows quadratically with history and nobody set a ceiling.</td>
+        <td>Distribution of turns-per-task has a long tail; single tasks costing 100× the median.</td>
+        <td>Hard turn cap and per-task token budget, fail loudly at the cap. A task that needs 40 turns is a design problem, not a budget problem.</td>
+      </tr>
+      <tr>
+        <td><strong>Retry storms</strong></td>
+        <td>Client retries on timeout/rate-limit without backoff — every failure billed multiple times, and retries cause the rate-limiting that causes retries.</td>
+        <td>Spend spike correlated with error-rate spike; duplicate request payloads seconds apart.</td>
+        <td>Exponential backoff with jitter, a retry cap, idempotency where possible. Retrying a request that failed for being too long just fails expensively again — classify errors before retrying.</td>
+      </tr>
+      <tr>
+        <td><strong>Full-history resends without caching</strong></td>
+        <td>Chat UI resends the whole conversation every turn (correct) with caching off or broken (expensive): turn 30 pays for turns 1–29 at full price.</td>
+        <td>Input tokens per conversation growing linearly per turn while cache-hit rate sits near zero.</td>
+        <td>Fix the cache (stable prefix, no injected timestamps), then add compaction for genuinely long sessions.</td>
+      </tr>
+      <tr>
+        <td><strong>Eval suites on the flagship model</strong></td>
+        <td>CI runs thousands of eval cases through the most expensive model on every commit; the eval bill quietly rivals production.</td>
+        <td>Spend attribution shows "internal / CI" as a top consumer. If you can't see that, that's the attribution smell below.</td>
+        <td>Batch API for eval runs (they're the perfect batch workload), a sampled smoke suite per-commit with the full suite nightly, and cheap-model grading where the grader passes its own meta-eval.</td>
+      </tr>
+      <tr>
+        <td><strong>Dev keys in prod (and vice versa)</strong></td>
+        <td>Environments share API keys, so a load test bills like production traffic and nobody can attribute either. The reverse — prod on an uncapped dev key — skips every governance control you built.</td>
+        <td>Spend on a "dev" key with production-shaped diurnal traffic; any key whose owner takes a day to identify.</td>
+        <td>Separate keys per environment and per feature, spend caps on non-prod, and mocked/recorded LLM responses in load tests — load-testing through a paid API is burning money to measure how fast you can burn money.</td>
+      </tr>
+      <tr>
+        <td><strong>Context stuffing</strong></td>
+        <td>"Just put everything in the prompt" — whole documents, whole schemas, 20 retrieved chunks — because the context window fits it.</td>
+        <td>High input-token median with flat quality scores; ablation (drop half the context) shows no quality loss.</td>
+        <td>Retrieval precision over recall, chunk caps, boilerplate stripping. The window being big enough doesn't make it free — you pay per token, every request, forever.</td>
+      </tr>
+      <tr>
+        <td><strong>No per-feature attribution</strong></td>
+        <td>One org-wide key, one monthly number, and a meeting where everyone theorizes about where it went.</td>
+        <td>You can't answer "what does feature X cost per user?" within an hour.</td>
+        <td>The attribution row in Part 5. This smell is upstream of all the others — you can't catch what you can't see.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="interview">Interview questions this page prepares you for</h2>
+  <p class="meta">
+    These come up in AI PM, platform engineering and engineering-leadership interviews. Good answers show the
+    arithmetic, state assumptions out loud, and name a failure mode unprompted.
+  </p>
+  <ul>
+    <li><strong>"Estimate the monthly cost of an AI support assistant for 50k tickets."</strong> Decompose a request (Part 1), pick a workload row (Part 2), multiply, then say which lever you'd pull first and why. The decomposition is the answer; the number is a detail.</li>
+    <li><strong>"Why are output tokens more expensive than input tokens?"</strong> Prefill is parallel, decode is sequential — one forward pass per generated token (Part 1).</li>
+    <li><strong>"Our LLM bill doubled last month. Walk me through your investigation."</strong> Attribution first (which feature/key), then unit metric vs volume (growth or regression?), then the red-flags table as a checklist — agent loops, retries, cache-hit rate collapse (Part 6).</li>
+    <li><strong>"When would you self-host an open model instead of using an API?"</strong> The break-even arithmetic <em>with the utilisation correction</em>, plus the non-economic case (residency). Reciting row 4 without row 5 is the classic wrong answer (Part 4).</li>
+    <li><strong>"How does prompt caching work and when doesn't it?"</strong> Byte-identical prefix, ~10× cheaper reads, and the failure modes: injected timestamps, reordered tools, compaction rewriting the prefix (Parts 1 and 3).</li>
+    <li><strong>"Semantic caching vs prompt caching — what's the difference?"</strong> Prompt caching reuses computation on an identical prefix (provider-side, safe); semantic caching reuses <em>answers</em> for similar queries (your-side, and staleness/false-hit risk is yours) (Part 3).</li>
+    <li><strong>"Showback or chargeback for AI spend?"</strong> Define both, start with showback, name the precondition for chargeback: numbers the teams already trust (Part 5).</li>
+    <li><strong>"How would you forecast AI spend for next year?"</strong> Driver-based: per-feature adoption × requests per user × unit cost, stress-tested — not a trendline on the invoice (Part 5).</li>
+    <li><strong>"What guardrails would you put on an agentic feature before launch?"</strong> Turn caps, per-task token budgets, per-key limits, a degrade path, and an alert-then-cutoff breaker — plus the eval that proves the cheap path is good enough (Parts 3, 5, 6).</li>
+  </ul>
+
+  <h2>Where this connects</h2>
+  <div class="grid c3">
+    <a class="card" href="stages/s17.html">
+      <h3>Stage 17 · Cost optimization</h3>
+      <p class="meta">The lever table as a hands-on stage: caching, routing, batching and compaction with the trade-offs worked through.</p>
+    </a>
+    <a class="card" href="stages/s45.html">
+      <h3>Stage 45 · FinOps for AI</h3>
+      <p class="meta">Attribution, budgets, forecasting and circuit breakers — the governance half of this page in depth.</p>
+    </a>
+    <a class="card" href="stages/s55.html">
+      <h3>Stage 55 · Open models</h3>
+      <p class="meta">What the open-weights ecosystem offers and when quality parity actually holds — the prerequisite for the self-host math.</p>
+    </a>
+    <a class="card" href="stages/s76.html">
+      <h3>Stage 76 · GPU economics</h3>
+      <p class="meta">Throughput, utilisation and the hardware side of the break-even table.</p>
+    </a>
+    <a class="card" href="tracks/t12.html">
+      <h3>Track 12</h3>
+      <p class="meta">The track that sequences these stages into a path — this page is its lookup companion.</p>
+    </a>
+    <a class="card" href="ml-reference.html">
+      <h3>ML reference</h3>
+      <p class="meta">When the cheapest model is no LLM at all: classical models, metrics and fit.</p>
+    </a>
+  </div>
+
+</div>
+
+<script src="assets/curriculum.js"></script>
+<script src="assets/progress.js"></script>
+<script src="assets/quiz.js"></script>
+<script src="assets/layout.js"></script>
+</body>
+</html>

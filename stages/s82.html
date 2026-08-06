@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preparation: when to tune, dataset curation &amp; formatting</title>
+<link rel="stylesheet" href="../assets/styles.css">
+<script>try{var t=localStorage.getItem("aise-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root=".." data-stage="s82">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t14.html">🎛️ Track 14 · Fine-tuning &amp; Model Customization</a></div>
+  <h1>Preparation: when to tune, dataset curation &amp; formatting</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Fine-tuning is the last resort on an escalation ladder that starts with prompting and runs through RAG, and
+    the work that decides whether your tune succeeds — curating, cleaning, and formatting the dataset — happens
+    entirely before any GPU spins up.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    <a href="s53.html">Stage 53</a> made the argument: fine-tuning is the right answer exactly three times, and
+    most teams that reach for it are trying to inject <em>knowledge</em>, which retrieval does better, cheaper,
+    and updatably. This track is the doing — you will curate a dataset, run a LoRA tune, prove it beats the base
+    model, and serve the result. But the doing starts here, at the decision, because a fine-tune executed
+    flawlessly on the wrong problem is still a failure with a GPU bill attached.
+  </p>
+  <p>
+    In the role, the moment you'll earn your keep is when someone says "let's fine-tune it on our docs". Your
+    value is walking the escalation ladder out loud — what prompting got us, what RAG got us, what specifically
+    remains — and then, if a tune is genuinely warranted, knowing that the dataset is 80% of the project.
+    Interviewers probe both halves: the judgement to say no, and the craft to do it right when the answer is yes.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://platform.openai.com/docs/guides/supervised-fine-tuning" target="_blank" rel="noopener">Fine-tuning guide (OpenAI docs)</a></div>
+      <div class="w-why">Read the "when to use fine-tuning" section first — a vendor with every incentive to sell you tuning telling you to try prompting first. The dataset format sections apply almost verbatim to open-model tuning too.</div>
+      <div class="w-meta">~25 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://huggingface.co/docs/trl/sft_trainer" target="_blank" rel="noopener">SFT Trainer (Hugging Face TRL docs)</a></div>
+      <div class="w-why">Skim now for the dataset formats it accepts — you'll use it properly in Stage 83. What matters today is seeing that the chat-format JSONL you build here drops straight into the trainer.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://huggingface.co/docs/transformers/chat_templating" target="_blank" rel="noopener">Chat templates (Hugging Face docs)</a></div>
+      <div class="w-why">The mechanics of how a messages list becomes the token sequence the model actually trains on. Misunderstanding this is the most common silent formatting bug in the whole field.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=when+to+fine+tune+vs+RAG+vs+prompting+LLM" target="_blank" rel="noopener">Search: <em>"when to fine-tune vs RAG vs prompting"</em></a></div>
+      <div class="w-why">Hear the escalation argument as a talk. Prefer speakers who show eval numbers rather than vibes; check the date — the economics shift yearly.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The escalation ladder — prompting → RAG → fine-tune</h2>
+  <p>
+    The framework from <a href="s53.html">Stage 53</a>, now as an operating procedure. Each rung is cheaper,
+    faster to iterate, and easier to undo than the one above it, so you climb only when the current rung has
+    <em>demonstrably</em> — with eval numbers, not impressions — hit its ceiling:
+  </p>
+  <ul>
+    <li><strong>Prompting first.</strong> System prompt, few-shot examples, output schemas. Iteration time is
+      minutes and rollback is a git revert. A surprising majority of "we need to fine-tune" requests die here
+      once someone actually writes ten good few-shot examples.</li>
+    <li><strong>RAG second.</strong> If the gap is <em>knowledge</em> — facts the model doesn't have, documents
+      that change weekly — retrieval wins outright. A tune bakes knowledge into weights where it goes stale and
+      can't cite sources; an index updates tonight. This is the single most common wrong reason to tune.</li>
+    <li><strong>Fine-tune last</strong>, and only for one of the three legitimate cases below.</li>
+  </ul>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 300" role="img" aria-label="Escalation decision flow: start with prompting; if the gap is knowledge, go to RAG; only if the gap is style, latency and cost on a narrow task, or domain vocabulary do you fine-tune, and every rung requires an eval set to prove the previous one hit its ceiling.">
+      <defs>
+        <marker id="a82" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <rect class="box" x="20" y="30" width="160" height="46" rx="8"/>
+      <text x="40" y="50" class="h">Prompting</text>
+      <text x="40" y="66" class="s mut">minutes to iterate</text>
+
+      <rect class="box" x="20" y="126" width="160" height="46" rx="8"/>
+      <text x="40" y="146" class="h">RAG</text>
+      <text x="40" y="162" class="s mut">knowledge, updatable</text>
+
+      <rect class="box-a" x="20" y="222" width="160" height="46" rx="8"/>
+      <text x="40" y="242" class="h">Fine-tune</text>
+      <text x="40" y="258" class="s mut">weeks, weights, GPUs</text>
+
+      <g class="ln">
+        <path d="M100 76 V126" marker-end="url(#a82)"/>
+        <path d="M100 172 V222" marker-end="url(#a82)"/>
+      </g>
+      <text x="110" y="106" class="s mut">eval says ceiling hit</text>
+      <text x="110" y="202" class="s mut">eval says ceiling hit</text>
+
+      <rect class="box" x="300" y="24" width="200" height="58" rx="8"/>
+      <text x="316" y="46" class="s">Gap is missing facts /</text>
+      <text x="316" y="62" class="s">changing documents?</text>
+      <path class="ln" d="M300 53 H230 V149 H180" marker-end="url(#a82)" fill="none"/>
+      <text x="236" y="120" class="s" fill="var(--ok)">→ RAG, not a tune</text>
+
+      <rect class="box" x="300" y="120" width="200" height="150" rx="8"/>
+      <text x="316" y="142" class="tag mut">Tune only for</text>
+      <text x="316" y="166" class="s">1 · style / format the prompt</text>
+      <text x="330" y="182" class="s mut">can't reliably hold</text>
+      <text x="316" y="204" class="s">2 · narrow task at lower</text>
+      <text x="330" y="220" class="s mut">latency &amp; cost</text>
+      <text x="316" y="242" class="s">3 · domain vocabulary the</text>
+      <text x="330" y="258" class="s mut">base model garbles</text>
+      <path class="ln" d="M300 245 H180" marker-end="url(#a82)" fill="none"/>
+
+      <rect class="box" x="560" y="120" width="180" height="150" rx="8"/>
+      <text x="576" y="142" class="tag mut">Hard gate</text>
+      <text x="576" y="166" class="s">an eval set exists</text>
+      <text x="576" y="184" class="s">baseline measured on it</text>
+      <text x="576" y="202" class="s">(base + best prompt)</text>
+      <text x="576" y="228" class="s" fill="var(--bad)">no eval set →</text>
+      <text x="576" y="244" class="s" fill="var(--bad)">no fine-tune</text>
+      <path class="ln" d="M560 195 H500" marker-end="url(#a82)" fill="none"/>
+    </svg>
+    <figcaption>
+      The escalation flow. Every downward arrow requires eval evidence, not opinion — and the right-hand gate is
+      absolute: without an eval set and a measured base+prompting baseline, a tune cannot even be judged, so it
+      must not be started.
+    </figcaption>
+  </figure>
+
+  <h2>The three legitimate cases, made operational</h2>
+  <p>Stage 53 named them; here is how each one looks when it's real, and the tell when it's not:</p>
+  <table>
+    <thead><tr><th>Case</th><th>It's real when…</th><th>The tell it's fake</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Style / format internalisation</strong></td>
+        <td>You need a voice, structure, or output format held over thousands of calls, and few-shot examples get
+          you to ~90% but the misses are expensive, or the examples eat half your context window per call.</td>
+        <td>You never actually wrote and measured a good few-shot prompt. "The prompt is long" is a cost argument
+          only after you've computed the token savings against the tuning cost.</td>
+      </tr>
+      <tr>
+        <td><strong>Narrow-task latency / cost</strong></td>
+        <td>One well-defined task (classification, extraction, routing) at high volume, where a tuned small model
+          matches a frontier model's accuracy at a tenth of the price and latency — and you have the volume to
+          amortise the tuning work.</td>
+        <td>The task is broad or shifting. A tuned 8B model is a specialist; ask it to generalise beyond its
+          training distribution and it degrades faster than the frontier model it replaced.</td>
+      </tr>
+      <tr>
+        <td><strong>Domain vocabulary</strong></td>
+        <td>The base model reliably garbles your domain's terms of art — clinical abbreviations, legal citation
+          formats, your codebase's internal jargon — in ways a glossary in the prompt hasn't fixed.</td>
+        <td>The model lacks <em>facts</em> about your domain. That's knowledge, and knowledge is RAG. Vocabulary
+          is how things are said; knowledge is what is true this week.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note key">
+    <span class="label">The gate that protects you</span>
+    Before any tuning work: an eval set exists, and you have a measured score for <strong>base model + your best
+    prompt</strong> on it. That number is the bar the tune must clear in <a href="s84.html">Stage 84</a>. Teams
+    that skip this ship tunes that <em>feel</em> better and measure worse — and they can't tell, because there's
+    nothing to measure against.
+  </div>
+
+  <h2>Dataset curation — quality over quantity, with numbers</h2>
+  <p>
+    The uncomfortable truth of supervised fine-tuning: the model becomes what you feed it, including the
+    sloppiness. Public results back the intuition — Meta's LIMA work showed roughly a thousand carefully curated
+    examples producing strong instruction-following, and it's now folk law with evidence behind it that
+    <strong>1,000 excellent examples beat 50,000 scraped ones</strong>. Scale amplifies whatever quality you have;
+    it does not create quality.
+  </p>
+  <p>Curation is a pipeline, and every step exists because a real tune was ruined without it:</p>
+  <ul>
+    <li><strong>Sourcing.</strong> Best: real production transcripts where the outcome was verifiably good
+      (the ticket resolved, the human approved the draft, the extraction validated). Good: expert-written
+      demonstrations. Risky: synthetic data from a stronger model — useful for coverage, but it teaches the
+      teacher's habits and errors, and some providers' terms restrict training on their outputs. Check.</li>
+    <li><strong>Deduplication.</strong> Near-duplicates make the model memorise instead of generalise, and they
+      corrupt your validation split — a duplicate straddling train and val makes val loss a lie. Dedupe on
+      normalised text or embedding similarity, not exact match only.</li>
+    <li><strong>Decontamination against your eval set.</strong> Non-negotiable: nothing in the training data may
+      overlap the eval set from <a href="s29.html">Stage 29</a> or the one you'll use in
+      <a href="s84.html">Stage 84</a>. If a training example answers an eval question, your eval measures
+      memorisation, not capability. Check both directions and check near-matches.</li>
+    <li><strong>Per-example review.</strong> At the 500–2,000 scale that most style/format tunes need, a human can
+      read every example. Do it. Every wrong label, contradicted instruction, or lazy answer in the set is a
+      lesson the model will learn diligently.</li>
+    <li><strong>Coverage of the hard cases.</strong> Include the edge cases and the refusals — examples where the
+      correct behaviour is "escalate" or "I can't determine that from the record". A dataset of only happy paths
+      produces a model that has never seen how to fail well.</li>
+  </ul>
+
+  <h2>Licensing and PII — the part legal will ask about</h2>
+  <p>
+    Training data is data processing with teeth: whatever goes into the weights is very hard to get back out.
+    Before the set is frozen:
+  </p>
+  <ul>
+    <li><strong>Provenance per source.</strong> For every slice of the dataset, record where it came from and
+      under what right you use it. Customer data: does your agreement cover model training, and is opt-out
+      honoured? Scraped or public data: what's the licence, and does it permit this? Synthetic data: do the
+      generating provider's terms allow training on outputs? Undocumented provenance becomes an emergency the
+      week before launch.</li>
+    <li><strong>PII scrubbing.</strong> Names, addresses, MRNs, emails, account numbers — scrub or pseudonymise
+      before training, because models regurgitate training data verbatim under the right prompt, and a tuned
+      model that can be coaxed into emitting a real patient's record is a breach, not a bug. Automated scrubbers
+      (Presidio-style NER passes) catch most; sample and hand-check because they miss plenty.</li>
+    <li><strong>Retention and deletion.</strong> If a customer can demand deletion of their data, a model trained
+      on it is a problem you must have an answer for — typically: pseudonymise so the data is out of scope, or
+      accept that honouring deletion means retraining. Decide before training, in writing.</li>
+  </ul>
+
+  <h2>Chat format and JSONL — what the model actually trains on</h2>
+  <p>
+    Modern instruction tuning trains on <em>conversations</em>, stored one JSON object per line (JSONL), each
+    with a <code>messages</code> list in the same role structure you use at inference:
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>data/train.jsonl (one line, pretty-printed)</span></div>
+<pre><code>{"messages": [
+  {"role": "system",
+   "content": "You are CareAssist's intake summariser. Output only the SBAR format."},
+  {"role": "user",
+   "content": "Referral: 67F, T2DM, metformin 1g BD, HbA1c 9.1%, GP notes attached..."},
+  {"role": "assistant",
+   "content": "S: 67-year-old female referred for diabetes management review.\nB: T2DM on metformin 1g BD; HbA1c 9.1% (up from 7.8%).\nA: Suboptimal glycaemic control despite adherence per GP notes.\nR: Endocrinology review within 2 weeks; medication intensification likely."}
+]}</code></pre></div>
+
+  <p>
+    Two mechanics that decide whether your tune works, both invisible in the JSONL itself:
+  </p>
+  <ul>
+    <li><strong>The chat template.</strong> At training time the messages list is rendered into one token
+      sequence using the model's template — special tokens marking each role, e.g. Llama's
+      <code>&lt;|start_header_id|&gt;user&lt;|end_header_id|&gt;</code> markers. Train with a different template
+      than you serve with and the model sees garbage delimiters at inference; this failure is silent and produces
+      "the tune made it worse" mysteries. Always render via
+      <code>tokenizer.apply_chat_template(...)</code> — never hand-concatenate strings.</li>
+    <li><strong>Loss masking.</strong> You want the model graded only on the <em>assistant</em> tokens — it
+      shouldn't spend capacity learning to predict the user's question. TRL's <code>SFTTrainer</code> handles
+      completion-only loss when configured; verify it, because training loss computed over the whole sequence
+      looks deceptively healthy while teaching the wrong thing.</li>
+  </ul>
+
+  <p>A preparation script that validates, deduplicates, decontaminates, and splits:</p>
+
+  <div class="codeblock"><div class="cb-head"><span>prepare_dataset.py</span></div>
+<pre><code>import json, hashlib, random
+
+def norm(text: str) -&gt; str:
+    return " ".join(text.lower().split())
+
+def load_jsonl(path):
+    with open(path) as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+def validate(ex, i):
+    msgs = ex.get("messages")
+    assert isinstance(msgs, list) and len(msgs) &gt;= 2, f"line {i}: bad messages"
+    assert msgs[-1]["role"] == "assistant", f"line {i}: must end with assistant"
+    for m in msgs:
+        assert m["role"] in {"system", "user", "assistant"}, f"line {i}: role {m['role']}"
+        assert m["content"].strip(), f"line {i}: empty content"
+
+def key(ex):  # dedupe on the user-side content, normalised
+    user = " ".join(m["content"] for m in ex["messages"] if m["role"] == "user")
+    return hashlib.sha256(norm(user).encode()).hexdigest()
+
+examples = load_jsonl("data/raw.jsonl")
+for i, ex in enumerate(examples):
+    validate(ex, i)
+
+seen, deduped = set(), []
+for ex in examples:
+    k = key(ex)
+    if k not in seen:
+        seen.add(k); deduped.append(ex)
+print(f"{len(examples)} raw -&gt; {len(deduped)} after dedupe")
+
+# decontaminate: drop anything whose user content appears in the eval set
+eval_keys = {key(ex) for ex in load_jsonl("evals/golden.jsonl")}
+clean = [ex for ex in deduped if key(ex) not in eval_keys]
+print(f"dropped {len(deduped) - len(clean)} eval-contaminated examples")
+
+random.Random(42).shuffle(clean)
+n_val = max(50, int(0.1 * len(clean)))
+splits = {"data/val.jsonl": clean[:n_val], "data/train.jsonl": clean[n_val:]}
+for path, rows in splits.items():
+    with open(path, "w") as f:
+        for ex in rows:
+            f.write(json.dumps(ex, ensure_ascii=False) + "\n")
+    print(path, len(rows))</code></pre></div>
+
+  <h2>Train / validation / test discipline</h2>
+  <p>Three splits, three different jobs, and mixing them up invalidates the project:</p>
+  <ul>
+    <li><strong>Train</strong> — what the model learns from. The bulk of the set.</li>
+    <li><strong>Validation</strong> — held out during training, used to watch for overfitting
+      (<a href="s83.html">Stage 83</a> reads its loss curve) and to pick checkpoints. Because you make decisions
+      based on it, you slowly overfit <em>to</em> it — which is exactly why it can't be the final judge.</li>
+    <li><strong>Test / eval</strong> — the <a href="s29.html">Stage 29</a>-style golden set, touched only at the
+      end, in <a href="s84.html">Stage 84</a>, to compare tuned model vs base+prompting. Ideally drawn from real
+      task distribution, including trap cases, and never used to pick hyperparameters — the moment it influences
+      a training decision it stops being a test set.</li>
+  </ul>
+  <div class="note warn">
+    <span class="label">Split by entity, not by row</span>
+    If the same patient, customer, or document contributes examples to both train and test, the model can score
+    well by recognising the entity rather than doing the task. Split on the natural unit — patient id, ticket id,
+    source document — so no entity straddles splits. This is the most common silent leak in applied tunes.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Tuning to inject knowledge.</strong> The classic. Facts go stale in weights, can't be cited, and
+      can't be deleted. Knowledge is RAG's job; the tune handles style, task shape, and vocabulary.</li>
+    <li><strong>No measured baseline.</strong> Starting the tune before scoring base+best-prompt on the eval set
+      means the final comparison is vibes vs vibes.</li>
+    <li><strong>Scale worship.</strong> Spending the budget scraping 50k mediocre examples instead of curating
+      1–2k excellent ones. The model learns the mediocrity with perfect fidelity.</li>
+    <li><strong>Contaminated eval.</strong> Training examples that overlap the eval set produce beautiful scores
+      that measure memorisation. Decontaminate both directions, including near-matches.</li>
+    <li><strong>Happy-path-only data.</strong> No refusals, no escalations, no "insufficient information" examples
+      — so the tuned model confabulates confidently exactly where the base model would have hedged.</li>
+    <li><strong>Hand-rolled chat formatting.</strong> Concatenating strings instead of applying the model's chat
+      template, then serving with the real template. The mismatch is silent and ruinous.</li>
+    <li><strong>PII and provenance as afterthoughts.</strong> Discovering the week before launch that the training
+      set contains real patient identifiers, or data your contract doesn't cover, restarts the project.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>The ladder is a heuristic, not physics.</strong> Occasionally a tune is right early — e.g. a
+      high-volume classifier where the economics are obvious from day one. The ladder's real function is forcing
+      the eval evidence at each rung, not forbidding shortcuts.</li>
+    <li><strong>The 1k-beats-50k claim has scope.</strong> It holds for style/format/instruction tunes. Teaching
+      genuinely new capability (a low-resource language, a new modality) does need scale — but that's a different
+      project class than this track covers.</li>
+    <li><strong>Decontamination can't be perfect.</strong> Paraphrase-level contamination survives string and
+      embedding checks. Mitigate with entity-level splits and fresh eval items written after the training set
+      froze.</li>
+    <li><strong>Scrubbing degrades some tasks.</strong> Pseudonymising entities can break tasks where the entity
+      matters (coreference, longitudinal records). Sometimes the honest answer is a consent-based data pipeline,
+      not a scrubber.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Write <code>capstone/tuning/DECISION.md</code>: for the CareAssist SBAR intake-summary task, walk the
+      ladder in writing — what the best prompt achieved on the golden set, what RAG contributes, and which of the
+      three legitimate cases justifies a tune (it's style/format internalisation; say why honestly).</li>
+    <li>Build <code>capstone/tuning/data/raw.jsonl</code>: 300+ chat-format examples of referral → SBAR summary,
+      including at least 30 edge cases where the correct output flags missing information rather than inventing
+      it.</li>
+    <li>Port the preparation script as <code>capstone/tuning/prepare_dataset.py</code>: validate, dedupe,
+      decontaminate against <code>evals/golden</code>, split by referral id (not by row), and print counts.</li>
+    <li>Add a <code>PROVENANCE.md</code> table: each data slice, its source, licence/consent basis, and the PII
+      treatment applied.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      A team wants to fine-tune so the model "knows our product documentation". Diagnose and redirect.
+      <details><summary>Answer</summary>
+        <p>Knowledge injection — the wrong case. The docs change, tunes go stale, and a tuned model can't cite
+        which doc it drew from, so answers are unverifiable. Redirect to RAG: index the docs, retrieve at query
+        time, update the index on doc change. A tune may still be worth it later — for the <em>answer format</em>
+        or support voice — but that tune trains on Q→A style pairs, not on the documentation corpus.</p>
+      </details>
+    </li>
+    <li>
+      Your validation loss looks great, but the tuned model performs badly on fresh production traffic. Name two
+      dataset-preparation failures that produce exactly this signature.
+      <details><summary>Answer</summary>
+        <p>(1) Near-duplicates straddling the train/val split — val is partly memorised, so val loss flatters.
+        (2) Row-level instead of entity-level splitting — the same patient/ticket/document contributes to both
+        sides, so the model recognises entities rather than learning the task. Both make val a lie while
+        production tells the truth. A third: train/val drawn from a distribution that no longer matches
+        production (old ticket taxonomy, changed input format).</p>
+      </details>
+    </li>
+    <li>
+      You have 40,000 scraped examples of uneven quality and budget to hand-review 1,500. Design the selection.
+      <details><summary>Answer</summary>
+        <p>Don't review a random 1,500 and train on 40k — train on the reviewed set. Select for coverage, not
+        volume: cluster the 40k (embeddings), sample across clusters so the 1,500 span the input distribution,
+        oversample known-hard slices and edge cases, then hand-review every selected example and fix or discard.
+        Add expert-written examples for behaviours absent from the scrape (refusals, escalations). 1,500 curated
+        with intent beats the 40k, and the review pass is where most of the quality comes from.</p>
+      </details>
+    </li>
+    <li>
+      Why must decontamination run in both directions — training set against eval set <em>and</em> eval set
+      against public pretraining-style data?
+      <details><summary>Answer</summary>
+        <p>Direction one protects your comparison: if train answers eval, the tune's score measures memorisation.
+        Direction two protects the baseline: if your eval items are drawn from public sources the base model
+        likely saw in pretraining (standard benchmark questions, famous documents), the <em>base</em> model's
+        score is inflated too, and the whole comparison is contaminated from the other side. Freshly written,
+        organisation-specific eval items dodge both.</p>
+      </details>
+    </li>
+    <li>
+      A colleague hand-builds training strings like <code>"User: " + q + "\nAssistant: " + a</code> because "it's
+      the same thing". What breaks, and when do they find out?
+      <details><summary>Answer</summary>
+        <p>The model's chat template uses specific special tokens (role headers, turn delimiters) that the
+        tokenizer inserts via <code>apply_chat_template</code>. Training on hand-concatenated strings teaches the
+        model a format that inference — which uses the real template — never presents. Symptoms appear only after
+        training: degraded or weirdly-formatted outputs, sometimes the model emitting literal "User:" strings.
+        Because training loss looked fine, the mismatch is usually misdiagnosed as "fine-tuning doesn't work".</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s82"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"When would you fine-tune rather than use RAG or prompting?"</summary>
+    <p>I walk the escalation ladder: prompting first because iteration is minutes and rollback is a revert; RAG
+    whenever the gap is knowledge, because facts in weights go stale and can't be cited. A tune is justified in
+    three cases: internalising a style or output format the prompt can't hold reliably, compressing a narrow
+    high-volume task into a smaller cheaper model, or fixing domain vocabulary the base model garbles. And the
+    hard gate before any tune: an eval set exists and base-plus-best-prompt is measured on it, because that's
+    the bar the tune has to clear.</p>
+  </details>
+  <details>
+    <summary>"What makes a good fine-tuning dataset?"</summary>
+    <p>Quality over quantity — a thousand curated examples beat fifty thousand scraped; the LIMA result is the
+    canonical evidence. Real outcome-verified transcripts or expert demonstrations, deduplicated, decontaminated
+    against the eval set in both directions, split by entity rather than row, hand-reviewed at this scale, and
+    deliberately including hard cases and refusals so the model learns to fail well. Plus the unglamorous half:
+    provenance and licence per slice, and PII scrubbed before anything reaches the weights.</p>
+  </details>
+  <details>
+    <summary>"How is fine-tuning data formatted for a chat model?"</summary>
+    <p>JSONL, one conversation per line as a messages list with system/user/assistant roles — the same shape as
+    inference. Two mechanics matter underneath: the tokenizer's chat template renders that list into the token
+    sequence with the model's special role tokens, and it must be the same template at training and serving; and
+    loss should be masked to assistant tokens only, so the model isn't spending capacity predicting user turns.</p>
+  </details>
+  <details>
+    <summary>"How do you prevent data leakage between training and evaluation?"</summary>
+    <p>Three layers: dedupe near-duplicates before splitting; decontaminate the training set against the eval set
+    on normalised and embedding similarity, not just exact match; and split on the natural entity — patient,
+    ticket, document — so no entity contributes to both sides. Then keep the test set out of every training
+    decision; the moment it picks a hyperparameter it's a validation set, and you've lost your judge.</p>
+  </details>
+  <details>
+    <summary>"What are the legal and privacy considerations in fine-tuning?"</summary>
+    <p>Training bakes data into weights where it's effectively unerasable, so the questions come before training:
+    provenance and licence for every data slice — customer agreements covering training use, scrape licences,
+    provider terms on synthetic data; PII scrubbed or pseudonymised because models regurgitate training data
+    under adversarial prompting; and a written answer for deletion requests — either pseudonymisation takes the
+    data out of scope, or you accept that deletion means retraining.</p>
+  </details>
+  <details>
+    <summary>"Why do teams say a small curated dataset beats a large scraped one?"</summary>
+    <p>Because SFT teaches the model to imitate the dataset with high fidelity — including its errors, laziness
+    and inconsistency. Scale amplifies quality; it doesn't create it. A thousand examples a human has actually
+    read, covering the distribution and the edge cases, define the target behaviour cleanly; fifty thousand
+    unread ones define a mush. And at the small scale, review, dedup and decontamination are actually feasible,
+    which is where much of the quality comes from.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can walk the prompting → RAG → fine-tune ladder and name the evidence needed at each rung</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can state the three legitimate tuning cases and the tell that each is fake</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can explain why knowledge injection belongs to RAG, not tuning</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can design a curation pipeline: sourcing, dedupe, decontamination, review, hard-case coverage</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can write valid chat-format JSONL and explain chat templates and loss masking</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I split train/val/test by entity and can say what each split is for</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I can brief legal on provenance, PII scrubbing, and the deletion question</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: DECISION.md, raw.jsonl, prepare_dataset.py and PROVENANCE.md exist and run</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s82.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

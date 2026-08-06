@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery: serving, monitoring &amp; the retraining loop</title>
+<link rel="stylesheet" href="../assets/styles.css">
+<script>try{var t=localStorage.getItem("aise-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-root=".." data-stage="s85">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t14.html">🎛️ Track 14 · Fine-tuning &amp; Model Customization</a></div>
+  <h1>Delivery: serving, monitoring &amp; the retraining loop</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Shipping a tuned model means choosing between merged weights and hot-swapped adapters, versioning the model
+    <em>with</em> its dataset and eval results, monitoring for the drift modes specific to tuned models — and
+    accepting that you now own a retraining loop whose economics you must re-justify on every base-model
+    generation.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    A prompt ships with a git commit. A tuned model ships with an artifact, a serving decision, a version scheme,
+    a monitoring plan, and a standing obligation: the world moves — your data distribution, your base model's
+    successors, your provider's prices — and the tune must either keep up or be retired. Teams routinely budget
+    for the training and forget the owning. This stage is the owning.
+  </p>
+  <p>
+    It's also where <a href="s55.html">Stage 55</a>'s serving knowledge and <a href="s31.html">Stage 31</a>'s
+    tracking discipline pay off together: the serving stack runs the artifact; the tracking answers, eighteen
+    months later, "which dataset trained the model that produced this output?" — a question that arrives as an
+    incident or an audit, never as curiosity.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.vllm.ai/en/latest/features/lora.html" target="_blank" rel="noopener">LoRA adapters in vLLM (docs)</a></div>
+      <div class="w-why">The serving half of this stage made concrete: loading multiple adapters over one base model, per-request adapter selection, and the flags that enable it.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://huggingface.co/docs/peft/developer_guides/lora#merge-lora-weights-into-the-base-model" target="_blank" rel="noopener">Merging LoRA weights (PEFT docs)</a></div>
+      <div class="w-why">The other serving option: merge_and_unload, what it does to the weights, and why the merged model serves with zero adapter overhead.</div>
+      <div class="w-meta">~10 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://huggingface.co/docs/hub/model-cards" target="_blank" rel="noopener">Model cards (Hugging Face Hub docs)</a></div>
+      <div class="w-why">The documentation artifact that travels with the model. Your internal card can be leaner, but the categories — data, intended use, evaluation, limitations — are the versioning schema in prose form.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=vllm+multi+lora+serving+adapters+production" target="_blank" rel="noopener">Search: <em>"vLLM multi-LoRA serving in production"</em></a></div>
+      <div class="w-why">Seeing someone serve several adapters off one GPU makes the economics of adapter-per-tenant click. Prefer talks with latency numbers over feature tours.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>Serving option one: merged weights</h2>
+  <p>
+    Because the adapter is just (α/r)·B·A per layer, you can fold it into the base permanently —
+    <code>model.merge_and_unload()</code> in PEFT — producing a standard model checkpoint with no adapter
+    machinery at all:
+  </p>
+  <ul>
+    <li><strong>Zero added inference cost.</strong> The merged W′ is one matrix; the forward pass is identical to
+      the base model's. Any serving stack that runs the base runs the merge.</li>
+    <li><strong>Simple mental model.</strong> One artifact, one deployment — the standard
+      <a href="s55.html">Stage 55</a> path.</li>
+    <li><strong>The costs:</strong> the artifact is full-model-sized (~16GB for 8B at bf16, not 100MB); each
+      variant needs its own GPU memory footprint, so five tuned variants means five deployments; and rollback
+      means redeploying a different multi-gigabyte artifact rather than flipping an adapter pointer. If you
+      trained QLoRA, note the merge maths happens against dequantised weights — evaluate the merged artifact
+      (<a href="s84.html">Stage 84</a> harness) rather than assuming it scores identically to the adapter-on-4bit
+      setup you tested.</li>
+  </ul>
+
+  <h2>Serving option two: adapter hot-swap on a shared base</h2>
+  <p>
+    vLLM (and friends) can hold one base model in GPU memory and apply LoRA adapters <em>per request</em>:
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>serve.sh</span></div>
+<pre><code>vllm serve Qwen/Qwen2.5-7B-Instruct \
+  --enable-lora \
+  --lora-modules sbar-v1=/models/adapters/sbar-lora-v1 \
+                 sbar-v2=/models/adapters/sbar-lora-v2 \
+  --max-lora-rank 32
+
+# per-request adapter selection: the "model" field names the adapter
+curl -s localhost:8000/v1/chat/completions -H "Content-Type: application/json" -d '{
+  "model": "sbar-v2",
+  "messages": [{"role": "user", "content": "Referral: 67F, T2DM..."}],
+  "temperature": 0
+}'</code></pre></div>
+
+  <ul>
+    <li><strong>One GPU, many tunes.</strong> Adapters are tens of MB; a single base can serve many specialists —
+      the economics behind per-tenant and per-task customization.</li>
+    <li><strong>Instant rollback and canarying.</strong> v1 and v2 loaded side by side; routing 5% of traffic to
+      v2 is a request-field change, and rollback is the same change reversed. Compare that with redeploying a
+      16GB artifact.</li>
+    <li><strong>The costs:</strong> a small per-token latency overhead for the adapter matmuls; an upper bound on
+      adapter rank set at server start; and one more moving part — the adapter registry — that your deployment
+      pipeline must manage and your monitoring must label correctly.</li>
+  </ul>
+  <p>
+    Rule of thumb: one tune serving heavy traffic → merge. Several tunes, canary workflows, or per-tenant
+    adapters → hot-swap. Hosted-API tunes (<a href="s83.html">Stage 83</a>) make this choice for you — which is
+    part of what you're paying for, and part of the control you gave up.
+  </p>
+
+  <h2>Versioning: the model is the weights AND the data AND the evals</h2>
+  <p>
+    A tuned model artifact answers "what runs". It cannot answer "why does it behave this way", "what trained
+    it", or "what did we measure before shipping it". Version the triple, immutably, together:
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>models/sbar-lora-v2/MANIFEST.yaml</span></div>
+<pre><code>name: sbar-lora
+version: 2
+base_model: Qwen/Qwen2.5-7B-Instruct        # exact revision hash pinned
+adapter_sha256: 9f1c2ab8...                  # the artifact
+dataset:
+  train: data/train.jsonl @ sha256 4d11e0...  # Stage 82 output, frozen
+  val:   data/val.jsonl   @ sha256 77aa9c...
+  provenance: capstone/tuning/PROVENANCE.md
+training:
+  config: runs/v2/config.json                # LR, rank, epochs — Stage 83
+  curves: runs/v2/loss.png
+evaluation:                                  # Stage 84 output, frozen
+  golden_set: evals/golden.jsonl @ sha256 b2c4f1...
+  results: evals/compare_v2.json
+  decision: EVAL.md                          # incl. the pre-committed bar
+serving: adapter                             # adapter | merged
+status: canary                               # canary | live | deprecated
+supersedes: sbar-lora-v1</code></pre></div>
+
+  <p>
+    The rules that make this worth having: the dataset snapshot is <strong>frozen at training time</strong> —
+    "the training data" must never mean "whatever's in the data directory now"; eval results are attached to the
+    version they measured; and no artifact serves production without a manifest. This is
+    <a href="s31.html">Stage 31</a>'s experiment-tracking discipline graduating into release engineering — the
+    manifest is what turns "some adapter file" into an auditable release.
+  </p>
+
+  <h2>Monitoring drift — the tuned-model specifics</h2>
+  <p>
+    Everything you'd monitor for any model system still applies. Tuned models add failure modes of their own,
+    because the tune froze a snapshot of a distribution that keeps moving:
+  </p>
+  <ul>
+    <li><strong>Input drift away from the training distribution.</strong> The tune specialised in what it saw.
+      New referral formats, a new upstream system, a new clinical taxonomy — the tuned model degrades on inputs
+      the base model (more general) might have shrugged off. Monitor input-side statistics: length distributions,
+      vocabulary novelty, source-system mix, embedding distance from the training-set centroid.</li>
+    <li><strong>Output-format erosion signals.</strong> Your tune's whole value might be format fidelity — so
+      measure it in production: SBAR-section presence rate, JSON parse rate, whatever your format check from the
+      <a href="s84.html">Stage 84</a> harness was. It's cheap, code-graded, and it's the canary for deeper
+      degradation.</li>
+    <li><strong>Escalation-rate tracking.</strong> If the model was trained to flag insufficient information, a
+      falling flag rate is as alarming as a rising one — it may mean confident confabulation on drifted inputs.
+      Track the rate against the training-time expectation.</li>
+    <li><strong>Shadow sampling against the golden process.</strong> Sample production cases weekly, grade them
+      with the Stage 84 graders (and periodic human review), and chart the score. This is the eval that never
+      ends — the golden set told you the tune deserved to ship; the sampled production score tells you whether
+      that's still true.</li>
+    <li><strong>Version labels on every trace.</strong> Every logged request carries the adapter/manifest version.
+      Without it, a drift investigation can't distinguish "v2 regressed" from "traffic shifted to v2".</li>
+  </ul>
+
+  <h2>The retraining loop and its economics</h2>
+  <p>
+    Drift detected. Now the loop: collect new outcome-verified examples from production → curate them through the
+    <a href="s82.html">Stage 82</a> pipeline (same dedupe, decontamination, entity splits — new data earns no
+    exemption) → retrain (<a href="s83.html">Stage 83</a>) → re-run the full four-cell comparison
+    (<a href="s84.html">Stage 84</a>) against the <em>current</em> best base+prompt → canary → promote. Each pass
+    produces a new manifest; nothing skips the eval gate because "it's just a refresh".
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 300" role="img" aria-label="The customization lifecycle loop: curate data, train, evaluate against the current baseline, serve with a canary, monitor production; monitoring feeds new data back to curation, and a base-model upgrade or failed evaluation exits the loop to re-justification or deprecation.">
+      <defs>
+        <marker id="a85" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <rect class="box" x="30" y="60" width="120" height="48" rx="9"/>
+      <text x="52" y="80" class="h">Curate</text>
+      <text x="44" y="96" class="s mut">s82 pipeline</text>
+
+      <rect class="box" x="220" y="60" width="120" height="48" rx="9"/>
+      <text x="248" y="80" class="h">Train</text>
+      <text x="236" y="96" class="s mut">s83 · new vN</text>
+
+      <rect class="box" x="410" y="60" width="120" height="48" rx="9"/>
+      <text x="434" y="80" class="h">Evaluate</text>
+      <text x="422" y="96" class="s mut">s84 · four cells</text>
+
+      <rect class="box" x="600" y="60" width="130" height="48" rx="9"/>
+      <text x="626" y="80" class="h">Serve</text>
+      <text x="612" y="96" class="s mut">canary → promote</text>
+
+      <rect class="box-a" x="410" y="190" width="130" height="48" rx="9"/>
+      <text x="432" y="210" class="h">Monitor</text>
+      <text x="422" y="226" class="s mut">drift · format · rate</text>
+
+      <g class="ln">
+        <path d="M150 84 H220" marker-end="url(#a85)"/>
+        <path d="M340 84 H410" marker-end="url(#a85)"/>
+        <path d="M530 84 H600" marker-end="url(#a85)"/>
+        <path d="M660 108 V214 H540" marker-end="url(#a85)" fill="none"/>
+        <path d="M410 214 H90 V108" marker-end="url(#a85)" fill="none"/>
+      </g>
+      <text x="546" y="160" class="s mut">every trace</text>
+      <text x="546" y="174" class="s mut">version-labelled</text>
+      <text x="150" y="234" class="s mut">new outcome-verified examples — no curation exemption</text>
+
+      <path class="ln" d="M470 60 V30 H240" marker-end="url(#a85)" fill="none"/>
+      <text x="248" y="24" class="s" fill="var(--bad)">eval fails the current base+prompt → don't ship; fix data or deprecate</text>
+
+      <rect class="box" x="600" y="190" width="130" height="72" rx="9"/>
+      <text x="614" y="212" class="tag mut">Exit ramp</text>
+      <text x="614" y="232" class="s">base model upgrade:</text>
+      <text x="614" y="248" class="s">re-justify or deprecate</text>
+      <path class="ln" d="M665 190 V108" marker-end="url(#a85)" fill="none"/>
+    </svg>
+    <figcaption>
+      The customization lifecycle. Two arrows people forget: the eval-failure return path (a refresh still has to
+      beat today's base+prompt), and the exit ramp — every base-model generation reopens the question of whether
+      the tune should exist at all.
+    </figcaption>
+  </figure>
+
+  <p>The economics, stated without romance:</p>
+  <ul>
+    <li><strong>Each loop pass costs roughly what the original project cost</strong> minus the harness-building:
+      curation hours (the dominant term), GPU or API spend (the minor term), eval and canary time. If a pass
+      costs ~2 engineer-weeks and drift forces three passes a year, that's the real annual price of owning the
+      tune — put it next to the token savings that justified tuning in <a href="s82.html">Stage 82</a>.</li>
+    <li><strong>The base-model treadmill is the biggest line item.</strong> When your provider or the open-model
+      world ships a better base, your options are: stay on the old base (an ageing specialist while the world
+      improves), or retune on the new base — a full loop pass, because adapters are <em>not</em> portable across
+      base models. And run Stage 84 first: the new base + prompting may simply beat your old tune, making the
+      honest move deletion, not migration.</li>
+    <li><strong>Retrain on schedule or on signal?</strong> Signal-driven (drift metrics crossing thresholds)
+      spends less; schedule-driven (quarterly) is predictable and catches slow rot the metrics miss. Common
+      compromise: scheduled <em>evaluation</em> — re-run the four cells quarterly, cheap — with retraining only
+      when the evals say so.</li>
+  </ul>
+
+  <h2>Deprecation — the ending you plan for</h2>
+  <p>
+    Every tuned model should carry, from day one, the conditions of its own retirement. Deprecate when the
+    current base+prompt matches the tune (Stage 84 re-run says so); when the product behaviour it served changes;
+    or when nobody will fund the next retraining pass — an unfunded tune is deprecated de facto, better to make
+    it de jure. The mechanics: manifest <code>status: deprecated</code> with a successor pointer, traffic drained
+    through the same canary machinery in reverse, the artifact and manifest <em>archived, not deleted</em>
+    (auditability — you must be able to reproduce what the model said last March), and the dataset retained under
+    its <a href="s82.html">Stage 82</a> provenance terms. Announce it like an API deprecation: date, migration
+    path, owner.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Serving an artifact with no manifest.</strong> Eighteen months later: "which data trained this?"
+      — an audit question with no answer is an incident.</li>
+    <li><strong>Merging five variants onto five GPUs</strong> when one base plus five adapters would serve them
+      from one — the hot-swap economics exist precisely for this.</li>
+    <li><strong>Assuming the merged model scores like the adapter setup you evaluated.</strong> Especially after
+      QLoRA — re-run the harness on the artifact you actually serve.</li>
+    <li><strong>Monitoring generic health only.</strong> Latency and error rates won't catch format erosion or a
+      falling escalation rate. The tuned model's value metrics need tuned-model monitors.</li>
+    <li><strong>Traces without version labels.</strong> Drift investigations become archaeology.</li>
+    <li><strong>The refresh that skips the eval gate.</strong> "Same recipe, new data, just ship it" — new data
+      means new behaviour; the four cells run every time.</li>
+    <li><strong>Migrating the adapter to a new base model.</strong> Adapters don't transfer across bases; that's a
+      retrain. And the retrain needs re-justification — the new base may not need tuning at all.</li>
+    <li><strong>No deprecation plan.</strong> The tune outlives its economics for years because retiring it is
+      nobody's job.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>This stage assumes self-hosted serving.</strong> Hosted tunes outsource the serving choice,
+      version pinning, and part of monitoring — but not dataset versioning, drift monitoring on your metrics, or
+      the retraining economics. The loop is yours either way.</li>
+    <li><strong>Drift monitors detect change, not cause.</strong> Embedding-distance alarms tell you inputs moved,
+      not whether quality dropped — that's what the shadow-sampled grading is for. Expect false alarms; budget
+      triage time.</li>
+    <li><strong>The manifest scheme shown is minimal.</strong> Regulated environments (clinical, financial) will
+      layer approval records and change control on top. The triple — weights, data, evals — is the floor.</li>
+    <li><strong>Multi-adapter serving has scaling limits.</strong> Many concurrent hot adapters contend for
+      memory and can degrade batching efficiency; at some adapter count and traffic mix, dedicated merged
+      deployments win back. Measure on your workload rather than extrapolating from a demo.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Serve your Stage 83 adapter locally: vLLM with <code>--enable-lora</code> if you have the GPU (else
+      llama.cpp/ollama on the <em>merged</em> model — and note in writing that you're now serving an artifact the
+      harness hasn't re-scored, then re-score it).</li>
+    <li>Write <code>capstone/tuning/MANIFEST.yaml</code> for sbar-lora-v1: pinned base revision, dataset hashes
+      from Stage 82, training config from Stage 83, eval results from Stage 84, serving mode, status.</li>
+    <li>Add <code>capstone/tuning/monitor.py</code>: given a week of logged outputs (synthesise 50), compute
+      SBAR-section presence rate, mean output length, and escalation-flag rate; compare each against the
+      golden-set expectation and print PASS/ALERT per metric.</li>
+    <li>Write the retraining and deprecation policy into <code>capstone/tuning/LIFECYCLE.md</code>: the drift
+      thresholds that trigger a loop pass, the quarterly re-eval commitment, the base-model-upgrade rule
+      (re-run Stage 84 before migrating), and the deprecation conditions with an owner.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      You have one tuned model at 40M requests/month, and separately a proposal for per-tenant tunes for 30
+      tenants averaging 50k requests/month each. Choose serving architectures for both and justify.
+      <details><summary>Answer</summary>
+        <p>The high-volume single tune: merge. Zero adapter overhead at 40M requests/month is worth real money,
+        rollback via blue/green deployment is acceptable at one-variant cadence, and the artifact simplicity
+        reduces moving parts. The 30 tenants: hot-swap — one base model, 30 adapters of tens of MB each,
+        per-request selection. Thirty merged deployments would need thirty GPU footprints for traffic that
+        totals 1.5M requests/month; that's the exact workload multi-LoRA serving exists for. Caveats: check
+        adapter-rank bounds and, at higher tenant concurrency, measure batching degradation before promising the
+        economics.</p>
+      </details>
+    </li>
+    <li>
+      An auditor asks: "For the summary generated on March 3rd for referral #4411, show me what produced it and
+      how you knew it was fit for purpose at the time." Walk the answer through your delivery artifacts.
+      <details><summary>Answer</summary>
+        <p>The March 3rd trace carries the version label — say sbar-lora-v2. Its MANIFEST.yaml pins the adapter
+        hash and exact base revision (reproduce the output at temperature 0), the frozen dataset hashes and
+        PROVENANCE.md (what trained it, under what rights), the training config, and the frozen Stage 84 eval
+        results plus EVAL.md with the pre-committed shipping bar (how we knew it was fit for purpose). The
+        archived-not-deleted rule is what makes this possible if v2 has since been deprecated. Every link in
+        that chain that's missing is an audit finding — which is why no artifact serves without a manifest.</p>
+      </details>
+    </li>
+    <li>
+      Your escalation-flag rate falls from 11% to 4% over six weeks while format metrics and latency stay
+      perfect. Generic monitoring shows all green. What do you suspect and do?
+      <details><summary>Answer</summary>
+        <p>Suspect input drift with confident confabulation: inputs have moved off the training distribution and
+        the tuned model — trained mostly on flaggable-vs-complete examples from the old distribution — now
+        produces confident summaries where it should flag. (Alternative benign hypothesis: upstream data quality
+        genuinely improved; check that too.) Actions: pull the input-drift metrics (length, vocabulary novelty,
+        source mix, embedding distance) for the period; shadow-sample recent cases and grade with the Stage 84
+        graders plus human review of specifically the should-have-flagged cases; if confirmed, that's a
+        loop-pass trigger — curate new examples from the drifted distribution, retrain, four cells, canary.</p>
+      </details>
+    </li>
+    <li>
+      A new base model generation ships and benchmarks say it's much stronger. Your team lead says "port the
+      adapter over, quick win." What's wrong, and what's the honest procedure?
+      <details><summary>Answer</summary>
+        <p>Adapters aren't portable: A and B were learned against the old base's specific weight matrices
+        (dimensions and, more fundamentally, the weight values the update was an adaptation <em>of</em>).
+        "Porting" isn't a thing; retuning is. And before retuning, re-run Stage 84 with the new base + your best
+        prompt against the current tune: a stronger base may hold the format and vocabulary from prompting
+        alone, in which case the honest move is deprecating the tune — cheaper to run and one less loop to own.
+        Only if the new base + prompt still loses do you spend a full loop pass retuning on it.</p>
+      </details>
+    </li>
+    <li>
+      Sketch the annual cost of owning your tune: curation-heavy loop passes at 2 engineer-weeks each, expected
+      3 passes/year, GPU spend trivial, versus a measured saving of 2,800 prompt tokens per call at 1.5M
+      calls/month and $0.60/M input tokens. Does the tune pay?
+      <details><summary>Answer</summary>
+        <p>Savings: 2,800 × 1.5M = 4.2B tokens/month ≈ $2,520/month ≈ $30k/year. Cost: 6 engineer-weeks/year —
+        at a loaded cost of, say, $4–5k/week, roughly $25–30k/year, plus serving-infra delta and the risk
+        surface. Verdict: approximately break-even — which means the decision rides on the qualitative terms:
+        does the tune also buy quality (Stage 84 margin), latency, or capability a prompt can't? If it's
+        break-even on cost <em>and</em> the eval margin is thin, deprecation is the defensible call. The method
+        — dollars against engineer-weeks, re-checked yearly — matters more than this instance's answer.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s85"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How would you serve a LoRA fine-tuned model in production?"</summary>
+    <p>Two options with a clean trade. Merge the adapter into the base — merge_and_unload — for a standard
+    checkpoint with zero adapter overhead: right for one tune at heavy traffic, at the cost of a full-size
+    artifact per variant. Or hot-swap: vLLM holds one base and applies per-request adapters of tens of megabytes
+    — right for multiple tunes, per-tenant customization, and canary workflows, since rollback is a request-field
+    change. And whatever I serve, I re-run the eval harness on the artifact actually being served — a merged
+    QLoRA model isn't guaranteed to score identically to the adapter setup that was evaluated.</p>
+  </details>
+  <details>
+    <summary>"What does versioning mean for a fine-tuned model?"</summary>
+    <p>The version is a triple: the weights, the exact frozen dataset that trained them, and the eval results
+    that justified shipping them — bound together in a manifest with hashes, the pinned base revision, the
+    training config, serving mode and status. The dataset snapshot freezes at training time, never 'whatever's
+    in the directory now'. And every production trace carries the version label, because a drift investigation
+    that can't tell 'v2 regressed' from 'traffic moved' isn't an investigation. Deprecated versions are archived,
+    not deleted — audits ask what the model said last March.</p>
+  </details>
+  <details>
+    <summary>"What would you monitor on a tuned model that you wouldn't on a base model?"</summary>
+    <p>The tune froze a snapshot of a moving distribution, so: input drift relative to the training set — length,
+    vocabulary novelty, source mix, embedding distance; the tune's value metric measured directly in production —
+    format-fidelity rates, since format is often what the tune bought; behavioural rates like escalation
+    frequency, where a fall is as alarming as a rise because it can mean confident confabulation on drifted
+    inputs; and weekly shadow-sampled grading with the same graders that shipped it — the eval that never ends.</p>
+  </details>
+  <details>
+    <summary>"A new, stronger base model just shipped. What happens to your fine-tune?"</summary>
+    <p>Three facts drive the answer. Adapters aren't portable across bases, so there's no cheap migration — it's
+    a retrain or nothing. Before retraining, the Stage 84 comparison re-runs with the new base plus our best
+    prompt against the current tune, because a stronger base may deliver the style and vocabulary from prompting
+    alone — in which case the honest move is deprecating the tune, not migrating it. Only if new-base-plus-prompt
+    still loses do we pay a full loop pass to retune. Every base-model generation reopens the should-this-tune-
+    exist question; that's the treadmill you sign up for when you tune.</p>
+  </details>
+  <details>
+    <summary>"What are the ongoing costs of owning a fine-tuned model?"</summary>
+    <p>The retraining loop: curation of new outcome-verified data — the dominant cost, human hours not GPU hours
+    — then training, the full four-cell eval against the current baseline, canary, promote. Multiply cost per
+    pass by expected passes per year from drift and base-model churn, and hold it against the measured savings or
+    quality margin that justified the tune. Plus the standing costs: serving, monitoring, version management, and
+    a deprecation plan with an owner. The failure mode is budgeting the training and forgetting the owning.</p>
+  </details>
+  <details>
+    <summary>"When and how would you deprecate a tuned model?"</summary>
+    <p>When the current base-plus-prompt matches it on the eval set, when the product behaviour it served
+    changes, or when nobody will fund the next retraining pass — an unfunded tune is deprecated in fact, so make
+    it official. Mechanics: manifest status flips to deprecated with a successor pointer, traffic drains through
+    the canary machinery in reverse, artifact and manifest archive rather than delete for auditability, dataset
+    retention follows its provenance terms, and it's announced like an API deprecation — date, migration path,
+    owner. The conditions should be written on day one, not discovered at the funeral.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can choose merged vs hot-swap for a given workload and defend it with the cost shape</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can write a manifest binding weights + frozen dataset + eval results, and say why each hash is there</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can name the tuned-model drift monitors beyond generic health metrics</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can explain why a falling escalation rate is an alarm, not an improvement</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can walk the retraining loop and say why refreshes never skip the eval gate</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can compute the annual owning cost and hold it against the tune's measured value</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I know why adapters don't port across base models, and what the base-model treadmill implies</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: served, manifested, monitored, and LIFECYCLE.md written with deprecation conditions</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s85.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>
