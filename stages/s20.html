@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image prompt engineering</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s20">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t3b.html">🎬 Track 3B · Multimodal &amp; Creative Generation</a></div>
+  <h1>Image prompt engineering</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    An image prompt has a grammar — subject, action, setting, composition, lighting, style, technical —
+    and once you can write in it deliberately, the real skill becomes <em>consistency across a set</em>,
+    not making one good picture.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Anyone can produce one striking image. Producing forty that look like they belong to the same brand, the same
+    film, or the same product family is an engineering problem — and it's the one every real project actually hits.
+    That's the difference between a demo and a deliverable, and it's the same POC-to-production gap the whole
+    course is about, in a different medium.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=image%20prompt%20engineering%20guide" target="_blank" rel="noopener">Search: <em>"image prompt engineering guide"</em> and <em>"character consistency AI image"</em></a></div>
+      <div class="w-why">This field moves fast and the best material is recent creator tutorials rather than documentation. Prefer anything from the last six months, and watch one on consistency specifically.</div>
+      <div class="w-meta">~30 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.google.com/search?q=Your%20model%27s%20own%20prompt%20guide" target="_blank" rel="noopener">Your model's own prompt guide</a></div>
+      <div class="w-why">Every image model has documented quirks and syntax — weighting, negative prompts, aspect-ratio flags. Read yours once; the differences between models are real and undocumented guessing wastes hours.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📖</span><div class="w-body">
+      <div class="w-title"><a href="https://www.google.com/search?q=Any%20introduction%20to%20cinematography%20terms" target="_blank" rel="noopener">Any introduction to cinematography terms</a></div>
+      <div class="w-why">Genuinely the highest-leverage reading here. These models were trained on captioned photography and film stills, so film vocabulary is the language they understand best.</div>
+      <div class="w-meta">~30 min</div>
+    </div></li>
+  </ul>
+
+  <h2>The seven-slot grammar</h2>
+  <p>
+    Almost every effective image prompt fills the same seven slots. Missing slots don't disappear —
+    the model fills them with whatever's statistically average, which is where "generic AI look" comes from.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 320" role="img" aria-label="Seven prompt slots — subject, action, setting, composition, lighting, style, technical — each with examples and the consequence of leaving it blank">
+      <style>.dgm .n{font-size:11.5px;font-weight:660} .dgm .e{font-size:9.6px} .dgm .w{font-size:9.4px}</style>
+
+      <rect class="box-a" x="14" y="30" width="712" height="34" rx="7"/>
+      <text x="26" y="45" class="n">1 · SUBJECT</text>
+      <text x="140" y="45" class="e mut">"a nurse in her fifties, short grey hair, wire-rimmed glasses"</text>
+      <text x="140" y="58" class="w mut">blank → a generic young adult, because that's the training average</text>
+
+      <rect class="box" x="14" y="70" width="712" height="34" rx="7"/>
+      <text x="26" y="85" class="n">2 · ACTION</text>
+      <text x="140" y="85" class="e mut">"reviewing a chart at a ward station, mid-gesture"</text>
+      <text x="140" y="98" class="w mut">blank → a static frontal portrait. This is the slot that kills energy.</text>
+
+      <rect class="box" x="14" y="110" width="712" height="34" rx="7"/>
+      <text x="26" y="125" class="n">3 · SETTING</text>
+      <text x="140" y="125" class="e mut">"a quiet NHS hospital corridor at dawn, worn linoleum"</text>
+      <text x="140" y="138" class="w mut">blank → a neutral studio backdrop</text>
+
+      <rect class="box-a" x="14" y="150" width="712" height="34" rx="7"/>
+      <text x="26" y="165" class="n">4 · COMPOSITION</text>
+      <text x="140" y="165" class="e mut">"medium shot, eye level, subject on the left third, shallow depth of field"</text>
+      <text x="140" y="178" class="w mut">blank → centred, waist-up, flat. The most underused slot by far.</text>
+
+      <rect class="box-a" x="14" y="190" width="712" height="34" rx="7"/>
+      <text x="26" y="205" class="n">5 · LIGHTING</text>
+      <text x="140" y="205" class="e mut">"soft window light from camera left, cool colour temperature, gentle falloff"</text>
+      <text x="140" y="218" class="w mut">blank → flat even lighting. Lighting is what makes an image look intentional.</text>
+
+      <rect class="box" x="14" y="230" width="712" height="34" rx="7"/>
+      <text x="26" y="245" class="n">6 · STYLE</text>
+      <text x="140" y="245" class="e mut">"documentary photography, muted palette, slight film grain"</text>
+      <text x="140" y="258" class="w mut">blank → glossy over-saturated stock-photo look</text>
+
+      <rect class="box" x="14" y="270" width="712" height="34" rx="7"/>
+      <text x="26" y="285" class="n">7 · TECHNICAL</text>
+      <text x="140" y="285" class="e mut">"35mm lens, f/2.0, 3:2 aspect ratio"</text>
+      <text x="140" y="298" class="w mut">blank → default framing; lens language is a strong, reliable style lever</text>
+    </svg>
+    <figcaption>Purple = the three slots most beginners omit and which most change the result. Composition and lighting do more work than any adjective.</figcaption>
+  </figure>
+
+  <div class="note key">
+    <span class="label">The most useful realisation</span>
+    These models learned from captioned photographs and film stills. So <strong>they speak photography, not
+    adjectives.</strong> "Beautiful, amazing, high quality" contributes almost nothing. "85mm, f/1.4, backlit,
+    golden hour, shallow depth of field" contributes enormously — because thousands of images captioned that way
+    genuinely share a look.
+  </div>
+
+  <h2>Before and after</h2>
+  <div class="grid c2">
+    <div class="card" style="border-color:var(--bad)">
+      <h3>❌ Adjective soup</h3>
+      <pre style="font-size:.76rem"><code>a beautiful professional photo of
+a doctor, high quality, 4k,
+amazing detail, masterpiece</code></pre>
+      <p class="meta">Fills only slot 1, badly. "High quality, 4k, masterpiece" are near-noise — they don't
+        correspond to a consistent visual property in the training data. Result: glossy, centred, flatly lit,
+        indistinguishable from stock.</p>
+    </div>
+    <div class="card" style="border-color:var(--ok)">
+      <h3>✅ All seven slots</h3>
+      <pre style="font-size:.76rem"><code>A nurse in her fifties with short
+grey hair and wire-rimmed glasses,
+reviewing a chart at a ward station,
+mid-gesture. Quiet hospital corridor
+at dawn, worn linoleum floor.
+Medium shot, eye level, subject on
+the left third, shallow depth of
+field. Soft window light from camera
+left, cool colour temperature.
+Documentary photography, muted
+palette, slight film grain.
+35mm, f/2.0, 3:2.</code></pre>
+      <p class="meta">Specific, repeatable, and — crucially — <em>reusable</em>: slots 4–7 become your style block
+        for every other image in the set.</p>
+    </div>
+  </div>
+
+  <h2>The lever table: what each term actually changes</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Say this</th><th>Get this</th><th>Use for</th></tr></thead>
+    <tbody>
+      <tr><td colspan="3" style="background:var(--bg-sunken);font-weight:650">Shot size</td></tr>
+      <tr><td>extreme close-up</td><td>eyes and mouth only, very intimate</td><td>emotion beats</td></tr>
+      <tr><td>medium shot</td><td>waist up, the conversational default</td><td>dialogue, explainer video</td></tr>
+      <tr><td>wide / establishing shot</td><td>full environment, subject small</td><td>opening a scene, showing context</td></tr>
+      <tr><td colspan="3" style="background:var(--bg-sunken);font-weight:650">Camera angle</td></tr>
+      <tr><td>eye level</td><td>neutral, equal</td><td>documentary, trust</td></tr>
+      <tr><td>low angle</td><td>subject looks powerful, imposing</td><td>authority — used unintentionally, it makes a nurse look intimidating</td></tr>
+      <tr><td>high angle</td><td>subject looks small, vulnerable</td><td>patient perspective, isolation</td></tr>
+      <tr><td colspan="3" style="background:var(--bg-sunken);font-weight:650">Lens</td></tr>
+      <tr><td>24mm wide</td><td>expansive, slight distortion, feels immersive</td><td>rooms, environments</td></tr>
+      <tr><td>50mm</td><td>close to human vision, natural</td><td>the safe default</td></tr>
+      <tr><td>85mm, f/1.4</td><td>compressed, background dissolved</td><td>portraits — the classic flattering look</td></tr>
+      <tr><td colspan="3" style="background:var(--bg-sunken);font-weight:650">Lighting</td></tr>
+      <tr><td>soft window light</td><td>gentle gradients, calm</td><td>healthcare, warmth, trust</td></tr>
+      <tr><td>hard directional light</td><td>sharp shadows, tension</td><td>drama, unease</td></tr>
+      <tr><td>backlit / rim light</td><td>glowing edge, subject separated from background</td><td>hero shots</td></tr>
+      <tr><td>golden hour</td><td>warm low sun, long shadows</td><td>optimism, endings</td></tr>
+      <tr><td>overcast / diffused</td><td>even, no harsh shadows</td><td>documentary realism</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Negative prompts and weighting</h2>
+  <p>Support varies by model — check yours — but the concepts transfer.</p>
+  <pre data-lang="text"><code>Positive: nurse reviewing a chart, hospital corridor, documentary style,
+          soft window light, 35mm, muted palette
+
+Negative: text, watermark, logo, extra fingers, deformed hands,
+          plastic skin, oversaturated, cartoon, blurry, duplicate person
+
+Weighting (syntax differs by model):
+  (soft window light:1.4)   ← emphasise
+  (background:0.6)          ← de-emphasise</code></pre>
+  <div class="note warn">
+    <span class="label">Two things people get wrong about negatives</span>
+    <strong>They're not a rule engine.</strong> "no text" nudges probability; it doesn't forbid. If text absolutely
+    must not appear, check the output rather than trusting the negative.<br>
+    <strong>Long negative lists can flatten your image.</strong> Copy-pasting a forty-term negative prompt from a
+    forum pushes the output toward a bland average. Keep them short and specific to problems you're actually seeing.
+  </div>
+
+  <h2>The real problem: consistency across a set</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 300" role="img" aria-label="Four techniques for consistency — fixed seed, style block, reference image, and trained adapter — arranged by effort and by strength">
+      <style>.dgm .h{font-size:11.5px;font-weight:660} .dgm .s{font-size:9.7px} .dgm .ax{font-size:10px;letter-spacing:.08em;text-transform:uppercase}</style>
+      <line class="ln" x1="70" y1="262" x2="716" y2="262"/>
+      <line class="ln" x1="70" y1="262" x2="70" y2="26"/>
+      <text x="330" y="288" class="ax mut">effort / setup cost  →</text>
+      <text x="14" y="150" class="ax mut" transform="rotate(-90 24 150)">consistency  →</text>
+
+      <rect class="box-a" x="88" y="196" width="140" height="56" rx="8"/>
+      <text x="100" y="216" class="h">Fixed seed</text>
+      <text x="100" y="232" class="s mut">free · same seed +</text>
+      <text x="100" y="244" class="s mut">same prompt = same image</text>
+
+      <rect class="box-a" x="240" y="150" width="152" height="56" rx="8"/>
+      <text x="252" y="170" class="h">Style block</text>
+      <text x="252" y="186" class="s mut">free · reuse slots 4–7</text>
+      <text x="252" y="198" class="s mut">verbatim across the set</text>
+
+      <rect class="box-a" x="404" y="96" width="152" height="56" rx="8"/>
+      <text x="416" y="116" class="h">Reference image</text>
+      <text x="416" y="132" class="s mut">cheap · pass an image</text>
+      <text x="416" y="144" class="s mut">as a style/character anchor</text>
+
+      <rect class="box" x="568" y="42" width="150" height="56" rx="8"/>
+      <text x="580" y="62" class="h">Trained adapter</text>
+      <text x="580" y="78" class="s mut">hours + a dataset ·</text>
+      <text x="580" y="90" class="s mut">LoRA on your character</text>
+
+      <path class="ln" d="M158 196 C 210 190, 250 178, 316 150" stroke-dasharray="3 3"/>
+      <path class="ln" d="M392 150 C 400 138, 420 124, 480 96" stroke-dasharray="3 3"/>
+      <path class="ln" d="M556 96 C 566 84, 580 72, 643 46" stroke-dasharray="3 3"/>
+
+      <text x="88" y="30" class="s mut">Start bottom-left. Most projects never need the top-right.</text>
+      <text x="88" y="48" class="s mut">A locked style block plus one reference image handles the large majority of brand work.</text>
+    </svg>
+    <figcaption>Consistency is a ladder, not a switch. Climb it only as far as the project actually requires.</figcaption>
+  </figure>
+
+  <h3>The style block — the free technique that does most of the work</h3>
+  <div class="codeblock"><div class="cb-head"><span>studio/style.py</span></div><pre><code>"""One style block, reused verbatim. This is 80% of visual consistency."""
+
+STYLE = (
+    "Documentary photography, muted desaturated palette with warm skin tones, "
+    "soft natural light, slight 35mm film grain, shallow depth of field, "
+    "eye-level, unposed candid framing, 3:2 aspect ratio"
+)
+
+NEGATIVE = "text, watermark, logo, oversaturated, plastic skin, cartoon"
+
+CHARACTERS = {
+    "nurse_maya": (
+        "a nurse in her early fifties, South Asian, short grey-streaked black "
+        "hair, wire-rimmed glasses, navy scrubs, small silver stud earrings"
+    ),
+    "patient_tom": (
+        "a man in his late seventies, white, thin build, sparse white hair, "
+        "beige cardigan over a checked shirt, hearing aid in the left ear"
+    ),
+}
+
+
+def shot(character: str, action: str, setting: str,
+         composition: str, seed: int | None = None) -> dict:
+    """Assemble a prompt from the fixed style block plus the variable parts."""
+    return {
+        "prompt": (f"{CHARACTERS[character]}, {action}. {setting}. "
+                   f"{composition}. {STYLE}"),
+        "negative": NEGATIVE,
+        "seed": seed,
+    }
+
+
+s = shot("nurse_maya",
+         action="reviewing a chart at a ward station, mid-gesture",
+         setting="quiet hospital corridor at dawn, worn linoleum",
+         composition="medium shot, subject on the left third",
+         seed=48213)
+print(s["prompt"])</code></pre></div>
+  <div class="output">a nurse in her early fifties, South Asian, short grey-streaked black hair,
+wire-rimmed glasses, navy scrubs, small silver stud earrings, reviewing a
+chart at a ward station, mid-gesture. Quiet hospital corridor at dawn, worn
+linoleum. Medium shot, subject on the left third. Documentary photography,
+muted desaturated palette with warm skin tones, soft natural light, slight
+35mm film grain, shallow depth of field, eye-level, unposed candid framing,
+3:2 aspect ratio</div>
+
+  <div class="note key">
+    <span class="label">Why the character description must be that specific</span>
+    "A nurse" gives you a different person every time. Age, ethnicity, hair, glasses, clothing, one distinctive
+    detail — that's roughly the minimum for recognisable recurrence. The <strong>one distinctive detail</strong>
+    matters most: the wire-rimmed glasses and the hearing aid are what make a viewer register these as the same
+    people across shots, even when the face varies slightly.
+  </div>
+
+  <h2>Structural control</h2>
+  <p>
+    When you need a specific pose, layout or composition rather than whatever the model chooses,
+    ControlNet-style conditioning lets you supply structure alongside the prompt:
+  </p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Control input</th><th>Preserves</th><th>Use when</th></tr></thead>
+    <tbody>
+      <tr><td>Pose skeleton</td><td>Exact body position</td><td>The character must do a specific action, or match a previous shot</td></tr>
+      <tr><td>Depth map</td><td>3D layout and spatial relationships</td><td>Re-lighting or restyling a scene while keeping the geometry</td></tr>
+      <tr><td>Edge / line map</td><td>Outlines</td><td>Turning a sketch or storyboard frame into a rendered image</td></tr>
+      <tr><td>Segmentation map</td><td>Which region is what</td><td>Precise layout control — sky here, building there</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Availability varies by platform. Where you have it, it converts "roll again and hope" into deliberate work.</p>
+
+  <h2>The iteration loop</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 210" role="img" aria-label="Iteration loop for images: draft small, pick, then fix specific problems with the right tool rather than re-rolling">
+      <defs><marker id="a20" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.6px;font-weight:640} .dgm .s{font-size:9.5px}</style>
+      <rect class="box-a" x="14" y="46" width="118" height="52" rx="8"/>
+      <text x="26" y="66" class="h">1 · Draft cheap</text><text x="26" y="82" class="s mut">4 images, low res,</text><text x="26" y="94" class="s mut">fewer steps</text>
+      <path class="ln" d="M134 72 H150" marker-end="url(#a20)"/>
+      <rect class="box-a" x="152" y="46" width="118" height="52" rx="8"/>
+      <text x="164" y="66" class="h">2 · Pick one</text><text x="164" y="82" class="s mut">record the seed</text><text x="164" y="94" class="s mut">immediately</text>
+      <path class="ln" d="M272 72 H288" marker-end="url(#a20)"/>
+      <rect class="box" x="290" y="46" width="130" height="52" rx="8"/>
+      <text x="302" y="66" class="h">3 · Diagnose</text><text x="302" y="82" class="s mut">what exactly is</text><text x="302" y="94" class="s mut">wrong with it?</text>
+      <path class="ln" d="M422 72 H438" marker-end="url(#a20)"/>
+      <rect class="box" x="440" y="46" width="140" height="52" rx="8"/>
+      <text x="452" y="66" class="h">4 · Right tool</text><text x="452" y="82" class="s mut">see the table below</text>
+      <path class="ln" d="M582 72 H598" marker-end="url(#a20)"/>
+      <rect class="box-a" x="600" y="46" width="124" height="52" rx="8"/>
+      <text x="612" y="66" class="h">5 · Upscale</text><text x="612" y="82" class="s mut">only the keeper</text>
+
+      <path class="ln" d="M510 100 V126 H355 V100" marker-end="url(#a20)" stroke-dasharray="4 3"/>
+      <text x="368" y="122" class="s mut">repeat on the next problem</text>
+
+      <text x="14" y="164" class="h">Step 3 is what separates fast from slow.</text>
+      <text x="14" y="184" class="s mut">Beginners re-roll the whole prompt on any flaw. That discards everything that was working.</text>
+      <text x="14" y="202" class="s mut">Diagnose the specific defect, then apply the specific tool.</text>
+    </svg>
+    <figcaption>Draft at low resolution and few steps — you're choosing composition, not admiring detail. Upscale once.</figcaption>
+  </figure>
+
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>What's wrong</th><th>Right tool</th><th>Not this</th></tr></thead>
+    <tbody>
+      <tr><td>Malformed hand, odd object, distracting item</td><td><strong>Inpaint</strong> that region</td><td>Re-rolling — you lose the good image</td></tr>
+      <tr><td>Composition is wrong (subject centred, framing dull)</td><td><strong>New seed</strong> + explicit composition terms</td><td>More steps — layout settles early</td></tr>
+      <tr><td>Right composition, wrong mood or palette</td><td><strong>Image-to-image</strong>, strength 0.3–0.5, new style terms</td><td>Starting over</td></tr>
+      <tr><td>Need a wider frame</td><td><strong>Outpaint</strong></td><td>Regenerating at a new aspect ratio</td></tr>
+      <tr><td>Character doesn't look like the others</td><td><strong>Reference image</strong> or tighter character description</td><td>Hoping</td></tr>
+      <tr><td>Too soft, low detail</td><td><strong>Upscale</strong></td><td>Higher step count</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Adjective soup.</strong> "beautiful, masterpiece, 8k, ultra detailed" adds almost nothing.
+      Photography vocabulary does.</li>
+    <li><strong>Leaving composition and lighting blank.</strong> The two highest-impact slots, and the two most
+      often omitted.</li>
+    <li><strong>Not recording seeds.</strong> You will produce something great and be unable to return to it.</li>
+    <li><strong>Re-rolling instead of inpainting.</strong> Throws away everything that was already right.</li>
+    <li><strong>Copy-pasted 40-term negative prompts.</strong> Flattens the image toward a bland average.</li>
+    <li><strong>Generating at full resolution while exploring.</strong> Draft small, upscale the keeper.</li>
+    <li><strong>Vague character descriptions.</strong> "A doctor" is a different person every time.</li>
+    <li><strong>Accidental low angles.</strong> A camera angle chosen at random carries meaning you didn't intend.</li>
+  </ul>
+
+  <h2>Limits — and the responsibility part</h2>
+  <ul>
+    <li><strong>Exact text remains unreliable.</strong> Composite it. (<a href="s19.html">Stage 19</a>.)</li>
+    <li><strong>Perfect character consistency isn't achievable</strong> with prompting alone. Faces drift.
+      Distinctive non-facial details — glasses, a scarf, a hearing aid — carry recognition better than the face does.</li>
+    <li><strong>Precise counts and spatial relations are weak.</strong> "Exactly five people, the tall one on the
+      right" will often be wrong. Use structural control or composite.</li>
+    <li><strong>Model-specific syntax will date.</strong> Weighting and negative-prompt support differ and change.
+      The grammar transfers; the syntax doesn't.</li>
+  </ul>
+  <div class="note danger">
+    <span class="label">Before you generate people</span>
+    <strong>Don't generate recognisable real individuals</strong> without their consent — likeness rights are real
+    and this is the fastest way to create a legal problem from a creative task.
+    <strong>Check the licence</strong> of whatever tool you use: commercial rights, training-data provenance and
+    indemnification differ enormously between platforms and matter the moment anything is published.
+    <strong>Disclose synthetic media</strong> where your context or audience expects it — in healthcare
+    communication that expectation is high. And be conscious that <strong>underspecified prompts inherit training-set
+    demographics</strong>: "a doctor" and "a nurse" will produce a distribution you didn't choose. If representation
+    matters for your project, specify it, and check the set you actually produced rather than assuming.
+  </div>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Create <code>careassist/studio/style.py</code> with your locked style block, negative prompt and two character
+    descriptions, plus the <code>shot()</code> helper. Then generate a <strong>six-image consistency set</strong>:
+    the same two characters in six different situations. Save every prompt and seed to
+    <code>studio/LOG.md</code>. Grade your own set honestly: how many of the six would a viewer accept as the same
+    people in the same world? That percentage is your acceptance rate, and it's the number that will determine how
+    long <a href="s22.html">Stage 22</a> takes you.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. One slot at a time</summary>
+    <p>Fix a seed. Start with subject only, then add one slot per generation — action, setting, composition,
+       lighting, style, technical. Save all seven images in order. This is the single most instructive exercise on
+       the page: you will see exactly what each slot contributes, and never write adjective soup again.</p>
+  </details>
+  <details>
+    <summary>2. Lighting alone</summary>
+    <p>Same subject, same seed, same everything — change only the lighting term across six generations: soft window,
+       hard directional, backlit, golden hour, overcast, single practical lamp. Notice how completely the emotional
+       register changes with no other edit.</p>
+  </details>
+  <details>
+    <summary>3. Prove the style block works</summary>
+    <p>Generate six images of different subjects <em>without</em> a shared style block, then six <em>with</em> one.
+       Put both sets side by side. The difference is the argument for every consistency technique on this page.</p>
+  </details>
+  <details>
+    <summary>4. Inpaint instead of re-rolling</summary>
+    <p>Find a generation that's 90% right and fix the flaw by inpainting. Time it, and compare against how long it
+       takes to re-roll until you get something equally good. Once you've felt the difference you'll stop re-rolling.</p>
+  </details>
+  <details>
+    <summary>5. Test the counting limit</summary>
+    <p>Ask for "exactly five people, the tallest on the right" five times. Count how many are correct. Now you know
+       where the boundary is and won't design a deliverable that depends on crossing it.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s20"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How would you produce forty on-brand images for a campaign?"</summary>
+    <p>The hard part isn't quality, it's consistency, so I'd treat it as a system rather than forty prompts. First a
+       locked style block — palette, lighting character, lens language, grain, framing conventions — written once and
+       reused verbatim in every prompt, with only subject, action and composition varying. Then specific character
+       descriptions with a distinctive non-facial detail each, because that's what actually carries recognition
+       between images. Reference images as a style anchor if the platform supports it, and a trained adapter only if
+       the project genuinely needs a recurring character across a lot of assets. I'd draft at low resolution to
+       choose compositions, record every seed, fix defects by inpainting rather than re-rolling, and upscale only
+       the keepers. The metric I'd report is acceptance rate — what fraction were usable without regenerating —
+       because that's what predicts both cost and timeline.</p>
+  </details>
+  <details>
+    <summary>"What makes a good image prompt?"</summary>
+    <p>Filling seven slots deliberately: subject, action, setting, composition, lighting, style and technical.
+       Anything you leave out gets filled with the training average, which is where the generic AI look comes from —
+       centred, flatly lit, glossy. The insight that changes people's output most is that these models learned from
+       captioned photographs, so they speak photography rather than adjectives. "Beautiful, masterpiece, 8k"
+       contributes almost nothing, while "85mm, f/1.4, backlit, golden hour" contributes a lot, because thousands of
+       images captioned that way genuinely share a look. Composition and lighting are the two most underused slots
+       and the two that most change the result.</p>
+  </details>
+  <details>
+    <summary>"What are the risks of using generated imagery commercially?"</summary>
+    <p>Four I'd raise before anything ships. Likeness — don't generate recognisable real people without consent.
+       Licensing — commercial rights, training-data provenance and indemnification differ substantially between
+       platforms, and that's a question for legal before scale, not after. Disclosure — some contexts and audiences
+       expect synthetic media to be labelled, and healthcare communication is one where the expectation is high.
+       And representation — underspecified prompts inherit training-set demographics, so "a doctor" produces a
+       distribution nobody chose; if it matters you specify it and then check the set you actually produced. None of
+       these are technical problems, which is exactly why they get discovered late.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name all seven prompt slots and what each controls</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I use photography vocabulary rather than adjectives</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I record every seed</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I have a reusable style block and specific character descriptions</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I diagnose the defect and pick the right tool instead of re-rolling</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can explain the consistency ladder and where to stop climbing it</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I know the likeness, licensing, disclosure and representation risks</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: six-image consistency set produced and honestly graded</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s20.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

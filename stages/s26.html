@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advanced RAG &amp; the failure taxonomy</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s26">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t4.html">🕸️ Track 4 · RAG &amp; Agentic AI</a></div>
+  <h1>Advanced RAG &amp; the failure taxonomy</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Anyone can build RAG; the valuable skill is looking at a bad answer and knowing <em>which of eight things</em>
+    went wrong — because each one has a different fix and guessing wastes weeks.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    In an interview you'll be given a broken RAG system and asked what you'd do. The weak answer lists techniques
+    ("I'd add re-ranking, maybe HyDE"). The strong answer is a <strong>diagnostic procedure</strong>: here's what I'd
+    measure, here's what each result would tell me, here's the fix implied by each. That's this page.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.anthropic.com/engineering/contextual-retrieval" target="_blank" rel="noopener">Contextual Retrieval</a> — Anthropic</div>
+      <div class="w-why">Read this one properly. It's a measured technique with reported numbers, and it fixes the single biggest chunking problem.</div>
+      <div class="w-meta">~15 min · article</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=advanced%20RAG%20techniques" target="_blank" rel="noopener">Search: <em>"advanced RAG techniques"</em>, <em>"GraphRAG explained"</em></a></div>
+      <div class="w-why">Useful for the shape of each pattern. Treat specific tooling claims sceptically and always measure on your own data.</div>
+      <div class="w-meta">~30 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.ragas.io/en/stable/" target="_blank" rel="noopener">RAGAS documentation</a></div>
+      <div class="w-why">The framework for RAG-specific metrics. Skim now; you'll use it properly in <a href="s29.html">Stage 29</a>.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+  </ul>
+
+  <h2>The failure taxonomy</h2>
+  <p>Eight failure modes. Learn to identify them by symptom, and the fix follows.</p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 400" role="img" aria-label="Decision tree for diagnosing RAG failures, splitting first on whether the correct chunk was retrieved at all">
+      <defs><marker id="a26" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .q{font-size:11px;font-weight:645} .dgm .f{font-size:10px;font-weight:700} .dgm .s{font-size:9.3px} .dgm .a{font-size:9.5px}</style>
+
+      <rect class="box" x="250" y="14" width="240" height="32" rx="8"/>
+      <text x="264" y="35" class="q">Bad answer. Is the right chunk in the corpus?</text>
+
+      <path class="ln" d="M250 30 H140 V62" marker-end="url(#a26)"/><text x="146" y="52" class="a mut">no</text>
+      <rect class="box-a" x="14" y="64" width="240" height="46" rx="7"/>
+      <text x="26" y="82" class="f">F1 · Content gap</text>
+      <text x="26" y="98" class="s mut">Not in the docs. No pipeline fix exists.</text>
+
+      <path class="ln" d="M370 48 V78" marker-end="url(#a26)"/><text x="378" y="68" class="a mut">yes</text>
+      <rect class="box" x="250" y="80" width="240" height="32" rx="8"/>
+      <text x="264" y="101" class="q">Was it retrieved in the top k?</text>
+
+      <path class="ln" d="M490 96 H600 V126" marker-end="url(#a26)"/><text x="510" y="116" class="a mut">no</text>
+      <rect class="box-a" x="472" y="128" width="254" height="130" rx="7"/>
+      <text x="484" y="146" class="f">Retrieval failures</text>
+      <text x="484" y="166" class="f" fill="var(--bad)">F2 · Ranked too low</text>
+      <text x="484" y="180" class="s mut">recall@20 good, recall@5 poor → re-rank</text>
+      <text x="484" y="200" class="f" fill="var(--bad)">F3 · Bad chunking</text>
+      <text x="484" y="214" class="s mut">context split or diluted → chunk by structure</text>
+      <text x="484" y="234" class="f" fill="var(--bad)">F4 · Query mismatch</text>
+      <text x="484" y="248" class="s mut">question ≠ document phrasing → rewrite / hybrid</text>
+
+      <path class="ln" d="M370 114 V144" marker-end="url(#a26)"/><text x="378" y="134" class="a mut">yes</text>
+      <rect class="box" x="250" y="146" width="240" height="32" rx="8"/>
+      <text x="264" y="167" class="q">Did the model use it correctly?</text>
+
+      <path class="ln" d="M250 162 H140 V192" marker-end="url(#a26)"/><text x="146" y="182" class="a mut">no</text>
+      <rect class="box-a" x="14" y="194" width="240" height="130" rx="7"/>
+      <text x="26" y="212" class="f">Generation failures</text>
+      <text x="26" y="232" class="f" fill="var(--warn)">F5 · Ignored the context</text>
+      <text x="26" y="246" class="s mut">answered from memory → escape hatch, citations</text>
+      <text x="26" y="266" class="f" fill="var(--warn)">F6 · Lost in the middle</text>
+      <text x="26" y="280" class="s mut">too many chunks → retrieve fewer, reorder</text>
+      <text x="26" y="300" class="f" fill="var(--warn)">F7 · Misread negation</text>
+      <text x="26" y="314" class="s mut">"no evidence of" → quote spans, re-rank, human</text>
+
+      <path class="ln" d="M370 180 V210" marker-end="url(#a26)"/><text x="378" y="200" class="a mut">yes</text>
+      <rect class="box-a" x="250" y="212" width="240" height="60" rx="7"/>
+      <text x="262" y="232" class="f">F8 · Wrong or conflicting source</text>
+      <text x="262" y="248" class="s mut">Retrieved a superseded version, or two</text>
+      <text x="262" y="262" class="s mut">sources disagree → versioning, dates, surface it</text>
+
+      <rect class="box" x="250" y="286" width="204" height="76" rx="8" stroke="var(--ok)"/>
+      <text x="262" y="306" class="q">The order matters</text>
+      <text x="262" y="324" class="s mut">Check corpus coverage first — it's free,</text>
+      <text x="262" y="338" class="s mut">and it's the answer surprisingly often.</text>
+      <text x="262" y="352" class="s mut">Then retrieval. Then generation.</text>
+
+      <text x="14" y="390" class="s mut">Never start by tuning the generation prompt. If the chunk never arrived, no prompt in the world will help.</text>
+    </svg>
+    <figcaption>Two measurements localise almost every failure: is it in the corpus, and was it in the top k. Everything else follows.</figcaption>
+  </figure>
+
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>#</th><th>Symptom you'd notice</th><th>How to confirm</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td><strong>F1</strong></td><td>"I don't know" on reasonable questions, consistently</td><td>Search the raw corpus by hand for the answer</td><td>None technical — the content gap is the finding. Report it.</td></tr>
+      <tr><td><strong>F2</strong></td><td>recall@20 much better than recall@5</td><td>Plot the recall curve</td><td>Cross-encoder re-ranking (<a href="s25.html">Stage 25</a>)</td></tr>
+      <tr><td><strong>F3</strong></td><td>Retrieved chunk is a fragment, or covers five topics</td><td>Read the retrieved chunks. Actually read them.</td><td>Structure-aware chunking; contextual retrieval; parent-document</td></tr>
+      <tr><td><strong>F4</strong></td><td>Rephrasing the question fixes it</td><td>Try three phrasings of the same question</td><td>Hybrid search; query rewriting; HyDE</td></tr>
+      <tr><td><strong>F5</strong></td><td>Answer is right-ish but not in the sources</td><td>Citation verification (<a href="s25.html">Stage 25</a>)</td><td>Escape hatch; required citations; lower temperature</td></tr>
+      <tr><td><strong>F6</strong></td><td>Works with 3 chunks, fails with 15</td><td>Vary k and re-measure</td><td>Retrieve fewer; put the best chunk last</td></tr>
+      <tr><td><strong>F7</strong></td><td>Answer states the opposite of the source</td><td>Read the source sentence</td><td>Require quoted spans; re-rank; human review on clinical claims</td></tr>
+      <tr><td><strong>F8</strong></td><td>Answer was true last year</td><td>Check <code>effective_date</code> on the cited chunk</td><td>Version metadata; filter superseded; surface conflicts</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note key">
+    <span class="label">The most common real answer is F1</span>
+    A large share of "the RAG system is bad" turns out to be "the knowledge base doesn't contain the answer, or
+    contains a stale one". Checking corpus coverage is free and takes ten minutes. <strong>Do it first</strong> —
+    and when it is the answer, that's a genuinely valuable finding to report, not a failure of the project.
+  </div>
+
+  <h2>Technique 1 · Contextual retrieval</h2>
+  <p>
+    The strongest fix for F3. Before embedding, ask a cheap model to write one sentence situating each chunk in its
+    document — then prepend it. This goes beyond the heading prefix from <a href="s25.html">Stage 25</a> because
+    it captures meaning the headings don't.
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>careassist/retrieval/contextual.py</span></div><pre><code>CONTEXTUALISE = """Here is a document:
+&lt;document&gt;{document}&lt;/document&gt;
+
+Here is a chunk from it:
+&lt;chunk&gt;{chunk}&lt;/chunk&gt;
+
+Write ONE short sentence situating this chunk within the document, so it
+can be understood and retrieved on its own. Include the topic it belongs to
+and any entity or condition it refers to.
+
+Return only the sentence."""
+
+
+def contextualise_chunks(doc_text: str, chunks: list[Chunk]) -> list[Chunk]:
+    """Prepend a generated context sentence to each chunk before embedding.
+
+    Cost note: the document is identical across every chunk, so prompt caching
+    makes this far cheaper than it looks — see Stage 17.
+    """
+    for c in chunks:
+        context = ask(
+            CONTEXTUALISE.format(document=doc_text, chunk=c.text),
+            model=CHEAP_MODEL, temperature=0, max_tokens=80,
+        )
+        c.text = f"{context.strip()}\n\n{c.text}"
+    return chunks</code></pre></div>
+  <div class="output">before:
+  "Increase to 20mg daily if tolerated after 2 weeks."
+
+after:
+  "This chunk describes dose escalation for metformin in the Type 2 Diabetes
+   management guideline for adults with normal renal function.
+
+   Increase to 20mg daily if tolerated after 2 weeks."</div>
+  <div class="note tip">
+    <span class="label">Why it works, and the cost caveat</span>
+    The original chunk is unretrievable — nothing in it says "metformin" or "diabetes". The contextualised version
+    matches naturally. Anthropic reported substantial retrieval improvements from this technique; measure your own,
+    but the mechanism is clearly sound.<br><br>
+    It costs one cheap model call per chunk at ingestion. Because the document is identical across all its chunks,
+    <strong>prompt caching makes this dramatically cheaper</strong> — this is one of the clearest real payoffs of
+    <a href="s17.html">Stage 17</a>. And it's a one-off ingestion cost, not per query.
+  </div>
+
+  <h2>Technique 2 · Parent-document retrieval</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 220" role="img" aria-label="Search over small precise chunks but return the larger parent section to the model">
+      <defs><marker id="a26b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.6px}</style>
+
+      <text x="14" y="20" class="h">The tension it resolves</text>
+      <text x="14" y="40" class="s mut">Small chunks retrieve precisely but lack context. Large chunks have context but retrieve imprecisely.</text>
+
+      <rect class="box-a" x="14" y="58" width="150" height="46" rx="7"/>
+      <text x="26" y="78" class="h">Search small</text><text x="26" y="94" class="s mut">200-token chunks</text>
+      <path class="ln" d="M166 81 H198" marker-end="url(#a26b)"/>
+      <rect class="box" x="200" y="58" width="150" height="46" rx="7"/>
+      <text x="212" y="78" class="h">Find the best few</text><text x="212" y="94" class="s mut">precise match</text>
+      <path class="ln" d="M352 81 H384" marker-end="url(#a26b)"/>
+      <rect class="box-a" x="386" y="58" width="170" height="46" rx="7"/>
+      <text x="398" y="78" class="h">Return the PARENT</text><text x="398" y="94" class="s mut">the whole section</text>
+      <path class="ln" d="M558 81 H590" marker-end="url(#a26b)"/>
+      <rect class="box" x="592" y="58" width="134" height="46" rx="7"/>
+      <text x="604" y="78" class="h">Model gets</text><text x="604" y="94" class="s mut">full context</text>
+
+      <rect class="box" x="14" y="126" width="712" height="76" rx="8"/>
+      <text x="26" y="146" class="h">When to reach for it</text>
+      <text x="26" y="166" class="s mut">✓ Documents with strong hierarchy — clinical guidelines, contracts, policy manuals, technical manuals</text>
+      <text x="26" y="182" class="s mut">✓ When retrieved chunks are clearly correct but the model says it has insufficient information</text>
+      <text x="26" y="198" class="s mut">✗ Not for short, flat documents — you'd be adding machinery for no gain</text>
+    </svg>
+    <figcaption>Store the small chunk's vector and a pointer to the parent. Search one, return the other.</figcaption>
+  </figure>
+
+  <h2>Technique 3 · GraphRAG, honestly assessed</h2>
+  <p>
+    Extract entities and relationships into a graph, then traverse it. It genuinely solves a problem ordinary RAG
+    can't — and it's more often recommended than it should be.
+  </p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Genuinely good for</th><th>Not worth it for</th></tr></thead>
+    <tbody>
+      <tr><td>Multi-hop questions: "which guidelines referenced by the diabetes pathway mention renal monitoring?"</td><td>Ordinary lookup questions, which are the overwhelming majority of real traffic</td></tr>
+      <tr><td>Global questions: "what are the main themes across these 500 incident reports?"</td><td>Anything a hybrid search plus re-ranker already answers</td></tr>
+      <tr><td>Domains with dense explicit relationships — drug interactions, org structures, dependency graphs</td><td>Flat document collections without meaningful entity links</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="label">The honest cost</span>
+    Entity extraction across the whole corpus, a graph store to maintain, re-extraction whenever documents change,
+    and considerably more complexity to debug. <strong>Get hybrid search and re-ranking working and measured first.</strong>
+    If a specific class of question still fails and it's a multi-hop or global class, then GraphRAG is the right
+    answer — and you'll be able to say precisely why, which is a much stronger position than adopting it because
+    it's interesting.
+  </div>
+
+  <h2>Technique 4 · Agentic RAG</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Fixed RAG always retrieves once, while agentic RAG lets the model decide whether and how many times to search">
+      <defs><marker id="a26c" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.6px}</style>
+
+      <text x="14" y="20" class="h">Fixed RAG — one retrieval, always</text>
+      <rect class="box" x="14" y="30" width="84" height="34" rx="6"/><text x="26" y="51" class="s">question</text>
+      <path class="ln" d="M100 47 H124" marker-end="url(#a26c)"/>
+      <rect class="box" x="126" y="30" width="84" height="34" rx="6"/><text x="138" y="51" class="s">retrieve</text>
+      <path class="ln" d="M212 47 H236" marker-end="url(#a26c)"/>
+      <rect class="box" x="238" y="30" width="84" height="34" rx="6"/><text x="250" y="51" class="s">answer</text>
+      <text x="340" y="42" class="s mut">✓ Predictable cost and latency  ✓ Easy to evaluate</text>
+      <text x="340" y="58" class="s mut">✗ Retrieves for "hello"  ✗ One shot at a multi-part question</text>
+
+      <text x="14" y="106" class="h">Agentic RAG — the model decides</text>
+      <rect class="box-a" x="14" y="116" width="84" height="34" rx="6"/><text x="26" y="137" class="s">question</text>
+      <path class="ln" d="M100 133 H124" marker-end="url(#a26c)"/>
+      <rect class="box-a" x="126" y="110" width="124" height="46" rx="7"/>
+      <text x="138" y="128" class="s">Do I need to search?</text><text x="138" y="144" class="s mut">what for? enough yet?</text>
+      <path class="ln" d="M252 133 H276" marker-end="url(#a26c)"/>
+      <rect class="box" x="278" y="116" width="84" height="34" rx="6"/><text x="290" y="137" class="s">retrieve</text>
+      <path class="ln" d="M320 152 Q 250 178, 188 158" marker-end="url(#a26c)" stroke-dasharray="3 3"/>
+      <text x="216" y="182" class="s mut">loop if needed</text>
+      <path class="ln" d="M364 133 H388" marker-end="url(#a26c)"/>
+      <rect class="box-a" x="390" y="116" width="84" height="34" rx="6"/><text x="402" y="137" class="s">answer</text>
+      <text x="492" y="122" class="s mut">✓ Skips retrieval when unnecessary</text>
+      <text x="492" y="138" class="s mut">✓ Handles multi-part questions</text>
+      <text x="492" y="154" class="s mut">✗ Variable cost and latency</text>
+      <text x="492" y="170" class="s mut">✗ Much harder to evaluate</text>
+
+      <rect class="box" x="14" y="200" width="712" height="40" rx="8"/>
+      <text x="26" y="224" class="s mut">Adopt it when you've measured that a meaningful share of questions genuinely need multiple or conditional retrievals — not by default. Cap the loop.</text>
+    </svg>
+    <figcaption>This is the bridge into <a href="s27.html">Stage 27</a>. Same trade-off as agents generally: capability for predictability.</figcaption>
+  </figure>
+
+  <h2>Technique 5 · Handling conflicts and staleness (F8)</h2>
+  <pre data-lang="python"><code>def format_sources(chunks: list[Chunk]) -> str:
+    """Give the model what it needs to reason about currency and conflict."""
+    lines = []
+    for i, c in enumerate(chunks, 1):
+        age = (date.today() - c.effective_date).days // 365 if c.effective_date else None
+        flag = "  ⚠ OVER 2 YEARS OLD" if age and age >= 2 else ""
+        lines.append(
+            f"[{i}] {c.source_uri} (effective {c.effective_date}, "
+            f"v{c.version}){flag}\n{c.text}\n"
+        )
+    return "\n".join(lines)</code></pre>
+  <div class="note key">
+    <span class="label">Two rules that prevent most F8 failures</span>
+    <strong>Filter superseded chunks out in the query</strong>, so they can't be retrieved at all.
+    <strong>Show dates and versions to the model</strong>, and instruct it to surface disagreement rather than
+    silently choosing. A model told "if sources disagree, say so and cite both" will do it; a model given
+    two contradictory chunks and no instruction will pick one, usually the first, with no indication that it did.
+  </div>
+
+  <h2>RAG-specific evaluation</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Metric</th><th>Asks</th><th>Diagnoses</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Context recall</strong></td><td>Did retrieval find the information the answer needed?</td><td>F1–F4 — the retrieval half</td></tr>
+      <tr><td><strong>Context precision</strong></td><td>Was the retrieved material mostly relevant?</td><td>F6, and wasted cost</td></tr>
+      <tr><td><strong>Faithfulness</strong></td><td>Is every claim in the answer supported by the context?</td><td>F5, F7 — hallucination and misreading</td></tr>
+      <tr><td><strong>Answer relevance</strong></td><td>Does the answer actually address the question?</td><td>Question-answer mismatch</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <pre data-lang="python"><code>from ragas import evaluate
+from ragas.metrics import (context_recall, context_precision,
+                           faithfulness, answer_relevancy)
+
+result = evaluate(
+    dataset,                    # question, contexts, answer, ground_truth
+    metrics=[context_recall, context_precision, faithfulness, answer_relevancy],
+)
+print(result)</code></pre>
+  <div class="output">{'context_recall': 0.87, 'context_precision': 0.62,
+ 'faithfulness': 0.94, 'answer_relevancy': 0.89}</div>
+  <div class="note tip">
+    <span class="label">Read that as a diagnosis, not a scorecard</span>
+    Recall 0.87 and faithfulness 0.94 are healthy — retrieval finds the material and the model uses it honestly.
+    <strong>Precision 0.62 is the finding</strong>: nearly 40% of retrieved context is irrelevant. That's F6 risk
+    and wasted tokens. The action is to retrieve fewer chunks after re-ranking, and per
+    <a href="s17.html">Stage 17</a> that will probably <em>improve</em> accuracy as well as cutting cost.<br><br>
+    Note also that these metrics are computed by an LLM judge, so they need validating against human labels
+    before you trust them — <a href="s29.html">Stage 29</a>.
+  </div>
+
+  <h2>Technique 6 · Not doing RAG — the long-context question</h2>
+  <p>
+    This comes up in every design review now, and increasingly in interviews: <em>context windows are enormous,
+    so why retrieve at all — why not put the whole corpus in the prompt?</em> Treating it as an obviously silly
+    question is a mistake. Sometimes it's right, and knowing when is the actual skill.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Decision comparison between stuffing context and retrieval across corpus size, cost model, permissions, freshness and citations">
+      <style>.dgm .h{font-size:11.5px;font-weight:660} .dgm .s{font-size:10px} .dgm .k{font-size:10px;font-weight:640}</style>
+
+      <rect class="box" x="14" y="26" width="352" height="212" rx="10"/>
+      <text x="30" y="50" class="h">Stuff the context</text>
+      <text x="30" y="76" class="k">Corpus</text><text x="120" y="76" class="s mut">fits, and stays fitting</text>
+      <text x="30" y="98" class="k">Cost</text><text x="120" y="98" class="s mut">paid on every request</text>
+      <text x="30" y="120" class="k">Permissions</text><text x="120" y="120" class="s mut">everyone sees the same set</text>
+      <text x="30" y="142" class="k">Freshness</text><text x="120" y="142" class="s mut">trivial — no index to sync</text>
+      <text x="30" y="164" class="k">Citations</text><text x="120" y="164" class="s mut">model must self-report</text>
+      <text x="30" y="186" class="k">Machinery</text><text x="120" y="186" class="s" fill="var(--ok)">almost none</text>
+      <text x="30" y="216" class="s mut">Right for: a product manual, a contract,</text>
+      <text x="30" y="230" class="s mut">one patient&#39;s record, a single codebase.</text>
+
+      <rect class="box-a" x="378" y="26" width="348" height="212" rx="10"/>
+      <text x="394" y="50" class="h">Retrieve</text>
+      <text x="394" y="76" class="k">Corpus</text><text x="490" y="76" class="s mut">unbounded</text>
+      <text x="394" y="98" class="k">Cost</text><text x="490" y="98" class="s mut">paid once at ingest</text>
+      <text x="394" y="120" class="k">Permissions</text><text x="490" y="120" class="s" fill="var(--ok)">filtered per user, in the query</text>
+      <text x="394" y="142" class="k">Freshness</text><text x="490" y="142" class="s mut">needs a sync pipeline</text>
+      <text x="394" y="164" class="k">Citations</text><text x="490" y="164" class="s" fill="var(--ok)">exact — you know what you sent</text>
+      <text x="394" y="186" class="k">Machinery</text><text x="490" y="186" class="s mut">a real pipeline to operate</text>
+      <text x="394" y="216" class="s mut">Right for: anything multi-tenant, anything</text>
+      <text x="394" y="230" class="s mut">growing, anything needing an audit trail.</text>
+    </svg>
+    <figcaption>
+      The deciding factor is usually not size. It is <strong>permissions</strong> — if different users may see
+      different documents, "the whole corpus" isn't a fixed object, and selecting per user is retrieval by
+      another name.
+    </figcaption>
+  </figure>
+
+  <p>Three things worth being precise about, because they're where the argument is usually won or lost:</p>
+  <ul>
+    <li>
+      <strong>Cost has a crossover, and it's earlier than people expect.</strong> Retrieval pays embedding cost
+      once per document; stuffing pays input-token cost on every request. A 200-page corpus queried a thousand
+      times a day is a completely different bill from the same corpus queried twice.
+      Prompt caching narrows this a lot when the corpus is genuinely static — which is exactly the case where
+      stuffing was already reasonable.
+    </li>
+    <li>
+      <strong>Quality is not flat across a long window.</strong> Recall of a specific fact degrades as the window
+      fills, and it degrades most in the middle — the same lost-in-the-middle effect as F5 above, at a larger
+      scale. Retrieving four good chunks routinely beats supplying four hundred pages, which is
+      counter-intuitive until you've measured it.
+    </li>
+    <li>
+      <strong>Citations get weaker.</strong> With retrieval you know precisely which chunks you sent, so a
+      citation is checkable by construction. With a stuffed context the model is reporting where it thinks it
+      read something, which is a claim to verify rather than a fact you hold.
+    </li>
+  </ul>
+
+  <div class="note key">
+    <span class="label">The trap in the premise</span>
+    "Just use long context" is often heard as "so we can skip the pipeline". It doesn't skip
+    <a href="s50.html">ingestion</a> — a badly parsed PDF is exactly as wrong in a 500k-token window as in a
+    chunk. Long context removes retrieval, not extraction. If someone is proposing it to avoid the messy part,
+    they've mislocated the messy part.
+  </div>
+
+  <p class="meta">
+    The honest recommendation: if the corpus is small, static and single-tenant, <strong>try stuffing first</strong>
+    and measure. It's less machinery, and less machinery is a real advantage. The moment any of those three
+    conditions breaks — and in an enterprise setting permissions almost always breaks first — you need retrieval,
+    so build it knowing which condition forced the decision.
+  </p>
+
+  <h2>What to add, in what order</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 230" role="img" aria-label="Ordered list of RAG improvements by value per effort, from re-ranking through to GraphRAG">
+      <style>.dgm .n{font-size:12px;font-weight:750} .dgm .h{font-size:10.6px;font-weight:645} .dgm .s{font-size:9.5px}</style>
+
+      <rect class="box-a" x="14" y="30" width="230" height="40" rx="7"/>
+      <text x="26" y="55" class="n">1</text><text x="46" y="55" class="h">Hybrid search + re-ranking</text>
+      <text x="252" y="55" class="s mut">biggest gain, low effort, no upkeep</text>
+
+      <rect class="box-a" x="14" y="76" width="230" height="40" rx="7"/>
+      <text x="26" y="101" class="n">2</text><text x="46" y="101" class="h">Metadata filters</text>
+      <text x="252" y="101" class="s mut">security, not just quality</text>
+
+      <rect class="box-a" x="14" y="122" width="230" height="40" rx="7"/>
+      <text x="26" y="147" class="n">3</text><text x="46" y="147" class="h">Contextual retrieval</text>
+      <text x="252" y="147" class="s mut">one-off cost, large chunking win</text>
+
+      <rect class="box" x="14" y="168" width="230" height="40" rx="7"/>
+      <text x="26" y="193" class="n">4</text><text x="46" y="193" class="h">Query rewriting</text>
+      <text x="252" y="193" class="s mut">follow-ups: yes. HyDE: measure.</text>
+
+      <rect class="box" x="424" y="30" width="230" height="40" rx="7"/>
+      <text x="436" y="55" class="n">5</text><text x="456" y="55" class="h">Parent-document</text>
+      <text x="662" y="55" class="s mut">if hierarchical</text>
+
+      <rect class="box" x="424" y="76" width="230" height="40" rx="7"/>
+      <text x="436" y="101" class="n">6</text><text x="456" y="101" class="h">Agentic RAG</text>
+      <text x="662" y="101" class="s mut">if multi-hop</text>
+
+      <rect class="box" x="424" y="122" width="230" height="40" rx="7"/>
+      <text x="436" y="147" class="n">7</text><text x="456" y="147" class="h">GraphRAG</text>
+      <text x="662" y="147" class="s mut">last, if justified</text>
+
+      <text x="424" y="192" class="s mut">Steps 5–7 are conditional. Reaching for them</text>
+      <text x="424" y="206" class="s mut">before 1–3 is the classic over-engineering mistake.</text>
+    </svg>
+    <figcaption>Every step gets measured against the same golden set before the next one is added. One change at a time.</figcaption>
+  </figure>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Tuning the generation prompt first.</strong> If the chunk never arrived, no prompt helps.</li>
+    <li><strong>Not checking corpus coverage.</strong> F1 is the most common real answer and the cheapest to test.</li>
+    <li><strong>Adding techniques without measuring.</strong> Then you don't know which one earned its cost, and
+      you can't remove any of them.</li>
+    <li><strong>GraphRAG before hybrid search.</strong> Enormous complexity for a problem you haven't demonstrated.</li>
+    <li><strong>Ignoring context precision.</strong> Recall gets all the attention; precision is where the waste is.</li>
+    <li><strong>Trusting RAGAS scores unvalidated.</strong> They're LLM-judged, and judges need calibrating against
+      human labels.</li>
+    <li><strong>Treating conflicting sources as a model problem.</strong> It's a data-governance problem, and the
+      model should surface it rather than resolve it.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>No technique fixes a bad corpus.</strong> Stale, contradictory or incomplete content is the ceiling
+      on everything above.</li>
+    <li><strong>Aggregation stays out of reach.</strong> "How many documents mention X?" is a database query.</li>
+    <li><strong>The negation problem is mitigated, not solved.</strong> Re-rankers help, quoted spans make it visible,
+      but keep a human in the loop for clinical yes/no questions.</li>
+    <li><strong>Evaluation costs real money.</strong> LLM-judged metrics over a large golden set add up; run them
+      nightly rather than on every push (<a href="s18.html">Stage 18</a>).</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Two parts. <strong>(a)</strong> Add contextual retrieval to your ingestion pipeline, with prompt caching on the
+    document, and re-measure recall@5. <strong>(b)</strong> The more valuable half: take the 30-question golden set
+    and <strong>label every failure with its F-number</strong>. Produce a small table of failure counts by category.
+    That table tells you exactly what to build next, and it's a far more impressive thing to show an interviewer
+    than a list of techniques you've heard of.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Classify your failures</summary>
+    <p>Take every failing question in your golden set and assign an F-number. Do it by hand — read the retrieved
+       chunks. The distribution will surprise you, and it replaces guesswork with a work queue.</p>
+  </details>
+  <details>
+    <summary>2. Test the corpus-gap hypothesis</summary>
+    <p>For ten questions the system answers badly, search the raw source documents by hand. How many answers simply
+       aren't there? That percentage is your F1 rate, and it's usually higher than expected.</p>
+  </details>
+  <details>
+    <summary>3. Measure contextual retrieval</summary>
+    <p>Index your corpus with and without generated context sentences. Compare recall@5. Also measure the ingestion
+       cost with and without prompt caching — the difference makes the technique viable.</p>
+  </details>
+  <details>
+    <summary>4. Deliberately create each failure</summary>
+    <p>Construct one question that triggers each of F2 through F8 on your own system. If you can't produce one for a
+       category, that's evidence you've already handled it — and worth noting.</p>
+  </details>
+  <details>
+    <summary>5. Chase down context precision</summary>
+    <p>If your precision is around 0.6, cut retrieved chunks from 5 to 3 and re-measure faithfulness and answer
+       relevance. Per <a href="s17.html">Stage 17</a>, quality may well go up. Record the cost change too.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s26"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Our RAG system gives poor answers. Where do you start?"</summary>
+    <p>With two measurements that localise the problem, rather than with techniques. First, is the answer even in
+       the corpus — I'd hand-search the source documents for ten failing questions, because a surprising share of
+       "the RAG is bad" is actually a content gap, and that's free to check. Second, if it is there, was it
+       retrieved: recall@k on a golden set of question-to-expected-chunk pairs. If recall@20 is much better than
+       recall@5, the chunk is found but ranked low and a re-ranker fixes it. If recall@50 is also poor, it's
+       chunking or query-document mismatch. Only if retrieval is sound do I look at generation, and there I'd check
+       citation verification — unsupported quotes mean hallucination, uncited claims usually mean the escape hatch
+       is missing. Starting with the generation prompt is the common mistake: if the chunk never arrived, no prompt
+       helps.</p>
+  </details>
+  <details>
+    <summary>"When would you use GraphRAG?"</summary>
+    <p>When I've measured that a specific class of question fails and that class is genuinely multi-hop or global —
+       "which guidelines referenced by the diabetes pathway mention renal monitoring", or "what are the main themes
+       across 500 incident reports". Ordinary lookup questions, which are most real traffic, don't need it. The
+       cost is real: entity extraction across the corpus, a graph store to maintain, re-extraction whenever
+       documents change, and much more to debug. So I'd get hybrid search and re-ranking working and measured
+       first, and only then, if a defined class of question still fails, adopt it — being able to say precisely
+       which questions it's for is a much stronger position than adopting it because it's interesting.</p>
+  </details>
+  <details>
+    <summary>"How do you handle conflicting or outdated documents?"</summary>
+    <p>Partly as a data problem and partly as a prompt problem. On the data side, store effective dates and a
+       supersession pointer, and filter superseded chunks out in the query so they can't be retrieved at all — that
+       removes most of it. On the prompt side, show the model the dates and versions alongside each source and
+       instruct it explicitly that if sources disagree it must say so and cite both. Without that instruction it
+       will silently pick one, usually the first, with no signal that a conflict existed. I'd also flag anything
+       over a couple of years old in the formatted context so age is visible in the answer. And I'd treat a high
+       rate of conflicts as a governance finding to report upward, not something to engineer around indefinitely.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name the eight failure modes and the symptom of each</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I check corpus coverage before touching the pipeline</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I use recall curve shape to distinguish ranking from chunking problems</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I understand contextual retrieval and why caching makes it affordable</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can argue honestly for and against GraphRAG</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I read context precision, not just recall</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I handle conflicts with metadata filters plus an explicit prompt rule</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: failures classified by F-number into a counts table</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s26.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

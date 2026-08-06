@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document ingestion — where RAG actually breaks</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s50">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t4.html">🕸️ Track 4 · RAG &amp; Agentic AI</a></div>
+  <h1>Document ingestion — where RAG actually breaks</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Every RAG tutorial starts with a clean text file; every real corpus is PDFs with two-column layouts, merged
+    table cells and a scanned fax, and the quality of your answers is capped by how well you got the text out.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Here is the pattern that will happen to you. The prototype works beautifully on the twelve markdown files
+    someone sent you. You point it at the real SharePoint and it falls over — not because retrieval got worse,
+    but because a page footer is now the most-retrieved chunk in the corpus and half a clinical table has become
+    an unreadable run-on sentence.
+  </p>
+  <p>
+    This stage is deliberately unglamorous. It is also, by a wide margin, where the most POC-to-production time
+    actually goes, which makes it exactly what the JD's <em>"technical readiness: operational dependencies,
+    risks and mitigation"</em> line is about. Being the candidate who raises table extraction before being asked
+    is a strong signal, because it means you have done this rather than read about it.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">💻</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/docling-project/docling" target="_blank" rel="noopener">Docling</a></div>
+      <div class="w-why">Document parsing to structured markdown, layout- and table-aware. Read its README even if you use something else — the problem list is the education.</div>
+      <div class="w-meta">~15 min · repo</div>
+    </div></li>
+    <li><span class="w-ico">💻</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/jsvine/pdfplumber" target="_blank" rel="noopener">pdfplumber</a></div>
+      <div class="w-why">The workhorse for text-and-table extraction from digital PDFs. Its table-extraction docs teach you why tables are hard.</div>
+      <div class="w-meta">~20 min · repo</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.anthropic.com/engineering/contextual-retrieval" target="_blank" rel="noopener">Contextual retrieval</a></div>
+      <div class="w-why">Re-read the ingestion half. The context prefix it describes is generated at ingest time, which is where it belongs.</div>
+      <div class="w-meta">~20 min · article</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=PDF%20table%20extraction%20problems" target="_blank" rel="noopener">Search: <em>"PDF table extraction problems"</em> or <em>"document parsing for RAG"</em></a></div>
+      <div class="w-why">Prefer a talk with real failure screenshots over a library tour. You want to recognise the failures on sight.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The pipeline nobody draws</h2>
+  <p>
+    Chunking gets all the attention and is the <em>fifth</em> step. Four things happen before it, and each one can
+    silently destroy an answer.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 320" role="img" aria-label="Ingestion pipeline: discover, extract, clean, enrich, chunk, embed and index, with the failure each stage introduces">
+      <defs>
+        <marker id="a50" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:11.5px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .f{font-size:9.5px} .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="18" class="tag mut">the stage</text>
+      <text x="430" y="18" class="tag mut">what goes wrong here</text>
+
+      <rect class="box" x="16" y="28" width="150" height="36" rx="7"/>
+      <text x="28" y="45" class="h">1 · Discover</text>
+      <text x="28" y="58" class="s mut">crawl · permissions · dedupe</text>
+      <text x="430" y="42" class="f" fill="var(--bad)">the same policy in 4 folders,</text>
+      <text x="430" y="55" class="f" fill="var(--bad)">3 of them superseded</text>
+
+      <rect class="box-a" x="16" y="74" width="150" height="36" rx="7"/>
+      <text x="28" y="91" class="h">2 · Extract</text>
+      <text x="28" y="104" class="s mut">PDF · DOCX · HTML · scans</text>
+      <text x="430" y="88" class="f" fill="var(--bad)">tables flattened to word soup;</text>
+      <text x="430" y="101" class="f" fill="var(--bad)">two columns interleaved</text>
+
+      <rect class="box" x="16" y="120" width="150" height="36" rx="7"/>
+      <text x="28" y="137" class="h">3 · Clean</text>
+      <text x="28" y="150" class="s mut">headers · footers · boilerplate</text>
+      <text x="430" y="134" class="f" fill="var(--bad)">"Page 4 of 82 — CONFIDENTIAL"</text>
+      <text x="430" y="147" class="f" fill="var(--bad)">on every chunk, 82 near-duplicates</text>
+
+      <rect class="box" x="16" y="166" width="150" height="36" rx="7"/>
+      <text x="28" y="183" class="h">4 · Enrich</text>
+      <text x="28" y="196" class="s mut">dates · ACLs · headings · version</text>
+      <text x="430" y="180" class="f" fill="var(--bad)">no effective_date, so you can't</text>
+      <text x="430" y="193" class="f" fill="var(--bad)">filter the 2019 version out</text>
+
+      <rect class="box" x="16" y="212" width="150" height="36" rx="7"/>
+      <text x="28" y="229" class="h">5 · Chunk</text>
+      <text x="28" y="242" class="s mut">the part tutorials start at</text>
+      <text x="430" y="226" class="f mut">splits mid-table, mid-sentence</text>
+
+      <rect class="box" x="16" y="258" width="150" height="36" rx="7"/>
+      <text x="28" y="275" class="h">6 · Embed &amp; index</text>
+      <text x="28" y="288" class="s mut">with a content hash</text>
+      <text x="430" y="272" class="f mut">re-embeds everything, every run</text>
+
+      <g class="ln">
+        <path d="M91 64 V74" marker-end="url(#a50)"/>
+        <path d="M91 110 V120" marker-end="url(#a50)"/>
+        <path d="M91 156 V166" marker-end="url(#a50)"/>
+        <path d="M91 202 V212" marker-end="url(#a50)"/>
+        <path d="M91 248 V258" marker-end="url(#a50)"/>
+      </g>
+
+      <line class="ln" x1="200" y1="28" x2="200" y2="294" stroke-dasharray="3 3"/>
+      <text x="212" y="150" class="s mut" transform="rotate(-90 212 150)" text-anchor="middle">garbage here is unrecoverable downstream</text>
+
+      <rect class="box" x="240" y="120" width="160" height="90" rx="8" stroke-dasharray="4 3"/>
+      <text x="254" y="142" class="h">No re-ranker,</text>
+      <text x="254" y="158" class="h">prompt or model</text>
+      <text x="254" y="174" class="h">fixes step 2.</text>
+      <text x="254" y="194" class="s mut">Measure it first.</text>
+    </svg>
+    <figcaption>
+      Retrieval quality has a ceiling set by extraction quality. Teams spend weeks tuning chunk size when the
+      actual problem is that 8% of their pages parsed to nothing.
+    </figcaption>
+  </figure>
+
+  <h2>Step 2 · Extraction, and the four documents that ruin your day</h2>
+
+  <div class="grid c2">
+    <div class="card">
+      <h3>The two-column PDF</h3>
+      <p class="meta">A naive extractor reads across the page, interleaving the columns into sentences that are
+      grammatical nonsense. Worse, it looks <em>fine</em> in a spot check because individual words are right.
+      Needs a layout-aware parser that detects reading order.</p>
+    </div>
+    <div class="card">
+      <h3>The clinical table</h3>
+      <p class="meta">A dosing table flattened to prose loses the row-to-column relationship, which is the entire
+      meaning. "eGFR 30–45 500mg 15–29 stop" is not an answer, it's a hazard. Extract tables
+      <em>as tables</em> and render them as markdown so structure survives into the chunk.</p>
+    </div>
+    <div class="card">
+      <h3>The scanned fax</h3>
+      <p class="meta">No text layer at all. A text extractor returns an empty string and your pipeline records a
+      successful ingest of nothing. Detect low text-per-page and route to OCR — and log it, because silent
+      empties are the failure you'll otherwise find months later.</p>
+    </div>
+    <div class="card">
+      <h3>The 400-page policy binder</h3>
+      <p class="meta">One "document" that is really sixty. Without splitting on structure, every chunk carries the
+      binder's title and none carries its own section's, so retrieval can't tell the parking policy from the
+      prescribing policy.</p>
+    </div>
+  </div>
+
+  <p>Extraction is worth doing properly, and the shape is a cascade — cheap path for most, expensive for the tail:</p>
+
+<pre><code>from dataclasses import dataclass
+
+
+@dataclass
+class Extracted:
+    text: str
+    method: str          # which path produced it — you WILL want this
+    page_count: int
+    chars_per_page: float
+    tables_found: int
+
+
+def extract(path: str) -> Extracted:
+    """Cheap deterministic path first; escalate only what needs it."""
+    text, tables = parse_digital_pdf(path)          # e.g. pdfplumber / docling
+    pages = page_count(path)
+    density = len(text) / max(pages, 1)
+
+    # A digital PDF averages hundreds of characters per page. Far below that
+    # means no text layer — a scan — not a short document.
+    if density < 50:
+        text = ocr(path)                            # the expensive path
+        return Extracted(text, "ocr", pages, len(text) / max(pages, 1), 0)
+
+    return Extracted(text, "digital", pages, density, len(tables))
+</code></pre>
+
+  <div class="note key">
+    <span class="label">The check that saves you</span>
+    Record <code>method</code> and <code>chars_per_page</code> for every document, then look at the distribution
+    before you index anything. The documents at the bottom of that list are your future bug reports — and the
+    count of them is a number you can put in a status update, which is worth more than an opinion about how
+    ingestion is going.
+  </div>
+
+  <h2>Step 3 · Cleaning, and why boilerplate is worse than it looks</h2>
+  <p>
+    A footer reading <em>"Page 4 of 82 — CONFIDENTIAL — Trust Policy v3"</em> repeated on every page does three
+    distinct kinds of damage, and only the first is obvious:
+  </p>
+  <ol>
+    <li>It wastes tokens in every chunk.</li>
+    <li>It makes chunks look similar to each other, so near-duplicate detection stops working and your top-k
+      fills with the same passage from different pages.</li>
+    <li>Most damaging: it makes chunks match queries about <em>the boilerplate</em>. Ask "which policies are
+      confidential?" and you retrieve eighty-two footers.</li>
+  </ol>
+  <p>
+    The reliable detection is positional and statistical rather than pattern-based: a line that appears at the
+    same vertical position on most pages of a document is furniture, not content. Two other things belong here —
+    normalising whitespace and ligatures (<code>ﬁ</code> → <code>fi</code>, which otherwise breaks keyword
+    search), and dropping pages that are pure navigation.
+  </p>
+
+  <h2>Step 4 · Enrichment is what makes the corpus governable</h2>
+  <p>
+    Everything <a href="s25.html">Stage 25</a> and <a href="s26.html">Stage 26</a> ask you to filter on has to be
+    <em>attached here</em>. If you don't capture it at ingest, you cannot filter on it later without re-ingesting
+    everything.
+  </p>
+
+  <table>
+    <thead><tr><th>Field</th><th>Why it exists</th><th>What breaks without it</th></tr></thead>
+    <tbody>
+      <tr><td><code>acl_groups</code></td><td>Permission filtering inside the query</td><td>The tenant-isolation failure from <a href="s36.html">Stage 36</a></td></tr>
+      <tr><td><code>effective_date</code></td><td>Answer from current guidance</td><td>Confident answers from the 2019 version</td></tr>
+      <tr><td><code>superseded_by</code></td><td>Retire without deleting</td><td>Two contradicting chunks, no way to choose</td></tr>
+      <tr><td><code>heading_path</code></td><td>Context prefix, and citation display</td><td>"Increase to 500mg twice daily" with no idea of what</td></tr>
+      <tr><td><code>source_uri</code> + <code>page</code></td><td>Citations a human can verify</td><td>Answers nobody can check, so nobody trusts</td></tr>
+      <tr><td><code>content_hash</code></td><td>Skip unchanged documents on re-ingest</td><td>Re-embedding the whole corpus nightly</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Step 6 · Re-ingestion, which every prototype gets wrong</h2>
+  <p>
+    The prototype rebuilds the index from scratch. That's correct for 200 documents and untenable for 200,000 —
+    it's slow, it costs real money in embedding calls, and it means the index is stale between runs. Incremental
+    ingestion needs three cases handled, and the third is the one people forget:
+  </p>
+
+<pre><code>def sync(source_docs, store):
+    """Add, update, delete. The delete case is the one that gets skipped."""
+    seen = set()
+
+    for doc in source_docs:
+        seen.add(doc.id)
+        existing = store.get_doc(doc.id)
+
+        if existing and existing.content_hash == doc.content_hash:
+            continue                                  # unchanged — most documents
+
+        store.delete_chunks(doc_id=doc.id)            # replace, never append:
+        store.add(chunk_document(doc))                # appending leaves orphans
+
+    # Deleted at source. Without this, a retracted policy is still answerable —
+    # which in a clinical or legal corpus is the most serious failure of the three.
+    for doc_id in store.all_doc_ids() - seen:
+        store.delete_chunks(doc_id=doc_id)
+</code></pre>
+
+  <p>
+    In a regulated setting, prefer a soft delete — mark <code>is_current = false</code> rather than removing
+    rows — so you can still answer "what did the system say in March, and on what basis?". That question comes up
+    in incident reviews, and "we overwrote it" is not an answer.
+  </p>
+
+  <h2>Measuring ingestion, separately from retrieval</h2>
+  <p>
+    <a href="s24.html">Stage 24</a> measures retrieval and <a href="s26.html">Stage 26</a> measures answers.
+    Neither will tell you your parser is broken — a corpus of well-retrieved garbage scores fine on recall@k
+    against a golden set built from that same garbage. Ingestion needs its own three checks:
+  </p>
+  <ul>
+    <li><strong>Coverage.</strong> Documents in, documents indexed. The gap is your silent-failure count, and it
+      is never zero on a real corpus.</li>
+    <li><strong>Extraction spot-check.</strong> Twenty documents sampled across formats, read by a human next to
+      the original. Tedious, unskippable, and it finds things no metric does.</li>
+    <li><strong>Answerability.</strong> For each golden question, is the answer actually <em>present</em> in some
+      chunk? If not, no retrieval improvement can ever help — and knowing that stops you tuning the wrong thing
+      for a week.</li>
+  </ul>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Starting at chunking.</strong> The most common error in the whole track. Chunk size is a knob;
+      extraction quality is a ceiling.</li>
+    <li><strong>Treating a failed parse as an empty document.</strong> It should be an alert, not a zero-length
+      string that indexes successfully.</li>
+    <li><strong>Testing on the clean subset.</strong> Everyone's sample folder is the well-behaved documents.
+      Deliberately include the worst PDF you can find.</li>
+    <li><strong>Flattening tables to prose.</strong> Silently changes meaning, which is far worse than losing it.
+      Keep them as markdown tables.</li>
+    <li><strong>Enriching later.</strong> Metadata not captured at ingest means a full re-ingest to add it.
+      Capture more than you currently need — it's nearly free at this stage.</li>
+    <li><strong>Append-only re-ingestion.</strong> Updating a document without deleting its old chunks leaves
+      both versions retrievable, and the old one often wins.</li>
+    <li><strong>No delete path.</strong> Retracted content stays answerable indefinitely.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Some documents genuinely cannot be parsed well.</strong> A hand-annotated scan, a diagram whose
+      meaning is spatial. The professional answer is to detect and exclude them, and report the exclusion —
+      not to pretend the corpus is complete.</li>
+    <li><strong>OCR introduces errors that look like content.</strong> "5mg" read as "Smg" is worse than a gap,
+      because nothing downstream flags it. Track OCR confidence and treat low-confidence pages as suspect.</li>
+    <li><strong>Layout-aware parsing costs real time.</strong> Seconds per page rather than milliseconds. Fine as
+      a batch job, not fine in a request path — which is why ingestion is a pipeline, not a function call.</li>
+    <li><strong>This stage cannot fix a bad corpus.</strong> If the source documents contradict each other, no
+      parser resolves that. It becomes the conflict problem in <a href="s26.html">Stage 26</a>, and ultimately a
+      question for whoever owns the documents.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Add <code>src/careassist/retrieval/ingest.py</code> with the <code>Extracted</code> dataclass and a
+      density check that routes to a stub OCR path, logging every escalation.</li>
+    <li>Implement <code>sync()</code> with all three cases — add, update, delete — using
+      <code>content_hash</code> to skip unchanged documents. Add a test proving a deleted document stops being
+      retrievable.</li>
+    <li>Add a boilerplate detector: a line appearing at the same position on more than 60% of a document's pages
+      is dropped. Test it on a synthetic document with a footer.</li>
+    <li>Add an <code>answerability</code> check to <code>evals/run_eval.py</code>: for each golden question,
+      assert the expected content appears in <em>some</em> chunk. Report it separately from retrieval and answer
+      quality — it's a different failure with a different fix.</li>
+    <li>Print an ingestion report: documents in, indexed, escalated to OCR, excluded, and the
+      <code>chars_per_page</code> distribution.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      Recall@k is 0.94 but users say answers are wrong. Ingestion is the suspect — how do you confirm it?
+      <details><summary>Answer</summary>
+        <p>Read the retrieved chunks, not the scores. High recall against a golden set built from the same
+        extracted text just proves you can retrieve your own garbage. Take ten questions users got wrong, look at
+        the actual chunk text next to the original PDF page, and check whether the answer survived extraction.
+        If a table was flattened or a column interleaved, the retrieval was correct and the content was already
+        destroyed.</p>
+      </details>
+    </li>
+    <li>
+      Why is a flattened table worse than a dropped table?
+      <details><summary>Answer</summary>
+        <p>A dropped table is a gap: retrieval finds nothing and, if the prompt has an escape hatch, the system
+        says so. A flattened table is confidently wrong — the words are all present, so it retrieves well and
+        reads plausibly, but the row-to-column association that carried the meaning is gone. In a dosing table
+        that turns a safety constraint into a random pairing of numbers. Visible failures beat invisible ones.</p>
+      </details>
+    </li>
+    <li>
+      Your nightly job takes six hours and costs $40 in embeddings for a corpus that barely changes. Fix it.
+      <details><summary>Answer</summary>
+        <p>Hash each document's content at ingest and skip anything unchanged — on a typical corpus that's the
+        overwhelming majority, taking the job to minutes and near-zero cost. Handle updates by deleting the
+        document's old chunks before adding new ones, so you don't accumulate stale duplicates, and handle
+        deletions by diffing the source's document set against the index. Worth noting that the cost saving is
+        the smaller win; the real one is that you can now run it hourly.</p>
+      </details>
+    </li>
+    <li>
+      Which metadata field would you fight hardest to get, and why?
+      <details><summary>Answer</summary>
+        <p><code>effective_date</code>. Permissions usually get attention because they're a security
+        conversation, but currency is the one that quietly produces confidently wrong answers from superseded
+        guidance, and it's indistinguishable from a correct answer unless you already know. It's also the field
+        most likely to be missing from the source system, so it needs asking for early — retrofitting it means
+        re-ingesting everything.</p>
+      </details>
+    </li>
+    <li>
+      A stakeholder says "just put the whole document in the context window, models are big enough now." Respond.
+      <details><summary>Answer</summary>
+        <p>For a small, stable corpus that genuinely fits, they may be right, and I'd rather test that than
+        argue — it's less machinery and fewer failure modes. But it doesn't scale past a few hundred pages, it
+        pays full input cost on every request rather than once at ingest, and it gets slower and less accurate as
+        the window fills. The part that usually decides it, though, is permissions: if different users may see
+        different documents, "the whole document" isn't a fixed thing, and you're back to filtering — which is
+        retrieval. And note the trap: stuffing context skips extraction only if the document is already clean
+        text. A badly parsed PDF is just as wrong in a long context as in a chunk.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s50"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Walk me through how you'd build a RAG system over 400,000 enterprise documents."</summary>
+    <p>I'd spend the first week on ingestion, not retrieval, because that's where the ceiling is. Discover and
+    dedupe — the same policy typically exists in several places with several versions. Extract with a
+    layout-aware parser, cascading to OCR when characters-per-page says there's no text layer, and record which
+    path each document took. Clean positional boilerplate, because a footer on every page poisons both dedupe and
+    retrieval. Enrich with ACLs, effective date, heading path and a content hash, since anything not captured
+    here needs a full re-ingest to add. Only then chunk and embed. Before indexing I'd report coverage and the
+    characters-per-page distribution and spot-check twenty documents by hand against the originals — that tells
+    me what the achievable ceiling is before anyone tunes a chunk size.</p>
+  </details>
+  <details>
+    <summary>"Your RAG system's accuracy plateaued. Where do you look?"</summary>
+    <p>I'd first establish whether the answer is even present in the corpus — an answerability check across the
+    golden questions. That splits the problem in two, and it's cheap. If the content isn't in any chunk, no
+    amount of re-ranking or prompting helps and I'm looking at extraction or coverage. If it is present but not
+    retrieved, that's retrieval. If retrieved but the answer is still wrong, that's the prompt or a conflict
+    between sources. Most plateaus I've seen are the first case, and most teams spend their time on the second,
+    because retrieval is the part with knobs on it.</p>
+  </details>
+  <details>
+    <summary>"How do you keep a RAG index current?"</summary>
+    <p>Incremental sync on a content hash: skip unchanged documents, and for changed ones delete the old chunks
+    before adding new — appending leaves both versions retrievable and the stale one often wins. The case teams
+    miss is deletion: diff the source's document set against the index, or a retracted policy stays answerable
+    forever. In a regulated corpus I'd soft-delete by flagging <code>is_current</code> rather than removing rows,
+    so an incident review can still reconstruct what the system said in March and why. And I'd monitor the
+    escape-hatch rate in production, because a silent ingestion failure shows up there first — refusals climb
+    before anyone files a bug.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name the six ingestion stages and the failure each introduces</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I know why a flattened table is worse than a missing one</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can detect a scanned PDF without opening it</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can explain why boilerplate damages retrieval three ways</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I know which metadata must be captured at ingest and why</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can implement incremental sync including the delete case</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I measure answerability separately from retrieval</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: ingest.py with sync, boilerplate detection and an ingestion report</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s50.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

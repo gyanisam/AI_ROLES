@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-agent, orchestration &amp; real-time</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s28">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t4.html">🕸️ Track 4 · RAG &amp; Agentic AI</a></div>
+  <h1>Multi-agent, orchestration &amp; real-time</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Multi-agent systems multiply both capability and failure surface — so the patterns worth knowing are mostly
+    about <em>constraining</em> what agents can do to each other.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    "Multi-agent collaboration patterns" and "autonomous and semi-autonomous workflows" are both named in the
+    posting. This stage completes that bullet, and adds the real-time dimension the market and monitoring use cases
+    need. It also closes Track 4 with the honest position: <strong>most problems don't need multiple agents</strong>,
+    and knowing the few that do is the actual expertise.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building Effective AI Agents</a> — the workflow patterns section</div>
+      <div class="w-why">Re-read the section on prompt chaining, routing and parallelization. Those are the composable patterns this page builds on, and they cover far more real cases than multi-agent does.</div>
+      <div class="w-meta">~15 min · article</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://langchain-ai.github.io/langgraph/" target="_blank" rel="noopener">LangGraph documentation</a></div>
+      <div class="w-why">The most production-oriented orchestration framework of the current crop, and the one whose model — a graph of nodes with explicit state — matches how you should think about this.</div>
+      <div class="w-meta">~30 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=multi%20agent%20systems%20LLM%20supervisor%20pattern" target="_blank" rel="noopener">Search: <em>"multi agent systems LLM supervisor pattern"</em> and <em>"CrewAI vs AutoGen vs LangGraph"</em></a></div>
+      <div class="w-why">Useful for seeing the frameworks side by side. Treat benchmark claims sceptically — measure on your own task.</div>
+      <div class="w-meta">~30 min · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The patterns</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 470" role="img" aria-label="Six orchestration patterns: sequential chain, routing, parallel fan-out, supervisor with workers, reflection, and debate">
+      <defs><marker id="a28" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .pt{font-size:11px;font-weight:660} .dgm .s{font-size:9.4px} .dgm .n{font-size:9.6px}</style>
+
+      <text x="14" y="20" class="pt">1 · Sequential chain <tspan class="s mut">— fixed steps, output feeds the next</tspan></text>
+      <rect class="box-a" x="14" y="30" width="72" height="28" rx="5"/><text x="30" y="49" class="n">extract</text>
+      <path class="ln" d="M88 44 H104" marker-end="url(#a28)"/>
+      <rect class="box-a" x="106" y="30" width="72" height="28" rx="5"/><text x="120" y="49" class="n">validate</text>
+      <path class="ln" d="M180 44 H196" marker-end="url(#a28)"/>
+      <rect class="box-a" x="198" y="30" width="72" height="28" rx="5"/><text x="212" y="49" class="n">draft</text>
+      <text x="288" y="41" class="s mut">✓ Simplest, cheapest, most debuggable</text>
+      <text x="288" y="55" class="s mut">✓ Covers the large majority of real cases — start here</text>
+
+      <text x="14" y="90" class="pt">2 · Routing <tspan class="s mut">— classify, then send down one path</tspan></text>
+      <rect class="box-a" x="14" y="100" width="72" height="28" rx="5"/><text x="30" y="119" class="n">router</text>
+      <path class="ln" d="M88 108 H130" marker-end="url(#a28)"/>
+      <path class="ln" d="M88 114 H130 V132" marker-end="url(#a28)"/>
+      <rect class="box" x="132" y="96" width="72" height="24" rx="5"/><text x="146" y="113" class="n">simple</text>
+      <rect class="box" x="132" y="124" width="72" height="24" rx="5"/><text x="150" y="141" class="n">RAG</text>
+      <text x="222" y="112" class="s mut">✓ Biggest cost lever (Stage 17)</text>
+      <text x="222" y="128" class="s mut">✓ Cheap path must escalate</text>
+
+      <text x="14" y="176" class="pt">3 · Parallel fan-out <tspan class="s mut">— independent subtasks at once, then merge</tspan></text>
+      <rect class="box-a" x="14" y="186" width="60" height="24" rx="5"/><text x="26" y="203" class="n">split</text>
+      <path class="ln" d="M76 190 H118" marker-end="url(#a28)"/>
+      <path class="ln" d="M76 198 H118" marker-end="url(#a28)"/>
+      <path class="ln" d="M76 206 H118" marker-end="url(#a28)"/>
+      <rect class="box" x="120" y="180" width="56" height="18" rx="4"/><text x="130" y="193" class="n">a</text>
+      <rect class="box" x="120" y="200" width="56" height="18" rx="4"/><text x="130" y="213" class="n">b</text>
+      <rect class="box" x="120" y="220" width="56" height="18" rx="4"/><text x="130" y="233" class="n">c</text>
+      <path class="ln" d="M178 189 H206" marker-end="url(#a28)"/>
+      <path class="ln" d="M178 209 H206" marker-end="url(#a28)"/>
+      <path class="ln" d="M178 229 H206" marker-end="url(#a28)"/>
+      <rect class="box-a" x="208" y="196" width="64" height="24" rx="5"/><text x="220" y="213" class="n">merge</text>
+      <text x="292" y="198" class="s mut">✓ Latency ≈ the slowest branch, not the sum</text>
+      <text x="292" y="214" class="s mut">✓ Underrated</text>
+
+      <text x="380" y="90" class="pt">4 · Supervisor + workers</text>
+      <rect class="box-a" x="380" y="100" width="100" height="28" rx="5"/><text x="392" y="119" class="n">supervisor</text>
+      <path class="ln" d="M430 130 V148 H392" marker-end="url(#a28)"/>
+      <path class="ln" d="M430 130 V148 H470" marker-end="url(#a28)"/>
+      <rect class="box" x="352" y="150" width="72" height="24" rx="5"/><text x="366" y="167" class="n">retrieval</text>
+      <rect class="box" x="440" y="150" width="72" height="24" rx="5"/><text x="456" y="167" class="n">clinical</text>
+      <text x="528" y="112" class="s mut">✓ Specialists with their own tools</text>
+      <text x="528" y="128" class="s mut">✓ The default multi-agent shape</text>
+      <text x="528" y="148" class="s mut">✗ ~3× the debugging surface</text>
+      <text x="528" y="164" class="s mut">✗ Cost multiplies quietly</text>
+
+      <text x="380" y="212" class="pt">5 · Reflection</text>
+      <rect class="box-a" x="380" y="222" width="80" height="26" rx="5"/><text x="394" y="240" class="n">generate</text>
+      <path class="ln" d="M462 235 H486" marker-end="url(#a28)"/>
+      <rect class="box" x="488" y="222" width="80" height="26" rx="5"/><text x="500" y="240" class="n">critique</text>
+      <path class="ln" d="M528 250 Q 470 268, 420 250" marker-end="url(#a28)" stroke-dasharray="3 3"/>
+      <text x="588" y="234" class="s mut">Needs an external rubric</text>
+      <text x="588" y="248" class="s mut">or it's theatre (Stage 14)</text>
+
+      <text x="14" y="282" class="pt">6 · Debate <tspan class="s mut">— independent positions, then a judge</tspan></text>
+      <rect class="box" x="14" y="292" width="72" height="24" rx="5"/><text x="28" y="309" class="n">agent A</text>
+      <rect class="box" x="14" y="320" width="72" height="24" rx="5"/><text x="28" y="337" class="n">agent B</text>
+      <path class="ln" d="M88 304 H116 V314" marker-end="url(#a28)"/>
+      <path class="ln" d="M88 332 H116 V322" marker-end="url(#a28)"/>
+      <rect class="box-a" x="118" y="304" width="72" height="26" rx="5"/><text x="132" y="322" class="n">judge</text>
+      <text x="210" y="306" class="s mut">✓ Real gains on genuinely ambiguous judgement</text>
+      <text x="210" y="322" class="s mut">✗ N× the cost — the self-consistency trade-off again</text>
+      <text x="210" y="338" class="s mut">Reserve for high-stakes, hard-to-verify decisions</text>
+
+      <rect class="box" x="14" y="366" width="712" height="90" rx="9" stroke="var(--accent)"/>
+      <text x="28" y="388" class="pt">Work down this list, not up it</text>
+      <text x="28" y="410" class="s mut">Patterns 1–3 are workflows: deterministic control flow, one model call per step, easy to evaluate and cheap to run.</text>
+      <text x="28" y="426" class="s mut">They handle the overwhelming majority of real systems. Patterns 4–6 hand control to the model and multiply cost,</text>
+      <text x="28" y="442" class="s mut">latency and debugging effort. Adopt them when you've measured that 1–3 genuinely fail — not by default.</text>
+    </svg>
+    <figcaption>The first three are orchestration you write in code. The last three are where a model decides — and where the difficulty lives.</figcaption>
+  </figure>
+
+  <h2>Supervisor + workers, built</h2>
+  <div class="codeblock"><div class="cb-head"><span>careassist/agents/supervisor.py</span></div><pre><code>"""Supervisor delegating to specialist workers. Shared budget, full trace."""
+from dataclasses import dataclass, field
+
+
+@dataclass
+class Budget:
+    """One budget for the WHOLE system. Per-agent budgets multiply silently."""
+    max_usd: float = 1.00
+    max_steps: int = 20
+    spent_usd: float = 0.0
+    steps_used: int = 0
+
+    def check(self) -> str | None:
+        if self.spent_usd >= self.max_usd:  return "cost_cap"
+        if self.steps_used >= self.max_steps: return "step_cap"
+        return None
+
+
+WORKERS = {
+    "retrieval": Worker(
+        description="Finds clinical guidance and policy documents. "
+                    "Use for any question about what the guidelines say.",
+        tools=[SEARCH_GUIDELINES],
+    ),
+    "patient": Worker(
+        description="Looks up structured patient data: labs, medications, "
+                    "admissions. Use when you need facts about one patient.",
+        tools=[GET_LABS, GET_MEDICATIONS, GET_ADMISSIONS],
+    ),
+    "drafting": Worker(
+        description="Drafts clinical correspondence. Produces DRAFTS only, "
+                    "never sends. Requires nurse approval downstream.",
+        tools=[DRAFT_OUTREACH],
+    ),
+}
+
+
+def supervise(goal: str, *, session, budget: Budget) -> dict:
+    trace = []
+    context = ""
+
+    while (stop := budget.check()) is None:
+        decision = ask_structured(
+            SUPERVISOR_PROMPT.format(
+                goal=goal, context=context,
+                workers=describe(WORKERS),
+                budget_left=f"${budget.max_usd - budget.spent_usd:.2f}",
+            ),
+            schema=SupervisorDecision,      # {action: delegate|answer, worker, task}
+        )
+        budget.steps_used += 1
+
+        if decision.action == "answer":
+            return {"answer": decision.answer, "trace": trace,
+                    "stopped": "completed", "cost": budget.spent_usd}
+
+        worker = WORKERS[decision.worker]
+        result = worker.run(decision.task, session=session, budget=budget)
+
+        trace.append({"worker": decision.worker, "task": decision.task,
+                      "result_preview": str(result)[:200],
+                      "cumulative_usd": round(budget.spent_usd, 4)})
+
+        # Pass a SUMMARY forward, not raw output — context is shared and finite
+        context += f"\n[{decision.worker}] {summarise(result, max_chars=600)}"
+
+    return {"answer": None, "trace": trace, "stopped": stop,
+            "cost": budget.spent_usd}</code></pre></div>
+
+  <div class="note key">
+    <span class="label">Three things that stop this becoming a disaster</span>
+    <strong>One shared budget.</strong> Give each agent its own cap and five agents means five times the ceiling —
+    the multiplication is invisible until the invoice.<br>
+    <strong>Summaries pass between agents, not raw output.</strong> Otherwise the supervisor's context fills with
+    three workers' verbose results and you hit the window mid-run.<br>
+    <strong>The trace records which worker did what, with running cost.</strong> Without it, debugging a multi-agent
+    failure is guesswork — and you will need to debug one.
+  </div>
+
+  <h2>What actually goes wrong with multi-agent</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Four multi-agent failure modes with their guards">
+      <style>.dgm .h{font-size:10.6px;font-weight:645} .dgm .s{font-size:9.5px} .dgm .g{font-size:9.5px;font-weight:650}</style>
+
+      <rect class="box" x="14" y="26" width="330" height="48" rx="7" stroke="var(--bad)"/>
+      <text x="26" y="46" class="h">📞 Delegation ping-pong</text>
+      <text x="26" y="62" class="s mut">Supervisor hands to worker, worker says "not mine", repeat</text>
+      <rect class="box-a" x="356" y="26" width="370" height="48" rx="7"/>
+      <text x="368" y="46" class="g">Guard: shared step budget; workers must return partial results</text>
+      <text x="368" y="64" class="s mut">A worker that can only say "no" is a routing problem, not a worker</text>
+
+      <rect class="box" x="14" y="82" width="330" height="48" rx="7" stroke="var(--bad)"/>
+      <text x="26" y="102" class="h">📉 Lost-in-translation</text>
+      <text x="26" y="118" class="s mut">Detail degrades at each hand-off, like a game of telephone</text>
+      <rect class="box-a" x="356" y="82" width="370" height="48" rx="7"/>
+      <text x="368" y="102" class="g">Guard: pass structured objects, not prose summaries</text>
+      <text x="368" y="120" class="s mut">Or give workers direct access to the original source</text>
+
+      <rect class="box" x="14" y="138" width="330" height="48" rx="7" stroke="var(--bad)"/>
+      <text x="26" y="158" class="h">💸 Silent cost multiplication</text>
+      <text x="26" y="174" class="s mut">Each agent looks affordable; five of them are not</text>
+      <rect class="box-a" x="356" y="138" width="370" height="48" rx="7"/>
+      <text x="368" y="158" class="g">Guard: ONE budget for the whole system, checked every step</text>
+      <text x="368" y="176" class="s mut">Report cost per completed task, not per agent call</text>
+
+      <rect class="box" x="14" y="194" width="330" height="48" rx="7" stroke="var(--bad)"/>
+      <text x="26" y="214" class="h">🔍 Unattributable failure</text>
+      <text x="26" y="230" class="s mut">Bad answer, and no way to tell which agent caused it</text>
+      <rect class="box-a" x="356" y="194" width="370" height="48" rx="7"/>
+      <text x="368" y="214" class="g">Guard: per-worker traces and per-worker evaluation sets</text>
+      <text x="368" y="232" class="s mut">Evaluate each worker in isolation before evaluating the system</text>
+    </svg>
+    <figcaption>Every one of these is a coordination problem rather than a model problem, which is why frameworks don't solve them for you.</figcaption>
+  </figure>
+
+  <h2>Framework comparison</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Framework</th><th>Model</th><th>Best when</th><th>Trade-off</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Raw loop</strong> (yours, <a href="s27.html">Stage 27</a>)</td><td>You write the loop</td><td>Learning; simple agents; when you want total control of cost and tracing</td><td>You build retries, tracing and state yourself</td></tr>
+      <tr><td><strong>LangGraph</strong></td><td>Explicit graph of nodes with typed shared state</td><td><strong>Production orchestration.</strong> Cycles, checkpointing, human-in-the-loop pauses, resumable runs.</td><td>Steeper learning curve; you think in graphs</td></tr>
+      <tr><td><strong>CrewAI</strong></td><td>Role-playing agents with goals</td><td>Fast prototyping; the mental model is intuitive</td><td>Less control over the exact flow; harder to bound precisely</td></tr>
+      <tr><td><strong>AutoGen</strong></td><td>Conversational multi-agent</td><td>Research; agents that genuinely converse; code execution loops</td><td>Conversation-shaped control flow is hard to constrain</td></tr>
+      <tr><td><strong>Claude Agent SDK</strong></td><td>Agent loop with built-in tool handling</td><td>Building on Anthropic models with less scaffolding</td><td>Provider-aligned</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">The honest recommendation</span>
+    <strong>Write the raw loop first</strong> — you can't debug what you've never seen, and a surprising number of
+    production agents never need more. Reach for LangGraph when you need genuine orchestration features:
+    checkpointing so a failed run resumes, human-in-the-loop pauses, or complex conditional branching.
+    Choosing a framework before you understand the loop is how people end up unable to explain their own system's
+    cost profile.
+  </div>
+
+  <h2>Human-in-the-loop, implemented</h2>
+  <p>
+    The autonomy ladder from <a href="s08.html">Stage 8</a> needs a real mechanism. The key architectural insight:
+    <strong>an approval pause means the run must be resumable</strong>, which means state has to be persisted, not
+    held in memory.
+  </p>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 230" role="img" aria-label="An agent run pausing at an approval gate, persisting state, and resuming after a human decision">
+      <defs><marker id="a28b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.6px;font-weight:645} .dgm .s{font-size:9.5px}</style>
+
+      <rect class="box-a" x="14" y="40" width="90" height="38" rx="7"/>
+      <text x="26" y="64" class="h">Agent runs</text>
+      <path class="ln" d="M106 59 H124" marker-end="url(#a28b)"/>
+      <rect class="box" x="126" y="40" width="104" height="38" rx="7"/>
+      <text x="138" y="58" class="h">Write tool called</text><text x="138" y="72" class="s mut">draft_outreach</text>
+      <path class="ln" d="M232 59 H250" marker-end="url(#a28b)"/>
+
+      <rect class="box-a" x="252" y="34" width="120" height="50" rx="8" stroke="var(--warn)"/>
+      <text x="264" y="52" class="h">PAUSE</text>
+      <text x="264" y="68" class="s mut">persist state to DB,</text><text x="264" y="80" class="s mut">return a pending id</text>
+
+      <path class="ln" d="M374 59 H392" marker-end="url(#a28b)"/>
+      <rect class="box" x="394" y="40" width="110" height="38" rx="7"/>
+      <text x="406" y="58" class="h">Nurse reviews</text><text x="406" y="72" class="s mut">minutes or hours later</text>
+
+      <path class="ln" d="M506 50 H544" marker-end="url(#a28b)"/>
+      <rect class="box-a" x="546" y="32" width="86" height="28" rx="6"/><text x="558" y="51" class="s">approve</text>
+      <path class="ln" d="M506 68 H544" marker-end="url(#a28b)"/>
+      <rect class="box" x="546" y="62" width="86" height="28" rx="6"/><text x="558" y="81" class="s">reject + reason</text>
+
+      <path class="ln" d="M634 46 H668 V110 H312 V88" marker-end="url(#a28b)" stroke-dasharray="4 3"/>
+      <text x="380" y="106" class="s mut">resume from persisted state — the action executes and the run continues</text>
+
+      <rect class="box" x="14" y="140" width="712" height="76" rx="8"/>
+      <text x="26" y="160" class="h">Why this forces an architectural decision</text>
+      <text x="26" y="180" class="s mut">A pause of unknown length means you cannot hold the run in memory or in an HTTP request. State goes to the</text>
+      <text x="26" y="196" class="s mut">database, the run becomes a resumable job, and the client polls or subscribes — the queue pattern from Stage 4.</text>
+      <text x="26" y="212" class="s mut">Rejections should carry a reason, both to feed back into the run and as training signal for future evaluation.</text>
+    </svg>
+    <figcaption>Human-in-the-loop isn't a feature you bolt on. It determines whether your agent is a function call or a persisted workflow.</figcaption>
+  </figure>
+
+  <h2>Event-driven and streaming agents</h2>
+  <p>
+    Most agents are request-driven. The real-time use cases — the market monitor, the ICU alert system — need agents
+    triggered by <em>events</em>.
+  </p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Trigger</th><th>Shape</th><th>Watch out for</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Schedule</strong></td><td>Cron — the morning market briefing</td><td>Overlapping runs if one takes longer than the interval. Use a lock.</td></tr>
+      <tr><td><strong>Webhook</strong></td><td>External system pushes an event</td><td>Retries and duplicates — you need idempotency (<a href="s04.html">Stage 4</a>)</td></tr>
+      <tr><td><strong>Stream threshold</strong></td><td>A statistical detector fires, then the agent investigates</td><td><strong>Debounce before triggering</strong>, or one incident spawns 23 agent runs</td></tr>
+      <tr><td><strong>Queue depth</strong></td><td>Work accumulates, an agent processes a batch</td><td>Backpressure — cap concurrent runs</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="codeblock"><div class="cb-head"><span>careassist/monitor/agent_trigger.py</span></div><pre><code>"""Event-driven agent: cheap detection fires, expensive investigation follows."""
+
+class TriggeredInvestigator:
+    """The LLM NEVER runs in the hot path — only on events that survive
+    detection and debouncing. See Stage 11."""
+
+    def __init__(self, max_concurrent=3, max_per_hour=20):
+        self.semaphore = asyncio.Semaphore(max_concurrent)
+        self.hourly = RateLimiter(max_per_hour)     # a bad day can't bankrupt you
+
+    async def on_anomaly(self, alert: dict) -> dict | None:
+        if not self.hourly.allow():
+            log.warning("agent budget exhausted this hour; alert queued raw")
+            return {"alert": alert, "investigation": None,
+                    "note": "rate limited — raw alert only"}
+
+        async with self.semaphore:
+            return await run_agent(
+                goal=INVESTIGATE_PROMPT.format(**alert),
+                tools={"history": GET_HISTORY, "related": FIND_RELATED,
+                       "context": SEARCH_NEWS},
+                budget=Budget(max_usd=0.20, max_steps=6),   # tight — it's an alert
+            )</code></pre></div>
+  <div class="note warn">
+    <span class="label">The degradation path is the important part</span>
+    When the hourly budget is exhausted, this returns the <strong>raw alert without investigation</strong> rather
+    than failing or silently dropping it. A human still gets told something is wrong; they just don't get the
+    nice explanation. Designing the degraded mode explicitly — rather than discovering it during an incident —
+    is what separates a monitoring system that survives a bad day from one that goes quiet exactly when it matters.
+  </div>
+
+  <h2>Two worked orchestrations</h2>
+  <div class="grid c2">
+    <div class="card">
+      <h3>🏥 CareAssist — supervisor</h3>
+      <p class="meta"><strong>Trigger:</strong> nurse asks a question about a patient.</p>
+      <p class="meta"><strong>Flow:</strong> supervisor → patient worker (labs, meds) → retrieval worker (relevant
+        guideline) → supervisor synthesises with citations → drafting worker if follow-up is warranted →
+        <strong>approval gate</strong> → nurse decides.</p>
+      <p class="meta"><strong>Budget:</strong> $0.40, 12 steps, shared.</p>
+      <p class="meta"><strong>Autonomy:</strong> level 2. Every write approved.</p>
+      <p class="meta"><strong>Honest note:</strong> a sequential chain handles about 80% of these questions.
+        The supervisor earns its place only on the questions needing several unpredictable lookups —
+        so route simple ones to the chain.</p>
+    </div>
+    <div class="card">
+      <h3>📈 Market Lab — event-driven</h3>
+      <p class="meta"><strong>Trigger:</strong> streaming detector fires on abnormal volume (<a href="s11.html">Stage 11</a>).</p>
+      <p class="meta"><strong>Flow:</strong> debounce → investigator agent → fetch price history, find related
+        instruments, search news → structured briefing with sources → alert a human.</p>
+      <p class="meta"><strong>Budget:</strong> $0.20, 6 steps, 20 investigations/hour maximum.</p>
+      <p class="meta"><strong>Autonomy:</strong> level 1 — it explains, a human decides.
+        <strong>It places no orders.</strong></p>
+      <p class="meta"><strong>Honest note:</strong> the agent adds explanation, not detection. All the detection
+        value is in the cheap statistical layer.</p>
+    </div>
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Multi-agent by default.</strong> Patterns 1–3 handle most systems. Prove they fail first.</li>
+    <li><strong>Per-agent budgets.</strong> Five agents, five caps, five times the ceiling — invisible until billing.</li>
+    <li><strong>Passing raw output between agents.</strong> Context fills; the run dies mid-way.</li>
+    <li><strong>No per-worker evaluation.</strong> Then a system failure is unattributable.</li>
+    <li><strong>Choosing a framework before writing a loop.</strong> You can't debug what you've never seen.</li>
+    <li><strong>Human-in-the-loop as an afterthought.</strong> It changes your architecture — the run must be
+      persisted and resumable.</li>
+    <li><strong>Triggering agents without debouncing.</strong> One incident, 23 agent runs, one large bill.</li>
+    <li><strong>No degraded mode.</strong> When the budget runs out, deliver something rather than nothing.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Multi-agent evaluation is genuinely unsolved.</strong> Evaluate workers individually and accept that
+      system-level evaluation is coarse. Anyone claiming otherwise is overselling.</li>
+    <li><strong>Debate and reflection cost N times more</strong> for gains that vary enormously by task.
+      Measure before adopting; the temptation to add them "for quality" is strong and often unjustified.</li>
+    <li><strong>Frameworks are young and changing.</strong> Anything specific here will date. The patterns and the
+      failure modes are what persist.</li>
+    <li><strong>Real streaming infrastructure is out of scope.</strong> Exactly-once delivery, watermarks and
+      backpressure are serious engineering; this covers the application layer.</li>
+    <li><strong>More agents rarely means better answers.</strong> It reliably means more cost, more latency and more
+      ways to fail. The burden of proof sits with adding them.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Extend <code>careassist/agents/</code> with a supervisor and the three workers, a single shared
+    <code>Budget</code>, summary-passing between workers, per-worker traces, and a real approval gate that
+    persists state and resumes. Then run your ten test tasks through both the supervisor and a simple sequential
+    chain, and record completion rate, p95 cost and p95 latency for each.<br><br>
+    <strong>Publish the comparison honestly in <code>DECISIONS.md</code>, including the case where the chain wins.</strong>
+    An interviewer who sees you built the sophisticated version, measured it against the simple one, and recommended
+    the simple one for most traffic will trust every other judgement you describe.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Chain versus supervisor, measured</summary>
+    <p>Implement the same task both ways. Compare cost, p95 latency, completion rate — and time yourself debugging
+       a deliberately introduced bug in each. The debugging gap is usually larger than the cost gap.</p>
+  </details>
+  <details>
+    <summary>2. Watch budgets multiply</summary>
+    <p>Give each of three workers a $0.50 cap and run a task that uses all three. Note the actual total. Then switch
+       to one shared $0.50 budget and observe the difference in behaviour. This is the mistake that produces
+       surprise invoices.</p>
+  </details>
+  <details>
+    <summary>3. Create delegation ping-pong</summary>
+    <p>Write two workers with overlapping, vague descriptions and a supervisor with no step cap. Watch them hand work
+       back and forth. Then fix it with clearer descriptions and a shared step budget.</p>
+  </details>
+  <details>
+    <summary>4. Build the approval pause properly</summary>
+    <p>Implement a gate that persists run state, returns a pending id, and resumes on approval — including surviving
+       a process restart between the two. That last requirement is what forces the architecture to be right.</p>
+  </details>
+  <details>
+    <summary>5. Test the degraded path</summary>
+    <p>Set the hourly investigation limit to 2 and fire five alerts. Confirm alerts 3–5 still reach a human as raw
+       alerts rather than disappearing. Then ask yourself whether the raw alert contains enough to act on.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s28"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"When would you use a multi-agent system?"</summary>
+    <p>Rarely, and only after simpler patterns have measurably failed. Sequential chains, routing and parallel
+       fan-out are all deterministic control flow you write in code, and they handle the overwhelming majority of
+       real systems while staying cheap and debuggable. A supervisor with specialist workers earns its place when
+       subtasks genuinely need different tools and different context, and the sequence isn't predictable — the
+       classic case being a question that might need a patient lookup, a guideline search, or both, in an order you
+       can't know upfront. What I'd insist on if we did build one: a single shared budget rather than per-agent
+       caps, summaries passed between agents rather than raw output, and per-worker evaluation sets so a failure is
+       attributable. The debugging surface roughly triples, and that's the cost people underestimate.</p>
+  </details>
+  <details>
+    <summary>"How do you implement human-in-the-loop for an agent?"</summary>
+    <p>The key realisation is that it changes the architecture rather than adding a feature. An approval pause is of
+       unknown length — minutes or hours — so you can't hold the run in memory or inside an HTTP request. State has
+       to be persisted, the run becomes a resumable job, and the client polls or subscribes. Concretely I'd separate
+       read tools from write tools, let reads run freely, and route every write through a gate that persists the
+       run, returns a pending id, and resumes when a human decides. Rejections should carry a reason, both so the
+       run can adapt and because the override rate and its reasons are the real quality signal that justifies
+       moving up the autonomy ladder. I'd also make sure the resume path survives a process restart, because that's
+       the requirement that forces you to get the persistence right.</p>
+  </details>
+  <details>
+    <summary>"How would you architect an agent that reacts to a real-time data stream?"</summary>
+    <p>Keep the LLM out of the hot path entirely. Detection runs on every event and must be fast, cheap and
+       deterministic — that's windowed aggregation and a statistical baseline per entity and time-of-day, as in the
+       monitoring work. Debounce and deduplicate, because one incident otherwise spawns dozens of triggers. Only
+       the handful of alerts that survive that trigger an agent, and there a tight budget makes sense: a few steps,
+       twenty cents, because it's writing an explanation rather than doing open-ended research. I'd cap concurrent
+       runs with a semaphore and add an hourly limit so a bad day can't produce an enormous bill. And critically,
+       I'd design the degraded path explicitly: when the budget is exhausted the raw alert still reaches a human
+       without the investigation, so the monitoring doesn't go quiet exactly when things are going wrong.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name six orchestration patterns and when each applies</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I default to chains, routing and fan-out before multi-agent</span></li>
+    <li><input type="checkbox" data-check="c3"><span>My multi-agent systems share one budget, not one per agent</span></li>
+    <li><input type="checkbox" data-check="c4"><span>Agents pass summaries or structured objects, not raw output</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I evaluate each worker separately before evaluating the system</span></li>
+    <li><input type="checkbox" data-check="c6"><span>My approval gate persists state and resumes after a restart</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Event-triggered agents are debounced, rate-limited and concurrency-capped</span></li>
+    <li><input type="checkbox" data-check="c8"><span>I designed the degraded mode deliberately</span></li>
+    <li><input type="checkbox" data-check="c9"><span>Capstone: supervisor built and honestly compared against a chain</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s28.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

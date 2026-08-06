@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setup &amp; your first API call</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s01">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t0.html">🧭 Track 0 · Foundations</a></div>
+  <h1>Setup &amp; your first API call</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    By the end of this page you'll have a clean Python environment, an API key that isn't leaking,
+    a spend cap so learning can't cost you a fortune, and a working call to a real model.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    "Conduct hands-on experimentation" is a job requirement. Everything after this page assumes you can run code.
+    There's also a quieter professional point: <strong>how you handle API keys and cost is the first thing a security
+    reviewer will look at.</strong> Getting the habits right now means you never have to unlearn them.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://platform.claude.com/docs/en/get-started" target="_blank" rel="noopener">Anthropic — Get started</a></div>
+      <div class="w-why">The official quickstart. Read it alongside this page; it's short and stays current in a way a course page can't.</div>
+      <div class="w-meta">~10 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://developers.openai.com/api/docs/quickstart" target="_blank" rel="noopener">OpenAI — Quickstart</a></div>
+      <div class="w-why">The equivalent for OpenAI. You'll want both providers set up so you can compare models later in Track 5.</div>
+      <div class="w-meta">~10 min · docs</div>
+    </div></li>
+  </ul>
+
+  <h2>Step 1 — Python and a virtual environment</h2>
+  <p>
+    A <strong>virtual environment</strong> is a private folder of Python packages for one project. Without one, every
+    project shares the same packages and they eventually conflict — this is the single most common reason a beginner's
+    Python setup breaks. Always use one.
+  </p>
+
+  <p>Check what you have:</p>
+  <pre data-lang="bash"><code>python3 --version</code></pre>
+  <div class="output">Python 3.12.4</div>
+  <p>Anything 3.10 or newer is fine. If it's missing or older, install from <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">python.org</a> or, on a Mac with Homebrew, <code>brew install python@3.12</code>.</p>
+
+  <p>Now create the project:</p>
+  <pre data-lang="bash"><code>mkdir careassist && cd careassist
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install --upgrade pip</code></pre>
+  <div class="output">(.venv) $ </div>
+  <p>
+    That <code>(.venv)</code> prefix in your prompt is how you know the environment is active. If it disappears
+    (new terminal tab, restarted machine), run the <code>source</code> line again. Forgetting to activate is
+    the cause of about half of all "but I installed it!" moments.
+  </p>
+
+  <div class="note tip">
+    <span class="label">Faster alternative</span>
+    <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener">uv</a> is a drop-in replacement for pip/venv that's
+    dramatically faster. <code>uv venv &amp;&amp; uv pip install anthropic</code>. Optional — plain venv works fine for this course,
+    and every command here works with either.
+  </div>
+
+  <h2>Step 2 — Install what you'll need</h2>
+  <pre data-lang="bash"><code>pip install anthropic openai python-dotenv pydantic httpx
+pip install jupyter pandas numpy scikit-learn matplotlib</code></pre>
+  <p>Then freeze it, so the environment is reproducible — a habit that matters the moment anyone else runs your code:</p>
+  <pre data-lang="bash"><code>pip freeze > requirements.txt</code></pre>
+
+  <h2>Step 3 — Get an API key, and don't leak it</h2>
+  <p>
+    An <strong>API key</strong> is a password that spends your money. Treat it exactly like a credit card number.
+    Get one from <a href="https://platform.claude.com" target="_blank" rel="noopener">console.anthropic.com</a>
+    (and optionally <a href="https://platform.openai.com" target="_blank" rel="noopener">platform.openai.com</a>).
+  </p>
+
+  <p>Store it in a <code>.env</code> file — a plain text file of environment variables that never gets committed:</p>
+  <div class="codeblock"><div class="cb-head"><span>.env</span></div><pre><code>ANTHROPIC_API_KEY=sk-ant-your-key-here
+OPENAI_API_KEY=sk-your-key-here</code></pre></div>
+
+  <p>Immediately create a <code>.gitignore</code>, <em>before</em> your first commit:</p>
+  <div class="codeblock"><div class="cb-head"><span>.gitignore</span></div><pre><code>.env
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+data/raw/</code></pre></div>
+
+  <div class="note danger">
+    <span class="label">The mistake that ends badly</span>
+    Never paste a key directly into a <code>.py</code> file or a notebook cell. Keys committed to GitHub are
+    scraped by bots <strong>within minutes</strong> — this is automated and constant, not a theoretical risk.
+    If you ever do commit one: revoke it in the console first, then worry about cleaning git history.
+    Rotating the key is what actually protects you; deleting the commit does not.
+  </div>
+
+  <h2>Step 4 — Set a spend cap before you write any code</h2>
+  <p>
+    Do this now, not later. In the provider console, set a monthly budget limit and a usage alert.
+    Both Anthropic and OpenAI support hard caps.
+  </p>
+  <p>Realistically, what does learning cost? Rough orders of magnitude:</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Activity</th><th>Typical cost</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Working through this course's examples</td><td>a few dollars total</td><td>Short prompts, small models, and you'll cache aggressively from Track 3 onward.</td></tr>
+      <tr><td>Building the RAG capstone</td><td>$5–15</td><td>Embedding a document corpus once is cheap; re-embedding it forty times because of a bug is not.</td></tr>
+      <tr><td>An agent loop with a bug in it</td><td><strong>$50+ in an hour</strong></td><td>This is the real risk. An agent that loops calls the model forever. Always set a max-steps limit.</td></tr>
+      <tr><td>Video generation (Track 3B)</td><td>varies wildly</td><td>Priced per second of output. Storyboard on cheap images first — Track 3B covers how to keep this sane.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="label">Set a hard cap, not just an alert</span>
+    An alert tells you after the money is gone. A cap stops it. The one line in your provider console is worth more
+    than any amount of careful coding.
+  </div>
+
+  <h2>How the pieces fit together</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Local development setup: virtual environment containing your code and a wrapper, reading secrets from a gitignored env file, calling a provider API with a spend cap">
+      <defs><marker id="a01" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:11px;font-weight:645} .dgm .s{font-size:9.7px} .dgm .grp{font-size:9.5px;letter-spacing:.09em;text-transform:uppercase}</style>
+
+      <rect class="box" x="14" y="34" width="330" height="176" rx="10"/>
+      <text x="28" y="54" class="grp mut">your machine · .venv</text>
+
+      <rect class="box" x="30" y="66" width="140" height="42" rx="7"/>
+      <text x="42" y="84" class="h">your code</text><text x="42" y="99" class="s mut">scripts, notebooks</text>
+      <path class="ln" d="M172 87 H196" marker-end="url(#a01)"/>
+
+      <rect class="box-a" x="198" y="66" width="130" height="42" rx="7"/>
+      <text x="210" y="84" class="h">llm.py</text><text x="210" y="99" class="s mut">retries · cost · logging</text>
+
+      <rect class="box" x="30" y="130" width="140" height="60" rx="7" stroke-dasharray="4 3"/>
+      <text x="42" y="150" class="h">.env</text>
+      <text x="42" y="166" class="s mut">API keys</text>
+      <text x="42" y="182" class="s mut">gitignored — never committed</text>
+      <path class="ln" d="M172 152 H240 V112" marker-end="url(#a01)"/>
+
+      <path class="ln" d="M346 87 H420" marker-end="url(#a01)"/>
+      <text x="352" y="80" class="s mut">HTTPS</text>
+
+      <rect class="box-a" x="424" y="52" width="150" height="70" rx="9"/>
+      <text x="436" y="74" class="h">Provider API</text>
+      <text x="436" y="92" class="s mut">the model runs here,</text>
+      <text x="436" y="108" class="s mut">not on your laptop</text>
+
+      <rect class="box" x="424" y="140" width="150" height="56" rx="9" stroke="var(--bad)"/>
+      <text x="436" y="162" class="h">⛔ Spend cap</text>
+      <text x="436" y="180" class="s mut">set this BEFORE any code</text>
+      <path class="ln" d="M499 138 V126" marker-end="url(#a01)"/>
+
+      <rect class="box" x="596" y="52" width="130" height="70" rx="9" stroke-dasharray="4 3"/>
+      <text x="608" y="74" class="h">⚠ Data leaves</text>
+      <text x="608" y="92" class="s mut">your machine here.</text>
+      <text x="608" y="108" class="s mut">Never real PHI.</text>
+      <path class="ln" d="M578 87 H594"/>
+
+      <text x="14" y="236" class="s mut">Everything on this page builds one of these five boxes. The two dashed ones are the ones people skip, and both are security decisions.</text>
+    </svg>
+    <figcaption>The wrapper in the middle is what makes the rest of the course possible — one place for retries, cost tracking and the model name.</figcaption>
+  </figure>
+
+  <h2>Step 5 — Your first call</h2>
+  <p>Create <code>hello_ai.py</code>:</p>
+
+  <div class="codeblock"><div class="cb-head"><span>hello_ai.py</span></div><pre><code>import os
+from dotenv import load_dotenv
+from anthropic import Anthropic
+
+load_dotenv()                       # reads .env into environment variables
+client = Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+
+response = client.messages.create(
+    model="claude-sonnet-4-5",      # see note below about model names
+    max_tokens=300,
+    system="You are a concise technical explainer. Never use bullet points.",
+    messages=[
+        {"role": "user", "content": "Explain what an API key is to a nurse, in three sentences."}
+    ],
+)
+
+print(response.content[0].text)
+print("---")
+print("input tokens :", response.usage.input_tokens)
+print("output tokens:", response.usage.output_tokens)</code></pre></div>
+
+  <pre data-lang="bash"><code>python hello_ai.py</code></pre>
+  <div class="output">An API key is a long secret string that identifies your application to a service, in the same way your
+badge identifies you at the hospital door. Anyone holding it can use the service as if they were you,
+and the charges land on your account. That's why it lives in a private file and never gets shared or
+emailed.
+---
+input tokens : 38
+output tokens: 71</div>
+
+  <p>
+    Your exact wording will differ every time — that's not a bug, it's the model being probabilistic.
+    Track 3 covers <code>temperature</code>, the dial that controls it.
+  </p>
+
+  <div class="note">
+    <span class="label">About model names <small>(checked July 2026 — re-check before relying on it)</small></span>
+    Model identifiers change every few months and are the fastest-rotting detail in any AI course.
+    If a call fails with an unknown-model error, list what your account can actually use rather than guessing:
+    <code>client.models.list()</code> for Anthropic, or the models page in the console. Everything else on this
+    page stays valid regardless of which model you pick.
+  </div>
+
+  <h3>The same call, OpenAI</h3>
+  <p>Worth doing once, so provider APIs feel like interchangeable plumbing rather than magic:</p>
+  <div class="codeblock"><div class="cb-head"><span>hello_openai.py</span></div><pre><code>import os
+from dotenv import load_dotenv
+from openai import OpenAI
+
+load_dotenv()
+client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
+
+response = client.chat.completions.create(
+    model="gpt-4.1-mini",
+    max_tokens=300,
+    messages=[
+        {"role": "system", "content": "You are a concise technical explainer. Never use bullet points."},
+        {"role": "user", "content": "Explain what an API key is to a nurse, in three sentences."},
+    ],
+)
+
+print(response.choices[0].message.content)
+print("tokens:", response.usage.prompt_tokens, "in /", response.usage.completion_tokens, "out")</code></pre></div>
+
+  <p>
+    Notice the differences: Anthropic takes <code>system</code> as its own parameter, OpenAI puts it in the messages
+    list; the response objects are shaped differently. Everything else is the same idea. Once you've seen both,
+    every other provider's SDK is guessable.
+  </p>
+
+  <h2>Step 6 — A reusable wrapper (do this once, use it forever)</h2>
+  <p>
+    Don't scatter raw API calls through your project. One thin wrapper gives you retries, cost tracking and a
+    single place to swap models — and it's the difference between prototype code and code an engineering team
+    will adopt.
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>llm.py</span></div><pre><code>"""Minimal LLM wrapper: retries, timing, and cost accounting in one place."""
+import os, time, logging
+from dotenv import load_dotenv
+from anthropic import Anthropic, APIStatusError, APIConnectionError
+
+load_dotenv()
+log = logging.getLogger(__name__)
+_client = Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+
+# USD per million tokens. Verify against the current pricing page — these move.
+PRICES = {
+    "claude-sonnet-4-5": {"in": 3.00, "out": 15.00},
+    "claude-haiku-4-5":  {"in": 1.00, "out": 5.00},
+}
+
+_spend = {"usd": 0.0, "calls": 0}
+
+
+def ask(prompt, *, system=None, model="claude-sonnet-4-5",
+        max_tokens=1000, temperature=0.0, retries=3):
+    """Send one prompt, return the text. Retries transient failures."""
+    for attempt in range(retries):
+        try:
+            t0 = time.time()
+            kwargs = dict(model=model, max_tokens=max_tokens,
+                          temperature=temperature,
+                          messages=[{"role": "user", "content": prompt}])
+            if system:
+                kwargs["system"] = system
+            r = _client.messages.create(**kwargs)
+            elapsed = time.time() - t0
+
+            p = PRICES.get(model, {"in": 0, "out": 0})
+            cost = (r.usage.input_tokens * p["in"] +
+                    r.usage.output_tokens * p["out"]) / 1_000_000
+            _spend["usd"] += cost
+            _spend["calls"] += 1
+            log.info("%s %.1fs $%.5f (%d in / %d out)", model, elapsed, cost,
+                     r.usage.input_tokens, r.usage.output_tokens)
+            return r.content[0].text
+
+        except (APIConnectionError, APIStatusError) as e:
+            # 429 = rate limited, 5xx = their problem. Both are worth retrying.
+            status = getattr(e, "status_code", None)
+            if attempt == retries - 1 or (status and status < 500 and status != 429):
+                raise
+            wait = 2 ** attempt
+            log.warning("call failed (%s), retrying in %ss", status or type(e).__name__, wait)
+            time.sleep(wait)
+
+
+def spend_report():
+    return f"{_spend['calls']} calls, ${_spend['usd']:.4f} total"
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    print(ask("Name three risks of deploying an LLM in a hospital. One line each."))
+    print("\n" + spend_report())</code></pre></div>
+
+  <pre data-lang="bash"><code>python llm.py</code></pre>
+  <div class="output">claude-sonnet-4-5 2.1s $0.00119 (28 in / 74 out)
+Hallucinated clinical detail presented with total confidence, which a busy clinician may not catch.
+Protected health information leaving the trusted boundary through prompts, logs, or a third-party API.
+Silent quality drift as clinical guidelines change while the model's behaviour stays frozen.
+
+1 calls, $0.0011 total</div>
+
+  <div class="note key">
+    <span class="label">Why this small file matters</span>
+    Three things happen here that never happen in tutorial code: failures are <strong>retried with backoff</strong>,
+    every call is <strong>priced and logged</strong>, and the model name lives in <strong>one place</strong>.
+    When someone asks "what would it cost at 10,000 requests a day?" you multiply a number you already have,
+    instead of guessing. You'll extend this file in Track 5 with caching and tracing.
+  </div>
+
+  <h2>Step 7 — Jupyter, and when not to use it</h2>
+  <pre data-lang="bash"><code>jupyter lab</code></pre>
+  <p>
+    Notebooks are excellent for exploring — you can inspect a variable, tweak a prompt, and re-run one cell.
+    They're poor for anything that must run twice the same way, because cells can be executed out of order and
+    the state you see may not be reproducible.
+  </p>
+  <div class="note">
+    <span class="label">The rule this course follows</span>
+    <strong>Explore in a notebook, ship in a <code>.py</code> file.</strong> Anything the capstone depends on lives in
+    a module with a function you can import and test. Notebooks that quietly become production systems are one of
+    the most common reasons a POC never converts.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Forgetting to activate the venv.</strong> Symptom: <code>ModuleNotFoundError</code> for something you
+      definitely installed. Look for <code>(.venv)</code> in your prompt.</li>
+    <li><strong><code>.env</code> not being read.</strong> <code>load_dotenv()</code> looks in the current working directory.
+      Running the script from a different folder silently finds nothing. Use <code>load_dotenv(override=True)</code>
+      while debugging, and print the first 8 characters of the key to confirm it loaded.</li>
+    <li><strong>Committing the key.</strong> Write <code>.gitignore</code> before <code>git init</code>, not after.</li>
+    <li><strong>No spend cap.</strong> Take the two minutes. Every experienced person has one story about this.</li>
+    <li><strong>Hardcoding a model name in twenty files.</strong> Then a deprecation lands and you're doing archaeology.</li>
+  </ul>
+
+  <h2>Limits — what this setup won't cover</h2>
+  <ul>
+    <li><strong>It's single-user and local.</strong> No secret manager, no key rotation, no per-user quotas. Fine for
+      learning, unacceptable in production — <a href="s36.html">Stage 36</a> replaces all of it.</li>
+    <li><strong>The retry logic is naive.</strong> No jitter, no circuit breaker, no distinction between "retry this
+      request" and "back off globally". Good enough for a laptop, not for concurrent load.</li>
+    <li><strong>Cost tracking is in-memory.</strong> It resets when the process exits. Track 5 replaces it with proper
+      tracing that persists.</li>
+    <li><strong>Sending data to a hosted API means it leaves your machine.</strong> Never put real patient data through
+      this setup. All course examples use synthetic data for exactly this reason.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Create the <code>careassist/</code> project folder with a venv, <code>.gitignore</code>, <code>requirements.txt</code>,
+    <code>.env</code> (not committed) and <code>llm.py</code> from above. Add a <code>DECISIONS.md</code> file and write
+    your first entry: which provider you chose and why. That file will be several pages long by Track 7 — and it is
+    the single most useful thing you can bring to an interview.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Break it deliberately</summary>
+    <p>Change the key in <code>.env</code> to nonsense and run <code>llm.py</code>. Read the error carefully.
+       Now set it back and set <code>max_tokens=5</code>. What happens to the answer? (It gets cut off mid-sentence —
+       the model doesn't know to be brief, it just stops. This surprises people in production constantly.)</p>
+  </details>
+  <details>
+    <summary>2. Temperature experiment</summary>
+    <p>Call <code>ask()</code> five times with the same prompt at <code>temperature=0.0</code>, then five times at
+       <code>1.0</code>. Compare. Then explain in one sentence why extraction tasks use 0 and brainstorming uses higher.</p>
+  </details>
+  <details>
+    <summary>3. Cost projection</summary>
+    <p>Using the numbers <code>llm.py</code> prints, calculate the monthly cost of running that same prompt
+       10,000 times a day. Then work out what it would cost with a model priced at a third as much.
+       This arithmetic is a genuine interview question — practise doing it out loud.</p>
+  </details>
+  <details>
+    <summary>4. Add a guard</summary>
+    <p>Extend <code>ask()</code> so it raises an exception if <code>_spend["usd"]</code> exceeds a limit you pass in.
+       This tiny guard is what stops a runaway agent loop in Track 4 from emptying your account overnight.</p>
+  </details>
+  <details>
+    <summary>5. Two providers, one function</summary>
+    <p>Add a <code>provider="anthropic"|"openai"</code> argument to <code>ask()</code> so the rest of your code never
+       knows which one it's talking to. You've just built the foundation of the model-routing pattern
+       from <a href="s17.html">Stage 17</a>.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s01"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How do you manage API keys and secrets in an AI project?"</summary>
+    <p>Locally, environment variables loaded from a <code>.env</code> that's gitignored — never in source, never in a notebook cell.
+       In production, a managed secret store (Azure Key Vault, AWS Secrets Manager) injected at runtime, with rotation
+       and per-environment keys so a compromised staging key can't touch production data. I'd also add secret scanning
+       in CI, because the failure mode is a human mistake, not a design flaw. And if a key does leak, the first action
+       is revocation — cleaning git history is secondary and doesn't undo the exposure.</p>
+  </details>
+  <details>
+    <summary>"How would you keep LLM costs under control?"</summary>
+    <p>Measure first — every call logged with token counts and a computed cost, so I'm optimizing facts rather than
+       hunches. Then in rough order of payoff: prompt caching for any repeated prefix like a system prompt or retrieved
+       context; routing cheap requests to a smaller model and escalating only when needed; trimming the prompt,
+       since retrieved context is usually the largest and most wasteful part; and hard limits — max tokens, max agent
+       steps, per-user quotas — so a bug can't produce an unbounded bill. The controls matter as much as the
+       optimizations, because the expensive incidents are almost always loops, not inefficiency.</p>
+  </details>
+  <details>
+    <summary>"Why not just develop in notebooks?"</summary>
+    <p>Notebooks are the right tool for exploration and a bad one for anything that has to run reliably twice.
+       Cells can run out of order, so the state you're looking at may not be reproducible from the top; they're
+       painful to diff and review; and they don't import cleanly into tests or a service. My rule is explore in a
+       notebook, then move anything the system depends on into a module with a function and a test. That
+       discipline is a big part of why a POC converts instead of being rewritten.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>Virtual environment created and activating cleanly</span></li>
+    <li><input type="checkbox" data-check="c2"><span>API key in <code>.env</code>, <code>.env</code> in <code>.gitignore</code></span></li>
+    <li><input type="checkbox" data-check="c3"><span>A hard spend cap set in the provider console</span></li>
+    <li><input type="checkbox" data-check="c4"><span>First API call returned real text</span></li>
+    <li><input type="checkbox" data-check="c5"><span><code>llm.py</code> wrapper working, printing tokens and cost</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can explain why a runaway agent loop is the real cost risk</span></li>
+    <li><input type="checkbox" data-check="c7"><span><code>careassist/</code> project folder and <code>DECISIONS.md</code> created</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s01.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

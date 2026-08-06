@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multimodal foundations: how diffusion works</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s19">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t3b.html">🎬 Track 3B · Multimodal &amp; Creative Generation</a></div>
+  <h1>Multimodal foundations: how diffusion works</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Image and video models start with pure noise and repeatedly remove a little of it, guided by your prompt —
+    and once you picture that, every quirk of image prompting stops being mysterious.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    The job description says "evaluate emerging AI frameworks, platforms, and technology stacks". Multimodal is the
+    fastest-moving part of that, and it's where you'll be asked "could we use this?" most often.
+    But there's a more practical reason to understand the mechanism: <strong>image and video models fail completely
+    differently from language models</strong>, and if you reason about them as if they were LLMs, your architecture
+    and your cost estimates will both be wrong.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=How%20diffusion%20models%20work%20explained" target="_blank" rel="noopener">Search: <em>"How diffusion models work explained"</em> — try Computerphile or Two Minute Papers</a></div>
+      <div class="w-why">A visual explanation of the noise-removal process lands far better than text. Watch one before reading on.</div>
+      <div class="w-meta">~15 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=Stable%20Diffusion%20explained%20latent%20space" target="_blank" rel="noopener">Search: <em>"Stable Diffusion explained latent space"</em></a></div>
+      <div class="w-why">The latent-space idea is the one that explains why these models are fast enough to be practical. Worth a dedicated video.</div>
+      <div class="w-meta">~20 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://arxiv.org/abs/2112.10752" target="_blank" rel="noopener">High-Resolution Image Synthesis with Latent Diffusion Models</a></div>
+      <div class="w-why">The Stable Diffusion paper. Read the abstract and figure 3 — you don't need the maths, you need the architecture picture.</div>
+      <div class="w-meta">paper</div>
+    </div></li>
+  </ul>
+
+  <h2>The core idea: sculpting from noise</h2>
+  <p>
+    Training works by taking real images and adding noise, step by step, until they're static. The model learns to
+    reverse one step of that — to look at a slightly noisy image and predict what the noise was.
+    Generation then runs that in reverse from pure static.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Diffusion process: pure noise progressively denoised over steps into a coherent image, guided by the text prompt at every step">
+      <defs><marker id="a19" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:11.5px;font-weight:650} .dgm .s{font-size:10px} .dgm .st{font-size:9.5px}</style>
+
+      <text x="14" y="20" class="h">Generation — 30 or so denoising steps</text>
+
+      <rect x="14" y="34" width="76" height="76" rx="6" fill="var(--bg-sunken)" stroke="var(--border-strong)"/>
+      <g opacity=".85">
+        <circle cx="30" cy="52" r="2.4" fill="var(--fg-muted)"/><circle cx="58" cy="44" r="2" fill="var(--fg-muted)"/>
+        <circle cx="72" cy="66" r="2.6" fill="var(--fg-muted)"/><circle cx="38" cy="82" r="2.2" fill="var(--fg-muted)"/>
+        <circle cx="66" cy="94" r="2" fill="var(--fg-muted)"/><circle cx="46" cy="64" r="2.5" fill="var(--fg-muted)"/>
+        <circle cx="24" cy="98" r="2.1" fill="var(--fg-muted)"/><circle cx="80" cy="40" r="2.3" fill="var(--fg-muted)"/>
+      </g>
+      <text x="26" y="126" class="st mut">step 0 · noise</text>
+
+      <path class="ln" d="M94 72 H118" marker-end="url(#a19)"/>
+      <rect x="122" y="34" width="76" height="76" rx="6" fill="var(--bg-sunken)" stroke="var(--border-strong)"/>
+      <ellipse cx="160" cy="72" rx="26" ry="30" fill="var(--fg-faint)" opacity=".3"/>
+      <g opacity=".5">
+        <circle cx="136" cy="50" r="2.2" fill="var(--fg-muted)"/><circle cx="184" cy="90" r="2" fill="var(--fg-muted)"/>
+        <circle cx="176" cy="46" r="2.1" fill="var(--fg-muted)"/><circle cx="132" cy="96" r="2" fill="var(--fg-muted)"/>
+      </g>
+      <text x="128" y="126" class="st mut">step 10 · a shape</text>
+
+      <path class="ln" d="M202 72 H226" marker-end="url(#a19)"/>
+      <rect x="230" y="34" width="76" height="76" rx="6" fill="var(--bg-sunken)" stroke="var(--border-strong)"/>
+      <ellipse cx="268" cy="64" rx="18" ry="21" fill="var(--fg-faint)" opacity=".55"/>
+      <rect x="252" y="84" width="32" height="22" rx="4" fill="var(--fg-faint)" opacity=".45"/>
+      <text x="236" y="126" class="st mut">step 20 · structure</text>
+
+      <path class="ln" d="M310 72 H334" marker-end="url(#a19)"/>
+      <rect x="338" y="34" width="76" height="76" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <circle cx="376" cy="60" r="15" fill="var(--accent)" opacity=".65"/>
+      <rect x="360" y="80" width="32" height="24" rx="4" fill="var(--accent)" opacity=".5"/>
+      <circle cx="371" cy="57" r="2" fill="var(--bg-elev)"/><circle cx="381" cy="57" r="2" fill="var(--bg-elev)"/>
+      <text x="344" y="126" class="st mut">step 30 · image</text>
+
+      <rect class="box-a" x="450" y="34" width="272" height="46" rx="8"/>
+      <text x="464" y="54" class="h">Your prompt steers EVERY step</text>
+      <text x="464" y="70" class="s mut">It nudges each denoise toward matching the text</text>
+
+      <path class="ln" d="M586 82 V96 H376 " stroke-dasharray="3 3"/>
+      <path class="ln" d="M586 96 H268" stroke-dasharray="3 3"/>
+      <path class="ln" d="M586 96 H160" stroke-dasharray="3 3"/>
+
+      <text x="14" y="168" class="h">Why this explains so much:</text>
+      <text x="14" y="190" class="s mut">• <tspan font-weight="650">Same prompt, different result</tspan> — the starting noise differs. Fix it with a seed and you get reproducibility.</text>
+      <text x="14" y="210" class="s mut">• <tspan font-weight="650">More steps ≈ more refinement</tspan>, with diminishing returns. 30 is usually plenty; 150 is usually waste.</text>
+      <text x="14" y="230" class="s mut">• <tspan font-weight="650">Global composition settles early</tspan>, fine detail late. That's why big layout changes need a new seed, not more steps.</text>
+    </svg>
+    <figcaption>The prompt doesn't describe a target the model draws. It's a force applied at every step of a noise-removal process.</figcaption>
+  </figure>
+
+  <h2>Latent space: why it's fast enough to be practical</h2>
+  <p>
+    Doing all that denoising on a full-resolution image would be enormously expensive. Modern systems work in
+    <strong>latent space</strong>: a compressed representation, maybe 64×64 instead of 1024×1024, where the numbers
+    encode meaning rather than pixels. Denoise there, then decode to pixels once at the end.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 720 170" role="img" aria-label="Encoder compresses to latent space where denoising happens, then a decoder expands back to full resolution pixels">
+      <defs><marker id="a19b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:11px;font-weight:640} .dgm .s{font-size:9.8px}</style>
+      <rect class="box" x="14" y="46" width="110" height="56" rx="8"/>
+      <text x="26" y="68" class="h">Text prompt</text><text x="26" y="86" class="s mut">→ text encoder</text>
+      <path class="ln" d="M126 74 H160" marker-end="url(#a19b)"/>
+
+      <rect class="box-a" x="164" y="34" width="230" height="80" rx="10"/>
+      <text x="178" y="56" class="h">LATENT SPACE — 64×64</text>
+      <text x="178" y="74" class="s mut">all 30 denoising steps happen here</text>
+      <text x="178" y="92" class="s mut">~48× fewer values than full pixels</text>
+      <text x="178" y="108" class="s mut">this is what makes it affordable</text>
+
+      <path class="ln" d="M396 74 H430" marker-end="url(#a19b)"/>
+      <rect class="box" x="434" y="46" width="120" height="56" rx="8"/>
+      <text x="446" y="68" class="h">Decoder</text><text x="446" y="86" class="s mut">latent → pixels, once</text>
+      <path class="ln" d="M556 74 H590" marker-end="url(#a19b)"/>
+      <rect class="box-a" x="594" y="46" width="112" height="56" rx="8"/>
+      <text x="606" y="68" class="h">1024×1024</text><text x="606" y="86" class="s mut">final image</text>
+
+      <text x="14" y="150" class="s mut">Practical consequence: upscaling afterwards is far cheaper than generating large. Draft small, upscale the keepers.</text>
+    </svg>
+    <figcaption>Latent diffusion is the trick that took image generation from research to something you can run at scale.</figcaption>
+  </figure>
+
+  <h2>Why video is a much harder problem</h2>
+  <p>
+    A video is not a sequence of independently generated images. Generate 120 frames separately and you get 120
+    slightly different people wearing 120 slightly different jackets. The entire difficulty is
+    <strong>temporal consistency</strong>.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 720 230" role="img" aria-label="Independent frame generation produces flicker; video models attend across frames to stay consistent">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.8px}</style>
+      <text x="14" y="20" class="h">❌ Frames generated independently</text>
+      <g>
+        <rect x="14" y="30" width="52" height="44" rx="4" class="box"/><circle cx="40" cy="46" r="9" fill="var(--fg-faint)" opacity=".7"/><rect x="31" y="58" width="18" height="12" rx="2" fill="var(--bad)" opacity=".55"/>
+        <rect x="72" y="30" width="52" height="44" rx="4" class="box"/><circle cx="98" cy="45" r="10" fill="var(--fg-faint)" opacity=".7"/><rect x="88" y="58" width="20" height="12" rx="2" fill="var(--warn)" opacity=".55"/>
+        <rect x="130" y="30" width="52" height="44" rx="4" class="box"/><circle cx="156" cy="47" r="8.5" fill="var(--fg-faint)" opacity=".7"/><rect x="147" y="59" width="17" height="11" rx="2" fill="var(--bad)" opacity=".4"/>
+        <rect x="188" y="30" width="52" height="44" rx="4" class="box"/><circle cx="214" cy="44" r="10" fill="var(--fg-faint)" opacity=".7"/><rect x="203" y="57" width="21" height="13" rx="2" fill="var(--ok)" opacity=".5"/>
+      </g>
+      <text x="252" y="46" class="s mut">Jacket colour changes. Face drifts.</text>
+      <text x="252" y="62" class="s mut">Background boils. This is "flicker".</text>
+
+      <text x="14" y="112" class="h">✅ A video model attends across frames</text>
+      <g>
+        <rect x="14" y="122" width="52" height="44" rx="4" class="box-a"/><circle cx="40" cy="46" r="9" fill="var(--accent)" opacity=".6" transform="translate(0,92)"/><rect x="31" y="150" width="18" height="12" rx="2" fill="var(--accent)" opacity=".55"/>
+        <rect x="72" y="122" width="52" height="44" rx="4" class="box-a"/><circle cx="99" cy="138" r="9" fill="var(--accent)" opacity=".6"/><rect x="90" y="150" width="18" height="12" rx="2" fill="var(--accent)" opacity=".55"/>
+        <rect x="130" y="122" width="52" height="44" rx="4" class="box-a"/><circle cx="158" cy="138" r="9" fill="var(--accent)" opacity=".6"/><rect x="149" y="150" width="18" height="12" rx="2" fill="var(--accent)" opacity=".55"/>
+        <rect x="188" y="122" width="52" height="44" rx="4" class="box-a"/><circle cx="217" cy="138" r="9" fill="var(--accent)" opacity=".6"/><rect x="208" y="150" width="18" height="12" rx="2" fill="var(--accent)" opacity=".55"/>
+      </g>
+      <path class="ln" d="M40 176 H226" stroke-dasharray="3 3"/>
+      <text x="252" y="138" class="s mut">Each frame is generated with awareness</text>
+      <text x="252" y="154" class="s mut">of the others — which is why video models</text>
+      <text x="252" y="170" class="s mut">cost far more and produce short clips.</text>
+
+      <text x="14" y="212" class="s mut">Consequence for you: <tspan font-weight="650">consistency ACROSS separate clips is still your problem</tspan>, not the model's. See Stage 21.</text>
+    </svg>
+    <figcaption>Attending across frames is expensive, which is why clips are short and priced per second rather than per image.</figcaption>
+  </figure>
+
+  <h2>The modality map</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Modality</th><th>Typical mechanism</th><th>Priced by</th><th>Iteration speed</th><th>Hardest part</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Text (LLM)</strong></td><td>Autoregressive next-token</td><td>token</td><td>seconds</td><td>Factual grounding</td></tr>
+      <tr><td><strong>Image</strong></td><td>Diffusion in latent space</td><td>image (and resolution)</td><td>~5–20 s</td><td>Consistency across images; text inside images</td></tr>
+      <tr><td><strong>Video</strong></td><td>Diffusion with temporal attention</td><td><strong>second of output</strong></td><td>minutes</td><td>Temporal consistency; cost of iteration</td></tr>
+      <tr><td><strong>Speech (TTS)</strong></td><td>Usually autoregressive audio tokens</td><td>character or second</td><td>seconds</td><td>Prosody, emphasis, pacing</td></tr>
+      <tr><td><strong>Music</strong></td><td>Diffusion or autoregressive</td><td>second</td><td>~30 s</td><td>Structure over time; loop points</td></tr>
+      <tr><td><strong>Vision understanding (VLM)</strong></td><td>Image encoder feeding an LLM</td><td>token (images cost tokens)</td><td>seconds</td><td>Dense tables, fine detail, spatial reasoning</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note key">
+    <span class="label">The line that changes your architecture</span>
+    <strong>Video is priced per second of output and takes minutes per attempt.</strong> That single fact means you
+    cannot iterate on video the way you iterate on text. The entire workflow in <a href="s22.html">Stage 22</a> is
+    built around it: settle everything you can on cheap images first, and only commit to video when the shot is
+    already decided.
+  </div>
+
+  <h2>Text-to-image, image-to-image, inpainting</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 720 200" role="img" aria-label="Three generation modes: text to image starts from noise, image to image starts from partly noised input, inpainting only regenerates a masked region">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.6px}</style>
+
+      <text x="14" y="20" class="h">Text → image</text>
+      <rect x="14" y="30" width="48" height="48" rx="5" class="box"/>
+      <text x="22" y="58" class="s mut">noise</text>
+      <text x="70" y="58" class="s mut">→ full control, no starting point, most variety</text>
+
+      <text x="14" y="104" class="h">Image → image  <tspan class="s mut">(denoise strength 0.3–0.7)</tspan></text>
+      <rect x="14" y="114" width="48" height="48" rx="5" class="box-a"/>
+      <circle cx="38" cy="132" r="8" fill="var(--accent)" opacity=".5"/>
+      <text x="70" y="132" class="s mut">→ keeps composition, changes style. Low strength = subtle,</text>
+      <text x="70" y="148" class="s mut">   high strength = barely related to the input.</text>
+
+      <text x="380" y="20" class="h">Inpainting</text>
+      <rect x="380" y="30" width="48" height="48" rx="5" class="box-a"/>
+      <circle cx="404" cy="48" r="8" fill="var(--accent)" opacity=".5"/>
+      <rect x="388" y="58" width="20" height="14" rx="2" fill="var(--bad)" opacity=".4" stroke="var(--bad)" stroke-dasharray="2 2"/>
+      <text x="436" y="48" class="s mut">→ only the masked region regenerates.</text>
+      <text x="436" y="64" class="s mut">   Everything else is untouched, exactly.</text>
+      <text x="436" y="80" class="s mut">   The precision tool: fix one hand, swap</text>
+      <text x="436" y="96" class="s mut">   one object, remove one distraction.</text>
+
+      <text x="380" y="132" class="h">Outpainting</text>
+      <text x="380" y="150" class="s mut">→ extend beyond the frame. Useful for changing aspect</text>
+      <text x="380" y="166" class="s mut">   ratio without re-rolling the whole image.</text>
+
+      <text x="14" y="190" class="s mut">Most professional work is text-to-image once, then image-to-image and inpainting to converge. Rarely one-shot.</text>
+    </svg>
+    <figcaption>Beginners re-roll the whole prompt when one detail is wrong. The skill is knowing which of these four modes fixes it.</figcaption>
+  </figure>
+
+  <h2>Why models struggle with text inside images</h2>
+  <p>
+    A recurring question, and the answer illuminates the mechanism. Diffusion models generate all regions of the
+    image roughly together, refining detail late. Letterforms are a global constraint — "PHARMACY" is only correct if
+    eight specific shapes appear in one specific order — but the model is working locally and stochastically.
+    So you get letter-like shapes that don't quite spell anything.
+  </p>
+  <div class="note tip">
+    <span class="label">The practical answer</span>
+    Newer models handle short text far better than earlier ones, but for anything that must be exactly right —
+    a brand name, a price, a URL — <strong>generate the image without text and composite the text afterwards</strong>
+    in a design tool or with code. This is what production pipelines do, and it's a good instinct generally:
+    use the generative model for what only it can do, and deterministic tools for everything else.
+  </div>
+
+  <h2>What "quality" means in each modality</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th></th><th>You evaluate</th><th>You cannot evaluate with</th></tr></thead>
+    <tbody>
+      <tr><td>Image</td><td>Prompt adherence, style consistency across a set, artefact rate (hands, text, extra limbs), usability without editing</td><td>A single quality score. "Good image" isn't measurable; "matches the brief" is.</td></tr>
+      <tr><td>Video</td><td>Temporal consistency, motion plausibility, whether the subject stays the same person, artefact rate per second</td><td>Frame-level image metrics — they miss flicker entirely.</td></tr>
+      <tr><td>Speech</td><td>Intelligibility, correct emphasis, pacing, whether re-listening is needed</td><td>Waveform similarity to a reference.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>
+    In all three, the honest primary metric is the same one from <a href="s08.html">Stage 8</a>:
+    <strong>acceptance rate — what fraction of generations are usable without regenerating?</strong>
+    It's the number that predicts both your cost and your timeline.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Reasoning about image models as if they were LLMs.</strong> No context window, no chain-of-thought,
+      no tool calling. Different failure modes, different economics.</li>
+    <li><strong>Cranking up the step count.</strong> Diminishing returns after ~30; you're paying for nothing.</li>
+    <li><strong>Re-rolling the whole prompt to fix one detail.</strong> That's what inpainting is for.</li>
+    <li><strong>Not recording seeds.</strong> You'll produce something great and be unable to get near it again.</li>
+    <li><strong>Generating text inside images for production.</strong> Composite it instead.</li>
+    <li><strong>Estimating video cost like image cost.</strong> Per second of output, minutes per attempt — the
+      economics are an order of magnitude apart and it wrecks budgets.</li>
+  </ul>
+
+  <h2>Limits of this page</h2>
+  <ul>
+    <li><strong>Simplified mechanics.</strong> Real architectures involve schedulers, guidance scales, cross-attention
+      and much else. The picture here is enough to prompt well and reason about cost, not to build one.</li>
+    <li><strong>Model-specific details will date fast.</strong> The mechanism is stable; capabilities are not.
+      Re-check anything specific before quoting it.</li>
+    <li><strong>Not all image models are diffusion.</strong> Other approaches exist and some newer systems are
+      hybrids. Diffusion is the useful default mental model.</li>
+    <li><strong>No fine-tuning depth here.</strong> LoRAs and style adapters get covered practically in
+      <a href="s20.html">Stage 20</a>.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Create <code>careassist/studio/</code> and a <code>LOG.md</code>. Generate the same prompt five times without a
+    fixed seed, then five times with one — paste both sets side by side and write one line on what that proves.
+    Then take one generated image and use image-to-image at strengths 0.2, 0.5 and 0.8, and inpaint one small region.
+    You now have a physical feel for the four modes, which is worth more than any amount of reading about them.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Watch composition settle</summary>
+    <p>If your tool exposes intermediate steps, save the image at steps 5, 10, 20 and 30. Watch layout appear
+       early and detail arrive late. This is why "move the subject to the left" needs a new generation, not more
+       steps — and seeing it removes a lot of confusion.</p>
+  </details>
+  <details>
+    <summary>2. Find the step-count elbow</summary>
+    <p>Generate the same prompt and seed at 10, 20, 30, 50 and 100 steps. Note where you stop being able to tell
+       the difference, and what each costs. Then stop paying for steps beyond it.</p>
+  </details>
+  <details>
+    <summary>3. Seed discipline</summary>
+    <p>Fix a seed and vary only one word of the prompt at a time. This isolates what each word contributes —
+       the single most useful habit for learning image prompting, and impossible without seed control.</p>
+  </details>
+  <details>
+    <summary>4. Try the text problem yourself</summary>
+    <p>Ask for a shop sign reading "CARE PHARMACY" ten times. Count how many are exactly right. Then generate the
+       scene with a blank sign and composite the text. Compare the effort and the result.</p>
+  </details>
+  <details>
+    <summary>5. Price a minute of video</summary>
+    <p>Look up current per-second pricing for two video models and calculate the cost of a 2-minute film assuming
+       you need four attempts per shot. Compare with the cost of the storyboard images. That ratio is why
+       <a href="s22.html">Stage 22</a> is structured the way it is.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s19"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How do diffusion models work, in plain terms?"</summary>
+    <p>During training you take real images and add noise step by step until they're static, and the model learns to
+       predict what noise was added at each step. Generation runs that backwards: start from pure noise and remove a
+       little at a time, about thirty times, with the text prompt steering every step toward matching the
+       description. Modern systems do this in a compressed latent space rather than on full pixels, which is what
+       makes it affordable, then decode to pixels once at the end. The practically useful consequences are that the
+       starting noise determines the result — so a seed gives you reproducibility — and that global composition
+       settles early while fine detail arrives late, which is why a layout change needs a different seed rather than
+       more steps.</p>
+  </details>
+  <details>
+    <summary>"Why is video generation so much more expensive than image generation?"</summary>
+    <p>Because a video isn't a sequence of independent images. If you generate frames separately you get flicker —
+       the subject's face and clothing drift between frames. Video models have to attend across frames to stay
+       consistent, and that's computationally much heavier, which is why clips are short and priced per second of
+       output rather than per image. The practical consequence for planning is bigger than the price itself: each
+       attempt takes minutes, so you can't iterate the way you can with text or even images. Any sane pipeline
+       settles composition, character and style on cheap images first, and only commits to video once the shot is
+       already decided.</p>
+  </details>
+  <details>
+    <summary>"A stakeholder wants generated images with their product name on them. What do you say?"</summary>
+    <p>That we should generate the image without the text and composite the text afterwards. Diffusion models
+       generate regions roughly together and refine detail late, but letterforms are a global constraint — the word
+       is only right if specific shapes appear in a specific order — so you get letter-like shapes that don't quite
+       spell anything. Newer models are much better at short text, but "much better" isn't good enough for a brand
+       name that has to be exactly right every time. Compositing is also cheaper, instantly correctable, and
+       guarantees the brand font. It's a good general instinct: use the generative model for what only it can do,
+       and deterministic tools for everything else.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can explain diffusion as noise removal guided by a prompt</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I know what latent space is and why it matters for cost</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can explain why video is harder and priced differently</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I know when to use text-to-image, image-to-image, inpainting and outpainting</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I understand why seeds give reproducibility, and I record them</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can explain the text-in-images problem and the production answer</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: <code>studio/LOG.md</code> with the seed and mode experiments</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s19.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

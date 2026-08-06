@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operating model &amp; team design</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s42">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t8.html">🧑‍💼 Track 8 · AI Leadership &amp; Program Management</a></div>
+  <h1>Operating model &amp; team design</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Where AI capability sits in an organisation determines how many projects reach production — more than any
+    technical decision you'll make.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    The IC version of this job is measured on POC-to-production conversion. The manager version is measured on the
+    same thing <em>across a portfolio</em> — and at that level the binding constraint is almost never model quality.
+    It's whether there's an owner after launch, whether teams can reuse each other's work, and whether the same
+    evaluation and security conversations get re-litigated on every project.
+  </p>
+  <p>
+    Those are all operating-model questions. Get the structure wrong and you can hire excellent engineers and still
+    ship nothing.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📖</span><div class="w-body">
+      <div class="w-title"><a href="https://teamtopologies.com/book" target="_blank" rel="noopener"><em>Team Topologies</em> — Skelton &amp; Pais</a></div>
+      <div class="w-why">The four team types and three interaction modes. The single most useful vocabulary for these conversations, and it maps almost directly onto the AI-capability question.</div>
+      <div class="w-meta">book · or search for a 20-min summary talk</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=platform%20team%20vs%20enabling%20team" target="_blank" rel="noopener">Search: <em>"platform team vs enabling team"</em> and <em>"centre of excellence anti-pattern"</em></a></div>
+      <div class="w-why">The CoE failure mode is the most common structural mistake in enterprise AI. Worth understanding before you're asked to build one.</div>
+      <div class="w-meta">~30 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://research.google/pubs/hidden-technical-debt-in-machine-learning-systems/" target="_blank" rel="noopener">Hidden Technical Debt in ML Systems</a></div>
+      <div class="w-why">Re-read it with a manager's eye. Most of what it describes is an organisational problem wearing a technical costume.</div>
+      <div class="w-meta">~20 min · paper</div>
+    </div></li>
+  </ul>
+
+  <h2>The four structures, and what each optimises for</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 400" role="img" aria-label="Four ways to organise AI capability: embedded, centralised, platform plus embedded, and enabling team">
+      <defs><marker id="a42" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:11px;font-weight:660} .dgm .s{font-size:9.4px} .dgm .lb{font-size:9px}</style>
+
+      <rect class="box" x="14" y="30" width="348" height="164" rx="9"/>
+      <text x="28" y="52" class="h">1 · Fully embedded</text>
+      <text x="28" y="70" class="s mut">One AI engineer inside each product team.</text>
+      <g>
+        <rect class="box" x="28" y="82" width="88" height="34" rx="5"/><text x="40" y="103" class="lb">product A + AI</text>
+        <rect class="box" x="124" y="82" width="88" height="34" rx="5"/><text x="136" y="103" class="lb">product B + AI</text>
+        <rect class="box" x="220" y="82" width="88" height="34" rx="5"/><text x="232" y="103" class="lb">product C + AI</text>
+      </g>
+      <text x="28" y="138" class="s" fill="var(--ok)">✓ Close to the problem · ships fast · real ownership</text>
+      <text x="28" y="154" class="s" fill="var(--bad)">✗ Three eval harnesses, three prompt libraries, no reuse</text>
+      <text x="28" y="170" class="s" fill="var(--bad)">✗ Isolated engineers stop growing</text>
+      <text x="28" y="186" class="s mut">Good at: 2–3 teams. Falls apart at scale.</text>
+
+      <rect class="box" x="378" y="30" width="348" height="164" rx="9"/>
+      <text x="392" y="52" class="h">2 · Centralised AI team</text>
+      <text x="392" y="70" class="s mut">One team builds AI for everyone.</text>
+      <g>
+        <rect class="box-a" x="392" y="82" width="100" height="34" rx="5"/><text x="404" y="103" class="lb">AI team</text>
+        <path class="ln" d="M494 92 H520" marker-end="url(#a42)"/>
+        <path class="ln" d="M494 99 H520" marker-end="url(#a42)"/>
+        <path class="ln" d="M494 106 H520" marker-end="url(#a42)"/>
+        <rect class="box" x="522" y="80" width="70" height="16" rx="4"/><text x="532" y="92" class="lb">product A</text>
+        <rect class="box" x="522" y="98" width="70" height="16" rx="4"/><text x="532" y="110" class="lb">product B</text>
+        <rect class="box" x="522" y="116" width="70" height="16" rx="4"/><text x="532" y="128" class="lb">product C</text>
+      </g>
+      <text x="392" y="152" class="s" fill="var(--ok)">✓ Deep expertise · consistent standards · reuse</text>
+      <text x="392" y="168" class="s" fill="var(--bad)">✗ Becomes a queue · far from the domain</text>
+      <text x="392" y="184" class="s" fill="var(--bad)">✗ <tspan font-weight="650">Nobody owns it after launch</tspan> — the killer</text>
+
+      <rect class="box-a" x="14" y="210" width="348" height="164" rx="9"/>
+      <text x="28" y="232" class="h">3 · Platform + embedded  ← usually right</text>
+      <text x="28" y="250" class="s mut">Small platform team; AI engineers in product teams.</text>
+      <g>
+        <rect class="box-a" x="28" y="262" width="300" height="24" rx="5"/><text x="40" y="278" class="lb">AI platform: eval harness · prompt registry · gateway · guardrails</text>
+        <rect class="box" x="28" y="292" width="94" height="26" rx="5"/><text x="40" y="309" class="lb">product A + AI</text>
+        <rect class="box" x="130" y="292" width="94" height="26" rx="5"/><text x="142" y="309" class="lb">product B + AI</text>
+        <rect class="box" x="232" y="292" width="96" height="26" rx="5"/><text x="244" y="309" class="lb">product C + AI</text>
+      </g>
+      <text x="28" y="336" class="s" fill="var(--ok)">✓ Ownership stays with the product team</text>
+      <text x="28" y="352" class="s" fill="var(--ok)">✓ Shared assets built once (Stage 39)</text>
+      <text x="28" y="368" class="s mut">Needs: enough teams to justify a platform (~3+).</text>
+
+      <rect class="box-a" x="378" y="210" width="348" height="164" rx="9"/>
+      <text x="392" y="232" class="h">4 · Enabling team (time-boxed)</text>
+      <text x="392" y="250" class="s mut">Experts embed temporarily, then leave.</text>
+      <g>
+        <rect class="box-a" x="392" y="262" width="90" height="26" rx="5"/><text x="404" y="279" class="lb">enabling</text>
+        <path class="ln" d="M484 275 H510" marker-end="url(#a42)"/>
+        <rect class="box" x="512" y="262" width="120" height="26" rx="5"/><text x="524" y="279" class="lb">product team B</text>
+        <text x="640" y="279" class="s mut">8 weeks</text>
+      </g>
+      <text x="392" y="308" class="s" fill="var(--ok)">✓ Transfers capability instead of doing the work</text>
+      <text x="392" y="324" class="s" fill="var(--ok)">✓ Scales expertise without becoming a queue</text>
+      <text x="392" y="340" class="s" fill="var(--bad)">✗ Only works if the exit is real and dated</text>
+      <text x="392" y="360" class="s mut">Pairs well with 3 — platform builds, enabling teaches.</text>
+    </svg>
+    <figcaption>Most organisations start at 1, over-correct to 2, then arrive at 3. You can skip a step by naming the trade-off early.</figcaption>
+  </figure>
+
+  <div class="note key">
+    <span class="label">The structural question that predicts conversion rate</span>
+    <strong>Who owns the system at 3am, six months after launch?</strong> In model 2 the honest answer is usually
+    "nobody, really" — the central team has moved on and the product team never took it on. That single gap
+    explains a large share of AI projects that work and then quietly stop being maintained.
+    Every other structural choice is secondary to answering it.
+  </div>
+
+  <h2>The Centre of Excellence trap</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>What a CoE is asked to do</th><th>What tends to happen</th></tr></thead>
+    <tbody>
+      <tr><td>Set standards</td><td>Standards nobody adopted because product teams weren't involved in writing them</td></tr>
+      <tr><td>Build proofs of concept</td><td>A demo backlog. Impressive demos, no owners, nothing in production</td></tr>
+      <tr><td>Be the AI experts</td><td>A queue. Product teams wait, then route around it</td></tr>
+      <tr><td>Evaluate emerging technology</td><td>The one thing it's genuinely good at</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="label">If you're asked to build a CoE</span>
+    Don't refuse — reframe. A centre of excellence that <strong>builds a platform and runs time-boxed enabling
+    engagements</strong> works well. One that <strong>builds POCs on behalf of other teams</strong> reliably
+    produces a demo backlog and no production systems, because the delivery team never owns the outcome.
+    The distinction is whether the CoE's output is <em>capability</em> or <em>artefacts</em>.
+  </div>
+
+  <h2>What the platform should actually contain</h2>
+  <p>
+    Everything here already exists from Tracks 3–7. The platform team's job is to make it usable by teams that
+    didn't build it (<a href="s39.html">Stage 39</a>).
+  </p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Platform component</th><th>Why central</th><th>From</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Model gateway</strong> — one entry point for all providers</td><td>Central spend tracking, rate limiting, fallback, key rotation, and one place to swap models</td><td><a href="s01.html">S1</a>, <a href="s17.html">S17</a></td></tr>
+      <tr><td><strong>Evaluation harness</strong></td><td>The highest-value shared asset. Every team needs it; almost none builds one.</td><td><a href="s29.html">S29</a></td></tr>
+      <tr><td><strong>Prompt registry</strong></td><td>Versioning, traceability, and a library of patterns worth copying</td><td><a href="s16.html">S16</a></td></tr>
+      <tr><td><strong>Guardrail library</strong></td><td>PHI redaction and injection screening should be written once, well</td><td><a href="s30.html">S30</a></td></tr>
+      <tr><td><strong>Retrieval service or template</strong></td><td>Hybrid search, re-ranking and ACL filtering are easy to get subtly wrong</td><td><a href="s25.html">S25</a></td></tr>
+      <tr><td><strong>Observability &amp; cost dashboards</strong></td><td>Portfolio-level visibility is impossible without it</td><td><a href="s31.html">S31</a></td></tr>
+      <tr><td><strong>Reference architecture &amp; ADR template</strong></td><td>Stops every team re-deriving the same decisions</td><td><a href="s39.html">S39</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">Build the platform from real usage, not in advance</span>
+    Extract components after two teams have needed the same thing, not before. A platform built speculatively
+    encodes guesses about what teams need; one extracted from working systems encodes evidence. It also gives you
+    an adopter and a testimonial on day one, which is most of what drives internal adoption
+    (<a href="s39.html">Stage 39</a>).
+  </div>
+
+  <h2>Who you actually need on the team</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Role</th><th>Does</th><th>When to hire</th></tr></thead>
+    <tbody>
+      <tr><td><strong>AI solution engineer</strong></td><td>The role this course is built for: framing through production</td><td>First. Everything else is an optimisation on having one of these.</td></tr>
+      <tr><td><strong>Backend / platform engineer</strong></td><td>The serving layer, data layer, deployment, observability</td><td>Second — usually the actual bottleneck, not model expertise</td></tr>
+      <tr><td><strong>Data engineer</strong></td><td>Access, pipelines, quality</td><td>Early if data access is your constraint, which it often is (<a href="s07.html">S7</a>)</td></tr>
+      <tr><td><strong>ML engineer / scientist</strong></td><td>Classical modelling, deeper statistical work</td><td>When you have real tabular ML problems, not for GenAI work</td></tr>
+      <tr><td><strong>Domain expert</strong> (clinician, analyst)</td><td>Labels the golden set, defines "good", drives adoption</td><td><strong>Sooner than you think.</strong> Often part-time, often the highest-leverage person on the project.</td></tr>
+      <tr><td><strong>Product manager</strong></td><td>Problem framing, prioritisation, stakeholder management</td><td>Once you're running more than two initiatives</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note key">
+    <span class="label">The hiring mistake worth avoiding</span>
+    Teams over-index on model expertise and under-index on production engineering. The systems in Track 6 —
+    streaming, queues, permissions, deployment, observability — are ordinary software engineering, and they're
+    where most AI projects actually stall. <strong>A strong backend engineer who learns prompting is usually more
+    valuable than a research-oriented hire who has never shipped a service.</strong>
+  </div>
+
+  <h2>Standards: the definition of done for AI work</h2>
+  <p>
+    Written once, applied by every team. This is the manager's version of the adoption gates from
+    <a href="s05.html">Stage 5</a> — and having it written down is what stops the same argument happening on every
+    project.
+  </p>
+  <div class="codeblock"><div class="cb-head"><span>docs/ai-definition-of-done.md</span></div><pre><code># Definition of Done — AI features
+
+Before an AI feature goes to production it has:
+
+## Evaluation
+- [ ] A golden set of ≥50 real cases, labelled by a domain expert
+- [ ] Categories include: common, edge, must-refuse, not-in-corpus
+- [ ] Results reported PER CATEGORY, not as a single average
+- [ ] A regression gate in CI on per-category drop
+
+## Safety
+- [ ] Guardrails at input, retrieval, output and action
+- [ ] Authorisation enforced in code, never in the prompt
+- [ ] A red-team run covering the 8 attack categories
+- [ ] Documented autonomy ceiling with a named accountable human
+
+## Operations
+- [ ] Spend caps: per user, per org, per agent run
+- [ ] Traces tagged with prompt and index version
+- [ ] Alerts: error rate, p95, cost/hour, unsupported-quote rate
+- [ ] A runbook covering degraded modes
+
+## Ownership
+- [ ] A named product team that will own it after launch
+- [ ] That team has run it, tested it, and can change it safely
+- [ ] Retraining / re-evaluation cadence agreed
+
+## Documentation
+- [ ] ADRs for decisions that were not obvious
+- [ ] README that works cold, verified by someone outside the team
+
+Exceptions require sign-off and a dated remediation plan.</code></pre></div>
+  <div class="note tip">
+    <span class="label">The two lines that do the most work</span>
+    <strong>"A named product team that will own it after launch"</strong> — and that they've actually run it.
+    Making ownership a completion criterion rather than a handover conversation is the highest-leverage line in
+    this document.<br><br>
+    <strong>"Exceptions require sign-off and a dated remediation plan."</strong> Standards without an escape hatch
+    get ignored entirely. An explicit, recorded exception is far better than a quiet one — and the list of open
+    exceptions becomes a useful risk register.
+  </div>
+
+  <h2>How the work flows</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 260" role="img" aria-label="Intake to production flow showing where the platform team, enabling team and product team each contribute">
+      <defs><marker id="a42b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.4px;font-weight:645} .dgm .s{font-size:9.2px} .dgm .who{font-size:9px;font-weight:700}</style>
+
+      <rect class="box" x="14" y="46" width="104" height="52" rx="8"/>
+      <text x="26" y="66" class="h">Intake</text><text x="26" y="82" class="s mut">anyone can propose</text>
+      <text x="26" y="94" class="who" fill="var(--accent)">PM + you</text>
+      <path class="ln" d="M120 72 H136" marker-end="url(#a42b)"/>
+
+      <rect class="box-a" x="138" y="46" width="112" height="52" rx="8"/>
+      <text x="150" y="66" class="h">Solution brief</text><text x="150" y="82" class="s mut">metric, baseline, kill</text>
+      <text x="150" y="94" class="who" fill="var(--accent)">product + AI eng</text>
+      <path class="ln" d="M252 72 H268" marker-end="url(#a42b)"/>
+
+      <rect class="box-a" x="270" y="46" width="112" height="52" rx="8"/>
+      <text x="282" y="66" class="h">Spike · 2 wks</text><text x="282" y="82" class="s mut">is it feasible?</text>
+      <text x="282" y="94" class="who" fill="var(--accent)">AI eng + enabling</text>
+      <path class="ln" d="M384 72 H400" marker-end="url(#a42b)"/>
+
+      <rect class="box" x="402" y="46" width="112" height="52" rx="8"/>
+      <text x="414" y="66" class="h">POC</text><text x="414" y="82" class="s mut">beat the baseline</text>
+      <text x="414" y="94" class="who" fill="var(--accent)">product team</text>
+      <path class="ln" d="M516 72 H532" marker-end="url(#a42b)"/>
+
+      <rect class="box" x="534" y="46" width="112" height="52" rx="8"/>
+      <text x="546" y="66" class="h">Production</text><text x="546" y="82" class="s mut">definition of done</text>
+      <text x="546" y="94" class="who" fill="var(--accent)">product team</text>
+      <path class="ln" d="M648 72 H664" marker-end="url(#a42b)"/>
+
+      <rect class="box-a" x="666" y="46" width="60" height="52" rx="8"/>
+      <text x="678" y="66" class="h">Operate</text><text x="678" y="86" class="who" fill="var(--accent)">product</text>
+
+      <rect class="box-a" x="14" y="124" width="712" height="34" rx="8"/>
+      <text x="26" y="145" class="s mut">Platform team supports the whole line: gateway, eval harness, prompt registry, guardrails, dashboards — used, not operated, by product teams.</text>
+
+      <rect class="box" x="14" y="172" width="712" height="72" rx="8"/>
+      <text x="26" y="192" class="h">Notice who does NOT appear in the delivery path</text>
+      <text x="26" y="212" class="s mut">A central team building POCs on behalf of others. The product team is in the flow from the solution brief onwards,</text>
+      <text x="26" y="228" class="s mut">so by production they've already run it, tested it and changed it — which is why ownership at launch isn't a negotiation.</text>
+    </svg>
+    <figcaption>The enabling team appears once, during the spike, and leaves. That's the mechanism that transfers capability rather than creating dependency.</figcaption>
+  </figure>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>A central team that builds POCs for others.</strong> Produces a demo backlog and no owners.</li>
+    <li><strong>Building the platform before you have two teams needing the same thing.</strong> You're encoding guesses.</li>
+    <li><strong>Enabling engagements with no end date.</strong> They become permanent embedding, and capability never transfers.</li>
+    <li><strong>Hiring for model expertise over production engineering.</strong> The bottleneck is usually shipping, not modelling.</li>
+    <li><strong>Bringing in the domain expert late.</strong> They define what "good" means; without them you have no golden set.</li>
+    <li><strong>Standards written by the platform team alone.</strong> Nobody adopts rules they weren't consulted on.</li>
+    <li><strong>No exception process.</strong> Standards without one get quietly ignored rather than explicitly waived.</li>
+    <li><strong>Not answering "who owns this at 3am".</strong> The single best predictor of whether it survives.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Structure is context-dependent.</strong> A five-person startup shouldn't have a platform team.
+      The models here assume an organisation with several product teams.</li>
+    <li><strong>Reorganisations are expensive and slow.</strong> Often the better move is to change the <em>flow</em>
+      of work — who's involved at which gate — without moving anyone's reporting line.</li>
+    <li><strong>This assumes you have hiring authority and budget.</strong> Many "manager" roles have neither, and
+      then influence and standards are your only levers.</li>
+    <li><strong>No detail on matrix organisations, dotted lines or reporting politics.</strong> Real, and beyond
+      what a technical course can usefully teach.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Write <code>careassist/docs/operating-model.md</code> as though CareAssist were one of four AI initiatives in an
+    organisation. Cover: which of the four structures you'd choose and why; what goes in the platform versus what
+    stays with product teams; the delivery flow with who is involved at each gate; the definition of done;
+    and — the part that matters — <strong>your answer to "who owns each system at 3am six months after
+    launch"</strong>.<br><br>
+    For an EM interview this document does more work than the code does. It's evidence you think about the system
+    that produces systems.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Diagnose a real organisation</summary>
+    <p>Take an organisation you know. Which of the four structures does it use? Where does AI work stall — intake,
+       spike, POC, production, or ownership? Write one sentence naming the structural cause rather than the
+       symptom.</p>
+  </details>
+  <details>
+    <summary>2. Reframe a CoE request</summary>
+    <p>Write the two-paragraph response to "build us an AI Centre of Excellence". Accept the goal, reframe the
+       output from artefacts to capability, and name what you'd measure — production systems owned by product
+       teams, not POCs delivered.</p>
+  </details>
+  <details>
+    <summary>3. Sequence four hires</summary>
+    <p>You have budget for four people over a year and one existing AI engineer. Order the hires and justify each.
+       If you didn't include a domain expert or a backend engineer, revisit — those are the two most commonly
+       missed.</p>
+  </details>
+  <details>
+    <summary>4. Write the definition of done with a team</summary>
+    <p>Draft it, then have someone who'd have to follow it review it. Every item they push back on is either
+       unclear or genuinely too expensive — both are findings, and adoption depends on resolving them now.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s42"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How would you structure an AI team across five product groups?"</summary>
+    <p>Platform plus embedded, almost certainly. A small platform team owning the shared assets — a model gateway
+       for spend tracking and fallback, the evaluation harness, prompt registry, guardrail library and cost
+       dashboards — with AI engineers embedded in the product teams that will own the outcomes. Plus a time-boxed
+       enabling function: experts who join a team for six to eight weeks to transfer capability and then leave,
+       with a real exit date. What I'd avoid is a central team that builds POCs on behalf of others, because the
+       delivery team never takes ownership and you end up with an impressive demo backlog and nothing in
+       production. The question I'd use to test any structure is who owns each system at 3am six months after
+       launch — if the honest answer is "nobody, really", the structure is wrong regardless of how sensible the
+       org chart looks.</p>
+  </details>
+  <details>
+    <summary>"You've been asked to set up an AI Centre of Excellence. What do you do?"</summary>
+    <p>Accept the goal and reframe the output. A CoE that produces capability works; one that produces artefacts on
+       behalf of other teams reliably becomes a queue and a demo backlog. So concretely: the CoE builds a platform —
+       gateway, eval harness, prompt registry, guardrails — and runs time-boxed enabling engagements where people
+       embed in a product team, build the first thing with them rather than for them, and leave on a stated date.
+       It also does the one thing central teams are genuinely best at, which is evaluating emerging technology
+       against a scorecard so five teams don't each assess the same framework. And I'd change the success metric
+       from POCs delivered to production systems owned by product teams, because the first metric actively rewards
+       the failure mode.</p>
+  </details>
+  <details>
+    <summary>"What's your first hire for a new AI team?"</summary>
+    <p>Depends on what's already there, but the common mistake is over-indexing on model expertise. If I have one
+       AI engineer who can take something from framing to production, my next hire is usually a strong backend or
+       platform engineer, because the things that stall AI projects are streaming, queues, permissions, deployment
+       and observability — ordinary software engineering. After that, a data engineer if access is the constraint,
+       which it frequently is. And I'd get a domain expert involved much earlier than most teams do, even
+       part-time: they define what good looks like and label the golden set, and without that you have no way to
+       tell whether anything works. A research-oriented hire who has never shipped a service is usually the wrong
+       first addition, however impressive the background.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can describe the four structures and what each optimises for</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can explain the CoE trap and how to reframe the request</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I know what belongs in the platform and when to extract it</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can sequence hires with production engineering weighted properly</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I have a written definition of done for AI work, with an exception process</span></li>
+    <li><input type="checkbox" data-check="c6"><span>Ownership after launch is a completion criterion, not a handover</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: <code>operating-model.md</code> written</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s42.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

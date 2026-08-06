@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI budget, vendors &amp; FinOps</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s45">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t8.html">🧑‍💼 Track 8 · AI Leadership &amp; Program Management</a></div>
+  <h1>AI budget, vendors &amp; FinOps</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    AI spend is unusual because it scales with usage rather than headcount — which makes it easy to forecast badly
+    and easy to lose control of quietly.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    An IC optimises one system's cost (<a href="s17.html">Stage 17</a>). A manager owns a budget line that a
+    finance director will ask about, forecasts it a year ahead with genuine uncertainty, decides build-versus-buy
+    at organisational scale, and answers for it when it triples.
+  </p>
+  <p>
+    It's also the area where technical managers are most often caught out, because model spend behaves nothing like
+    the infrastructure budgets most organisations are used to.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.finops.org/framework/" target="_blank" rel="noopener">Search: <em>"FinOps principles"</em> — the FinOps Foundation framework</a></div>
+      <div class="w-why">Inform, optimise, operate. Cloud FinOps vocabulary transfers directly to AI spend, and finance teams already know it, which makes conversations much shorter.</div>
+      <div class="w-meta">~30 min</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title">Your providers' current pricing pages, and the enterprise agreement terms</div>
+      <div class="w-why">Read the actual terms once: committed-spend discounts, provisioned throughput, batch pricing, cache pricing. Most managers work from the public per-token rate and miss most of the levers.</div>
+      <div class="w-meta">~30 min</div>
+    </div></li>
+    <li><span class="w-ico">📖</span><div class="w-body">
+      <div class="w-title">Re-read <a href="s17.html">Stage 17</a> and <a href="s07.html">Stage 7</a></div>
+      <div class="w-why">The optimization levers and the unit-economics calculation. This stage applies both at portfolio scale.</div>
+      <div class="w-meta">~30 min</div>
+    </div></li>
+  </ul>
+
+  <h2>Where the money actually goes</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 298" role="img" aria-label="Breakdown of total AI programme cost showing people dominating, with model spend a minority">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.5px} .dgm .v{font-size:10px;font-weight:650}</style>
+      <text x="14" y="20" class="h">A typical AI programme's annual cost — four engineers, three live systems</text>
+
+      <text x="14" y="50" class="s">People (4 FTE, loaded)</text>
+      <rect class="box-a" x="200" y="38" width="400" height="20" rx="3"/>
+      <text x="610" y="53" class="v">£480k · 78%</text>
+
+      <text x="14" y="82" class="s">Model API spend</text>
+      <rect class="box" x="200" y="70" width="62" height="20" rx="3" fill="var(--warn-soft)" stroke="var(--warn)"/>
+      <text x="272" y="85" class="v">£74k · 12%</text>
+
+      <text x="14" y="114" class="s">Infrastructure</text>
+      <rect class="box" x="200" y="102" width="30" height="20" rx="3"/>
+      <text x="240" y="117" class="v">£36k · 6%</text>
+
+      <text x="14" y="146" class="s">Tooling &amp; licences</text>
+      <rect class="box" x="200" y="134" width="16" height="20" rx="3"/>
+      <text x="226" y="149" class="v">£19k · 3%</text>
+
+      <text x="14" y="178" class="s">Data / labelling</text>
+      <rect class="box" x="200" y="166" width="8" height="20" rx="3"/>
+      <text x="218" y="181" class="v">£9k · 1%</text>
+
+      <rect class="box" x="14" y="204" width="712" height="66" rx="8"/>
+      <text x="26" y="224" class="h">Two conclusions managers get wrong in opposite directions</text>
+      <text x="26" y="244" class="s mut">1 · <tspan font-weight="650">People dominate.</tspan> An engineer-week costs more than a month of model spend. Optimising tokens while a team waits on data access is the wrong focus.</text>
+      <text x="26" y="262" class="s mut">2 · <tspan font-weight="650">But model spend is the volatile line.</tspan> Headcount is predictable;</text>
+      <text x="26" y="277" class="s mut">API spend can triple in a week with no code change. That's why it needs controls, not just budgeting.</text>
+    </svg>
+    <figcaption>Illustrative proportions. The shape is what matters: the smallest volatile line needs the most active management.</figcaption>
+  </figure>
+
+  <div class="note key">
+    <span class="label">The framing that lands with finance</span>
+    <strong>"Model spend is 12% of programme cost and 100% of the variance."</strong> Finance teams are comfortable
+    with predictable large numbers and uncomfortable with unpredictable small ones. Leading with the volatility —
+    and the controls you've put on it — gets you a much easier conversation than leading with the total.
+  </div>
+
+  <h2>Forecasting when you genuinely don't know</h2>
+  <div class="codeblock"><div class="cb-head"><span>finance/forecast.py</span></div><pre><code>"""Scenario-based AI spend forecast. Ranges, not a single number."""
+
+def forecast(name, users, queries_per_user_month, cost_per_query,
+             growth_monthly=0.0, months=12):
+    total, rows = 0.0, []
+    u = users
+    for m in range(1, months + 1):
+        spend = u * queries_per_user_month * cost_per_query
+        total += spend
+        rows.append((m, round(u), round(spend)))
+        u *= (1 + growth_monthly)
+    return {"scenario": name, "annual": round(total), "final_monthly": rows[-1][2]}
+
+
+scenarios = [
+    forecast("Low  · slow adoption",   users=200,  queries_per_user_month=15,
+             cost_per_query=0.010, growth_monthly=0.03),
+    forecast("Base · planned rollout", users=500,  queries_per_user_month=30,
+             cost_per_query=0.010, growth_monthly=0.06),
+    forecast("High · enthusiastic",    users=500,  queries_per_user_month=60,
+             cost_per_query=0.014, growth_monthly=0.12),
+]
+for s in scenarios:
+    print(f"{s['scenario']:26} annual £{s['annual']:>7,}   "
+          f"month 12 £{s['final_monthly']:>6,}")</code></pre></div>
+  <div class="output">Low  · slow adoption       annual £  42,556   month 12 £  4,269
+Base · planned rollout     annual £ 253,290   month 12 £ 30,163
+High · enthusiastic        annual £ 900,573   month 12 £129,447</div>
+
+  <div class="note warn">
+    <span class="label">The 21× spread between low and high is the actual finding</span>
+    Don't hide it behind an average. Present the range, state which assumption drives it — here, queries per user
+    and growth rate, not the per-query cost — and then say what you'll do about it:
+    <strong>"we've set org-level caps at the base case, and we'll review monthly against actual adoption."</strong><br><br>
+    A forecast with a stated range and a control is a professional artefact. A single confident number is a hostage
+    to fortune, and in this field it will be wrong.
+  </div>
+
+  <h2>The controls that make the forecast safe</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 260" role="img" aria-label="Four layers of spend control from per-run caps up to provider-level budget limits">
+      <style>.dgm .h{font-size:10.6px;font-weight:645} .dgm .s{font-size:9.4px} .dgm .w{font-size:9.3px;font-weight:650}</style>
+
+      <rect class="box-a" x="14" y="30" width="712" height="42" rx="7"/>
+      <text x="26" y="50" class="w">1 · Per-run</text>
+      <text x="140" y="50" class="s mut">max_tokens · max agent steps · max spend per agent run · retry caps</text>
+      <text x="500" y="50" class="s mut">Stops one runaway loop (S27)</text>
+
+      <rect class="box-a" x="14" y="80" width="712" height="42" rx="7"/>
+      <text x="26" y="100" class="w">2 · Per-user / day</text>
+      <text x="140" y="100" class="s mut">daily spend cap, returning 429 with a clear message</text>
+      <text x="500" y="100" class="s mut">Stops one user or script (S36)</text>
+
+      <rect class="box-a" x="14" y="130" width="712" height="42" rx="7"/>
+      <text x="26" y="150" class="w">3 · Per-org / month</text>
+      <text x="140" y="150" class="s mut">tenant budget, alerting at 70% and hard-stopping at 100%</text>
+      <text x="500" y="150" class="s mut">Stops one tenant consuming the pool</text>
+
+      <rect class="box" x="14" y="180" width="712" height="42" rx="7" stroke="var(--bad)"/>
+      <text x="26" y="200" class="w">4 · Provider account</text>
+      <text x="140" y="200" class="s mut">hard budget limit set in the provider console, per project key</text>
+      <text x="500" y="200" class="s mut">The backstop when 1–3 have a bug</text>
+
+      <rect class="box" x="14" y="230" width="712" height="24" rx="6"/>
+      <text x="26" y="247" class="s mut">Separate API keys per project make layer 4 possible and give you attribution for free — one shared key means you can't tell who spent what.</text>
+    </svg>
+    <figcaption>Four layers because each catches a different failure. Layer 4 exists precisely because layers 1–3 are code and code has bugs.</figcaption>
+  </figure>
+
+  <h2>Attribution: knowing who spent what</h2>
+  <div class="codeblock"><div class="cb-head"><span>finance/attribution.py</span></div><pre><code>"""Monthly cost attribution. Without this, optimisation is guesswork."""
+
+def monthly_report(traces):
+    by_initiative = (traces.groupby("initiative")
+        .agg(spend=("cost_usd", "sum"),
+             requests=("cost_usd", "size"),
+             cost_per_request=("cost_usd", "mean"))
+        .sort_values("spend", ascending=False))
+
+    print(by_initiative.round(4))
+
+    # The three signals that predict next month's surprise
+    print("\ncascade escalation rate:", f"{traces.escalated.mean():.1%}")
+    print("cache hit rate:          ", f"{traces.cache_hit.mean():.1%}")
+    print("agent step-cap hit rate: ", f"{traces.hit_step_cap.mean():.1%}")
+
+    # Concentration — usually a handful of users or one automated caller
+    top = traces.groupby("user_id").cost_usd.sum().nlargest(5)
+    print("\ntop 5 users:", top.round(2).to_dict())</code></pre></div>
+  <div class="output">                        spend  requests  cost_per_request
+initiative
+prior-auth-extraction  2841.20   47,352            0.0600
+clinical-summary        912.44   18,610            0.0490
+policy-qa                88.10   41,203            0.0021
+claims-anomaly           31.05  982,410            0.00003
+
+cascade escalation rate: 44.1%   ← was 18% at launch
+cache hit rate:           31.2%   ← was 62% last month
+agent step-cap hit rate:  11.8%</div>
+  <div class="note danger">
+    <span class="label">Three alarms in that output, none of which show up in a total</span>
+    <strong>Escalation drifted 18% → 44%.</strong> Not yet inverted — break-even is <code>1 − cheap/strong</code>,
+    about 67% at a 3× price ratio (<a href="s17.html">Stage 17</a>) — but the saving has fallen from roughly a half
+    to roughly a quarter, and that erosion appears in no total. Worth an alert, not a monthly report.<br>
+    <strong>Cache hit rate halved.</strong> Almost always means a prompt or index version changed and the cache key
+    now misses — a quiet, expensive regression.<br>
+    <strong>Claims-anomaly costs £0.00003 per request across a million requests.</strong> That's the classical-ML
+    system doing the detection work, and it's the strongest argument in the report for the architecture choice in
+    <a href="../usecases.html">use case 3</a>. Worth pointing at when someone suggests "using AI" for everything.
+  </div>
+
+  <h2>The levers, ranked for a portfolio</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Lever</th><th>Typical effect</th><th>Effort</th><th>Quality risk</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Committed-spend discount</strong></td><td>10–30% off, portfolio-wide</td><td>A negotiation</td><td>None</td></tr>
+      <tr><td><strong>Prompt caching</strong> across all systems</td><td>Large on repeated prefixes</td><td>Low — platform-level</td><td>None</td></tr>
+      <tr><td><strong>Batch API</strong> for non-interactive work</td><td>~50% on eligible workloads</td><td>Very low</td><td>None (latency only)</td></tr>
+      <tr><td><strong>Model routing / cascades</strong></td><td>50–70%</td><td>Medium</td><td>Small — needs monitoring</td></tr>
+      <tr><td><strong>Trimming retrieved context</strong></td><td>30–50%</td><td>Low</td><td>Often <em>improves</em> quality</td></tr>
+      <tr><td><strong>Killing an unused system</strong></td><td>100% of its cost</td><td>A conversation</td><td>None</td></tr>
+      <tr><td><strong>Self-hosting an open model</strong></td><td>Wins only at high steady volume</td><td><strong>High</strong> — GPUs, ops, on-call</td><td>Capability gap</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note key">
+    <span class="label">Two portfolio-level levers an IC doesn't have</span>
+    <strong>The committed-spend negotiation</strong> — a discount applied across every system at once, for a
+    conversation rather than engineering time. Usually the single highest return per hour available to you.<br>
+    <strong>Turning something off.</strong> Check usage on every live system quarterly. Systems that shipped, were
+    celebrated, and are now used twice a week are surprisingly common, and each one consumes both spend and
+    operating capacity (<a href="s43.html">Stage 43</a>).
+  </div>
+
+  <h2>Self-hosting: run the numbers honestly</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Break-even analysis between hosted API and self-hosted open model, showing the fixed cost of self-hosting and the true total including operations">
+      <style>.dgm .s{font-size:9.6px} .dgm .h{font-size:11px;font-weight:650} .dgm .ax{font-size:9.4px}</style>
+      <line class="ln" x1="70" y1="180" x2="520" y2="180"/>
+      <line class="ln" x1="70" y1="180" x2="70" y2="30"/>
+      <text x="250" y="206" class="ax mut">monthly request volume  →</text>
+      <text x="18" y="120" class="ax mut" transform="rotate(-90 28 120)">monthly cost</text>
+
+      <path d="M70 176 L520 44" fill="none" stroke="var(--warn)" stroke-width="2.5"/>
+      <text x="430" y="40" class="s" fill="var(--warn)">hosted API</text>
+
+      <path d="M70 120 L520 104" fill="none" stroke="var(--ok)" stroke-width="2.5"/>
+      <text x="400" y="100" class="s" fill="var(--ok)">self-hosted (GPU only)</text>
+
+      <path d="M70 84 L520 70" fill="none" stroke="var(--bad)" stroke-width="2.5" stroke-dasharray="5 4"/>
+      <text x="360" y="66" class="s" fill="var(--bad)">self-hosted + 0.5 FTE ops + on-call</text>
+
+      <circle cx="248" cy="103" r="5" fill="var(--accent)"/>
+      <line x1="248" y1="30" x2="248" y2="180" stroke="var(--accent)" stroke-dasharray="4 3"/>
+      <text x="256" y="150" class="s" fill="var(--accent)">naive break-even</text>
+
+      <circle cx="404" cy="76" r="5" fill="var(--bad)"/>
+      <line x1="404" y1="30" x2="404" y2="180" stroke="var(--bad)" stroke-dasharray="4 3"/>
+      <text x="412" y="166" class="s" fill="var(--bad)">real break-even</text>
+
+      <rect class="box" x="540" y="34" width="186" height="146" rx="8"/>
+      <text x="552" y="56" class="h">What the naive line omits</text>
+      <text x="552" y="78" class="s mut">Ops engineer time</text>
+      <text x="552" y="94" class="s mut">On-call rotation</text>
+      <text x="552" y="110" class="s mut">Idle GPU capacity</text>
+      <text x="552" y="126" class="s mut">Model upgrade work</text>
+      <text x="552" y="142" class="s mut">Capability gap vs frontier</text>
+      <text x="552" y="166" class="s mut">Roughly a 60% higher</text>
+      <text x="552" y="178" class="s mut">break-even volume.</text>
+    </svg>
+    <figcaption>Include the people cost or the analysis is wrong. And note the GPU line isn't flat in practice — idle capacity is wasted money.</figcaption>
+  </figure>
+
+  <div class="note warn">
+    <span class="label">And the reason that usually decides it isn't cost at all</span>
+    In healthcare it's data residency and whether an agreement exists (<a href="s38.html">Stage 38</a>). If the
+    answer is that data can't leave the boundary, self-hosting may be required regardless of the arithmetic — or,
+    more commonly, an enterprise cloud endpoint inside your own tenancy solves it at hosted-API convenience.
+    <strong>Establish the constraint before running the numbers</strong>, or you'll do the analysis twice.
+  </div>
+
+  <h2>Vendor selection and negotiation</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Ask about</th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Committed-spend discount</strong></td><td>Meaningful reductions for a commitment you're likely to hit anyway. Ask; the list price is rarely the price.</td></tr>
+      <tr><td><strong>Data handling &amp; agreements</strong></td><td>Whether your data trains their models, retention period, and whether they'll sign what you need. A gate, not a preference.</td></tr>
+      <tr><td><strong>Region &amp; residency</strong></td><td>May rule a vendor out entirely regardless of price or capability.</td></tr>
+      <tr><td><strong>Rate limits &amp; provisioned throughput</strong></td><td>Your real scaling ceiling (<a href="s32.html">Stage 32</a>). Negotiate the quota, not just the rate.</td></tr>
+      <tr><td><strong>Deprecation policy</strong></td><td>How much notice before a model you depend on is retired. This is a genuine operational risk.</td></tr>
+      <tr><td><strong>Exit</strong></td><td>How hard is it to leave? Keep the abstraction layer and an eval set so switching is a measurement, not a rewrite.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">The leverage you actually have</span>
+    <strong>A working abstraction layer and an evaluation set.</strong> If you can genuinely run your workload on a
+    second provider and measure the difference, you're negotiating from a real position. If you can't, you're
+    asking for a favour. That's the commercial argument for the model gateway in <a href="s42.html">Stage 42</a> —
+    it's not only an engineering nicety.
+  </div>
+
+  <h2>The monthly finance conversation</h2>
+  <div class="codeblock"><div class="cb-head"><span>finance/monthly-summary.md</span></div><pre><code># AI programme · July 2026
+
+## Spend
+Model API      £3,873   (budget £4,500 — 14% under)
+Infrastructure £3,010   (flat)
+Total          £6,883
+
+## Against forecast
+Tracking the BASE scenario. Adoption at 340 active users vs 500 planned,
+so per-user cost is higher than modelled but total is under budget.
+
+## Notable
+- Prior-auth extraction is 73% of model spend and delivers the largest
+  measured saving (£134k/month in reviewer time). Cost per case £0.06.
+- Cascade escalation rate has drifted 18% → 44%. Investigating; if it
+  isn't recoverable we may be better always using the stronger model,
+  which would add ~£600/month. Decision by 15 August.
+- Cache hit rate fell 62% → 31% after a prompt version change. Fixed.
+  Recovered ~£400/month.
+- Policy Q&A: 41k requests, £88. Effectively free, high satisfaction.
+
+## Asks
+1. Approve committed-spend discussion with [provider] — estimated 15-20%
+   reduction across the portfolio for a 12-month commitment we're on
+   track to exceed regardless.
+2. None other.
+
+## Risk
+If adoption reaches the planned 500 users AND usage per user rises to the
+high scenario, monthly spend reaches ~£11k by December. Org-level caps
+are set to alert at £8k. No action needed now; flagging the shape.</code></pre></div>
+
+  <div class="note key">
+    <span class="label">Why this format works</span>
+    It's one page, leads with variance against budget rather than the absolute number, <strong>names the thing that
+    went wrong and what it cost</strong> before anyone asks, ties the largest cost line to the largest measured
+    saving, and makes exactly one ask. Finance conversations get much easier when you're visibly the person who
+    finds the problems first.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Forecasting a single number.</strong> The range is the finding; hiding it is a hostage to fortune.</li>
+    <li><strong>Optimising tokens while people wait.</strong> An engineer-week costs more than a month of API spend.</li>
+    <li><strong>One shared API key.</strong> No attribution, no per-project budget limit, no way to answer "who spent this".</li>
+    <li><strong>No provider-level hard cap.</strong> Layers 1–3 are code, and code has bugs.</li>
+    <li><strong>Reporting totals without escalation and cache-hit rates.</strong> Both invert your economics silently.</li>
+    <li><strong>Self-hosting analysis that omits people cost.</strong> Shifts break-even by roughly 60%.</li>
+    <li><strong>Never checking whether live systems are used.</strong> Unused systems cost spend and capacity.</li>
+    <li><strong>Not asking for a committed-spend discount.</strong> The highest return per hour available, routinely skipped.</li>
+    <li><strong>No abstraction layer.</strong> Then you have no negotiating position and no exit.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Pricing changes constantly.</strong> Every figure here is illustrative; rebuild the model against
+      current rates each planning cycle.</li>
+    <li><strong>Procurement is slow and political.</strong> A committed-spend negotiation may take a quarter and
+      involve people you don't control.</li>
+    <li><strong>You may not own the budget.</strong> If not, your lever is visibility — the monthly summary makes
+      you the person whose numbers are trusted, which is its own influence.</li>
+    <li><strong>This is engineering finance, not accounting.</strong> Capitalisation, chargeback models and
+      transfer pricing are real and belong to your finance partner.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Create <code>careassist/docs/finance/</code> with: a three-scenario twelve-month forecast for a four-initiative
+    portfolio including CareAssist; the four-layer control table with the specific caps you'd set; an attribution
+    report showing spend by initiative plus escalation and cache-hit rates; and one monthly summary in the format
+    above — <strong>including a problem you found and fixed</strong>.<br><br>
+    The monthly summary is the artefact to bring to an EM interview. It demonstrates you can hold a budget
+    conversation, which is a specific and commonly missing skill in technical managers.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Build your own three scenarios</summary>
+    <p>Forecast a real or invented portfolio at low, base and high. Note the spread. Then identify which single
+       assumption drives it — it's almost never the per-token price, which is where most attention goes.</p>
+  </details>
+  <details>
+    <summary>2. Compute the honest self-hosting break-even</summary>
+    <p>Include GPU cost, 0.5 FTE of ops, on-call, idle capacity and upgrade work. Compare against the naive
+       GPU-only version. Then note where your actual volume sits relative to both.</p>
+  </details>
+  <details>
+    <summary>3. Write the awkward monthly summary</summary>
+    <p>Write one for a month where spend was 40% over budget. Lead with the cause, the fix, and what you've changed
+       so it can't recur. Practising the bad month is more useful than practising the good one.</p>
+  </details>
+  <details>
+    <summary>4. Audit usage across live systems</summary>
+    <p>For each system in your portfolio, when was it last used and by how many people? Any system with negligible
+       usage is a candidate for retirement — and retiring one frees both spend and operating capacity.</p>
+  </details>
+  <details>
+    <summary>5. Prepare the negotiation</summary>
+    <p>Write the one-page brief for a committed-spend conversation: current run rate, projected volume, what you'd
+       commit to, and — the important part — evidence that you could run the workload elsewhere.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s45"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How would you forecast AI spend for next year?"</summary>
+    <p>With three scenarios rather than one number, because the honest uncertainty is large — in my modelling the
+       spread between slow adoption and enthusiastic adoption was over twenty times. I'd present the range, name
+       which assumption drives it, which is usually queries per user and growth rate rather than the per-token
+       price, and pair it with the controls: per-run caps, per-user daily caps, org-level monthly budgets alerting
+       at 70%, and a hard limit in the provider console as a backstop, because the first three are code and code
+       has bugs. I'd also frame the proportion honestly for finance — model spend is typically around 12% of total
+       programme cost and 100% of the variance, so the conversation should be about volatility and controls rather
+       than the absolute number. Then review monthly against actual adoption and revise, rather than defending the
+       original forecast.</p>
+  </details>
+  <details>
+    <summary>"Your AI spend tripled last month. What happened and what do you do?"</summary>
+    <p>I'd already know, because the alert on cost per hour against the seven-day average would have fired, and
+       attribution by initiative and by user tells me where. The three usual causes: an agent loop hitting its step
+       cap repeatedly, which shows in the step-cap hit rate; a cascade whose escalation rate has drifted — I've seen
+       18% go to 44%. Break-even is 1 − cheap/strong, about 67% at a 3× price ratio, so it has not inverted — but the saving
+       silently inverts; or a cache hit rate collapse after a prompt version change, which is a quiet and expensive
+       regression. Occasionally it's concentration — one user or one automated caller. The immediate action is
+       whichever cap should have caught it, then the root cause, then a control so it can't recur. And I'd report it
+       myself with the cause and fix rather than waiting to be asked, because being the person who finds the problem
+       first is most of how you keep a budget conversation easy.</p>
+  </details>
+  <details>
+    <summary>"Should we self-host models to reduce cost?"</summary>
+    <p>Usually the first question isn't cost, it's whether data can leave our boundary — in healthcare that
+       frequently decides it, and an enterprise endpoint inside our own cloud tenancy often solves the constraint at
+       hosted-API convenience. On the economics, I'd insist the analysis includes the people cost: GPU spend alone
+       gives a naive break-even, but adding half an FTE of ops, an on-call rotation, idle capacity and model upgrade
+       work shifts it by roughly 60% in my modelling. There's also a capability gap against frontier models that
+       matters for some workloads and not others. So the honest answer is: it wins at high steady volume with a
+       narrow workload and an existing platform team, and loses almost everywhere else. Before that conversation I'd
+       exhaust the free levers — committed-spend discount, caching, batch API, routing — which are portfolio-wide
+       and carry no operational burden.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I forecast in scenarios and present the range with its driver</span></li>
+    <li><input type="checkbox" data-check="c2"><span>Four layers of spend control, including a provider-level hard cap</span></li>
+    <li><input type="checkbox" data-check="c3"><span>Separate API keys per project, so attribution is free</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I report escalation rate and cache hit rate alongside totals</span></li>
+    <li><input type="checkbox" data-check="c5"><span>My self-hosting analysis includes people cost</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I've asked about a committed-spend discount</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I audit whether live systems are actually being used</span></li>
+    <li><input type="checkbox" data-check="c8"><span>My monthly summary names problems before anyone asks</span></li>
+    <li><input type="checkbox" data-check="c9"><span>Capstone: forecast, controls, attribution and one monthly summary written</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s45.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

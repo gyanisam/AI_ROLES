@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APIs, the web &amp; systems basics</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s04">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t05.html">🧱 Track 0.5 · Surrounding Engineering Foundations</a></div>
+  <h1>APIs, the web &amp; systems basics</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Every AI system you build is a web service calling other web services, so the vocabulary of HTTP, queues,
+    caching and rate limits <em>is</em> the vocabulary of AI engineering.
+  </div>
+
+  <details style="margin-bottom:1.6rem">
+    <summary>Skip-check — can you answer these five? If yes, skim and move on.</summary>
+    <ol>
+      <li>What's the difference between a 401, a 403, a 429 and a 500 — and which should you retry?</li>
+      <li>Why is <code>PUT</code> idempotent and <code>POST</code> not, and why does that matter for retries?</li>
+      <li>What problem does a queue solve that a bigger server doesn't?</li>
+      <li>What's the difference between polling, SSE and WebSockets, and when do you use each?</li>
+      <li>What is a cache stampede and how do you prevent one?</li>
+    </ol>
+  </details>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    The job asks you to "own the technical readiness of AI solutions by proactively identifying scalability
+    constraints, operational dependencies, implementation risks". Every single one of those lives here.
+    "It'll be slow at scale because we're doing a synchronous LLM call inside the request handler" is exactly
+    the sentence they want you saying — and you can only say it if these concepts are second nature.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status" target="_blank" rel="noopener">MDN — HTTP response status codes</a></div>
+      <div class="w-why">Bookmark it. You'll consult this more often than any other reference in your career.</div>
+      <div class="w-meta">reference · MDN</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=REST%20API%20concepts%20and%20examples" target="_blank" rel="noopener">Search: <em>"REST API concepts and examples"</em> or <em>"HTTP crash course"</em></a></div>
+      <div class="w-why">If HTTP is genuinely new, watch any well-rated 30–60 minute intro before this page.</div>
+      <div class="w-meta">~45 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.docker.com/get-started/" target="_blank" rel="noopener">Docker — Get started</a></div>
+      <div class="w-why">Skim the first two pages now for the mental model; you'll do it properly in <a href="s37.html">Stage 37</a>.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+  </ul>
+
+  <h2>HTTP in five minutes</h2>
+  <p>
+    A request is a <strong>method</strong>, a <strong>URL</strong>, some <strong>headers</strong> and optionally a
+    <strong>body</strong>. A response is a <strong>status code</strong>, headers and a body. That's the whole protocol.
+  </p>
+
+  <pre data-lang="http"><code>POST /v1/messages HTTP/1.1
+Host: api.anthropic.com
+x-api-key: sk-ant-...              &lt;- who you are
+content-type: application/json     &lt;- what the body is
+
+{"model": "claude-sonnet-4-5", "max_tokens": 100, "messages": [...]}
+
+--- response ---
+
+HTTP/1.1 200 OK
+content-type: application/json
+anthropic-ratelimit-requests-remaining: 48    &lt;- read these!
+retry-after: 12
+
+{"content": [{"type": "text", "text": "..."}], "usage": {...}}</code></pre>
+
+  <div class="note tip">
+    <span class="label">Nobody reads response headers, and they should</span>
+    Rate-limit headers tell you how close you are to being throttled <em>before</em> it happens, and
+    <code>retry-after</code> tells you exactly how long to wait instead of guessing. A batch job that reads these
+    finishes; one that doesn't gets throttled into failure.
+  </div>
+
+  <h3>Status codes that matter to you</h3>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Code</th><th>Means</th><th>Retry?</th><th>What you actually do</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill ok">200</span></td><td>Fine</td><td>—</td><td>—</td></tr>
+      <tr><td><span class="pill bad">400</span></td><td>Your request is malformed</td><td><strong>No</strong></td><td>Read the error body. Usually a bad parameter or exceeded context window.</td></tr>
+      <tr><td><span class="pill bad">401</span></td><td>Bad or missing key</td><td>No</td><td>Check <code>.env</code> loaded.</td></tr>
+      <tr><td><span class="pill bad">403</span></td><td>Valid key, not allowed</td><td>No</td><td>You don't have access to that model or feature.</td></tr>
+      <tr><td><span class="pill warn">404</span></td><td>Not found</td><td>No</td><td>Often a wrong or deprecated model name.</td></tr>
+      <tr><td><span class="pill warn">429</span></td><td>Rate limited</td><td><strong>Yes</strong></td><td>Back off. Honour <code>retry-after</code>. This is normal at volume, not an error.</td></tr>
+      <tr><td><span class="pill warn">500/502/503</span></td><td>Their problem</td><td><strong>Yes</strong></td><td>Exponential backoff with jitter.</td></tr>
+      <tr><td><span class="pill warn">529</span></td><td>Overloaded (Anthropic)</td><td>Yes</td><td>Back off harder; consider a fallback model.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note key">
+    <span class="label">The retry rule, in one line</span>
+    <strong>Retry 429 and 5xx. Never retry other 4xx.</strong> A malformed request fails identically every time —
+    retrying just burns your rate limit doing it. This exact question comes up in interviews.
+  </div>
+
+  <h3>Idempotency — why it decides your retry strategy</h3>
+  <p>
+    An operation is <strong>idempotent</strong> if doing it twice has the same effect as doing it once.
+    <code>GET</code> and <code>PUT</code> are; <code>POST</code> generally isn't.
+  </p>
+  <p>
+    This isn't trivia. Your request timed out — did it fail, or did it succeed and the <em>response</em> got lost?
+    You can't tell. If the operation is idempotent, retry safely. If not, you need an
+    <strong>idempotency key</strong>: a unique ID you send with the request so the server recognises a duplicate
+    and returns the original result instead of doing the work twice.
+  </p>
+  <pre data-lang="python"><code>import uuid, httpx
+
+# The client generates the key, so a retry carries the SAME key.
+idem_key = str(uuid.uuid4())
+
+for attempt in range(3):
+    try:
+        r = httpx.post(
+            "https://api.example.com/v1/charge",
+            headers={"Idempotency-Key": idem_key},   # same key on every retry
+            json={"amount": 4200, "patient_id": "p-991"},
+            timeout=10.0,
+        )
+        r.raise_for_status()
+        break
+    except (httpx.TimeoutException, httpx.HTTPStatusError):
+        continue   # safe: the server dedupes on idem_key</code></pre>
+  <p>
+    In AI systems this matters for anything that costs money or writes data — kicking off an expensive video
+    generation, filing a record, sending a message. Without it, a flaky network turns into duplicate charges.
+  </p>
+
+  <h2>Rate limits and backoff</h2>
+  <p>
+    Providers limit you on requests per minute <em>and</em> tokens per minute. You'll usually hit the token limit
+    first with long prompts. The correct response is <strong>exponential backoff with jitter</strong>.
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>backoff.py</span></div><pre><code>import random, time, httpx
+
+def call_with_backoff(fn, max_attempts=5, base=1.0, cap=30.0):
+    """Exponential backoff with full jitter. Honours retry-after when present."""
+    for attempt in range(max_attempts):
+        try:
+            return fn()
+        except httpx.HTTPStatusError as e:
+            status = e.response.status_code
+            retryable = status == 429 or status >= 500
+            if not retryable or attempt == max_attempts - 1:
+                raise                      # don't retry a 400; don't loop forever
+
+            # Server told us how long to wait? Believe it.
+            hinted = e.response.headers.get("retry-after")
+            if hinted:
+                wait = float(hinted)
+            else:
+                # Full jitter: random between 0 and the exponential ceiling.
+                ceiling = min(cap, base * 2 ** attempt)
+                wait = random.uniform(0, ceiling)
+
+            time.sleep(wait)</code></pre></div>
+
+  <div class="note warn">
+    <span class="label">Why jitter, specifically</span>
+    Without it, 50 workers throttled at the same instant all retry at exactly 1s, then all at 2s, then all at 4s —
+    they stay synchronised and keep colliding. This is the <strong>thundering herd</strong>, and random jitter is the
+    one-line fix. Backoff without jitter is a bug that only appears under load, which is the worst kind.
+  </div>
+
+  <h2>Sync, async, queues: the three shapes of an AI request</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 720 300" role="img" aria-label="Three request patterns: synchronous, streaming, and queued background job">
+      <defs><marker id="a4" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:12px;font-weight:650} .dgm .s{font-size:10.5px}</style>
+
+      <text x="14" y="18" class="h">1 · Synchronous — user waits for the whole answer</text>
+      <rect class="box" x="14" y="26" width="70" height="26" rx="6"/><text x="26" y="43" class="s">browser</text>
+      <path class="ln" d="M86 39 H150" marker-end="url(#a4)"/>
+      <rect class="box" x="152" y="26" width="70" height="26" rx="6"/><text x="166" y="43" class="s">API</text>
+      <path class="ln" d="M224 39 H288" marker-end="url(#a4)"/>
+      <rect class="box" x="290" y="26" width="70" height="26" rx="6"/><text x="306" y="43" class="s">model</text>
+      <text x="380" y="43" class="s mut">⏱ 8s of blank screen. Fine for short answers, awful for long ones.</text>
+
+      <text x="14" y="98" class="h">2 · Streaming (SSE) — tokens appear as they're produced</text>
+      <rect class="box" x="14" y="106" width="70" height="26" rx="6"/><text x="26" y="123" class="s">browser</text>
+      <path class="ln" d="M86 119 H150" marker-end="url(#a4)"/>
+      <rect class="box-a" x="152" y="106" width="70" height="26" rx="6"/><text x="166" y="123" class="s">API</text>
+      <path class="ln" d="M224 119 H288" marker-end="url(#a4)"/>
+      <rect class="box" x="290" y="106" width="70" height="26" rx="6"/><text x="306" y="123" class="s">model</text>
+      <path class="ln" d="M288 132 Q180 156 86 132" marker-end="url(#a4)"/>
+      <text x="380" y="123" class="s mut">First token in 0.4s. Same total time,</text>
+      <text x="380" y="138" class="s mut">completely different felt experience.</text>
+
+      <text x="14" y="192" class="h">3 · Queued job — too long to wait for at all</text>
+      <rect class="box" x="14" y="200" width="70" height="26" rx="6"/><text x="26" y="217" class="s">browser</text>
+      <path class="ln" d="M86 213 H150" marker-end="url(#a4)"/>
+      <rect class="box" x="152" y="200" width="70" height="26" rx="6"/><text x="166" y="217" class="s">API</text>
+      <text x="160" y="243" class="s mut">returns job id instantly</text>
+      <path class="ln" d="M224 213 H288" marker-end="url(#a4)"/>
+      <rect class="box-a" x="290" y="200" width="70" height="26" rx="6"/><text x="306" y="217" class="s">queue</text>
+      <path class="ln" d="M362 213 H426" marker-end="url(#a4)"/>
+      <rect class="box" x="428" y="200" width="80" height="26" rx="6"/><text x="440" y="217" class="s">worker</text>
+      <text x="524" y="210" class="s mut">Agent runs, video renders,</text>
+      <text x="524" y="225" class="s mut">corpus gets embedded.</text>
+    </svg>
+    <figcaption>Choosing wrongly here is the most common architectural mistake in AI apps. A 3-minute agent run inside a synchronous handler will time out at your load balancer.</figcaption>
+  </figure>
+
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Pattern</th><th>Use when</th><th>AI example</th><th>Watch out for</th></tr></thead>
+    <tbody>
+      <tr><td>Synchronous</td><td>&lt; ~2 seconds</td><td>Classifying a ticket, an embedding lookup</td><td>Holds a connection; doesn't scale under load</td></tr>
+      <tr><td>Streaming (SSE)</td><td>2–60 s, text output</td><td>Chat, summarization</td><td>Errors mid-stream are awkward; buffering proxies break it</td></tr>
+      <tr><td>WebSocket</td><td>Two-way, live updates</td><td>Agent step progress, live market feed</td><td>Stateful connections complicate scaling</td></tr>
+      <tr><td>Queue + worker</td><td>&gt; 60 s, or expensive</td><td>Agent runs, video generation, corpus embedding</td><td>Needs status polling and a results store</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Polling vs SSE vs WebSockets</h3>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th></th><th>Direction</th><th>Complexity</th><th>Good for</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Polling</strong></td><td>client asks repeatedly</td><td>lowest</td><td>Job status. Boring and reliable — usually the right first choice.</td></tr>
+      <tr><td><strong>SSE</strong></td><td>server → client, one way</td><td>low</td><td>Streaming tokens. Plain HTTP, works through most infrastructure, auto-reconnects.</td></tr>
+      <tr><td><strong>WebSocket</strong></td><td>both ways</td><td>higher</td><td>Genuine two-way interaction. Don't reach for it just to stream text.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Caching — the highest-leverage optimization you'll do</h2>
+  <p>Three layers, each saving a different thing:</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Layer</th><th>Caches</th><th>Typical saving</th><th>Invalidate when</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Provider prompt cache</strong></td><td>The model's processing of an unchanged prompt prefix</td><td>Large, on repeated system prompts and retrieved context</td><td>Automatic, on a short TTL</td></tr>
+      <tr><td><strong>Embedding cache</strong></td><td>text hash → vector</td><td>~100% on re-ingestion of unchanged documents</td><td>The text or the embedding model changes</td></tr>
+      <tr><td><strong>Response cache</strong></td><td>(prompt + params) hash → response</td><td>Huge on repeated identical questions</td><td>The prompt version or underlying data changes</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <pre data-lang="python"><code>import hashlib, json, redis
+
+r = redis.Redis(decode_responses=True)
+
+def cache_key(prompt: str, model: str, temperature: float, version: str) -> str:
+    """Include EVERYTHING that changes the answer — especially the prompt version."""
+    payload = json.dumps({"p": prompt, "m": model, "t": temperature, "v": version},
+                         sort_keys=True)
+    return "llm:" + hashlib.sha256(payload.encode()).hexdigest()
+
+def cached_ask(prompt, *, model, temperature=0.0, version="v3", ttl=86400):
+    key = cache_key(prompt, model, temperature, version)
+    if (hit := r.get(key)) is not None:
+        return hit                      # cache hit: free and instant
+    answer = ask(prompt, model=model, temperature=temperature)
+    r.setex(key, ttl, answer)
+    return answer</code></pre>
+
+  <div class="note danger">
+    <span class="label">The bug that will bite you</span>
+    Leave <code>version</code> out of the key and you'll improve a prompt, deploy it, and keep serving answers
+    generated by the old one — for a full day, with no error anywhere. This is one of the nastiest bugs in AI
+    systems because everything looks fine. <strong>Every input that changes the output belongs in the cache key.</strong>
+  </div>
+  <div class="note">
+    <span class="label">Cache stampede</span>
+    A popular key expires and 500 concurrent requests all miss simultaneously, all call the model, all write the same
+    value. Fix with a short lock so one request refreshes while the others briefly serve the stale value.
+  </div>
+
+  <h2>Timeouts, retries and circuit breakers</h2>
+  <ul>
+    <li><strong>Always set a timeout.</strong> The default in many HTTP clients is <em>none</em>, meaning a hung
+      connection blocks a worker forever. This is how one slow dependency takes down a whole service.</li>
+    <li><strong>Budget your timeouts.</strong> If your API promises a response in 30 s and calls three services,
+      they can't each have a 30 s timeout.</li>
+    <li><strong>Circuit breaker.</strong> After N consecutive failures, stop calling for a while and fail fast.
+      Hammering a service that's already down makes its recovery slower and your latency worse.</li>
+  </ul>
+
+  <h2>Docker, in plain English</h2>
+  <p>
+    A <strong>container</strong> is your app plus its exact dependencies, packaged so it runs identically on your
+    laptop and on a server. It solves "works on my machine" — which in Python, with its version and dependency
+    tangles, is a real and frequent problem.
+  </p>
+  <div class="table-scroll">
+  <table>
+    <tbody>
+      <tr><td><strong>Image</strong></td><td>The blueprint — built once from a <code>Dockerfile</code>.</td></tr>
+      <tr><td><strong>Container</strong></td><td>A running instance of an image. Disposable.</td></tr>
+      <tr><td><strong>Volume</strong></td><td>Storage that survives the container. Databases need one.</td></tr>
+      <tr><td><strong>docker compose</strong></td><td>Runs several containers together — app + Postgres + Redis — with one command.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>That's enough for now. <a href="s37.html">Stage 37</a> has the real Dockerfile for the capstone.</p>
+
+  <h2>The Linux commands you'll actually type</h2>
+  <pre data-lang="bash"><code>curl -sS -X POST https://api.example.com/v1/x \
+  -H "content-type: application/json" -d '{"a":1}' | jq .   # test an API
+
+tail -f app.log | grep -i error      # watch errors live
+grep -rn "TODO" src/                 # find things
+du -sh data/*                        # what's eating disk
+lsof -i :8000                        # what's on this port
+ps aux | grep python                 # what's running
+chmod +x script.sh                   # make it executable</code></pre>
+  <p><code>curl</code> and <code>jq</code> together are how you test an API before writing any code — always do this first.</p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>No timeout on an HTTP call.</strong> The default is often infinite. One hung request, one dead worker.</li>
+    <li><strong>Retrying 400s.</strong> Wastes your rate limit repeating a request that cannot succeed.</li>
+    <li><strong>Backoff without jitter.</strong> Fine in testing, thundering herd in production.</li>
+    <li><strong>Cache keys missing the prompt version.</strong> Silently serving stale answers.</li>
+    <li><strong>Long AI work in a synchronous handler.</strong> Times out at the load balancer, usually at 60 s,
+      usually in front of the customer.</li>
+    <li><strong>Ignoring rate-limit headers.</strong> They tell you the limit before you hit it.</li>
+  </ul>
+
+  <h2>Limits — what this page doesn't cover</h2>
+  <ul>
+    <li><strong>No auth depth.</strong> OAuth flows, JWT internals and session management are <a href="s36.html">Stage 36</a>.</li>
+    <li><strong>No real distributed systems.</strong> Consensus, partitioning and CAP trade-offs are a career, not a page.</li>
+    <li><strong>No Kubernetes.</strong> Deliberately. Most AI apps don't need it, and reaching for it early is a common
+      and expensive mistake.</li>
+    <li><strong>Queue semantics are simplified.</strong> Exactly-once delivery, dead-letter queues and ordering
+      guarantees each deserve their own study when you need them.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Upgrade <code>llm.py</code> from <a href="s01.html">Stage 1</a>: add a real timeout, replace the naive retry with
+    the jittered <code>call_with_backoff</code>, honour <code>retry-after</code>, and add an in-memory response cache
+    whose key includes a <code>PROMPT_VERSION</code> constant. Then test it: point it at a bad URL and confirm it
+    fails fast rather than hanging.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Explore an API with curl only</summary>
+    <p>Make a successful model call with <code>curl</code> and no SDK. Then break it three ways: remove the API key
+       (401), corrupt the JSON (400), use a fake model name (404). Read each error body. You now know how to debug
+       an SDK problem by dropping to raw HTTP — a genuinely useful skill.</p>
+  </details>
+  <details>
+    <summary>2. Prove jitter matters</summary>
+    <p>Simulate 20 workers hitting a service that throttles above 5 concurrent requests. Run once with fixed backoff
+       and once with full jitter, and count total attempts to complete. The difference is the whole argument.</p>
+  </details>
+  <details>
+    <summary>3. Design the right pattern</summary>
+    <p>For each, choose sync / SSE / WebSocket / queue and justify in one line: (a) classifying a support ticket;
+       (b) a chat answer taking 12 s; (c) a research agent taking 4 minutes; (d) a live market anomaly feed;
+       (e) embedding a 5,000-page corpus.</p>
+  </details>
+  <details>
+    <summary>4. Break your own cache</summary>
+    <p>Cache a response, then change the prompt <em>without</em> changing the version, and observe the stale answer
+       being returned. Sit with how invisible that failure is. Then add the version to the key and confirm it's fixed.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s04"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Your AI endpoint works in testing but times out under load. Diagnose it."</summary>
+    <p>I'd first check whether the LLM call is happening synchronously inside the request handler — that's the usual
+       cause. Each request then holds a worker for the model's full latency, so your concurrency ceiling is
+       workers divided by seconds-per-call, which is far lower than people expect. Fixes in order of effort:
+       stream the response so the connection produces output immediately, move anything over a minute to a queue with
+       a job id, and add a response cache since repeated questions are common. I'd also check whether we're being
+       rate-limited and retrying without jitter, because that turns a small overload into a synchronised stampede.
+       Then I'd confirm with numbers — p95 latency and concurrent request count — rather than trusting the theory.</p>
+  </details>
+  <details>
+    <summary>"How do you handle rate limits from a model provider?"</summary>
+    <p>Treat 429 as a normal operating condition rather than an error. Exponential backoff with full jitter, honouring
+       <code>retry-after</code> when the provider sends it, and a semaphore capping in-flight requests so I stay under
+       the limit rather than discovering it. I'd read the remaining-quota headers and slow down proactively, queue
+       non-urgent work to smooth bursts, and for a user-facing path have a fallback to a smaller model rather than
+       failing. And I'd only retry 429 and 5xx — retrying a 400 burns quota on a request that can't succeed.</p>
+  </details>
+  <details>
+    <summary>"What's an idempotency key and when do you need one?"</summary>
+    <p>A unique identifier the client attaches to a request so the server can recognise a duplicate and return the
+       original result rather than performing the work twice. You need it whenever a retry could cause harm and the
+       operation isn't naturally idempotent — a payment, a record write, kicking off an expensive generation job.
+       It exists because a timeout is genuinely ambiguous: you cannot tell whether the request failed or succeeded
+       with a lost response. The key resolves the ambiguity in the server's favour, and the important detail is that
+       the same key must be reused across retries of the same logical operation.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I know which status codes to retry and which never to retry</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can explain idempotency and when a key is needed</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can write backoff with jitter and explain the thundering herd</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can choose between sync, SSE, WebSocket and queue for a given workload</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I know why the prompt version belongs in the cache key</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can call a model API with curl and read the error bodies</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: <code>llm.py</code> has timeouts, jittered backoff and a versioned cache</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s04.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

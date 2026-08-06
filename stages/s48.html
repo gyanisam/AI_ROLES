@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building and distributing plugins</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s48">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t7.html">🚀 Track 7 · Solution Engineering &amp; Career</a></div>
+  <h1>Building and distributing plugins</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    A plugin is a folder of skills, agents, hooks and MCP servers with a manifest on top — the unit Anthropic
+    chose for shipping AI capability to other people, and the closest thing this field has to a package.
+  </div>
+
+  <div class="note">
+    <span class="label">Verified 1 Aug 2026</span>
+    Checked against
+    <a href="https://code.claude.com/docs/en/plugins" target="_blank" rel="noopener">Create plugins</a> and
+    <a href="https://code.claude.com/docs/en/plugin-marketplaces" target="_blank" rel="noopener">Create and distribute a plugin marketplace</a>
+    on that date. File and field names are quoted from those pages; some behaviour is version-gated, so check the
+    docs if something doesn't match your CLI.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    <a href="s39.html">Stage 39</a> argued that reusable assets are what turn one good project into organisational
+    capability, and that the hard part isn't writing them — it's distribution. A prompt in a wiki rots. A library
+    nobody can find gets rebuilt.
+  </p>
+  <p>
+    Plugins are a concrete answer to that, and they're worth studying even if you never publish one, because
+    Anthropic had to solve exactly the problems your internal platform team will hit: naming collisions, versioning,
+    trust, discovery, and the difference between "works on my machine" and "installable by a stranger". You can
+    read their answer off the format. That makes this both a practical skill and, in an interview, a way to
+    demonstrate you think about adoption rather than just building.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://code.claude.com/docs/en/plugins" target="_blank" rel="noopener">Create plugins</a></div>
+      <div class="w-why">The primary source, with a quickstart you can finish in ten minutes. Do the quickstart rather than only reading it.</div>
+      <div class="w-meta">~25 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://code.claude.com/docs/en/plugin-marketplaces" target="_blank" rel="noopener">Create and distribute a plugin marketplace</a></div>
+      <div class="w-why">The distribution half. The <code>marketplace.json</code> schema section is the reference you'll come back to.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">💻</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/anthropics/claude-plugins-community" target="_blank" rel="noopener">anthropics/claude-plugins-community</a></div>
+      <div class="w-why">A real marketplace catalog. Read its <code>marketplace.json</code> and then a plugin it points at — the format lands far faster from a real example.</div>
+      <div class="w-meta">~20 min · repo</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://code.claude.com/docs/en/plugins-reference" target="_blank" rel="noopener">Plugins reference</a></div>
+      <div class="w-why">Complete specifications. Skim now, use as a lookup later — don't try to read it end to end.</div>
+      <div class="w-meta">reference · docs</div>
+    </div></li>
+  </ul>
+
+  <h2>Standalone versus plugin — the actual decision</h2>
+  <p>
+    You already know how to put a Skill in <code>.claude/skills/</code>. So when is a plugin worth the extra
+    structure? The trade-off is genuinely small and comes down to one thing: sharing.
+  </p>
+
+  <table>
+    <thead><tr><th></th><th>Standalone <code>.claude/</code></th><th>Plugin</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Invocation</strong></td><td><code>/hello</code></td><td><code>/my-plugin:hello</code> — namespaced</td></tr>
+      <tr><td><strong>Scope</strong></td><td>One project, or your machine</td><td>Anywhere it's installed</td></tr>
+      <tr><td><strong>Distribution</strong></td><td>Copy the files and hope</td><td><code>/plugin install</code> from a marketplace</td></tr>
+      <tr><td><strong>Versioning</strong></td><td>Whatever git gives you</td><td>Explicit <code>version</code>, with updates</td></tr>
+      <tr><td><strong>Good for</strong></td><td>Experiments, project-specific work</td><td>Team and community distribution</td></tr>
+    </tbody>
+  </table>
+
+  <p>
+    The docs' own advice is the right default: <strong>start standalone, convert when you want to share.</strong>
+    Iteration is faster without the manifest, and converting later is a directory copy. Namespacing is the visible
+    cost — plugin skills are always prefixed, deliberately, so two plugins can both ship a <code>review</code> skill
+    without colliding.
+  </p>
+
+  <h2>The anatomy</h2>
+  <p>
+    A plugin is a directory. Components are discovered by convention from directory names at the plugin root, and
+    the manifest sits in a <code>.claude-plugin/</code> subdirectory.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 340" role="img" aria-label="Plugin directory layout showing the manifest inside .claude-plugin and all component directories at the plugin root">
+      <style>
+        .dgm .h{font-size:12px;font-weight:660}
+        .dgm .s{font-size:10.5px}
+        .dgm .c{font-size:10.5px;font-family:ui-monospace,monospace}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <rect class="box" x="14" y="16" width="420" height="310" rx="10"/>
+      <text x="30" y="40" class="c h">my-plugin/</text>
+
+      <rect class="box-a" x="34" y="52" width="382" height="46" rx="7"/>
+      <text x="48" y="72" class="c">├── .claude-plugin/plugin.json</text>
+      <text x="48" y="90" class="s mut">the manifest — the ONLY thing in here</text>
+
+      <text x="48" y="122" class="c">├── skills/&lt;name&gt;/SKILL.md</text>
+      <text x="62" y="138" class="s mut">model-invoked capability, namespaced</text>
+      <text x="48" y="162" class="c">├── agents/</text>
+      <text x="62" y="178" class="s mut">subagent definitions</text>
+      <text x="48" y="202" class="c">├── hooks/hooks.json</text>
+      <text x="62" y="218" class="s mut">event handlers — PostToolUse and friends</text>
+      <text x="48" y="242" class="c">├── .mcp.json</text>
+      <text x="62" y="258" class="s mut">MCP servers, started with the plugin</text>
+      <text x="48" y="282" class="c">├── .lsp.json · monitors/ · bin/</text>
+      <text x="62" y="298" class="s mut">code intelligence · background watches · executables</text>
+      <text x="48" y="318" class="c mut">└── README.md</text>
+
+      <rect class="box" x="450" y="16" width="296" height="146" rx="10" stroke="var(--bad)"/>
+      <text x="466" y="40" class="h">❌ The mistake everyone makes</text>
+      <text x="466" y="66" class="c mut">my-plugin/.claude-plugin/skills/</text>
+      <text x="466" y="88" class="s">Component directories do NOT go</text>
+      <text x="466" y="104" class="s">inside <tspan class="c">.claude-plugin/</tspan>. Only</text>
+      <text x="466" y="120" class="s"><tspan class="c">plugin.json</tspan> lives there.</text>
+      <text x="466" y="144" class="s mut">It fails silently — nothing loads.</text>
+
+      <rect class="box" x="450" y="178" width="296" height="148" rx="10"/>
+      <text x="466" y="202" class="h">Testing loop</text>
+      <text x="466" y="226" class="c">claude --plugin-dir ./my-plugin</text>
+      <text x="466" y="248" class="s mut">loads it without installing</text>
+      <text x="466" y="274" class="c">/reload-plugins</text>
+      <text x="466" y="296" class="s mut">picks up edits without restarting</text>
+      <text x="466" y="318" class="s mut">errors appear in /plugin → Errors</text>
+    </svg>
+    <figcaption>
+      The <code>.claude-plugin/</code> rule catches nearly everyone once. The failure mode is silence — no error,
+      the components simply aren't found — so it's worth committing to memory.
+    </figcaption>
+  </figure>
+
+  <h2>Worked example — a plugin your whole team installs</h2>
+  <p>
+    Let's package the CareAssist conventions Skill from <a href="s47.html">Stage 47</a>, plus a hook that stops a
+    class of mistake before it's committed.
+  </p>
+
+<pre><code>mkdir -p careassist-plugin/.claude-plugin
+mkdir -p careassist-plugin/skills/careassist-conventions
+mkdir -p careassist-plugin/hooks
+</code></pre>
+
+  <p><strong>1. The manifest</strong> — <code>careassist-plugin/.claude-plugin/plugin.json</code>:</p>
+<pre><code>{
+  "name": "careassist-plugin",
+  "description": "Conventions, review skills and guardrail checks for the CareAssist codebase",
+  "version": "1.0.0",
+  "author": { "name": "Your Name" }
+}
+</code></pre>
+
+  <p>
+    <code>name</code> is the only field doing real work — it's the identifier <em>and</em> the skill namespace, so
+    this plugin's skills are invoked as <code>/careassist-plugin:&lt;skill&gt;</code>. <code>version</code> is
+    optional but you want it: set it, and users only get an update when you bump it. Omit it on a git-distributed
+    plugin and every commit counts as a new version.
+  </p>
+
+  <p><strong>2. A skill</strong> — <code>skills/careassist-conventions/SKILL.md</code>. Exactly the format from the
+  previous stage; the folder name becomes the skill name.</p>
+
+  <p><strong>3. A hook</strong> — <code>hooks/hooks.json</code>. This is the part a plugin can do that a Skill
+  can't: run deterministically on an event, whether or not the model decides it's relevant.</p>
+
+<pre><code>{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path' | grep -q '/prompts/.*\\.md$' && echo 'Reminder: every prompt needs an escape hatch — see registry.ESCAPE_HATCHES' || true"
+          }
+        ]
+      }
+    ]
+  }
+}
+</code></pre>
+
+  <p>
+    Hook input arrives as JSON on stdin, which is why <code>jq</code> is doing the extraction. Note what this buys
+    you: the Skill <em>advises</em> when the model thinks it's relevant, the hook <em>fires</em> every time a prompt
+    file is written. Advice and enforcement are different jobs, and a good plugin uses both.
+  </p>
+
+  <p><strong>4. Test it</strong> without installing anything:</p>
+<pre><code>claude --plugin-dir ./careassist-plugin
+</code></pre>
+  <p>
+    Then <code>/help</code> → Custom commands to see the skill listed under its namespace, and edit-then-<code>/reload-plugins</code>
+    to iterate. Failures show up in <code>/plugin</code> under the <strong>Errors</strong> tab — check there first
+    when something doesn't appear.
+  </p>
+
+  <h2>Distribution: what a marketplace actually is</h2>
+  <p>
+    A marketplace is not a service. It is <strong>one JSON file in a git repository</strong> that lists plugins and
+    where to fetch each one. That's the whole thing, and the simplicity is the point — you can host a private team
+    marketplace in a private repo with no infrastructure at all.
+  </p>
+
+  <p><code>.claude-plugin/marketplace.json</code> at your repo root:</p>
+<pre><code>{
+  "name": "acme-tools",
+  "owner": { "name": "Platform Team", "email": "platform@example.com" },
+  "metadata": { "pluginRoot": "./plugins" },
+  "plugins": [
+    {
+      "name": "careassist-plugin",
+      "source": "careassist-plugin",
+      "description": "Conventions and guardrail checks for CareAssist",
+      "category": "internal"
+    },
+    {
+      "name": "deployment-tools",
+      "source": { "source": "github", "repo": "acme/deploy-plugin", "ref": "v2.0.0" },
+      "description": "Deployment automation"
+    }
+  ]
+}
+</code></pre>
+
+  <p>Required: <code>name</code>, <code>owner</code>, <code>plugins</code>. Each plugin entry needs at least a
+  <code>name</code> and a <code>source</code>, which can be:</p>
+  <ul>
+    <li><strong>a relative path</strong> — <code>"./plugins/my-plugin"</code>, for plugins in the same repo. Set
+      <code>metadata.pluginRoot</code> and you can shorten these to just the folder name.</li>
+    <li><strong>GitHub</strong> — <code>{"source": "github", "repo": "owner/repo"}</code>, optionally pinned with
+      <code>ref</code> (branch or tag) or <code>sha</code> (full 40-character commit).</li>
+    <li><strong>any git URL</strong> — <code>{"source": "url", "url": "https://gitlab.com/team/plugin.git"}</code>.</li>
+  </ul>
+
+  <p>Users then:</p>
+<pre><code>/plugin marketplace add acme/plugin-marketplace
+/plugin install careassist-plugin@acme-tools
+/reload-plugins
+</code></pre>
+
+  <div class="note key">
+    <span class="label">Read the design, not just the syntax</span>
+    Three decisions in this format are worth stealing for any internal registry. <strong>Namespacing by default</strong>
+    — collisions are prevented structurally rather than by asking people to pick unique names.
+    <strong>Pinning by SHA</strong> — a version can mean an exact immutable commit, so "it worked yesterday" is
+    diagnosable. And <strong>reserved names</strong> — a third-party marketplace cannot call itself
+    <code>claude-plugins-official</code>, because the most valuable thing to attack in a package ecosystem is trust
+    in the source. That last one is a supply-chain control disguised as a naming rule.
+  </div>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Putting <code>skills/</code> inside <code>.claude-plugin/</code>.</strong> The most common structural
+      error, and it fails silently. Only <code>plugin.json</code> goes in there.</li>
+    <li><strong>Referencing files outside the plugin directory.</strong> Installing copies the plugin to a cache, so
+      <code>../shared-utils</code> won't exist. Everything a plugin needs must be inside it.</li>
+    <li><strong>Omitting <code>version</code> on a git-distributed plugin.</strong> Then the commit SHA is the
+      version and every push looks like a release to your users.</li>
+    <li><strong>Forgetting <code>/reload-plugins</code>.</strong> Half of "my change didn't work" is this. Note the
+      documented quirk that the reload summary counts only <code>commands/</code> directories, so it can report
+      <code>0 skills</code> even when your skill reloaded fine.</li>
+    <li><strong>Leaving the originals in <code>.claude/</code> after converting.</strong> Project and user
+      <code>agents/</code> definitions override same-named plugin agents, so your plugin version silently doesn't
+      take effect. Skills behave differently again — both remain available, because the plugin copy is namespaced.</li>
+    <li><strong>Shipping without <code>claude plugin validate</code>.</strong> It's one command and it's the same
+      check the community review pipeline runs.</li>
+  </ul>
+
+  <h2>Limits — and the governance question</h2>
+  <ul>
+    <li><strong>Installing a plugin is a trust decision, at a larger blast radius than a Skill.</strong> A plugin can
+      carry hooks that run commands on events, MCP servers that reach the network, and executables added to the
+      Bash tool's <code>PATH</code>. Read the manifest, then <code>hooks.json</code>, then <code>.mcp.json</code>,
+      before anything else. If you'd want a security review to install an npm package with a postinstall script,
+      you want one here.</li>
+    <li><strong>Not a substitute for real infrastructure.</strong> A plugin distributes configuration and
+      instructions. It does not give you authentication, audit trails or quotas — the things
+      <a href="s36.html">Stage 36</a> insists on. Enterprise capability still needs a service behind it.</li>
+    <li><strong>It's Claude Code-specific.</strong> Skills are portable across surfaces; the plugin packaging around
+      them is not. Don't design a team's whole extensibility story around it if half of them work in a different
+      tool.</li>
+    <li><strong>Version churn.</strong> Some behaviour here is gated on CLI versions. Anything you build on top of
+      it inherits that, so pin what you can and re-check the docs rather than trusting a tutorial — including this
+      one.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <p>Package what you already have, and publish it locally:</p>
+  <ol>
+    <li>Create <code>careassist-plugin/</code> with the manifest, the <code>careassist-conventions</code> skill from
+      <a href="s47.html">Stage 47</a>, and a second skill <code>run-evals</code> that runs
+      <code>make eval</code> and interprets the per-category results against the thresholds.</li>
+    <li>Add the <code>PostToolUse</code> hook above so editing a prompt file reminds you about escape hatches.</li>
+    <li>Test with <code>claude --plugin-dir ./careassist-plugin</code>, then run
+      <code>claude plugin validate ./careassist-plugin</code> and fix anything it reports.</li>
+    <li>Write the <code>marketplace.json</code>, add it with <code>/plugin marketplace add ./</code>, install your
+      own plugin from it, and confirm it works from the installed copy rather than the local directory.</li>
+    <li>Write the README a stranger would need — what it does, what it does <em>not</em> do, and what the hook will
+      run on their machine. That last item is the one reviewers care about.</li>
+  </ol>
+  <p>
+    This is a genuinely strong portfolio artefact, and rarer than it should be: it shows you can package work for
+    other people, which is precisely the gap between "built a demo" and "delivered capability".
+  </p>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      Your plugin's skill isn't appearing. Give your diagnostic order.
+      <details><summary>Answer</summary>
+        <p>Check the directory structure first — is <code>skills/</code> at the plugin root rather than inside
+        <code>.claude-plugin/</code>? Then check <code>/plugin</code> → Errors, which reports load failures.
+        Then confirm you ran <code>/reload-plugins</code> after your edit. Then try the namespaced invocation
+        <code>/plugin-name:skill-name</code> rather than the bare name, since plugin skills are always namespaced.
+        Only after all that would I suspect the SKILL.md itself.</p>
+      </details>
+    </li>
+    <li>
+      When is a hook the right component and a skill the wrong one?
+      <details><summary>Answer</summary>
+        <p>When the behaviour must happen every time regardless of what the model decides. Skill discovery is
+        model-driven and probabilistic; a hook fires on a matched event, deterministically. So: run the formatter
+        after every edit, block a commit that touches a protected path, log every tool call — hooks. Advise on
+        review style, explain conventions — skill. The general principle from <a href="s28.html">Stage 28</a>
+        applies: if you can express it as a fixed rule, don't route it through a model's judgement.</p>
+      </details>
+    </li>
+    <li>
+      You need to distribute a plugin to your team but not publicly. How?
+      <details><summary>Answer</summary>
+        <p>Host the <code>marketplace.json</code> in a private git repository the team already has access to. There's
+        no service to run and no registration — access control is whatever the repo's is. Team members add it with
+        <code>/plugin marketplace add</code> pointing at that repo.</p>
+      </details>
+    </li>
+    <li>
+      Why are plugin skills namespaced when standalone ones aren't?
+      <details><summary>Answer</summary>
+        <p>Because a standalone skill has exactly one author and can't collide with anything. Once you install five
+        plugins from five authors, two of them shipping a <code>review</code> skill is close to inevitable.
+        Namespacing makes collision structurally impossible rather than a coordination problem — worth noting as a
+        design choice, because the alternative (asking authors to pick globally unique names) is what every package
+        registry that skipped this now regrets.</p>
+      </details>
+    </li>
+    <li>
+      A colleague suggests installing a well-starred community plugin that adds deployment commands. What do you check?
+      <details><summary>Answer</summary>
+        <p>Stars measure attention, not safety. I'd read <code>plugin.json</code> for what it claims, then
+        <code>hooks/hooks.json</code> — hooks run commands automatically on events, which is the highest-risk
+        component — then <code>.mcp.json</code> for what it connects to, and <code>bin/</code> for executables it
+        puts on the Bash tool's PATH. I'd pin it by <code>sha</code> rather than tracking a branch, so the audited
+        version is the version that runs. And for something touching deployment specifically, I'd want a second
+        reviewer, because the failure mode isn't a bad suggestion — it's a command that executes.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s48"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How would you distribute reusable AI assets across an organisation?"</summary>
+    <p>I'd look hard at the plugin model before inventing one, because it already solved the problems an internal
+    registry hits. Namespacing so teams can't collide. Pinning to a commit SHA so a version is immutable and
+    "it worked yesterday" is diagnosable. A catalog that's just a JSON file in a git repo, so a private team
+    registry needs no infrastructure and inherits the repo's access control. Reserved names so nothing can
+    impersonate the official source. Concretely I'd start with one plugin holding the conventions and eval-running
+    skills, distributed from a private marketplace repo, and I'd measure adoption by whether people install it
+    rather than by whether I published it.</p>
+  </details>
+  <details>
+    <summary>"What's the difference between a skill, a hook and an MCP server?"</summary>
+    <p>Different mechanisms for different guarantees. A skill is instructions the model chooses to load when the
+    description matches the request — flexible, and probabilistic. A hook is a command that runs on a matched
+    event whether or not the model wants it — deterministic, which is what you need for enforcement. An MCP server
+    exposes tools the model can call, which is how it reaches systems it otherwise couldn't. The judgement is
+    matching the guarantee to the requirement: advice can be a skill, but anything that must happen is a hook, and
+    anything security-relevant is enforced where the tool executes, not in any of the three.</p>
+  </details>
+  <details>
+    <summary>"How would you govern third-party plugins in an enterprise?"</summary>
+    <p>Treat them as dependencies that execute, because they are — hooks run commands, MCP servers reach the
+    network, and <code>bin/</code> puts executables on the tool PATH. So: an allowlist rather than open install, a
+    review that reads hooks and MCP configuration specifically, pinning by commit SHA so the audited version is the
+    one that runs, and an inventory of what's installed where, for the same reason you keep a model inventory in
+    <a href="s46.html">Stage 46</a> — you cannot respond to a compromised dependency you didn't know you had. I'd
+    also want an internal marketplace, because the realistic alternative to a sanctioned path isn't people
+    abstaining, it's people installing things you can't see.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can state the plugin directory layout, and where <code>plugin.json</code> goes</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I know when to stay standalone and when to package</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can explain why plugin skills are namespaced</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can choose between a skill and a hook by the guarantee I need</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can write a <code>marketplace.json</code> with all three source types</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I've tested a plugin with <code>--plugin-dir</code> and <code>/reload-plugins</code></span></li>
+    <li><input type="checkbox" data-check="c7"><span>I know what to audit before installing someone else's plugin</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: <code>careassist-plugin</code> built, validated, and installed from my own marketplace</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s48.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

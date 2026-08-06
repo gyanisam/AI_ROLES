@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experiment tracking, cost &amp; performance</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s31">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t5.html">🧪 Track 5 · Evaluation, Guardrails &amp; AIDLC</a></div>
+  <h1>Experiment tracking, cost &amp; performance</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    This stage closes the AIDLC loop: recording what you tried so results are reproducible, and deciding
+    systematically between prompting, RAG and fine-tuning rather than by preference.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <div class="note">
+    "Apply AI Development Lifecycle (AIDLC) practices during experimentation phases, including structured
+    evaluation and benchmarking, <strong>iterative model refinement, experiment tracking and documentation,
+    performance and cost optimization</strong>."
+    Three of those four are this stage. Evaluation was <a href="s29.html">Stage 29</a>; this is the rest of the bullet.
+  </div>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://langfuse.com/docs" target="_blank" rel="noopener">Langfuse docs</a></div>
+      <div class="w-why">Open-source LLM tracing and experiment tracking. Read the tracing and datasets sections — it's the tool the capstone uses and self-hostable, which matters for healthcare.</div>
+      <div class="w-meta">~25 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://mlflow.org/docs/latest/index.html" target="_blank" rel="noopener">MLflow</a> · <a href="https://docs.wandb.ai/" target="_blank" rel="noopener">Weights &amp; Biases</a></div>
+      <div class="w-why">The classical-ML tracking tools. Relevant for the Track 2 models, and both now have LLM features.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=LoRA%20fine-tuning%20explained" target="_blank" rel="noopener">Search: <em>"LoRA fine-tuning explained"</em> and <em>"when to fine-tune vs RAG"</em></a></div>
+      <div class="w-why">Watch one of each before the fine-tuning section. LoRA in particular is worth understanding since it changed the economics.</div>
+      <div class="w-meta">~30 min · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>What makes an AI experiment reproducible</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 280" role="img" aria-label="Seven things that must be recorded for an AI experiment to be reproducible, beyond code and dependencies">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.6px} .dgm .n{font-size:9.6px;font-weight:700}</style>
+
+      <rect class="box" x="14" y="30" width="220" height="140" rx="9"/>
+      <text x="28" y="52" class="h">What people record</text>
+      <text x="28" y="76" class="s mut">✓ Code commit</text>
+      <text x="28" y="94" class="s mut">✓ Dependency lockfile</text>
+      <text x="28" y="112" class="s mut">✓ The result</text>
+      <text x="28" y="142" class="s mut">Necessary — and nowhere</text>
+      <text x="28" y="157" class="s mut">near sufficient.</text>
+
+      <rect class="box-a" x="256" y="30" width="470" height="220" rx="9"/>
+      <text x="270" y="52" class="h">What actually determines the number</text>
+      <text x="270" y="78" class="n">Model identifier <tspan class="s mut">— including version. Providers update models.</tspan></text>
+      <text x="270" y="100" class="n">Prompt version <tspan class="s mut">— from the registry (Stage 16)</tspan></text>
+      <text x="270" y="122" class="n">Temperature and sampling params</tspan></text>
+      <text x="270" y="144" class="n">Retrieval index version <tspan class="s mut">— and which embedding model built it</tspan></text>
+      <text x="270" y="166" class="n">Chunking config <tspan class="s mut">— size, overlap, strategy</tspan></text>
+      <text x="270" y="188" class="n">Eval dataset version <tspan class="s mut">— a score is meaningless without it</tspan></text>
+      <text x="270" y="210" class="n">Judge model and rubric version <tspan class="s mut">— judges drift too</tspan></text>
+      <text x="270" y="236" class="s mut">Change any one of these and the number moves, with no code change at all.</text>
+
+      <rect class="box" x="14" y="186" width="220" height="64" rx="9" stroke="var(--warn)"/>
+      <text x="28" y="206" class="h">The honest caveat</text>
+      <text x="28" y="224" class="s mut">Perfect determinism isn't</text>
+      <text x="28" y="238" class="s mut">achievable with hosted models.</text>
+      <text x="28" y="252" class="s mut">Aim to <tspan font-weight="650">explain</tspan> differences.</text>
+    </svg>
+    <figcaption>The goal isn't bit-identical reruns — it's that you can always account for why two numbers differ.</figcaption>
+  </figure>
+
+  <div class="codeblock"><div class="cb-head"><span>careassist/tracking/run.py</span></div><pre><code>"""Record everything that determines the result. Cheap now, priceless later."""
+import subprocess, json, hashlib
+from dataclasses import dataclass, asdict
+from datetime import datetime, timezone
+
+
+@dataclass
+class ExperimentRun:
+    run_id: str
+    started_at: str
+    hypothesis: str                  # WHY you ran this — the field people skip
+
+    # provenance
+    git_sha: str
+    model: str
+    prompt_versions: dict[str, str]  # {"rag_answer": "v4", "classify": "v2"}
+    temperature: float
+    embed_model: str
+    index_version: str
+    chunk_config: dict
+    eval_dataset: str
+    judge_model: str | None
+
+    # results
+    metrics: dict                    # per-category, not just an average
+    cost_usd: float
+    p95_latency_ms: int
+    notes: str = ""
+
+
+def current_provenance() -> dict:
+    return {
+        "git_sha": subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"], text=True).strip(),
+        "git_dirty": bool(subprocess.check_output(
+            ["git", "status", "--porcelain"], text=True).strip()),   # ← flag it
+    }
+
+
+def log_run(run: ExperimentRun, path="experiments/runs.jsonl") -> None:
+    with open(path, "a") as f:
+        f.write(json.dumps(asdict(run)) + "\n")
+    print(f"logged {run.run_id}: {run.metrics.get('pass_rate')}")</code></pre></div>
+
+  <div class="note key">
+    <span class="label">Two fields worth arguing for</span>
+    <strong><code>hypothesis</code></strong> — one sentence on what you expected and why. Six weeks later,
+    a run log without it is a list of numbers; with it, it's a record of reasoning. It also stops you running
+    the same experiment twice.<br>
+    <strong><code>git_dirty</code></strong> — a run against uncommitted changes is unreproducible by definition.
+    Flagging it is one line, and it prevents the "I can't recreate that result" conversation.
+  </div>
+
+  <h2>Tracing: the operational half</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 790 250" role="img" aria-label="A trace of a single request broken into spans, showing where time and cost go across retrieval, re-ranking and generation">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.5px} .dgm .lb{font-size:9.6px}</style>
+      <text x="14" y="20" class="h">One request, traced — this is what you need when a user reports a bad answer</text>
+
+      <text x="14" y="48" class="lb">request</text>
+      <rect class="box-a" x="130" y="36" width="560" height="18" rx="3"/>
+      <text x="698" y="49" class="s mut">3.9s</text>
+
+      <text x="30" y="74" class="lb mut">├ guardrail:input</text>
+      <rect class="box" x="130" y="62" width="22" height="16" rx="3"/>
+      <text x="160" y="75" class="s mut">18ms · redacted 2 identifiers</text>
+
+      <text x="30" y="100" class="lb mut">├ retrieve</text>
+      <rect class="box" x="152" y="88" width="96" height="16" rx="3"/>
+      <text x="256" y="101" class="s mut">210ms · hybrid, 50 candidates</text>
+
+      <text x="30" y="126" class="lb mut">├ rerank</text>
+      <rect class="box" x="248" y="114" width="70" height="16" rx="3"/>
+      <text x="326" y="127" class="s mut">180ms · 50 → 5</text>
+
+      <text x="30" y="152" class="lb mut">├ generate</text>
+      <rect class="box-a" x="318" y="140" width="300" height="16" rx="3"/>
+      <text x="626" y="153" class="s mut">3.4s · 4,180 in / 312 out · $0.0139</text>
+
+      <text x="30" y="178" class="lb mut">└ guardrail:output</text>
+      <rect class="box" x="618" y="166" width="24" height="16" rx="3"/>
+      <text x="650" y="179" class="s mut">22ms · passed</text>
+
+      <rect class="box" x="14" y="200" width="712" height="40" rx="8"/>
+      <text x="26" y="220" class="s mut">Generation is 87% of the latency and nearly all the cost. Without a trace you'd guess — and people usually guess retrieval.</text>
+      <text x="26" y="234" class="s mut">A trace also links a user complaint to the exact chunks retrieved and the exact prompt version used.</text>
+    </svg>
+    <figcaption>Experiment tracking answers "which configuration was better". Tracing answers "what happened on <em>this</em> request". You need both.</figcaption>
+  </figure>
+
+  <pre data-lang="python"><code>from langfuse.decorators import observe, langfuse_context
+
+@observe(name="answer_question")
+def answer(question: str, *, session) -> str:
+    langfuse_context.update_current_trace(
+        user_id=session.user_id,
+        session_id=session.id,
+        tags=[f"prompt:{PROMPT_VERSION}", f"index:{INDEX_VERSION}"],
+    )
+    chunks = retrieve(question, user_groups=session.groups)   # own span
+    return generate(question, chunks)                          # own span</code></pre>
+  <div class="note tip">
+    <span class="label">Tag traces with the versions</span>
+    Tagging every trace with prompt and index version means you can slice production behaviour by configuration —
+    "did quality drop when we shipped prompt v4?" becomes a filter rather than an investigation.
+    It also connects your offline experiments to real traffic, which is the link most teams never build.
+  </div>
+
+  <h2>The refinement loop</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="The iterative refinement loop: hypothesis, one change, measure, decide, record">
+      <defs><marker id="a31" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.8px;font-weight:645} .dgm .s{font-size:9.4px}</style>
+
+      <rect class="box-a" x="14" y="50" width="118" height="54" rx="8"/>
+      <text x="26" y="70" class="h">1 · Hypothesis</text><text x="26" y="86" class="s mut">"re-ranking will fix</text><text x="26" y="98" class="s mut">the negation cases"</text>
+      <path class="ln" d="M134 77 H150" marker-end="url(#a31)"/>
+
+      <rect class="box-a" x="152" y="50" width="118" height="54" rx="8"/>
+      <text x="164" y="70" class="h">2 · ONE change</text><text x="164" y="86" class="s mut">change two and you</text><text x="164" y="98" class="s mut">learn nothing</text>
+      <path class="ln" d="M272 77 H288" marker-end="url(#a31)"/>
+
+      <rect class="box-a" x="290" y="50" width="118" height="54" rx="8"/>
+      <text x="302" y="70" class="h">3 · Measure</text><text x="302" y="86" class="s mut">same golden set,</text><text x="302" y="98" class="s mut">per category</text>
+      <path class="ln" d="M410 77 H426" marker-end="url(#a31)"/>
+
+      <rect class="box-a" x="428" y="50" width="118" height="54" rx="8"/>
+      <text x="440" y="70" class="h">4 · Decide</text><text x="440" y="86" class="s mut">keep, revert, or</text><text x="440" y="98" class="s mut">investigate</text>
+      <path class="ln" d="M548 77 H564" marker-end="url(#a31)"/>
+
+      <rect class="box-a" x="566" y="50" width="160" height="54" rx="8"/>
+      <text x="578" y="70" class="h">5 · Record — always</text><text x="578" y="86" class="s mut">including the ones that</text><text x="578" y="98" class="s mut">didn't work</text>
+
+      <path class="ln" d="M646 106 V140 H73 V106" marker-end="url(#a31)" stroke-dasharray="4 3"/>
+      <text x="300" y="136" class="s mut">next hypothesis, informed by the last result</text>
+
+      <rect class="box" x="14" y="170" width="712" height="66" rx="8"/>
+      <text x="26" y="190" class="h">Why step 5 includes failures</text>
+      <text x="26" y="210" class="s mut">A log of what didn't work is worth more than a log of what did. It stops the team retrying the same idea in six</text>
+      <text x="26" y="226" class="s mut">months, and "we tried HyDE, it cost 40% more for no measurable gain on our corpus" is a genuinely useful sentence.</text>
+    </svg>
+    <figcaption>One change per experiment. It feels slow and it's the only way to attribute a result to a cause.</figcaption>
+  </figure>
+
+  <h2>The fine-tune / RAG / prompt decision</h2>
+  <p>
+    The <a href="../model-atlas.html">Model Atlas</a> has the decision tree; here's how to actually run the decision,
+    with numbers.
+  </p>
+
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Question</th><th>If yes</th><th>Reasoning</th></tr></thead>
+    <tbody>
+      <tr><td>Does a clear prompt with 2–3 examples reach the bar?</td><td><strong>Prompting</strong>. Done.</td><td>Hours of work, trivially changeable. Most tasks stop here — and most teams move past it too quickly.</td></tr>
+      <tr><td>Is it missing <em>facts</em> it was never trained on?</td><td><strong>RAG</strong></td><td>Your documents, current data, anything that changes. Also gives citations, which regulated settings usually require.</td></tr>
+      <tr><td>Is it a consistent <em>style, format or behaviour</em> you can't reliably prompt?</td><td><strong>Fine-tune</strong></td><td>From <a href="s12.html">Stage 12</a>: tuning imitates the behavioural training stage, so it changes how the model responds far better than what it knows.</td></tr>
+      <tr><td>Is a small tuned model likely to match a frontier one on this narrow task?</td><td><strong>Fine-tune, for cost</strong></td><td>The most defensible economic case: high volume, narrow task, large per-call saving.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 230" role="img" aria-label="Cost and effort comparison across prompting, RAG and fine-tuning, showing when a tuned small model wins at volume">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.6px} .dgm .ax{font-size:9.5px}</style>
+      <line class="ln" x1="70" y1="170" x2="560" y2="170"/>
+      <line class="ln" x1="70" y1="170" x2="70" y2="30"/>
+      <text x="270" y="196" class="ax mut">monthly request volume  →</text>
+      <text x="18" y="115" class="ax mut" transform="rotate(-90 28 115)">total cost</text>
+
+      <path d="M70 162 L560 44" fill="none" stroke="var(--bad)" stroke-width="2.5"/>
+      <text x="470" y="40" class="s" fill="var(--bad)">frontier model, prompted</text>
+
+      <path d="M70 120 L560 132" fill="none" stroke="var(--ok)" stroke-width="2.5"/>
+      <text x="430" y="126" class="s" fill="var(--ok)">tuned small model</text>
+      <text x="76" y="112" class="s mut">↑ upfront tuning cost</text>
+
+      <circle cx="286" cy="126" r="5" fill="var(--accent)"/>
+      <line x1="286" y1="30" x2="286" y2="170" stroke="var(--accent)" stroke-dasharray="4 3"/>
+      <text x="294" y="70" class="s" fill="var(--accent)">break-even</text>
+      <text x="294" y="86" class="s mut">below this, prompting wins</text>
+      <text x="294" y="102" class="s mut">above it, tuning pays back</text>
+
+      <rect class="box" x="580" y="34" width="146" height="130" rx="8"/>
+      <text x="592" y="56" class="h">Compute this</text>
+      <text x="592" y="78" class="s mut">Tuning cost, plus the</text>
+      <text x="592" y="93" class="s mut">engineering time to build</text>
+      <text x="592" y="108" class="s mut">and maintain the dataset,</text>
+      <text x="592" y="123" class="s mut">divided by per-call saving.</text>
+      <text x="592" y="146" class="s mut">If break-even is beyond a</text>
+      <text x="592" y="161" class="s mut">year, don't.</text>
+    </svg>
+    <figcaption>LoRA-style methods moved tuning from days-and-thousands to hours-and-tens, which shifts the break-even point substantially — but doesn't change the ordering of the decision tree.</figcaption>
+  </figure>
+
+  <div class="note warn">
+    <span class="label">The costs of fine-tuning nobody puts in the estimate</span>
+    <strong>The dataset is the work</strong>, not the training run — hundreds of high-quality examples, curated and
+    maintained. <strong>Iteration slows to hours</strong> from seconds, which changes how you work.
+    <strong>It's frozen</strong>: new requirements mean re-tuning. And <strong>you now own a model</strong> —
+    versioning, evaluation, rollback, and a story for what happens when the base model is deprecated.
+    Prompting has none of those costs, which is why the decision tree runs downward.
+  </div>
+
+  <h2>Cost engineering, revisited with tracking</h2>
+  <p>
+    <a href="s17.html">Stage 17</a> gave the levers. What tracking adds is knowing <em>which</em> to pull, and
+    proving the pull worked.
+  </p>
+  <div class="codeblock"><div class="cb-head"><span>careassist/tracking/cost_report.py</span></div><pre><code>"""Weekly cost report by pipeline step and by user cohort."""
+import pandas as pd
+
+def cost_report(traces: pd.DataFrame) -> None:
+    by_step = (traces.groupby("span_name")
+               .agg(calls=("cost_usd", "size"),
+                    total=("cost_usd", "sum"),
+                    p95_ms=("latency_ms", lambda s: s.quantile(0.95)))
+               .sort_values("total", ascending=False))
+    print(by_step.round(3))
+
+    # The two numbers that predict the next surprise
+    print("\ncascade escalation rate:",
+          f"{traces.escalated.mean():.1%}")            # break-even = 1 - cheap/strong
+    print("agent max_steps hit rate:",
+          f"{traces.query('kind==\"agent\"').hit_step_cap.mean():.1%}")
+
+    # Cost concentration — usually a few users or a few query types
+    top = traces.groupby("user_id").cost_usd.sum().nlargest(5)
+    print("\ntop 5 users by spend:\n", top.round(2))</code></pre></div>
+  <div class="output">span_name        calls   total   p95_ms
+generate         14203  182.41   3980.0
+rerank           14203    0.00    210.0
+retrieve         14203    1.42    240.0
+guardrail:out    14203    0.00     31.0
+
+cascade escalation rate: 47.2%      ← was 18% at launch
+agent max_steps hit rate: 12.1%
+
+top 5 users by spend:
+ u_8842   41.20
+ u_1193   22.87
+ ...</div>
+  <div class="note danger">
+    <span class="label">Two alarms in that output</span>
+    <strong>Escalation drifted from 18% to 47%.</strong> Work out what that costs before reacting: break-even is
+    <code>1 − cheap/strong</code>, so at the 3× price ratio here the cascade only stops paying at ~67%
+    (<a href="s17.html">Stage 17</a>). It has not inverted — but the saving has gone from roughly half off to
+    roughly a fifth off while nobody was looking, and at this rate of drift it will invert. The trend is the
+    alarm, not the absolute number. This needs an alert, not a weekly report.<br>
+    <strong>One user accounts for a fifth of total spend.</strong> Either a legitimate power user who needs a quota
+    conversation, or something automated hitting the endpoint. Cost concentration is worth checking every time.
+  </div>
+
+  <h2>Model and prompt versioning in production</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Practice</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Pin model versions</strong> where the provider allows it</td><td>Otherwise a silent provider update changes behaviour with no deploy on your side — and your eval history becomes incomparable.</td></tr>
+      <tr><td><strong>Run the eval suite on a schedule</strong>, not only on deploy</td><td>Catches drift from anything you don't control. This is the safety net for the point above.</td></tr>
+      <tr><td><strong>Never overwrite a prompt version</strong></td><td>v4 is a new file; v3 stays. Rollback is one string, and old eval records still refer to something real (<a href="s18.html">Stage 18</a>).</td></tr>
+      <tr><td><strong>Canary new versions on a share of traffic</strong></td><td>Offline evals use the questions you thought of. Real traffic is stranger.</td></tr>
+      <tr><td><strong>Keep a rollback path for the index too</strong></td><td>A re-chunk or embedding-model change is as behaviour-changing as a prompt change, and much slower to undo.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>What "good" looks like: the run log</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Run</th><th>Hypothesis</th><th>Change</th><th>Pass rate</th><th>Cost/1k</th><th>Decision</th></tr></thead>
+    <tbody>
+      <tr><td>r-014</td><td>Baseline</td><td>—</td><td>0.782</td><td>$6.20</td><td>baseline</td></tr>
+      <tr><td>r-015</td><td>Hybrid will fix code lookups</td><td>+BM25 fusion</td><td>0.821</td><td>$6.20</td><td><span class="pill ok">keep</span></td></tr>
+      <tr><td>r-016</td><td>Re-ranking will fix low-ranked chunks</td><td>+cross-encoder</td><td>0.869</td><td>$6.21</td><td><span class="pill ok">keep</span></td></tr>
+      <tr><td>r-017</td><td>HyDE will help vague queries</td><td>+HyDE</td><td>0.871</td><td>$8.90</td><td><span class="pill bad">revert</span> — +43% cost, +0.2pts</td></tr>
+      <tr><td>r-018</td><td>Contextual retrieval will fix orphaned chunks</td><td>+context sentences</td><td>0.904</td><td>$6.24</td><td><span class="pill ok">keep</span></td></tr>
+      <tr><td>r-019</td><td>Cheap model suffices for common cases</td><td>+cascade</td><td>0.897</td><td>$2.10</td><td><span class="pill ok">keep</span> — −0.7pts for −66%</td></tr>
+      <tr><td>r-020</td><td>Cheap model handles negation too</td><td>route negation to cheap</td><td>0.851</td><td>$1.80</td><td><span class="pill bad">revert</span> — negation category collapsed</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note key">
+    <span class="label">This table is the deliverable</span>
+    Seven runs, three reverted, every one with a stated hypothesis and a decision. It shows a method rather than a
+    result — which is exactly what "apply AIDLC practices" means in day-to-day work.<br><br>
+    Notice r-020: overall pass rate fell only 4.6 points, but it was reverted because the <em>negation category</em>
+    collapsed. That's the per-category discipline from <a href="s29.html">Stage 29</a> doing its job — an
+    average-based decision would have shipped it.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Changing two things at once.</strong> Then you can't attribute the result and you've learned nothing.</li>
+    <li><strong>Only logging successful experiments.</strong> The failures stop the team retrying the same idea.</li>
+    <li><strong>Recording code but not model, prompt and index versions.</strong> The score becomes uninterpretable.</li>
+    <li><strong>Running experiments against uncommitted changes.</strong> Unreproducible by definition.</li>
+    <li><strong>Tracking but never reading.</strong> A weekly ten minutes with the cost report catches the drift that
+      becomes a quarterly surprise.</li>
+    <li><strong>Fine-tuning to add knowledge.</strong> Wrong tool, wrong training stage.</li>
+    <li><strong>Ignoring the fine-tuning maintenance cost.</strong> The dataset is the work, not the training run.</li>
+    <li><strong>No alert on escalation rate.</strong> A cascade whose saving has eroded looks fine everywhere except billing — and whether it has actually inverted depends on your price ratio, so compute the break-even rather than assuming a threshold.</li>
+    <li><strong>Not pinning model versions.</strong> Then behaviour changes with no deploy and no explanation.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Perfect reproducibility isn't achievable</strong> with hosted models. The realistic goal is being able
+      to explain differences rather than eliminate them.</li>
+    <li><strong>Tracking is overhead until it saves you.</strong> Keep it light enough that you actually do it —
+      a JSONL file and a dataclass beats an unused platform.</li>
+    <li><strong>Small golden sets have wide confidence intervals.</strong> A 2-point move on 150 cases may be noise;
+      look at which cases changed.</li>
+    <li><strong>Cost models go stale.</strong> Provider pricing changes; recompute break-evens periodically.</li>
+    <li><strong>Fine-tuning is genuinely out of scope here.</strong> This stage teaches the decision, not the
+      technique. If the decision says yes, that's a separate body of work.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Add <code>careassist/tracking/</code> with the <code>ExperimentRun</code> dataclass and a JSONL run log,
+    Langfuse tracing on the answer path tagged with prompt and index versions, and the weekly cost report.<br><br>
+    Then reconstruct your own version of the run-log table above — <strong>every experiment you've run across
+    Tracks 3 to 5, including the ones you reverted</strong>, each with its hypothesis and decision. You've already
+    done most of these experiments; this is about writing them up.
+    That table is the single most direct evidence of AIDLC practice you can put in front of an interviewer.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Reconstruct your history</summary>
+    <p>Go back through Tracks 3–5 and log every change you made as an experiment run, with the hypothesis you had at
+       the time and what you decided. Uncomfortable where you can't remember why — that discomfort is the lesson.</p>
+  </details>
+  <details>
+    <summary>2. Find where the cost actually is</summary>
+    <p>Trace 100 requests and produce the by-step cost and p95 table. Write down your prediction first.
+       Most people guess retrieval; it's almost always generation.</p>
+  </details>
+  <details>
+    <summary>3. Compute a fine-tuning break-even</summary>
+    <p>For your extraction task, estimate: tuning cost, dataset curation hours, per-call saving from a tuned small
+       model versus a frontier one. At what monthly volume does it pay back? If that's beyond a year, you have your
+       answer.</p>
+  </details>
+  <details>
+    <summary>4. Simulate escalation drift</summary>
+    <p>Push your cascade's escalation rate to 50% by feeding harder questions. Confirm the total cost now exceeds
+       always-strong. Then add an alert at 35% so you'd catch it before billing does.</p>
+  </details>
+  <details>
+    <summary>5. Break reproducibility on purpose</summary>
+    <p>Run the eval twice, changing only the index version between runs while keeping everything else identical.
+       Confirm your run log makes the difference explainable. If it doesn't, you're missing a provenance field.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s31"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How do you make AI experiments reproducible?"</summary>
+    <p>Pinning code and dependencies is necessary and nowhere near sufficient. You also need the model identifier
+       including version, the prompt version, temperature and sampling parameters, the retrieval index version and
+       which embedding model built it, the chunking config, the eval dataset version, and the judge model and rubric
+       version. Change any one of those and the number moves with no code change at all. I log all of it alongside a
+       one-line hypothesis for why the run happened, and flag whether the working tree was dirty — a run against
+       uncommitted changes is unreproducible by definition. I'd also be honest that perfect determinism isn't
+       achievable with hosted models; the realistic goal is being able to explain any difference between two runs
+       rather than being mystified by it.</p>
+  </details>
+  <details>
+    <summary>"When would you fine-tune rather than use RAG or prompting?"</summary>
+    <p>I work down the tree. Prompting first — if a clear prompt with a couple of examples clears the bar, that's
+       hours of work and trivially changeable, and most tasks stop there. RAG when the model is missing facts it was
+       never trained on, which also gives you citations and lets the knowledge change without retraining.
+       Fine-tuning for a consistent style, format or behaviour I can't reliably prompt into place, or as a cost play
+       where a tuned small model matches a frontier one on a narrow high-volume task. What I wouldn't do is
+       fine-tune to add knowledge — that's the wrong training stage, as it imitates instruction tuning rather than
+       pretraining. And I'd compute the break-even honestly, including dataset curation time and ongoing
+       maintenance, not just the training run. If break-even is beyond a year, the answer is no.</p>
+  </details>
+  <details>
+    <summary>"Walk me through how you'd improve an AI system iteratively."</summary>
+    <p>One change at a time, each with a written hypothesis, measured against the same golden set, reported per
+       category rather than as an average — and every run logged including the ones I revert. Concretely, that
+       looked like: hybrid search to fix code lookups, kept; re-ranking to fix low-ranked chunks, kept; HyDE for
+       vague queries, reverted because it cost 43% more for 0.2 points; contextual retrieval, kept; a cascade, kept
+       at minus 0.7 points for minus 66% cost. Then one I reverted specifically because of the per-category view —
+       routing negation questions to the cheap model dropped overall pass rate by only 4.6 points but collapsed the
+       negation category, which an average-based decision would have shipped. The log of what didn't work is worth
+       as much as the log of what did, because it stops the team retrying the same idea in six months.</p>
+  </details>
+  <details>
+    <summary>"What would you monitor in production for an LLM system?"</summary>
+    <p>Cost by pipeline step, so I know where the money goes rather than guessing — it's almost always generation,
+       though people expect retrieval. p95 latency, not the mean. Then the two leading indicators of a surprise:
+       the cascade escalation rate against its computed break-even of 1 − cheap/strong, because past that point the
+       cascade costs more than always using the strong model — and the erosion is invisible long before it inverts.
+       Then the agent max-steps hit rate, which tells you the agent
+       increasingly can't recognise completion. Quality-side: the unsupported-quote rate as a live hallucination
+       signal, guardrail firing rates, and override or acceptance rate from users. Plus cost concentration by user,
+       because it's usually a handful of users or one automated caller. And I'd run the eval suite on a schedule
+       rather than only on deploy, so provider-side model changes get caught.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can list the seven things beyond code that determine an AI result</span></li>
+    <li><input type="checkbox" data-check="c2"><span>Every experiment has a written hypothesis and a recorded decision</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I log failed experiments as well as successful ones</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I change one thing at a time</span></li>
+    <li><input type="checkbox" data-check="c5"><span>My traces are tagged with prompt and index versions</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can run the fine-tune / RAG / prompt decision with a break-even calculation</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I know why fine-tuning is the wrong tool for adding facts</span></li>
+    <li><input type="checkbox" data-check="c8"><span>I alert on escalation rate and max-steps hit rate</span></li>
+    <li><input type="checkbox" data-check="c9"><span>Capstone: the run-log table exists, including reverted experiments</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s31.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

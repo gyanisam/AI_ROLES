@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Business problem → AI solution</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s08">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t1.html">🎯 Track 1 · Problem Framing &amp; Solution Design</a></div>
+  <h1>Business problem → AI solution</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    This is the most-tested skill in the whole job description: taking "can AI help with X?" and returning
+    a scoped problem, a measurable target, an architecture and an honest risk list — including, sometimes,
+    "AI is the wrong tool here".
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <div class="note">
+    "<strong>Translate business problems into AI/ML, Generative AI, and Agentic AI solution approaches</strong>" is
+    the first responsibility listed in the posting. It's also the one most interviews spend the longest on,
+    because it's the hardest to fake: you can memorise what RAG is, but you can't memorise judgement.
+  </div>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=Andrew%20Ng%20%E2%80%94%20AI%20product%20management" target="_blank" rel="noopener">Search: <em>"Andrew Ng — AI product management"</em> or <em>"how to choose AI projects"</em></a></div>
+      <div class="w-why">Ng's framing of feasibility-versus-value is the clearest available and maps directly onto the scoring grid below.</div>
+      <div class="w-meta">~30 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building effective agents</a> — Anthropic Engineering</div>
+      <div class="w-why">The best short piece on when a workflow beats an agent. Read it now for the framing, and again before <a href="s27.html">Stage 27</a>.</div>
+      <div class="w-meta">~15 min · article</div>
+    </div></li>
+  </ul>
+
+  <h2>The first move: refuse the question as asked</h2>
+  <p>
+    Nobody arrives with a well-posed problem. They arrive with "can AI do something with our prior-auth backlog?"
+    That's a technology looking for a job. Your first task is to convert it into a problem statement — politely,
+    with questions rather than pushback.
+  </p>
+
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>They say</th><th>You ask</th><th>Because</th></tr></thead>
+    <tbody>
+      <tr><td>"Can AI help with the prior-auth backlog?"</td><td>"Walk me through what a person does with one case today, start to finish."</td><td>The bottleneck is often one 4-minute step, not the whole hour. You may be able to solve 60% of it with something small.</td></tr>
+      <tr><td>"We want it to be accurate."</td><td>"When it's wrong, what happens? Who notices, and how quickly?"</td><td>Error <em>cost</em> determines the threshold, the review design and whether autonomy is possible at all.</td></tr>
+      <tr><td>"Everyone's doing GenAI."</td><td>"What decision would you make differently if you had this?"</td><td>If nothing changes, there's no value — and it's much kinder to say so in week one.</td></tr>
+      <tr><td>"It should handle everything."</td><td>"What fraction of cases are routine? Could we do those and escalate the rest?"</td><td>Partial automation is usually where the economics live, and it's dramatically safer.</td></tr>
+      <tr><td>"How long will it take?"</td><td>"Two weeks to know whether it's feasible. What's the metric we'd judge it on?"</td><td>Converts an unanswerable question into an answerable one.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note tip">
+    <span class="label">The single most useful question</span>
+    <strong>"Walk me through what a person does today."</strong> It surfaces the real bottleneck, the data that
+    already exists, the workflow you must fit into, and the people whose jobs are affected — all in one conversation.
+    Ask it before you think about any technology.
+  </div>
+
+  <h2>The decision tree: which kind of AI, if any</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 400" role="img" aria-label="Decision tree for choosing between rules, classical ML, RAG, LLM, and agentic approaches">
+      <defs><marker id="a8" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .q{font-size:11.5px;font-weight:640} .dgm .a{font-size:10px} .dgm .r{font-size:11.5px;font-weight:700}</style>
+
+      <rect class="box" x="240" y="10" width="260" height="34" rx="8"/>
+      <text x="254" y="32" class="q">Can a person write the rule down exactly?</text>
+      <path class="ln" d="M240 27 H180 V60" marker-end="url(#a8)"/>
+      <text x="186" y="47" class="a mut">yes</text>
+      <rect class="box-a" x="80" y="60" width="200" height="34" rx="8"/>
+      <text x="94" y="82" class="r">→ Write the rule. No AI.</text>
+      <text x="94" y="108" class="a mut">Cheaper. Never hallucinates.</text>
+
+      <path class="ln" d="M370 46 V80" marker-end="url(#a8)"/><text x="376" y="66" class="a mut">no</text>
+      <rect class="box" x="240" y="82" width="260" height="34" rx="8"/>
+      <text x="254" y="104" class="q">Is the input structured, output a number/label?</text>
+      <path class="ln" d="M500 99 H560 V132" marker-end="url(#a8)"/><text x="512" y="119" class="a mut">yes</text>
+      <rect class="box-a" x="470" y="132" width="250" height="34" rx="8"/>
+      <text x="484" y="154" class="r">→ Classical ML</text>
+      <text x="484" y="180" class="a mut">1000× cheaper, explainable, deterministic.</text>
+
+      <path class="ln" d="M370 118 V152" marker-end="url(#a8)"/><text x="376" y="138" class="a mut">no</text>
+      <rect class="box" x="240" y="154" width="260" height="34" rx="8"/>
+      <text x="254" y="176" class="q">Does it need YOUR private knowledge?</text>
+      <path class="ln" d="M240 171 H150 V204" marker-end="url(#a8)"/><text x="156" y="191" class="a mut">yes</text>
+      <rect class="box-a" x="20" y="204" width="230" height="34" rx="8"/>
+      <text x="34" y="226" class="r">→ RAG</text>
+      <text x="34" y="252" class="a mut">Retrieve, then answer with citations.</text>
+
+      <path class="ln" d="M370 190 V224" marker-end="url(#a8)"/><text x="376" y="210" class="a mut">no</text>
+      <rect class="box" x="240" y="226" width="260" height="34" rx="8"/>
+      <text x="254" y="248" class="q">Does it need several steps and tools?</text>
+      <path class="ln" d="M370 262 V296" marker-end="url(#a8)"/><text x="376" y="282" class="a mut">no</text>
+      <rect class="box-a" x="240" y="298" width="260" height="34" rx="8"/>
+      <text x="254" y="320" class="r">→ Single LLM call</text>
+
+      <path class="ln" d="M500 243 H600 V276" marker-end="url(#a8)"/><text x="512" y="263" class="a mut">yes</text>
+      <rect class="box" x="500" y="278" width="230" height="34" rx="8"/>
+      <text x="514" y="300" class="q">Are the steps known in advance?</text>
+      <text x="514" y="330" class="r">yes → Workflow (chain the calls)</text>
+      <text x="514" y="352" class="r">no  → Agent (let it decide)</text>
+      <text x="514" y="376" class="a mut">Most "agents" should be workflows.</text>
+    </svg>
+    <figcaption>Work down, not up. Each level costs more, fails in more ways, and is harder to explain to a regulator. Stop at the first level that solves the problem.</figcaption>
+  </figure>
+
+  <div class="note key">
+    <span class="label">The bias to correct</span>
+    Almost every beginner enters at the bottom of this tree and works up only when forced. Professionals enter at the
+    top and move down only when forced. Saying "actually, a rules engine and a small classifier handles 80% of this,
+    and we only need an LLM for the remainder" is one of the strongest signals you can send in an interview.
+  </div>
+
+  <h2>The Solution Brief — your reusable artefact</h2>
+  <p>
+    One page. Fill it in before writing code, every single time. This is the "implementation-ready artifact"
+    and "reusable asset" the job description keeps asking for, and it doubles as your interview structure.
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>docs/solution-brief-template.md</span></div><pre><code># Solution Brief: &lt;name&gt;
+Author · Date · Status: draft | approved | killed
+
+## 1. Problem
+One paragraph, in the language of the business. No technology words.
+Who is affected, how often, and what it costs today.
+
+## 2. Current state (the baseline)
+How is this done now? How well? How long does it take?
+If you can't answer this, stop and go find out — without it,
+no result you produce will be interpretable.
+
+## 3. What decision changes
+If this works, who does something differently tomorrow?
+If the answer is "nothing", there is no project here.
+
+## 4. Success metric
+  Primary:    e.g. field-level extraction accuracy ≥ 90%
+  Guardrail:  must not exceed  e.g. p95 latency 3s, $0.05/case
+  Business:   e.g. 4 min saved/case at ≥50% automation
+  Baseline:   what humans achieve today
+  Kill:       below X, we stop
+
+## 5. Approach
+Where it lands on the decision tree, and WHY not one level simpler.
+
+## 6. Data
+Source · owner · access status · volume · quality findings ·
+sensitivity (PHI/PII?) · does it leave our boundary?
+
+## 7. Evaluation plan
+Golden set: how many examples, labelled by whom, by when.
+How we score. How often it runs. Who reviews failures.
+
+## 8. Risks &amp; mitigations
+Technical · data · adoption · cost · compliance.
+For each: likelihood, impact, what we'll do.
+
+## 9. Unit economics
+Cost per case, savings per case, break-even rate.
+
+## 10. Autonomy &amp; human oversight
+Shadow / suggest / approve / autonomous — and what earns promotion
+to the next level.
+
+## 11. Plan
+Spike (2wk) → POC (Nwk) → production POC (Nwk) → adoption.
+Named owner for each phase, including the engineering owner.
+
+## 12. Open questions
+The things you don't know yet. Being explicit here builds trust;
+pretending you know everything destroys it.</code></pre></div>
+
+  <h2>Worked example: the prior-auth backlog</h2>
+  <p>Here's the brief filled in, so you can see what "good" looks like:</p>
+
+  <div class="card" style="margin-bottom:1.4rem">
+    <p><strong>1. Problem.</strong> Prior-authorization requests arrive as 15–40 page faxed and emailed packets.
+    A nurse reviewer spends ~22 minutes per case locating six required data points, then applies a policy rule.
+    Volume is ~40,000/month and the backlog averages 6 days, which delays patient care and generates complaints.</p>
+
+    <p><strong>2. Baseline.</strong> 22 min/case average, ~8 min of which is locating information (measured by
+    shadowing four reviewers for a day). Reviewer agreement on the final decision is about 94% — so
+    <em>human performance is not 100%</em>, which matters enormously for setting our bar.</p>
+
+    <p><strong>3. What decision changes.</strong> The reviewer opens a pre-populated summary with the six fields
+    and page citations instead of reading the packet. They still make the decision.</p>
+
+    <p><strong>4. Metric.</strong> Primary: field-level extraction accuracy ≥ 90% with a correct page citation.
+    Guardrail: p95 latency &lt; 20 s (it's a batch pre-process, so this is generous); cost &lt; $0.08/case.
+    Business: reduce handling time from 22 to ≤ 15 min. Kill: below 75% field accuracy after the spike.</p>
+
+    <p><strong>5. Approach.</strong> Vision-capable LLM extraction into a Pydantic schema, with page citations.
+    <em>Why not simpler?</em> The packets are scanned, unstructured, and vary by payer, so template OCR fails.
+    <em>Why not an agent?</em> The steps are fixed and known — extract, validate, cite. There's nothing for an
+    agent to decide, so a workflow is cheaper and far easier to evaluate.</p>
+
+    <p><strong>6. Data.</strong> 40k packets/month in the document store; owner is the Prior-Auth Ops lead;
+    access approved for a de-identified sample of 500. <strong>Contains PHI</strong> — de-identification before
+    any external API call is a hard requirement, and it's a design constraint rather than a later concern.</p>
+
+    <p><strong>7. Evaluation.</strong> 150 packets, six fields each = 900 labelled data points, labelled by two
+    reviewers with disagreements adjudicated. Scored per field, exact match for codes and dates, fuzzy match for
+    names. Runs nightly. Failures reviewed weekly for the first two months.</p>
+
+    <p><strong>8. Risks.</strong> <em>Scanned-page quality</em> (high likelihood, medium impact → measure OCR
+    confidence, route low-confidence pages to manual). <em>Reviewers don't trust it</em> (medium/high → citations
+    on every field so it's checkable in seconds; shadow mode first). <em>PHI leaves the boundary</em>
+    (low/critical → de-identify first, BAA in place, log redaction).
+    <em>Payer template drift</em> (high/medium → monitor per-payer accuracy, alert on drops).</p>
+
+    <p><strong>9. Economics.</strong> $0.06/case × 40k = $2,400/mo, plus ~$3,000 infrastructure and maintenance.
+    Saving 7 min/case at 60% coverage ≈ $134k/mo. <strong>Break-even at ~2.5% coverage.</strong></p>
+
+    <p><strong>10. Autonomy.</strong> Suggest-only, permanently. The reviewer always decides. There is no
+    version of this where a model approves or denies care.</p>
+
+    <p><strong>11. Plan.</strong> 2-week spike (accuracy on 150 packets) → 4-week POC → 6-week production POC →
+    adoption by the Claims Platform team, whose lead has agreed to review at each gate.</p>
+
+    <p><strong>12. Open questions.</strong> Do payer templates change often enough to need per-payer prompts?
+    Can de-identification run fast enough at 40k/month? What's the actual page-quality distribution?</p>
+  </div>
+
+  <div class="note key">
+    <span class="label">Three things that make this brief senior</span>
+    <strong>The baseline includes human error (94%)</strong> — so nobody demands 100%.
+    <strong>"Why not one level simpler" is answered explicitly</strong> — the mark of someone who considered it.
+    <strong>Break-even is 2.5%</strong> — the business case survives almost any assumption being wrong.
+  </div>
+
+  <h2>Choosing the metric</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>If the task is…</th><th>Measure</th><th>Not</th></tr></thead>
+    <tbody>
+      <tr><td>Extraction</td><td>Field-level accuracy, plus whether the citation is right</td><td>"Looks good" — and beware whole-document accuracy, which hides which field fails</td></tr>
+      <tr><td>Classification</td><td>Precision and recall per class, at a chosen threshold</td><td>Overall accuracy, which lies whenever classes are imbalanced</td></tr>
+      <tr><td>Retrieval (RAG)</td><td>Recall@k — is the right chunk in the top k?</td><td>Answer quality, which conflates retrieval and generation failures</td></tr>
+      <tr><td>Summarization</td><td>Faithfulness (nothing invented) + coverage of required points</td><td>ROUGE and similar overlap scores, which reward copying</td></tr>
+      <tr><td>Agents</td><td>Task completion rate, plus steps and cost per task</td><td>Whether the individual tool calls looked sensible</td></tr>
+      <tr><td>Anything user-facing</td><td>Also: acceptance rate — how often people use the output unedited</td><td>Only offline metrics, which miss adoption failure entirely</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">The metric nobody defines and everyone needs</span>
+    <strong>Acceptance rate.</strong> A system with 92% accuracy that reviewers override half the time has an adoption
+    problem no accuracy improvement will fix. It's usually a trust or workflow-fit problem — and citations, or
+    a better-placed output, fix it faster than a better model.
+  </div>
+
+  <h2>Scoring: feasibility × value × risk</h2>
+  <p>When you're handed five ideas and asked which to pursue, score them rather than arguing:</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Idea</th><th>Feasible<br><small>1–5</small></th><th>Value<br><small>1–5</small></th><th>Data ready<br><small>1–5</small></th><th>Risk<br><small>1=safe</small></th><th>Score<br><small>F×V×D÷R</small></th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td>Prior-auth extraction</td><td>4</td><td>5</td><td>4</td><td>2</td><td><strong>40</strong></td><td>Do it</td></tr>
+      <tr><td>Clinical note summarization</td><td>4</td><td>3</td><td>5</td><td>3</td><td>20</td><td>Later</td></tr>
+      <tr><td>Autonomous denial letters</td><td>3</td><td>4</td><td>4</td><td>5</td><td>10</td><td>No — regulatory risk</td></tr>
+      <tr><td>Chatbot for internal policy Q&amp;A</td><td>5</td><td>2</td><td>3</td><td>1</td><td>30</td><td>Cheap win, do alongside</td></tr>
+      <tr><td>Readmission prediction</td><td>3</td><td>4</td><td>2</td><td>2</td><td>12</td><td>Blocked on data — fix that first</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="label">The point isn't the number</span>
+    The score is a conversation device, not a truth. Its value is that it forces four separate judgements to be
+    made explicitly, and makes disagreement productive — "you scored data readiness 4, I'd say 2, why?" is a much
+    better conversation than "I don't think this will work". Don't defend the arithmetic; use it to surface the
+    assumptions.
+  </div>
+
+  <h2>The autonomy ladder</h2>
+  <p>Never propose full autonomy from a standing start. Propose a ladder, with each rung earned by measurement:</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Level</th><th>What happens</th><th>Promote when</th></tr></thead>
+    <tbody>
+      <tr><td><strong>0 · Shadow</strong></td><td>Runs on live cases, output stored, nobody sees it</td><td>You've measured the real error rate on real traffic — always reveals surprises</td></tr>
+      <tr><td><strong>1 · Suggest</strong></td><td>Human sees the output and may use it</td><td>Acceptance rate is high and stable</td></tr>
+      <tr><td><strong>2 · Approve</strong></td><td>Human approves each action before it takes effect</td><td>Approval becomes a formality — near-100% approval over enough volume</td></tr>
+      <tr><td><strong>3 · Auto + escalate</strong></td><td>Auto-executes high confidence; escalates the rest</td><td>Monitoring and rollback are proven in production</td></tr>
+      <tr><td><strong>4 · Autonomous</strong></td><td>Runs unattended with sampled audit</td><td>Only where a wrong action is cheap and reversible</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>
+    For prior-auth, level 1 is the ceiling by design. For internal policy Q&amp;A, level 4 is fine. The level is
+    a function of <em>error cost</em>, not of how good the model is — and saying that clearly is a seniority marker.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Starting from the technology.</strong> "We should use agents" before the problem exists.</li>
+    <li><strong>No baseline.</strong> Then no result can be interpreted, and nobody can agree whether you succeeded.</li>
+    <li><strong>Demanding perfection.</strong> If humans agree only 94% of the time, a 100% bar is incoherent — and
+      often the real objection is trust, not accuracy.</li>
+    <li><strong>Solving the whole workflow.</strong> The 4-minute bottleneck inside a 22-minute task is usually where
+      the value is.</li>
+    <li><strong>Skipping "why not simpler".</strong> If you can't say why not a rule or a classifier, you haven't
+      finished thinking.</li>
+    <li><strong>Treating compliance as a later phase.</strong> In healthcare, PHI boundaries are a design input.</li>
+  </ul>
+
+  <h2>Limits — where this framework doesn't apply cleanly</h2>
+  <ul>
+    <li><strong>Pure research and open-ended exploration.</strong> "What could we do with this data?" doesn't fit a
+      brief. Timebox it as exploration and don't pretend it's a project.</li>
+    <li><strong>Genuinely novel capability.</strong> Occasionally there's no baseline because nobody has tried.
+      Then the spike <em>creates</em> the baseline, and you should say so.</li>
+    <li><strong>Small internal tools.</strong> A twelve-section brief for a three-day script is bureaucracy.
+      Use sections 1, 3, 4 and 8 and move on — the judgement is knowing when to compress.</li>
+    <li><strong>The scoring grid is subjective.</strong> Two competent people will score differently. That's the
+      feature, not the bug.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Write the full solution brief for CareAssist into <code>careassist/docs/solution-brief.md</code>, using the
+    template and the data-quality findings from <a href="s03.html">Stage 3</a> and the economics from
+    <a href="s07.html">Stage 7</a>. Be honest in section 12 about what you don't know. Then — the part people skip —
+    define the autonomy ceiling and say why. You'll refer back to this document in every remaining stage, and
+    you'll walk an interviewer through it.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Interrogate a vague ask</summary>
+    <p>"Our support team is overwhelmed — can AI help?" Write the eight questions you'd ask before proposing anything.
+       Then write the three most likely <em>real</em> problems hiding behind that sentence
+       (hint: one of them is usually "the knowledge base is out of date", which no model fixes).</p>
+  </details>
+  <details>
+    <summary>2. Walk the decision tree, out loud</summary>
+    <p>For each, name the level and justify why not one simpler: (a) flag invoices over £10,000 for review;
+       (b) predict which patients will miss appointments; (c) answer employee questions about the HR handbook;
+       (d) draft a response to a customer complaint using their account history; (e) reconcile two systems' records
+       nightly. Practise saying the answers aloud — that's the interview format.</p>
+  </details>
+  <details>
+    <summary>3. Fix a bad metric</summary>
+    <p>A team reports "our summarizer is 87% accurate". What's wrong with that sentence? Rewrite it as a metric
+       you could actually measure. (Accuracy against what reference? Summaries have no single right answer.
+       You want faithfulness — nothing invented — plus coverage of required elements, plus acceptance rate.)</p>
+  </details>
+  <details>
+    <summary>4. Score a portfolio</summary>
+    <p>Invent five AI ideas for a domain you know and score them on the grid. Then argue with yourself about the
+       two you scored closest together. That argument is the actual skill.</p>
+  </details>
+  <details>
+    <summary>5. Set the autonomy ceiling</summary>
+    <p>For each of these, state the highest safe autonomy level and why: cancelling an appointment; drafting a
+       clinical letter; approving a £50 refund; approving a £50,000 claim; ordering a lab test; posting to the
+       company's public account. Notice that the answer depends on reversibility and blast radius far more than on
+       task difficulty.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s08"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"A business leader says 'we should use AI for our claims process'. What do you do?"</summary>
+    <p>I'd start by asking them to walk me through what a person does with one claim today, end to end. That
+       surfaces where the time actually goes, what data already exists, and which step is the real bottleneck —
+       usually a specific four-minute task inside a much longer process. Then three questions: what decision would
+       change if this existed, what happens when it's wrong, and how well do people do it today. With those I can
+       write a one-page brief with a metric, a baseline, an autonomy ceiling and a kill criterion, and propose a
+       two-week spike. I'd also be prepared for the answer to be that a rules change or a better form fixes most
+       of it — saying that when it's true is what makes people trust you the next time.</p>
+  </details>
+  <details>
+    <summary>"How do you decide between RAG, fine-tuning and prompting?"</summary>
+    <p>I work down a hierarchy of cost and complexity. Prompting first: if a clear instruction and a few examples
+       get there, you're done in an hour and it's trivially changeable. RAG when the model needs knowledge it
+       doesn't have — your documents, current data, anything that changes — because retrieval also gives you
+       citations, which is usually a requirement in regulated settings. Fine-tuning last, and mainly for style,
+       format or a consistent narrow behaviour rather than for facts; it teaches how to respond much better than
+       what is true, and it's slower to iterate on. They compose — a fine-tuned small model doing retrieval is a
+       perfectly good architecture. And I'd want an eval set before choosing, because otherwise you're picking on
+       intuition.</p>
+  </details>
+  <details>
+    <summary>"How do you set the accuracy target for an AI system?"</summary>
+    <p>From the baseline and the error cost, not from a round number. First, how well do people do it today —
+       often lower than everyone assumes, and if reviewer agreement is 94% then demanding 100% from a model is
+       incoherent. Second, what a wrong answer costs, and whether there's a human in the loop to catch it, because
+       a suggestion that's checked in five seconds tolerates far more error than an autonomous action. Then I'd set
+       the primary metric with guardrails on latency and cost, and a kill threshold below which we stop. I'd also
+       push for precision and recall rather than accuracy whenever classes are imbalanced, because accuracy will
+       otherwise flatter a useless model.</p>
+  </details>
+  <details>
+    <summary>"Tell me about a time you recommended against building something."</summary>
+    <p>Structure the answer as: the ask, the question that revealed the problem, the arithmetic or evidence, the
+       alternative you offered, and the outcome. The last two matter most — recommending against something without
+       offering a path forward reads as obstruction rather than judgement. If you don't have a work example yet,
+       use the exercise from this stage: an idea where break-even required an implausible automation rate, where
+       the honest recommendation was to fix the upstream form rather than build a model.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I ask "walk me through what a person does today" before proposing anything</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can walk the decision tree and justify why not one level simpler</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I always establish the human baseline, including human error rate</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can pick the right metric for extraction, classification, retrieval, summarization and agents</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I know what acceptance rate is and why it's often the metric that matters</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can place a use case on the autonomy ladder and justify the ceiling</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: the full CareAssist solution brief is written</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s08.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

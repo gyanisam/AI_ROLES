@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From program manager to AI program manager</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s59">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t8.html">🧑‍💼 Track 8 · AI Leadership &amp; Program Management</a></div>
+  <h1>From program manager to AI program manager</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    This is the shortest credible move a program manager can make into AI — most of your existing craft transfers
+    untouched, and what you have to add is a specific, finishable list of about eight things, not a second career.
+  </div>
+
+  <div class="note key">
+    <span class="label">Why this stage exists</span>
+    <a href="../ai-pm-playbook.html">The AI PM playbook</a> is the practice for this route — 28 interview questions with model answers and 10 in-tray scenarios. <a href="../switching-in.html">Switching in</a> names AI Program / Delivery Manager as the
+    <strong>strongest fit</strong> for someone coming from program management — the least change for the most
+    credibility. This stage is that route in full: what the gaps actually are, how to close them, and what evidence
+    convinces an interviewer. <a href="s57.html">Stage 57</a> is the different move, into engineering management.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Almost every large organisation now has more AI initiatives than it can govern, and the shortage isn't
+    engineers — it's people who can run an AI portfolio without either rubber-stamping it or strangling it. That
+    job is program management with a specific literacy layer on top.
+  </p>
+  <p>
+    The reason it pays to be deliberate about it: <strong>AI programmes fail in ways your existing instincts
+    don't catch.</strong> A normal programme's risks announce themselves — a date slips, a dependency is late, a
+    test suite goes red. An AI programme's characteristic failure is a system that runs, returns confident output,
+    passes demo, and is quietly wrong in a category nobody measured. Every gap below exists to make you the person
+    who notices that.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.nist.gov/itl/ai-risk-management-framework" target="_blank" rel="noopener">NIST AI Risk Management Framework</a></div>
+      <div class="w-why">The vocabulary AI governance conversations actually use — Govern, Map, Measure, Manage. Read the four functions and the profiles; skip the rest until you need it. Being able to name these is a cheap and real credibility marker.</div>
+      <div class="w-meta">~1 hr · framework</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://ml-ops.org/content/mlops-principles" target="_blank" rel="noopener">MLOps principles</a></div>
+      <div class="w-why">Written for engineers, but the delivery implications are what you need: why data and model are versioned artefacts, and why "done" isn't a state an AI system stays in.</div>
+      <div class="w-meta">~40 min · reading</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=why%20machine%20learning%20projects%20fail" target="_blank" rel="noopener">Search: <em>"why machine learning projects fail"</em> and <em>"MLOps maturity model"</em></a></div>
+      <div class="w-why">Watch for the recurring finding: the failures are overwhelmingly organisational — data access, unclear success criteria, no adoption plan — not modelling. That finding is your entire argument for being hired.</div>
+      <div class="w-meta">~45 min · talks</div>
+    </div></li>
+    <li><span class="w-ico">💻</span><div class="w-body">
+      <div class="w-title">This course: <a href="s08.html">Stage 8</a>, <a href="s10.html">10</a>, <a href="s29.html">29</a>, <a href="s43.html">43</a></div>
+      <div class="w-why">Framing, ML fundamentals, evaluation, stage gates. If you only do four stages before an interview for this role, do these — they're where the literacy gaps below actually get closed.</div>
+      <div class="w-meta">~10 hrs · this site</div>
+    </div></li>
+  </ul>
+
+  <h2>The gap map</h2>
+  <p>
+    Be precise about this, because the vague version ("I need to learn AI") produces months of unfocused study.
+    Here is the honest split. The left column is why this move is short; the right column is the whole job of
+    getting there.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 400" role="img" aria-label="A two-column comparison: seven program management skills that transfer to an AI program manager role unchanged, against eight specific literacy gaps that must be acquired, with the shared insight that AI programmes fail organisationally rather than technically">
+      <style>
+        .dgm .h{font-size:11.5px;font-weight:670} .dgm .s{font-size:9.8px}
+        .dgm .tag{font-size:9.4px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <rect class="box-a" x="14" y="26" width="352" height="300" rx="9" stroke="var(--ok)"/>
+      <text x="30" y="50" class="tag" fill="var(--ok)">transfers unchanged — roughly 70%</text>
+      <text x="30" y="76" class="h">You already do this</text>
+      <text x="30" y="102" class="s">· Dependency and risk management</text>
+      <text x="30" y="122" class="s">· Stage gates, governance, steering</text>
+      <text x="30" y="142" class="s">· Stakeholder and exec communication</text>
+      <text x="30" y="162" class="s">· Business cases and benefit realisation</text>
+      <text x="30" y="182" class="s">· Vendor evaluation and procurement</text>
+      <text x="30" y="202" class="s">· Getting another team to own something</text>
+      <text x="30" y="222" class="s">· Knowing when a plan is fiction</text>
+      <text x="30" y="256" class="s mut">None of this needs relearning for AI.</text>
+      <text x="30" y="274" class="s mut">Most engineers are worse at it than</text>
+      <text x="30" y="292" class="s mut">you are, and it is the half that AI</text>
+      <text x="30" y="310" class="s mut">programmes actually fail on.</text>
+
+      <rect class="box" x="382" y="26" width="364" height="300" rx="9" stroke="var(--warn)"/>
+      <text x="398" y="50" class="tag" fill="var(--warn)">must be acquired — the other 30%</text>
+      <text x="398" y="76" class="h">Eight specific gaps</text>
+      <text x="398" y="102" class="s">1 · The lifecycle is not the SDLC</text>
+      <text x="398" y="122" class="s">2 · Data readiness, assessed not assumed</text>
+      <text x="398" y="142" class="s">3 · Reading an evaluation adversarially</text>
+      <text x="398" y="162" class="s">4 · Probabilistic acceptance criteria</text>
+      <text x="398" y="182" class="s">5 · Unit economics per request</text>
+      <text x="398" y="202" class="s">6 · AI-specific risk: drift, injection, PHI</text>
+      <text x="398" y="222" class="s">7 · Enough architecture to scope a POC</text>
+      <text x="398" y="242" class="s">8 · Knowing what's hard vs sounds hard</text>
+      <text x="398" y="276" class="s mut">Finishable in weeks, not years —</text>
+      <text x="398" y="294" class="s mut">but only if you name them like this</text>
+      <text x="398" y="312" class="s mut">instead of "learning AI".</text>
+
+      <rect class="box" x="14" y="342" width="732" height="44" rx="9"/>
+      <text x="380" y="362" class="h" text-anchor="middle">The argument you are making</text>
+      <text x="380" y="378" class="s mut" text-anchor="middle">"AI projects fail on data access, evaluation and adoption. Those are program management failures — and I am acquiring the technical half."</text>
+    </svg>
+    <figcaption>
+      The point of splitting it this way is that the right column is a <strong>list you can finish</strong>. "Learn
+      AI" is not. Every gap below links to the stage that closes it.
+    </figcaption>
+  </figure>
+
+  <h2>The eight gaps, and how to close each one</h2>
+
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Gap</th><th>What "closed" means concretely</th><th>Where</th></tr>
+    </thead>
+    <tbody>
+      <tr class="hl">
+        <td><strong>1 · The lifecycle isn't the SDLC</strong></td>
+        <td>You can name the phases, say why data work comes before design rather than after it, and explain why there is no permanent "done" state.</td>
+        <td><a href="s60.html">Stage 60</a></td>
+      </tr>
+      <tr class="hl">
+        <td><strong>2 · Data readiness</strong></td>
+        <td>You can run a data-quality assessment across the six dimensions and produce a go / no-go with named owners, rather than accepting "we have lots of data".</td>
+        <td><a href="s61.html">Stage 61</a>, <a href="s04.html">4</a></td>
+      </tr>
+      <tr class="hl">
+        <td><strong>3 · Reading an evaluation</strong></td>
+        <td>Someone reports 94% and you ask for the baseline, the per-category breakdown, and how the test set was drawn — without needing to write the harness.</td>
+        <td><a href="s61.html">Stage 61</a>, <a href="s29.html">29</a></td>
+      </tr>
+      <tr>
+        <td><strong>4 · Probabilistic acceptance criteria</strong></td>
+        <td>You can write a gate that says "≥90% precision at ≥60% recall on the 200-case golden set, with the failure modes catalogued" instead of "the model works".</td>
+        <td><a href="s29.html">Stage 29</a>, <a href="s08.html">8</a></td>
+      </tr>
+      <tr>
+        <td><strong>5 · Unit economics</strong></td>
+        <td>You can compute cost per request and per resolved case, and you know caching and routing are the two big levers before anyone asks.</td>
+        <td><a href="s17.html">Stage 17</a>, <a href="s45.html">45</a></td>
+      </tr>
+      <tr>
+        <td><strong>6 · AI-specific risk</strong></td>
+        <td>Your RAID log has rows a normal programme's doesn't: drift, prompt injection, hallucination in a regulated output, PHI in a prompt, vendor deprecation.</td>
+        <td><a href="s33.html">Stage 33</a>, <a href="s36.html">36</a></td>
+      </tr>
+      <tr>
+        <td><strong>7 · Enough architecture</strong></td>
+        <td>You can draw the boxes — retrieval, model, guardrail, store, eval — and say which are bought, which are built, and which one is the risk.</td>
+        <td><a href="s27.html">Stage 27</a>, <a href="s21.html">21</a></td>
+      </tr>
+      <tr class="hl">
+        <td><strong>8 · Hard vs sounds hard</strong></td>
+        <td>You know a demo is a weekend and production is two quarters; that "just fine-tune it on our docs" is usually a retrieval problem; that document parsing and permissions are the project.</td>
+        <td><a href="s50.html">Stage 50</a>, <a href="s53.html">53</a></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note tip">
+    <span class="label">Gap 8 is the credibility gap</span>
+    The other seven are knowledge. This one is judgement, and it's the one that gets tested in an interview
+    without being asked directly. Confidently agreeing that something easy is hard, or that something hard is
+    easy, is the single clearest signal of an outsider — and you'll do it in the first ten minutes if you haven't
+    built the calibration deliberately.
+  </div>
+
+  <h2>Self-assessment — score yourself before you study</h2>
+  <p>
+    Rate each gap 0–3. This takes ten minutes and it is the difference between a targeted eight weeks and an
+    unfocused six months.
+  </p>
+
+<pre><code>0 · I couldn't explain this to a colleague
+1 · I know the words, couldn't defend a position
+2 · I can hold a working conversation and ask the right questions
+3 · I've done it on something real and have an artefact to show
+
+GAP                              SCORE   TARGET FOR THIS ROLE
+1 · Lifecycle isn't the SDLC     ____    3   ← you will be governing it
+2 · Data readiness assessment    ____    3   ← you will be gating on it
+3 · Reading an evaluation        ____    3   ← the un-bluffable core
+4 · Probabilistic criteria       ____    3   ← you write these
+5 · Unit economics               ____    2
+6 · AI-specific risk             ____    3   ← you own the RAID log
+7 · Enough architecture          ____    2   ← scope it, not design it
+8 · Hard vs sounds hard          ____    2   ← calibration, builds slowly
+
+Anything at 0 or 1 against a target of 3 is your study plan, in priority
+order. Note that only gaps 5, 7 and 8 have a target below 3 — this role
+is not "a bit of everything", it is deep on assessment and governance and
+deliberately shallow on building. Gap 8 is the exception that needs
+explaining: it matters more than its target suggests, but calibration
+accrues from exposure rather than study, so 2 is what is honestly
+reachable before you start. It goes to 3 on the job.
+</code></pre>
+
+  <div class="note">
+    <span class="label">The three that matter most</span>
+    If you have four weeks rather than twelve, do gaps 1, 2 and 3 — lifecycle, data readiness and evaluation.
+    They are the three you'd be doing daily, and they're what an interviewer probes. Gaps 5 to 8 can be honestly
+    described as in progress; being vague on 1 to 3 ends the conversation.
+  </div>
+
+  <h2>What you can't get from reading</h2>
+  <p>
+    Being straight about this is what makes the rest credible. Two things resist study:
+  </p>
+  <ul>
+    <li>
+      <strong>Calibration on effort (gap 8).</strong> Knowing that a RAG demo takes a weekend and production takes
+      two quarters comes from watching it happen, not from being told. The nearest substitute is building
+      something small yourself — which is why this course has a capstone even for a governing role. Having
+      personally waited for a re-index gives you an instinct no reading provides.
+    </li>
+    <li>
+      <strong>The instinct to distrust a good number (gap 3).</strong> You acquire this by building a model that
+      scored 0.97 and then finding the leaked column. <a href="s58.html">Stage 58</a> makes you do exactly that
+      deliberately. One afternoon of that is worth more than a book on metrics, because afterwards you ask for the
+      baseline reflexively rather than because a checklist told you to.
+    </li>
+  </ul>
+
+  <h2>Evidence — what actually convinces</h2>
+  <p>
+    Nobody is convinced by a certificate. For this role specifically, the artefacts that work are governance
+    artefacts about a real AI system, because they're the job:
+  </p>
+  <ol>
+    <li><strong>A data readiness assessment</strong> for a real dataset you have access to, ending in a go / no-go
+      with named owners and a remediation plan. This is the single most persuasive item, because almost no
+      candidate brings one and it is unfakeable.</li>
+    <li><strong>An evaluation review</strong> — take a published model card or benchmark result and write the ten
+      questions you'd ask about it, with what a bad answer would tell you.</li>
+    <li><strong>A stage-gate definition for AI work</strong> — your normal gate model, modified where AI breaks it,
+      with the specific evidence required at each gate (<a href="s60.html">Stage 60</a>).</li>
+    <li><strong>An AI RAID log</strong> with the rows a normal programme wouldn't have, and a mitigation for each.</li>
+    <li><strong>One thing you built.</strong> Small is fine — a RAG prototype over your own documents. Its purpose
+      isn't to demonstrate engineering skill; it's to let you say "when I built this, the thing that surprised me
+      was…" and mean it.</li>
+  </ol>
+
+  <div class="note key">
+    <span class="label">Use your current job as the lab</span>
+    The most efficient version of this transition doesn't involve leaving. Volunteer to run intake or governance
+    for whatever AI work your organisation already has — there is almost certainly some, and it is almost
+    certainly ungoverned. Six months of that is better evidence than any course, this one included, and it makes
+    the CV line true rather than aspirational.
+  </div>
+
+  <h2>Worked example — the 90-day plan</h2>
+  <p>
+    For contrast: <a href="s56.html">Stage 56</a> has one for an individual-contributor role and
+    <a href="s57.html">Stage 57</a> one for engineering management. This one is shaped by the fact that you can do
+    most of the job on day one — so the deliberate work is the literacy, not the delivery.
+  </p>
+
+<pre><code>DAYS 1–30 · Inventory, and resist the urge to bring process
+  · Find every AI initiative in flight. Expect the list to be longer than
+    anyone official believes, and to include several nobody is governing.
+  · For each: who owns it, what decision it changes, how success is measured.
+    Expect "improve efficiency" as the answer. That is the finding.
+  · Read the evaluation results for the two furthest along. Not the decks —
+    the actual numbers, and ask what the baseline was.
+  · Do NOT introduce a gate model yet. You don't yet know why it's like this.
+
+DAYS 31–60 · Make one thing measurable that isn't
+  · Pick the initiative with the vaguest success criteria and rewrite them
+    as probabilistic acceptance criteria with a named golden set (Stage 29).
+    This is your highest-leverage single act and only you will do it.
+  · Run a data readiness assessment on the initiative most likely to be
+    blocked by data — which is usually the one nobody has checked (Stage 61).
+  · Build the model inventory: what's in production, who owns it, when it was
+    last evaluated. Expect "last evaluated" to be blank. (Stage 46.)
+
+DAYS 61–90 · Now bring the structure
+  · Propose the AI stage gates, justified by what you found — not by best
+    practice. "Two of our six initiatives can't state a baseline" is an
+    argument; "NIST recommends" is not.
+  · Name the kill criteria. A portfolio with no kill criteria isn't governed,
+    and being the person who says so is the reason you were hired.
+  · Set the drift and cost review cadence, because nobody else will own it.
+</code></pre>
+
+  <p>
+    The shape to notice: <strong>you find the evidence first and propose the process third.</strong> A program
+    manager's instinct is to bring the gate model in week one because that's the visible contribution. It will be
+    correct and it will be resented, and you'll have spent your one arrival credit on it.
+  </p>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Studying "AI" instead of the eight gaps.</strong> Unfocused months, and you still can't answer the
+      question about the baseline. Name the gaps and target them.</li>
+    <li><strong>Targeting the hands-on role because it sounds more impressive.</strong> The slowest of the routes,
+      and this one plays your existing strengths. Choose on what you want your Tuesday to look like.</li>
+    <li><strong>Learning to build instead of learning to assess.</strong> A tempting substitution because building
+      has visible output. You will be paid to gate work, not to do it — depth on evaluation beats a shallow ability
+      to write model code.</li>
+    <li><strong>Accepting "the model is 94% accurate" as a status update.</strong> The characteristic new-AI-PM
+      failure. Without a baseline it may be worse than a rule, and you have just reported progress that doesn't
+      exist.</li>
+    <li><strong>Running an AI programme on the software gate model unmodified.</strong> Stage 60. The gates fire at
+      the wrong times and the most important evidence is never requested.</li>
+    <li><strong>Overclaiming technical depth in an interview.</strong> One follow-up question exposes it, and it
+      contaminates the parts of your background that were genuinely strong.</li>
+    <li><strong>Hiding the program management background as a weakness.</strong> It's the reason to hire you. The
+      failures that kill AI projects are the ones you've spent years on.</li>
+    <li><strong>Waiting until you feel ready.</strong> You will feel ready roughly never. The gap between a 2 and a
+      3 on most of these closes on the job.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>The title means wildly different things.</strong> At one company an AI Program Manager governs a
+      portfolio; at another they're a delivery coordinator on one team; at a third it's a product role. Read the
+      responsibilities, never the title, and ask what decisions the role actually owns.</li>
+    <li><strong>Some organisations don't have this job at all.</strong> In smaller companies the work is split
+      between a PM and a lead engineer, and there's nothing to move into. This route needs an organisation with
+      enough AI work to need governing.</li>
+    <li><strong>It can become the rubber-stamp job.</strong> If the gates have no teeth and no kill criteria, the
+      role is administrative and career-limiting. Ask in the interview when they last stopped an AI initiative. If
+      the answer is never, that's your answer.</li>
+    <li><strong>It doesn't lead automatically to hands-on work.</strong> If your actual goal is engineering, this is
+      a comfortable detour that can last years. Be honest with yourself about which you want —
+      <a href="../switching-in.html">Switching in</a> has the Tuesday test.</li>
+    <li><strong>The literacy decays.</strong> Assessment skill built on 2026 practice will be partly stale in two
+      years. This is a role with a permanent reading obligation, not a qualification you earn once.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Score yourself 0–3 on all eight gaps and write the study plan that falls out of it, in priority order with
+      dates.</li>
+    <li>Pick a real AI initiative — at work, or the CareAssist capstone — and write its success criteria as
+      probabilistic acceptance criteria. Include the golden set size and who owns it.</li>
+    <li>Build the AI RAID log for it: every row a normal programme wouldn't have, with a mitigation and an owner.</li>
+    <li>Write the ten questions you'd ask about any evaluation result, and what a bad answer to each would tell
+      you. This becomes your reusable artefact — take it into the interview.</li>
+    <li>Draft the two-sentence answer to "you've been a program manager for years, why you?" Say it out loud until
+      it stops sounding defensive.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      A delivery lead reports: "the model is 94% accurate, we're ready for the production gate." What do you ask, and why does each question matter?
+      <details><summary>Answer</summary>
+        <p>Three questions. <strong>What's the baseline?</strong> — if 91% of cases are the negative class, always
+        answering "no" scores 91%, so 94% may be nearly worthless; without the comparison the number isn't a result.
+        <strong>Can I see the per-category breakdown?</strong> — an average of 94% can hide a category at zero, and
+        if that category is the high-risk one, the average is reporting a dangerous system as a working one.
+        <strong>How was the test set drawn?</strong> — if it was randomly split from grouped or time-ordered data,
+        or if any preprocessing happened before the split, the number is measuring leakage rather than skill.</p>
+        <p>None of these requires me to write the harness, and all three are gate-blocking if unanswered. I'd also
+        ask what decision the number is supposed to support, because precision and recall matter very differently
+        depending on whether a false positive costs a nurse thirty seconds or a patient a missed diagnosis.</p>
+      </details>
+    </li>
+    <li>
+      Why is targeting this role usually a better decision than targeting the hands-on engineering role, for a program manager?
+      <details><summary>Answer</summary>
+        <p>Because roughly 70% of it is your existing job. Dependencies, governance, stage gates, business cases,
+        vendor evaluation and getting another team to own something all transfer unchanged, and the failures that
+        actually kill AI programmes — data access, unclear success criteria, no adoption plan — are exactly the class
+        of problem you've spent years on. The remaining 30% is a nameable list of eight things, finishable in weeks.
+        The hands-on route asks you to compete on the one dimension where your experience counts for least, takes
+        four to six months of genuine work minimum, and lands you in a job whose day-to-day may not be what you
+        want anyway. The honest caveat is that this only holds if you actually prefer the governing work — if you
+        want to build, this route is a comfortable detour that can last years.</p>
+      </details>
+    </li>
+    <li>
+      Which two gaps can't be closed by reading, and what's the nearest substitute?
+      <details><summary>Answer</summary>
+        <p>Calibration on effort (gap 8) and the instinct to distrust a good number (gap 3). For the first, the
+        substitute is building something small yourself — having personally waited for a re-index or watched a
+        chunking change break retrieval gives you an effort instinct that no amount of being told provides. For the
+        second, it's deliberately building a model that scores suspiciously well and then finding the leaked column,
+        which Stage 58 walks through. Afterwards you ask for the baseline reflexively, rather than because a
+        checklist prompted you — and that difference is visible in an interview.</p>
+      </details>
+    </li>
+    <li>
+      You're 30 days in. You can see the AI initiatives have no gate model, and designing gate models is your core skill. Do you propose one?
+      <details><summary>Answer</summary>
+        <p>Not yet — but I spend those 30 days gathering the evidence that will make it land. The mistake is
+        proposing best practice on arrival: it'll be correct and resented, and I'd have spent my one arrival credit
+        on process rather than on being useful. Instead I inventory what's in flight, read the actual evaluation
+        numbers rather than the decks, and find the specific failures. Then in month three the proposal is
+        "two of our six initiatives can't state a baseline and one has never been evaluated since launch" — which is
+        an argument from evidence about our situation, rather than an appeal to a framework. Same gate model, and
+        the difference between adopted and complied with.</p>
+      </details>
+    </li>
+    <li>
+      What's the honest way to answer "but you've never built an AI system"?
+      <details><summary>Answer</summary>
+        <p>Concede it precisely and then reframe, in that order — because a candidate who won't concede it is a
+        candidate whose other claims now need checking. "Correct, and I wouldn't claim otherwise. I've built a small
+        RAG prototype to understand where the effort actually goes, which is why I know document parsing and
+        permissions are the project rather than the model. What I bring is the half that AI initiatives fail on:
+        data access, evaluation discipline and getting things through governance into production. I'd be assessing
+        this work, not building it, and I've been deliberate about the assessment skills — here's a data readiness
+        assessment I ran." Then hand over the artefact. The concession is what makes the rest believable.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s59"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Why should we hire a program manager into an AI role?"</summary>
+    <p>Because the things that kill AI initiatives aren't modelling problems. They're data access, success criteria
+    nobody defined, evaluation that never happened, and a handover no team agreed to own — and those are program
+    management failures. I've spent years on that exact class of problem, in a domain I hadn't worked in. What I've
+    added deliberately is the technical literacy to assess this work rather than just coordinate it: I can run a
+    data readiness assessment, I can read an evaluation report and ask for the baseline and the per-category
+    breakdown, and I know why a random train/test split on time-ordered data invalidates a result. I'm not claiming
+    I'd build the systems. I'm claiming I can tell whether they work, and get them into production.</p>
+  </details>
+  <details>
+    <summary>"What's different about running an AI programme versus a software programme?"</summary>
+    <p>Three things structurally. First, the sequence: data feasibility has to be assessed before design, because
+    in normal software you can build to a spec, and here the data decides what's possible at all — so the gate
+    model needs a data readiness gate that software delivery doesn't have. Second, acceptance criteria are
+    probabilistic. "It works" isn't a state; the criterion is something like 90% precision at 60% recall on a named
+    golden set, with the failure modes catalogued, and someone has to own that set. Third, there's no permanent
+    done — the world moves, the data distribution shifts, and a system that passed a gate in March can be quietly
+    worse in September with no code change and no alert. So the programme has to fund monitoring and a review
+    cadence as delivery, not as support. Underneath all three is that AI systems fail silently, which is why the
+    governance is heavier rather than lighter.</p>
+  </details>
+  <details>
+    <summary>"How would you decide whether to kill an AI initiative?"</summary>
+    <p>I'd want the kill criteria written at the first gate, before anyone's invested, because after six months the
+    conversation is about sunk cost and reputations. Concretely, three triggers. One: data readiness fails and the
+    remediation has no owner or no date — that's not a modelling problem and no model will fix it. Two: the POC
+    can't beat the existing baseline by a margin that would change a decision. A model that's better than nothing
+    but not better than the current rule is a maintenance liability, and this is the most commonly skipped check.
+    Three: the unit economics don't close — if cost per resolved case exceeds the value of resolving it, and
+    caching and routing have already been applied, there's nothing left to fix. I'd also want an explicit adoption
+    trigger: if the intended users aren't using it in a pilot, that's a kill signal even when every technical
+    number is good, and it's the one people argue with hardest.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name the eight gaps without looking, and I've scored myself on each</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I have a study plan in priority order, with dates, not an intention to "learn AI"</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can say what transfers from program management, specifically, in one breath</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I know the two gaps reading can't close, and what I'll do instead</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I've written probabilistic acceptance criteria for one real initiative</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I have at least one governance artefact about a real AI system to show</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I can answer "you've never built one" by conceding it and reframing</span></li>
+    <li><input type="checkbox" data-check="c8"><span>I've checked this is the Tuesday I actually want, not the title that sounds best</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s59.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

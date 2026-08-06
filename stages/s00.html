@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orientation — what this role actually is</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s00">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t0.html">🧭 Track 0 · Foundations</a></div>
+  <h1>Orientation — what this role actually is</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    This job is not about training models — it is about being the person who turns a business problem into
+    an AI solution that <em>actually ships</em>, and can prove it works.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <div class="note">
+    "Unlike traditional data science roles focused solely on experimentation, this role is accountable for
+    developing production-ready AI solution blueprints and ensuring successful engineering adoption.
+    Success will be measured not only by innovation outcomes but also by <strong>the percentage of AI solutions
+    that successfully progress from proof-of-concept to production deployment</strong> and deliver measurable business value."
+  </div>
+  <p>
+    Read that measurement sentence again, because it changes how you should study.
+    You are not being graded on model accuracy. You are being graded on a <em>conversion rate</em>:
+    of the AI ideas you touched, how many became real, working, maintained systems.
+  </p>
+  <p>
+    That reframes the whole field. A slightly worse model that a team can actually run, monitor and
+    trust beats a brilliant notebook nobody deploys. Almost every judgement call in this course
+    comes back to that one idea.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">▶️</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/watch?v=zjkBMFhNj_g" target="_blank" rel="noopener">[1hr Talk] Intro to Large Language Models</a> — Andrej Karpathy</div>
+      <div class="w-why">The best "what is this technology, really" talk that exists. No maths, no code. Watch it before anything else; everything later in this course will land better.</div>
+      <div class="w-meta">~60 min · free · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">⏱</span><div class="w-body">
+      <div class="w-title">Short on time?</div>
+      <div class="w-why">Watch the first 25 minutes (pretraining and fine-tuning), then come back for the rest before Track 2.</div>
+    </div></li>
+  </ul>
+
+  <h2>The map: where everything sits</h2>
+  <p>
+    People use "AI", "machine learning", "deep learning" and "GenAI" as if they were interchangeable. They aren't,
+    and mixing them up in an interview is an instant tell. Here's the actual nesting:
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 720 380" role="img" aria-label="Nested boxes: AI contains machine learning, which contains deep learning, which contains generative AI. Agentic AI sits alongside as a way of using generative AI.">
+      <defs><marker id="a0" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>
+        .dgm .t1 { font-size: 15px; font-weight: 700; }
+        .dgm .t2 { font-size: 11.5px; }
+      </style>
+      <rect class="box" x="20" y="20" width="450" height="340" rx="14"/>
+      <text x="38" y="45" class="t1">Artificial Intelligence</text>
+      <text x="38" y="63" class="t2 mut">any system doing something we'd call "intelligent" —</text>
+      <text x="38" y="80" class="t2 mut">including plain if/else rules</text>
+
+      <rect class="box" x="44" y="96" width="402" height="244" rx="12"/>
+      <text x="62" y="120" class="t1">Machine Learning</text>
+      <text x="62" y="138" class="t2 mut">learns the rules from examples instead of being told them</text>
+      <text x="62" y="155" class="t2 mut">e.g. fraud scoring, readmission risk, demand forecasting</text>
+
+      <rect class="box" x="68" y="171" width="354" height="149" rx="10"/>
+      <text x="86" y="195" class="t1">Deep Learning</text>
+      <text x="86" y="213" class="t2 mut">ML using many-layered neural networks</text>
+
+      <rect class="box-a" x="92" y="229" width="306" height="72" rx="8"/>
+      <text x="110" y="253" class="t1">Generative AI</text>
+      <text x="110" y="271" class="t2 mut">deep learning that produces new content:</text>
+      <text x="110" y="288" class="t2 mut">text (LLMs), images, video, audio, code</text>
+
+      <rect class="box-a" x="500" y="120" width="200" height="140" rx="12"/>
+      <text x="518" y="146" class="t1">Agentic AI</text>
+      <text x="518" y="167" class="t2 mut">not a new model type —</text>
+      <text x="518" y="184" class="t2 mut">a way of using one:</text>
+      <text x="518" y="205" class="t2 mut">give it tools, let it loop,</text>
+      <text x="518" y="222" class="t2 mut">let it pick the next step.</text>
+      <text x="518" y="243" class="t2 mut">Built on top of GenAI.</text>
+      <path class="ln" d="M400 265 H498" marker-end="url(#a0)"/>
+    </svg>
+    <figcaption>Each box sits inside the one before it. Agentic AI is the odd one out — it's an architecture, not a model class.</figcaption>
+  </figure>
+
+  <div class="note key">
+    <span class="label">The distinction interviewers actually test</span>
+    <strong>Machine learning learns a function from data. Generative AI produces content. An agent decides what to do next.</strong>
+    A fraud model that outputs 0.87 is ML. A model that writes the fraud report is GenAI. A system that reads the alert,
+    queries three systems, drafts the report and asks a human to approve it is agentic.
+  </div>
+
+  <h2>What the job actually asks for — decoded</h2>
+  <p>Job descriptions are written in a dialect. Here's the translation, line by line:</p>
+
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th style="width:42%">What the posting says</th><th>What it means day to day</th><th>Track</th></tr></thead>
+    <tbody>
+      <tr><td>"Translate business problems into AI/ML, GenAI and Agentic solution approaches"</td>
+          <td>Someone says "can AI do something about our prior-auth backlog?" and you come back with a scoped problem, a success metric, an architecture and an honest risk list — sometimes concluding "AI is the wrong tool here".</td><td><a href="../tracks/t1.html">T1</a></td></tr>
+      <tr><td>"Conduct hands-on experimentation"</td>
+          <td>You write the code. This is not an architecture-diagrams-only job.</td><td>T2–T4</td></tr>
+      <tr><td>"Design, build and validate proof-of-concepts"</td>
+          <td>Fast prototypes that answer one question: <em>is this feasible, valuable and operable?</em></td><td>T1, T6</td></tr>
+      <tr><td>"Production-oriented POCs… reusable assets, architecture guidance, deployment approaches"</td>
+          <td>Your prototype must be structured so an engineering team can adopt it, not throw it away. This phrase is the heart of the role.</td><td><a href="../tracks/t6.html">T6</a></td></tr>
+      <tr><td>"Apply AI Development Lifecycle (AIDLC) practices"</td>
+          <td>Evaluate properly, track experiments, benchmark, optimize cost. The discipline layer — where most candidates are weakest.</td><td><a href="../tracks/t5.html">T5</a></td></tr>
+      <tr><td>"RAG architectures… vector databases and semantic retrieval"</td>
+          <td>Give the model your company's documents without retraining it.</td><td><a href="../tracks/t4.html">T4</a></td></tr>
+      <tr><td>"Prompt engineering and optimization techniques"</td>
+          <td>Not "write a clever prompt" — version them, test them, cut their cost by 80%.</td><td><a href="../tracks/t3.html">T3</a></td></tr>
+      <tr><td>"AI evaluation and guardrails"</td>
+          <td>Prove it works with numbers, and stop it doing damage when it doesn't.</td><td>T5</td></tr>
+      <tr><td>"Build and evaluate Agentic AI workflows"</td>
+          <td>Tools, multi-step planning, cooperating agents, and deciding how much autonomy is safe.</td><td>T4</td></tr>
+      <tr><td>"Own the technical readiness… scalability constraints, operational dependencies, implementation risks"</td>
+          <td>You're expected to spot why this falls over at 10,000 users <em>before</em> anyone builds it.</td><td>T6, T7</td></tr>
+      <tr><td>"Evaluate emerging AI frameworks and platforms"</td>
+          <td>Keep a scorecard, make recommendations, don't chase every new library.</td><td><a href="../model-atlas.html">Atlas</a>, T7</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Example: the same problem, four ways</h2>
+  <p>
+    A hospital wants to reduce 30-day readmissions. Watch how the choice of approach changes the entire project.
+    This is the judgement the job is really testing.
+  </p>
+
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Approach</th><th>What you build</th><th>Cost/case</th><th>When it's right</th><th>How it fails</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Rules</strong></td><td>"Flag anyone over 75 with 3+ prior admissions"</td><td>~$0</td><td>The pattern is known, stable and auditable. Correct more often than people expect.</td><td>Misses everything the rule-writer didn't think of.</td></tr>
+      <tr><td><strong>Classical ML</strong></td><td>A gradient-boosted model on structured admission data, outputting a risk score</td><td>fractions of a cent</td><td>You have labelled history and tabular inputs. Best accuracy per dollar by a wide margin.</td><td>Ignores everything in the free-text notes. Decays as clinical practice changes.</td></tr>
+      <tr><td><strong>GenAI (LLM)</strong></td><td>Summarize the discharge notes; extract risk factors the structured data misses</td><td>~1–5¢</td><td>The signal is in unstructured text, and you need language out rather than a number.</td><td>Can state a risk factor that isn't in the note. Needs grounding and evaluation.</td></tr>
+      <tr><td><strong>Agentic</strong></td><td>A workflow that pulls the record, runs the ML model, reads the notes, checks the care guideline, drafts an outreach plan, and routes it to a nurse to approve</td><td>~10–40¢</td><td>The task genuinely needs several steps across several systems.</td><td>Three times the moving parts to debug, and cost can spiral silently.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note tip">
+    <span class="label">The senior answer</span>
+    It's <em>all four, layered</em>: rules for the obvious cases, the ML model for the score, the LLM for the notes,
+    a human at the end. Candidates who reach straight for the agent — and candidates who dismiss LLMs entirely —
+    both fail this question. <a href="s08.html">Stage 8</a> teaches the decision framework properly.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Thinking you must learn to train models from scratch.</strong> Not for this role. You need enough to
+      choose, evaluate and operate them. Track 2 gives exactly that and no more.</li>
+    <li><strong>Skipping the boring tracks.</strong> Evaluation (T5) and production (T6) are where offers are won,
+      because nearly every applicant has done a RAG tutorial and nearly none has shipped one.</li>
+    <li><strong>Collecting tools instead of judgement.</strong> Knowing five agent frameworks is worth less than being able
+      to say why <em>this</em> problem needs a workflow and not an agent.</li>
+    <li><strong>Learning without building.</strong> The capstone isn't garnish — it's what you'll talk about for
+      40 minutes of a 60-minute interview.</li>
+  </ul>
+
+  <h2>Limits — what this course won't make you</h2>
+  <ul>
+    <li><strong>Not an ML researcher.</strong> You won't be inventing architectures. For an ML <em>Scientist</em> role you'd
+      need far deeper maths and statistics than Track 2 provides.</li>
+    <li><strong>Not a data engineer.</strong> Enough pipeline knowledge to be useful, not enough to own a Spark cluster.</li>
+    <li><strong>Not a substitute for domain knowledge.</strong> The course uses healthcare examples deliberately, but real
+      clinical fluency comes from the job.</li>
+    <li><strong>Model-specific details go stale.</strong> Anything naming a specific model version is dated and marked
+      "re-check this". The <em>patterns</em> are what last — those change on a scale of years, not months.</li>
+  </ul>
+
+  <h2>The capstone: what you're building</h2>
+  <p>
+    Everything goes into one project — <strong>CareAssist</strong>, a healthcare AI assistant — which grows stage by stage
+    until it's a deployed web application. By the end you'll have:
+  </p>
+  <ul>
+    <li>A classical ML risk model, honestly evaluated</li>
+    <li>A prompt library with versioning and regression tests</li>
+    <li>A RAG pipeline with hybrid search, re-ranking and citations</li>
+    <li>An agent layer with tools and a human-approval gate</li>
+    <li>An evaluation harness with a golden dataset and LLM-judge scoring</li>
+    <li>Guardrails, PHI redaction and a red-team report</li>
+    <li>A deployed FastAPI + React app with tracing, cost dashboards and monitoring</li>
+    <li>A short film about it, made entirely with AI, to use as your demo video</li>
+  </ul>
+  <p>
+    Plus a smaller parallel <strong>Market Lab</strong> — the same patterns applied to stock-market analysis — so you learn
+    the technique rather than the domain. All healthcare data is synthetic; the market lab places no real orders.
+  </p>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Create a plain text file called <code>DECISIONS.md</code> — anywhere for now; it moves into the project folder in
+    <a href="s01.html">Stage 1</a>. Write two things in it: your answer to the four-ways exercise below, and the three
+    job-description lines you most want to be able to defend in three months. Every stage from here adds to this file,
+    and by Track 7 it's the document you walk an interviewer through.
+  </div>
+
+  <h2>How to study this</h2>
+  <ol>
+    <li><strong>Go in order</strong>, with one exception: if motivation dips, jump forward to
+      <a href="../tracks/t3b.html">Track 3B</a> and make something you can actually watch. Visible results are fuel.</li>
+    <li><strong>Never read a code example without running it.</strong> Then break it on purpose — change the temperature,
+      delete a line, feed it garbage. The failure modes are the lesson.</li>
+    <li><strong>Take every chapter quiz.</strong> Under 70% means re-read. It's the cheapest possible way to discover
+      you didn't actually understand something.</li>
+    <li><strong>Keep a decisions log.</strong> Every time you pick X over Y in the capstone, write one line saying why.
+      That file becomes your interview script.</li>
+  </ol>
+
+  <div class="note">
+    <span class="label">Time expectation</span>
+    At ~2 hours a day this is a 4–5 month ladder — and you don't need to finish before applying.
+    After Tracks 0, 1 and 3 (~4 weeks) you can hold a junior GenAI conversation credibly.
+    The <a href="../progress.html">readiness dashboard</a> shows which job-description lines you can defend today.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Decode a real job posting</summary>
+    <p>Find any "AI Engineer" or "ML Engineer" posting. For each bullet, tag it as
+       <em>problem framing · model building · retrieval/agents · production &amp; evaluation</em>, then count them.
+       The ratio tells you what the job really is. Postings that are 60%+ production are the ones this course targets;
+       postings heavy on "research" and "publications" are a different career and need a different plan.</p>
+  </details>
+  <details>
+    <summary>2. The four-ways exercise</summary>
+    <p>Pick a problem from your own work or life — sorting email, triaging support tickets, tracking expenses.
+       Write the rules / classical ML / GenAI / agentic version of it, each with an honest failure mode,
+       like the readmissions table above. Keep it; you'll reuse it in Track 1.</p>
+  </details>
+  <details>
+    <summary>3. Set your target</summary>
+    <p>Open the <a href="../progress.html">progress dashboard</a> and read the readiness rows. Pick the three
+       job-description lines you most want to defend in three months and write them down. Those three decide which
+       tracks you prioritise if time runs short.</p>
+  </details>
+  <details>
+    <summary>4. Vocabulary self-test</summary>
+    <p>Without looking, define <em>token</em>, <em>embedding</em>, <em>RAG</em>, <em>agent</em>, <em>hallucination</em> and
+       <em>fine-tuning</em> in one sentence each. Then check the <a href="../glossary.html">glossary</a>.
+       Anything you got wrong is a topic to watch for.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s00"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"What's the difference between AI, machine learning and generative AI?"</summary>
+    <p>ML is a subset of AI where the system learns rules from examples rather than being programmed with them.
+       Deep learning is ML using multi-layer neural networks. Generative AI is deep learning that produces new content —
+       text, images, audio, code — rather than a score or a label. Agentic AI isn't a fourth model type; it's an
+       architecture where you give a generative model tools and let it loop and choose actions.
+       The practical consequence is that they fail differently: an ML model degrades quietly as data drifts,
+       a generative model fails loudly and confidently by making things up.</p>
+  </details>
+  <details>
+    <summary>"When would you tell a stakeholder <em>not</em> to use AI?"</summary>
+    <p>When the rule is already known and stable — you don't need a model to check whether an invoice exceeds a threshold.
+       When there's no way to measure success, because then you can't distinguish improvement from noise.
+       When the cost of a wrong answer exceeds the value of a right one and no human review step is available.
+       And when the data doesn't exist yet — the honest answer is often "let's spend the quarter instrumenting this and revisit".
+       Saying this well is a seniority signal; nobody trusts an engineer who says yes to everything.</p>
+  </details>
+  <details>
+    <summary>"How do you decide between an LLM and a traditional ML model?"</summary>
+    <p>Ask what the input and output actually are. Structured input, a number or label out — classical ML almost always:
+       orders of magnitude cheaper, faster, deterministic and easier to explain to a regulator.
+       Unstructured text or images in, or language out — an LLM. Plenty of real systems use both, with the LLM extracting
+       structure from text and a classical model doing the scoring. I'd also weigh explainability: in healthcare
+       or finance "why did it decide that" is often a hard requirement, and a gradient-boosted model with SHAP values
+       answers it far better than a prompt does.</p>
+  </details>
+  <details>
+    <summary>"What does POC-to-production actually require?"</summary>
+    <p>Four things the POC usually lacks. An evaluation harness, so you can prove a change is an improvement.
+       Observability, so you can see what happened on one specific bad request. Cost and latency budgets that hold at
+       real volume rather than demo volume. And a security and data-handling review — in healthcare, PHI boundaries
+       and audit trails. I'd add a fifth: an owner on the engineering side. Solutions that transition successfully
+       have the adopting team involved from the prototype stage, not handed a repo at the end.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can explain AI vs ML vs deep learning vs GenAI vs agentic without hesitating</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I understand this role is measured on POC-to-production conversion, not model accuracy</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can give an example of a problem where AI is the wrong answer</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I watched the Karpathy intro talk (or scheduled it)</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I did the four-ways exercise on a problem of my own</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I know what the capstone is and why I'm building it</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s00.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ML Engineer / Researcher — role kit — AI-ready</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root="..">
+<div class="page wide">
+  <div class="kicker">Role kit</div>
+  <h1>🔬 ML Engineer / Researcher</h1>
+  <p class="lede">The honest framing first: this is the long road. This course gives you the applied foundation and a realistic map — it does not make you an ML engineer, and nothing measured in weeks does. This kit is mostly about where to go <em>after</em> the course: the classic external courses, books and papers that actually build the depth, plus interview preparation for the applied-ML screening questions you'll face long before anyone asks you about research.</p>
+
+  <h2>Your route</h2>
+  <p>Your ordered track flow lives on the <a href="../index.html#role=ml-engineer">home page</a> and follows you in the progress dashboard. Track 2 and the math stage are your on-ramp; everything below is the road beyond them.</p>
+  <div id="flowMini"></div>
+
+  <h2>Best learning materials — the road after this course</h2>
+  <p>Do these roughly in order. Each one is a serious commitment; that's the point.</p>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ" target="_blank" rel="noopener">Neural Networks: Zero to Hero</a> (Andrej Karpathy)</div>
+      <div class="w-why">Build backprop, then a language model, from scratch in code. The single best bridge from "used models" to "understands models" — do every notebook yourself, don't just watch.</div>
+      <div class="w-meta">~15 hrs watching, 3× that doing · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://course.fast.ai/" target="_blank" rel="noopener">fast.ai — Practical Deep Learning for Coders</a></div>
+      <div class="w-why">Top-down: train state-of-the-art-ish models in week one, then peel back the layers. Pairs perfectly with Karpathy's bottom-up approach — do both and the middle meets.</div>
+      <div class="w-meta">~2 months part-time · course.fast.ai</div>
+    </div></li>
+    <li><span class="w-ico">📕</span><div class="w-body">
+      <div class="w-title"><a href="https://d2l.ai/" target="_blank" rel="noopener">Dive into Deep Learning</a> (d2l.ai)</div>
+      <div class="w-why">The free interactive textbook: theory, maths and runnable code for every architecture that matters. This is your reference for the next two years — work through it, don't read it.</div>
+      <div class="w-meta">~6 months part-time · free online</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab" target="_blank" rel="noopener">3Blue1Brown — Neural networks series</a> (and the linear algebra + calculus series)</div>
+      <div class="w-why">The visual intuition for gradients, matrices and attention that makes the maths in everything else click. Watch these alongside, not instead of, the courses above.</div>
+      <div class="w-meta">~8 hrs · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=statquest+machine+learning+playlist" target="_blank" rel="noopener">StatQuest</a> (Josh Starmer)</div>
+      <div class="w-why">Classical ML and statistics, one concept at a time, with zero hand-waving. When an interviewer asks about bias/variance or cross-validation, this is the clarity level to aim for.</div>
+      <div class="w-meta">dip in as needed · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://en.wikipedia.org/wiki/Attention_Is_All_You_Need" target="_blank" rel="noopener">Attention Is All You Need</a> — and the classic-paper habit</div>
+      <div class="w-why">Start reading papers: the Transformer paper, then ResNet, Adam, batch norm, GPT-2/3, InstructGPT. Read each after you've built enough to understand it — papers reward context, not bravery. The Wikipedia entries and Karpathy's videos make good on-ramps to each.</div>
+      <div class="w-meta">1 paper/week habit · arXiv</div>
+    </div></li>
+    <li><span class="w-ico">📕</span><div class="w-body">
+      <div class="w-title"><a href="https://www.statlearning.com/" target="_blank" rel="noopener">An Introduction to Statistical Learning</a> (ISL)</div>
+      <div class="w-why">The classical-ML foundation interviewers actually test: regression, trees, resampling, regularisation. Free PDF from the authors; the applied exercises are the value.</div>
+      <div class="w-meta">~3 months part-time · free PDF</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.kaggle.com/competitions" target="_blank" rel="noopener">Kaggle competitions</a> — enter, then read winners' write-ups</div>
+      <div class="w-why">The fastest feedback loop for applied skill: real data, a leaderboard that punishes leakage, and post-competition write-ups that are a free masterclass in what actually wins (usually careful validation and features, not exotic models).</div>
+      <div class="w-meta">ongoing · kaggle.com</div>
+    </div></li>
+  </ul>
+  <div class="note"><span class="label">Honest timeline</span> Course + the list above, done properly, is one to two years part-time to be competitive for applied ML engineer roles. Research roles typically add a degree or equivalent published work on top. If that changes your mind about the destination, that's the kit working — the <a href="../index.html">other routes</a> reuse everything you've learned here.</div>
+
+  <h2>Practical scenarios</h2>
+  <details>
+    <summary>Month one: your first model looks great in the notebook — 96% accuracy — and your lead asks you to double-check it before anyone presents it</summary>
+    <div><p><strong>How to approach it.</strong> Treat a too-good number as a bug report, because it usually is. Check for leakage first: is any feature computed from information unavailable at prediction time, did preprocessing (scaling, imputation, target encoding) get fit on the full dataset before the split, are near-duplicate rows straddling train and test? Check the class balance — 96% accuracy on a 95/5 split is one point better than predicting the majority class, so look at precision, recall and the confusion matrix instead (Track 2 / ML reference). Re-split by time if the data has any temporal structure; random splits flatter models that peek at the future. Only after the number survives all that do you let it near a slide — and you present it with the evaluation design, not just the score.</p></div>
+  </details>
+  <details>
+    <summary>You're asked to improve a model that's underperforming, and everyone's instinct is "try a bigger model"</summary>
+    <div><p><strong>How to approach it.</strong> Diagnose before treating: the bias/variance lens tells you which direction to move. Compare training and validation error — if both are high, the model is underfitting and more capacity or better features might help; if training error is low and validation error is high, it's overfitting and a bigger model makes it worse — you want regularisation, more data, or fewer features. Then do error analysis by hand: read fifty misclassified examples and bucket them; you'll usually find one or two systematic problems (a mislabelled subset, a missing feature, one confusing category) worth more than any architecture change. Fix the data and features first, establish a clean baseline, and only escalate model complexity when the diagnosis says capacity is the constraint. "Tried a bigger model" without a diagnosis is the applied-ML equivalent of turning it off and on again.</p></div>
+  </details>
+  <details>
+    <summary>A stakeholder wants a deep learning solution for a problem with 2,000 labelled rows of tabular data</summary>
+    <div><p><strong>How to approach it.</strong> This is a "boring models win" situation, and saying so well is a skill. With small tabular datasets, gradient-boosted trees or even regularised logistic regression will almost always beat a neural network — deep learning's advantage lives in large datasets and unstructured inputs (text, images, audio), neither of which is present here. Build the boring baseline first and show its numbers; a fitted baseline moves the conversation from opinions to evidence in a way no argument does. Explain the trade-offs in the stakeholder's terms: the simple model trains in seconds, explains its features, and won't memorise 2,000 rows the way a large network will. Leave the door open honestly — if the labelled set grows 50× or the inputs become documents, revisit. The credibility you bank by recommending the unfashionable right answer is exactly what makes you trustworthy later when you recommend the expensive one.</p></div>
+  </details>
+  <details>
+    <summary>Your model performed well at launch; three months later the numbers have quietly slid</summary>
+    <div><p><strong>How to approach it.</strong> This is drift, and the response is diagnosis, not immediate retraining. Check the input distribution first: have the features shifted (new user segment, upstream schema change, a source going stale)? Then concept drift: has the relationship itself changed — seasonality, a market shift, users adapting to the model's presence? Compare current performance sliced by segment against launch; drift is rarely uniform, and finding the segment that moved usually reveals the cause. Also rule out the mundane: broken feature pipelines and silent nulls masquerade as drift constantly (Track 5's monitoring stages). Then decide between retraining on recent data, reweighting, or fixing the pipeline — and come out of the incident with monitoring that would have caught this at week two: input-distribution alerts and a small, continuously-scored holdout. A model without drift monitoring isn't deployed, it's abandoned in production.</p></div>
+  </details>
+
+  <h2>Use cases to study</h2>
+  <p>From the <a href="../usecases.html">use-case gallery</a>, prioritise the ones with a traditional-ML core — that's the half of the field this role is examined on:</p>
+  <ul>
+    <li><strong>Churn / risk prediction</strong> — the canonical supervised-learning interview case: class imbalance, threshold choice, precision/recall trade-offs, and what the business does with a probability.</li>
+    <li><strong>Demand forecasting</strong> — time series discipline: temporal splits, baselines that are embarrassingly hard to beat, and why random cross-validation lies here.</li>
+    <li><strong>Document classification / extraction</strong> — where classical ML meets LLMs; be ready to argue when a fine-tuned small model beats a prompted large one, and when it doesn't.</li>
+    <li><strong>Recommendation / ranking</strong> — offline metrics versus online behaviour, and the feedback-loop problem where the model shapes the data it will be trained on next.</li>
+  </ul>
+
+  <h2>Interview preparation</h2>
+  <p>These are applied-ML screening questions — the kind asked for ML engineer roles and the ML rounds of adjacent roles. Research interviews (paper deep-dives, derivations, your own publications) are a different game that the materials above, not this page, prepare you for.</p>
+  <details>
+    <summary>Explain the bias/variance trade-off — and how you use it in practice, not just define it.</summary>
+    <div><p><strong>Model answer:</strong> Bias is error from the model being too simple to capture the real pattern — it underfits, and both training and validation error stay high. Variance is error from the model being flexible enough to fit noise — it overfits, training error looks great, validation error doesn't. In practice it's a diagnostic tool: the train/validation gap tells me which direction to move before I change anything. High bias → more capacity, better features, train longer. High variance → regularisation, more data, simpler model, early stopping. The modern caveat worth stating: with very large models and datasets the classical U-shaped picture gets murkier (large networks generalise better than the trade-off naively predicts), but for the tabular and mid-scale problems most teams work on, gap analysis is still the first thing I compute and the fastest way to avoid the classic mistake — throwing capacity at an overfitting model.</p></div>
+  </details>
+  <details>
+    <summary>What is data leakage, and tell me about the sneakiest form of it you know.</summary>
+    <div><p><strong>Model answer:</strong> Leakage is when information unavailable at prediction time reaches the model during training, producing evaluation numbers that collapse in production. The obvious form is a feature that encodes the target — like "account_closed_date" in a churn model. The sneakier forms are procedural: fitting preprocessing on the full dataset before splitting, so the test set's statistics leak into training via the scaler or imputer; near-duplicate records straddling the split; and temporal leakage, where a random split on time-structured data lets the model train on the future — the single most common serious flaw in applied work, and the reason time series must be split chronologically. Sneakiest of all is group leakage: multiple rows per patient or customer split randomly, so the model memorises individuals instead of learning patterns, and cross-validation happily confirms the lie. My working heuristic: any result that looks too good is leakage until proven otherwise, and the audit starts with "could I actually have known this value at prediction time?" for every feature.</p></div>
+  </details>
+  <details>
+    <summary>When would you choose logistic regression over a neural network?</summary>
+    <div><p><strong>Model answer:</strong> More often than my title suggests. Logistic regression when: the data is small (thousands of rows, not millions), the features are tabular and roughly linear in effect, interpretability is required — regulated decisions, or any stakeholder who'll ask "why was this declined?" — or when I need a baseline in an hour rather than a training pipeline in a week. It's also harder to get wrong: fewer hyperparameters, less overfitting risk, trivially cheap to serve. Neural networks earn their complexity when the input is unstructured — text, images, audio — or when there are strong feature interactions and enough data to learn them. Worth adding: on tabular data specifically, the honest ranking is usually gradient-boosted trees first, logistic regression as baseline, neural network third — a result that keeps replicating in practice and on Kaggle leaderboards. The meta-answer interviewers are listening for: model choice is an engineering decision driven by data size, input type and constraints, not by what's most impressive.</p></div>
+  </details>
+  <details>
+    <summary>Your model shows 95% accuracy. Why might that be meaningless?</summary>
+    <div><p><strong>Model answer:</strong> Three main ways. Class imbalance: if 95% of cases are negative, a model that always predicts negative scores 95% while detecting nothing — which is why I look at precision, recall, and the confusion matrix before ever quoting accuracy, and choose the metric to match the cost structure (recall when misses are expensive, precision when false alarms are). Leakage or evaluation flaws: a random split on temporal data, duplicates across the split, preprocessing fit before splitting — any of these inflates the number. And distribution mismatch: 95% on a clean historical test set says little about production traffic that includes the messy, drifting, adversarial cases the dataset never contained. So my honest reading of "95% accuracy" is: it's not evidence until I know the class balance, the split design, and how the test set relates to reality. One overall number is where evaluation starts, never where it ends — per-segment breakdowns are where the truth lives.</p></div>
+  </details>
+  <details>
+    <summary>How do you evaluate a model when the classes are heavily imbalanced?</summary>
+    <div><p><strong>Model answer:</strong> Start by throwing away accuracy and picking metrics that see the minority class: precision and recall on the rare class, F1 if I need one number, and precision-recall curves rather than ROC — ROC AUC flatters models on imbalanced data because the huge negative class dominates the false-positive rate. Then anchor the threshold to the actual cost structure: fraud, where a miss costs thousands and a false alarm costs a review, wants high recall at acceptable precision; the default 0.5 threshold is almost never the right operating point, and I present the curve with two or three candidate points and their business consequences rather than a single score. On the training side: stratified splits so evaluation is stable, class weights or resampling if the model needs help — with the caveat that oversampling before splitting is itself a leakage bug. And I always report the base rate alongside results, because "90% precision" means completely different things at 1% and 30% prevalence.</p></div>
+  </details>
+  <details>
+    <summary>Walk me through how you'd validate a time series model.</summary>
+    <div><p><strong>Model answer:</strong> The one iron rule: never let the model see the future — so no random splits, ever. Train on the past, validate on the subsequent window, and for robustness use rolling-origin evaluation: multiple chronological train/test splits walking forward through time, so I see performance across different regimes rather than one lucky window. Features get the same audit: rolling averages, lags and aggregates must be computed only from data available at each prediction moment — a rolling mean that includes the current period is quiet leakage. Then baselines before models: naive last-value, seasonal-naive (same day last week/year), simple moving average. These are genuinely hard to beat, and a sophisticated model that only matches seasonal-naive isn't earning its complexity — reporting skill relative to that baseline is far more honest than an impressive-sounding standalone error number. Finally I check performance by regime — stable periods versus shocks — because averages across time hide exactly the moments the business most needs the forecast to work.</p></div>
+  </details>
+  <details>
+    <summary>What's regularisation, and how do you choose between L1 and L2?</summary>
+    <div><p><strong>Model answer:</strong> Regularisation penalises model complexity to reduce overfitting — you accept slightly worse training fit to generalise better, which is the bias/variance trade-off made concrete. L2 (ridge) penalises squared weights: it shrinks everything smoothly toward zero, handles correlated features gracefully by spreading weight across them, and is the sensible default. L1 (lasso) penalises absolute weights: it drives some weights exactly to zero, so it does feature selection for free — useful with many features you suspect are mostly irrelevant, and when a sparse, explainable model is itself valuable. The honest caveats: with correlated features L1 arbitrarily picks one and zeroes the rest, which makes the "selected features" less meaningful than they look; elastic net blends both when you want selection with stability. The strength is a hyperparameter chosen by cross-validation, not intuition. And regularisation is a family, not two formulas — early stopping, dropout, and data augmentation are all the same idea: constrain the model's freedom to memorise.</p></div>
+  </details>
+  <details>
+    <summary>When does fine-tuning a small model beat prompting a large one?</summary>
+    <div><p><strong>Model answer:</strong> Fine-tuning a small model wins when the task is narrow and high-volume: a fixed classification or extraction job, thousands-plus of good labelled examples, and enough traffic that per-request cost and latency dominate — a fine-tuned small model can match or beat a prompted frontier model on a narrow task at a fraction of the serving cost, with more consistent output formatting. Prompting a large model wins when the task is broad or shifting, labelled data is scarce, requirements change weekly (editing a prompt is minutes; retraining is a pipeline), or the task genuinely needs frontier reasoning. The costs people forget on the fine-tuning side: label collection and maintenance, evaluation infrastructure, retraining when the distribution drifts — it's a commitment to operating a model, not a one-off optimisation. My practical sequencing: prototype with a prompted large model to prove value and generate labelled data from production, then distil to a fine-tuned small model once volume justifies it. That path gets the economics of both without betting on either upfront.</p></div>
+  </details>
+  <details>
+    <summary>Tell me about a model you built end to end. What would you do differently? (Scenario)</summary>
+    <div><p><strong>Model answer:</strong> Use your capstone or best project, and structure the answer as: problem and metric, data reality, baseline, iteration, evaluation, what shipped, what you'd change. The shape a strong answer takes: "The problem was X, success metric Y, baseline Z. The first version taught me the data was the problem — [specific issue: label noise, leakage found, class imbalance] — so most of my time went into [the fix], which moved the metric more than any model change. Final model was [something appropriately boring], chosen over [fancier option] because [evidence]." Then a genuinely self-critical retrospective, because that's what's being tested: "I'd build the evaluation set before the model rather than after — I wasted two weeks optimising against a flawed metric. And I'd do error analysis by hand earlier; reading fifty failures taught me more than any aggregate number." Honest specifics about mistakes read as experience; a flawless story reads as either a small project or a filtered one.</p></div>
+  </details>
+  <details>
+    <summary>How would you explain a model's prediction to a non-technical stakeholder who has to act on it?</summary>
+    <div><p><strong>Model answer:</strong> I'd translate from probability-space to decision-space, because "0.87" isn't actionable but "high risk — here's why and here's the recommended action" is. Concretely: the top few factors driving this prediction, in domain language ("usage dropped 60% in 30 days and two support tickets went unresolved" rather than feature names), using attribution tooling like SHAP under the hood but never in the conversation. I'd be honest about uncertainty in a usable way — "of ten customers with this profile, roughly eight churn" lands better than a confidence interval. And I'd always state what the model doesn't know: it can't see the phone call the account manager had last week, which is why it recommends rather than decides. The deeper point I'd want the interviewer to hear: explainability is a requirement to capture up front, not a courtesy after — if stakeholders must justify decisions, that constrains model choice from day one, and a slightly weaker interpretable model that gets acted on beats a stronger black box that gets ignored.</p></div>
+  </details>
+  <details>
+    <summary>What's your process when a model that worked in development fails in production?</summary>
+    <div><p><strong>Model answer:</strong> Rule out engineering before blaming the model, because it's usually engineering. First: training/serving skew — are the features computed identically in both places? A different default for missing values, a timezone shift, a library version mismatch in preprocessing; these cause most "mysterious" production failures. Second: is the input distribution what development assumed? Compare live feature distributions against training data — new segments, upstream schema changes, nulls where values used to be. Third: is the evaluation like-for-like — same metric, same population, same time window — or are we comparing production reality against a curated test set? Only after those do I consider genuine model failure: the dev data wasn't representative, or the world moved. The fix follows the diagnosis — pipeline repair, retraining on representative data, or descoping to the segments where it works. And the incident's lasting output is the monitoring that was evidently missing: input drift alerts and a continuously scored sample, so the next failure announces itself instead of being discovered in a stakeholder meeting.</p></div>
+  </details>
+  <details>
+    <summary>You're early in your ML journey. Why should we hire you over someone with more model-building years?</summary>
+    <div><p><strong>Model answer:</strong> Answer it straight — the interviewer knows your history, so confidence plus honesty beats inflation. Three true things to build it from. First, what you actually have: end-to-end applied experience — framing, data work, evaluation, deployment, cost — which is the majority of real ML work and the part career researchers often lack; the capstone is evidence, not a claim. Second, evaluation discipline: knowing how results lie — leakage, imbalance, bad splits — is what separates dangerous enthusiasm from useful work, and it's the strength this course actually builds. Third, trajectory with receipts: the specific things you've built from Karpathy/fast.ai/d2l and what's next, demonstrating the learning rate they're really hiring. Then concede the gap honestly: "There are model classes I haven't trained and scars I haven't earned — which is why I'm applying at this level and why the team's review process matters to me." Hiring managers routinely take a rigorous, honest junior over a plateaued mid-career; your job in the room is to be unmistakably the former.</p></div>
+  </details>
+
+  <div class="note key"><span class="label">Also</span> Keep the <a href="../ml-reference.html">ML reference</a> open while you study — it's the metric and model-family lookup these answers lean on. <a href="../tracks/t2.html">Track 2</a> is your core track; the <a href="../final-exam.html">final assessment</a>'s ML questions are a fair preview of screening-round difficulty.</div>
+</div>
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/roles.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script>
+(() => {
+  const r = ROLES.byId("ml-engineer");
+  document.getElementById("flowMini").innerHTML = r.flow.map((s, i) => {
+    if (s.track) {
+      const t = CURRICULUM.tracks.find(x => x.id === s.track);
+      const st = Progress.trackStats(t.id);
+      return `<div class="trackrow">
+        <div class="tname"><a href="../tracks/${t.id}.html">${i + 1}. ${t.emoji} ${t.name}</a>${s.optional ? ' <span class="meta">(optional)</span>' : ""}</div>
+        <div class="tnum">${st.done}/${st.total}</div>
+        <div class="tbar bar ${st.pct === 100 ? "ok" : ""}"><i style="width:${st.pct}%"></i></div>
+      </div>`;
+    }
+    const href = s.href.startsWith("roles/") ? s.href.replace("roles/", "") : "../" + s.href;
+    return `<div class="trackrow">
+      <div class="tname"><a href="${href}">${i + 1}. ${s.emoji} ${s.title}</a></div>
+      <div class="tnum"></div><div class="tbar meta">${s.meta || ""}</div>
+    </div>`;
+  }).join("");
+})();
+</script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

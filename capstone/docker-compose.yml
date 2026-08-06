@@ -1,0 +1,50 @@
+# The local stack. `docker compose up` gives you Postgres with pgvector and
+# Redis; the app container runs the demo and exits.
+#
+# The app runs offline unless you export ANTHROPIC_API_KEY first — the value is
+# passed through, never baked into the image.
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: careassist
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devonly}
+      POSTGRES_DB: careassist
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Applied once, on an empty volume. Not a migration tool — use Alembic
+      # for anything past the first deploy.
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U careassist -d careassist"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  cache:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+      cache: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://careassist:${POSTGRES_PASSWORD:-devonly}@db:5432/careassist
+      REDIS_URL: redis://cache:6379/0
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CAREASSIST_MAX_USD_PER_RUN: "0.50"
+    volumes:
+      - ./src:/app/src:ro          # edit locally, rerun without rebuilding
+
+volumes:
+  pgdata:

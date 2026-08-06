@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reasoning models — when thinking is the product</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s51">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t3.html">⭐ Track 3 · Prompt Engineering</a></div>
+  <h1>Reasoning models — when thinking is the product</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Current models do their reasoning <em>before</em> they answer, in a separate channel you pay for and mostly
+    don't see — which quietly invalidates several habits from the last stage.
+  </div>
+
+  <div class="note">
+    <span class="label">Verified 1 Aug 2026 — and this one moves fastest</span>
+    Checked against
+    <a href="https://platform.claude.com/docs/en/build-with-claude/thinking" target="_blank" rel="noopener">Thinking</a>,
+    <a href="https://platform.claude.com/docs/en/build-with-claude/extended-thinking" target="_blank" rel="noopener">Extended thinking</a> and
+    <a href="https://platform.claude.com/docs/en/build-with-claude/effort" target="_blank" rel="noopener">Effort</a>.
+    Parameter names and per-model defaults have changed more than once already — treat the
+    <em>concepts</em> here as durable and re-check the <em>syntax</em> before you write code.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    <a href="s14.html">Stage 14</a> taught chain-of-thought as a core technique: ask the model to reason step by
+    step and accuracy improves. That was correct, and on current models it is substantially obsolete — the model
+    already reasons before answering, and instructing it to "think step by step" in the response is at best
+    redundant and at worst counterproductive.
+  </p>
+  <p>
+    This matters for the role in two directions. Practically, thinking tokens are billed as output tokens, so a
+    team that switches to a reasoning model without adjusting anything can watch cost rise several-fold with no
+    code change and no explanation. And in an interview, "when would you turn thinking down?" is a question that
+    separates people who have run these models in production from people who have read about them.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://platform.claude.com/docs/en/build-with-claude/thinking" target="_blank" rel="noopener">Thinking — the overview</a></div>
+      <div class="w-why">The primary source. Read the billing and multi-turn sections carefully; those are where the expensive surprises live.</div>
+      <div class="w-meta">~25 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://platform.claude.com/docs/en/build-with-claude/effort" target="_blank" rel="noopener">Effort</a></div>
+      <div class="w-why">The depth control. Effort is the knob you will actually tune per endpoint.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://platform.claude.com/docs/en/build-with-claude/thinking-steering-and-cost" target="_blank" rel="noopener">Steering thinking &amp; cost</a></div>
+      <div class="w-why">Pricing and the caching interaction. The caching one catches people.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=reasoning%20models%20explained" target="_blank" rel="noopener">Search: <em>"reasoning models explained"</em> or <em>"test-time compute scaling"</em></a></div>
+      <div class="w-why">For the why-does-this-work intuition. The research framing is "spend compute at inference instead of only at training".</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The concept: a second channel</h2>
+  <p>
+    A single-pass model has to be right on its first attempt. There is no scratch paper — every token it emits is
+    part of the answer, so it cannot try an approach, notice the approach is wrong, and start again without you
+    seeing it flail.
+  </p>
+  <p>
+    A thinking model gets scratch paper. It reasons in <code>thinking</code> blocks first, then writes the
+    answer conditioned on that reasoning. The reasoning is billed, counts against <code>max_tokens</code>, and by
+    default on the newest models is <strong>not returned to you at all</strong>.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 300" role="img" aria-label="Comparison of a single-pass model that must be right first time against a thinking model that reasons in a separate billed channel before answering">
+      <defs>
+        <marker id="a51" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:11.5px;font-weight:665} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:9.6px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="18" class="tag mut">single-pass</text>
+      <rect class="box" x="16" y="28" width="330" height="112" rx="9"/>
+      <text x="32" y="50" class="s mut">prompt</text>
+      <rect class="box" x="32" y="58" width="70" height="26" rx="5"/>
+      <text x="44" y="76" class="s">input</text>
+      <path class="ln" d="M102 71 H150" marker-end="url(#a51)"/>
+      <rect class="box-a" x="150" y="58" width="176" height="26" rx="5"/>
+      <text x="164" y="76" class="s">answer — billed output</text>
+      <text x="32" y="106" class="s mut">Any working-out has to happen</text>
+      <text x="32" y="122" class="s mut">inside the answer, or not at all.</text>
+
+      <text x="410" y="18" class="tag mut">thinking</text>
+      <rect class="box" x="410" y="28" width="336" height="112" rx="9"/>
+      <text x="426" y="50" class="s mut">prompt</text>
+      <rect class="box" x="426" y="58" width="60" height="26" rx="5"/>
+      <text x="436" y="76" class="s">input</text>
+      <path class="ln" d="M486 71 H520" marker-end="url(#a51)"/>
+      <rect class="box" x="520" y="58" width="104" height="26" rx="5" stroke-dasharray="4 3"/>
+      <text x="530" y="76" class="s">thinking</text>
+      <path class="ln" d="M624 71 H654" marker-end="url(#a51)"/>
+      <rect class="box-a" x="654" y="58" width="78" height="26" rx="5"/>
+      <text x="664" y="76" class="s">answer</text>
+      <text x="426" y="106" class="s" fill="var(--bad)">Both are billed as output tokens.</text>
+      <text x="426" y="122" class="s mut">The dashed one is usually invisible to you.</text>
+
+      <rect class="box" x="16" y="158" width="730" height="126" rx="9" stroke-dasharray="5 4"/>
+      <text x="32" y="180" class="h">What changes for you</text>
+      <text x="32" y="202" class="s">· <tspan class="h">Cost</tspan> — you pay for reasoning you never read. Output tokens can multiply several times over.</text>
+      <text x="32" y="222" class="s">· <tspan class="h">Latency</tspan> — time-to-first-visible-token grows with thinking depth. Streaming hides less of it.</text>
+      <text x="32" y="242" class="s">· <tspan class="h">Prompting</tspan> — "think step by step" is now redundant; on some models, asking for the reasoning in the answer is refused.</text>
+      <text x="32" y="262" class="s">· <tspan class="h">Multi-turn</tspan> — thinking blocks must be passed back <tspan class="h">byte-for-byte</tspan>, including empty ones.</text>
+    </svg>
+    <figcaption>
+      The mental shift: reasoning stopped being something you prompt for and became something you
+      <em>configure and pay for</em>.
+    </figcaption>
+  </figure>
+
+  <h2>Turning it on, and turning it down</h2>
+  <p>
+    On the current Claude 5 family thinking is <strong>on by default</strong> — there is nothing to enable. What
+    you configure is depth, via <code>effort</code>, and whether you can see the reasoning, via
+    <code>display</code>.
+  </p>
+
+<pre><code>response = client.messages.create(
+    model="claude-sonnet-5",
+    max_tokens=16000,
+    # display defaults to "omitted" on the newest models: you get thinking
+    # blocks with an empty thinking field unless you ask to see the summary.
+    thinking={"type": "adaptive", "display": "summarized"},
+    output_config={"effort": "high"},        # high is the default
+    messages=[{"role": "user", "content": "..."}],
+)
+
+for block in response.content:
+    if block.type == "thinking":
+        print("reasoning summary:", block.thinking)
+    elif block.type == "text":
+        print("answer:", block.text)
+</code></pre>
+
+  <p>
+    <strong>Adaptive</strong> is the important word. The model decides per request whether to think at all, so an
+    easy question at a lower effort setting may skip thinking entirely. That is the behaviour you want — you are
+    buying depth where depth is needed rather than paying a flat reasoning tax.
+  </p>
+
+  <div class="note warn">
+    <span class="label">The deprecated older interface</span>
+    You will find a great deal of material — including code you may inherit — using
+    <code>thinking: {"type": "enabled", "budget_tokens": N}</code>. That fixed-budget mode is deprecated on the
+    4.6 models and <strong>rejected with a 400 on 4.7 and later</strong>. The migration is small: drop
+    <code>budget_tokens</code>, set <code>type: "adaptive"</code>, and control depth with
+    <code>output_config: {"effort": ...}</code>. Expect a behavioural difference too, not only a syntax one — a
+    fixed budget thinks on every request; adaptive decides.
+  </div>
+
+  <h2>What this changes about prompting</h2>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Stage 14 habit</th><th>On a thinking model</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>"Let's think step by step"</td>
+        <td><strong>Redundant.</strong> The reasoning already happens. You're spending tokens asking for something you're getting.</td>
+      </tr>
+      <tr>
+        <td>A <code>reasoning</code> field before the <code>verdict</code> field in your schema</td>
+        <td><strong>Usually unnecessary</strong>, and it duplicates work you already paid for in the thinking channel. Read the thinking block instead.</td>
+      </tr>
+      <tr>
+        <td>"Show your working in the answer"</td>
+        <td><strong>Can be refused.</strong> On some models a request to surface internal reasoning as response text comes back as a refusal with <code>stop_details.category: "reasoning_extraction"</code>. Read the thinking blocks; don't prompt for them.</td>
+      </tr>
+      <tr>
+        <td>Self-consistency — sample N times and vote</td>
+        <td><strong>Mostly superseded</strong> for reasoning tasks, and now much more expensive, since each sample pays for its own thinking.</td>
+      </tr>
+      <tr>
+        <td>Clear task framing, constraints, escape hatches, output format</td>
+        <td><strong>Unchanged and still essential.</strong> Thinking makes the model better at the task; it does not tell the model what the task is.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>
+    Notice the shape of that table. Everything that told the model <em>how to reason</em> has been absorbed into
+    the model. Everything that tells it <em>what you want</em> is exactly as important as it was.
+  </p>
+
+  <h2>Worked example — choosing effort per endpoint</h2>
+  <p>
+    Effort is not a global setting. It belongs per endpoint, chosen against what that endpoint is worth. Here is
+    the CareAssist system, decided honestly:
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Endpoint</th><th>Effort</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Redaction / classification</td><td>lowest available, or thinking disabled where the model allows it</td><td>Pattern work with a known answer. Deep reasoning buys nothing and costs latency on the hot path.</td></tr>
+      <tr><td>RAG answer from retrieved chunks</td><td>low–medium</td><td>The hard part is retrieval, which already happened. The model is summarising and citing, not solving.</td></tr>
+      <tr><td>Conflict resolution between two guidelines</td><td>high</td><td>Genuinely multi-step: compare dates, scopes, and applicability. This is where thinking earns its cost.</td></tr>
+      <tr><td>Agent planning step</td><td>high</td><td>Choosing the next tool given everything observed so far is the definition of a reasoning task.</td></tr>
+      <tr><td>Eval judge</td><td>high</td><td>A cheap judge produces confident wrong metrics — the worst outcome in <a href="s29.html">Stage 29</a>.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>
+    The general rule: <strong>effort should track how much of the difficulty is left for the model to do.</strong>
+    If you have already done the hard part — retrieved the right chunk, narrowed the options, supplied the
+    schema — you are paying for reasoning about a problem you already solved.
+  </p>
+
+  <h2>The three expensive surprises</h2>
+  <ol>
+    <li>
+      <strong>Your bill is not your visible tokens.</strong> You are charged for the full thinking the model did,
+      not for the summary you see. The billed output count deliberately does not match what's in the response.
+      Track <code>usage.output_tokens_details.thinking_tokens</code> and put it on the same dashboard as everything
+      else from <a href="s31.html">Stage 31</a>.
+    </li>
+    <li>
+      <strong>Changing the thinking configuration invalidates your prompt cache.</strong> The configuration is
+      rendered into the prompt, so switching effort mid-conversation blows the cache breakpoints you carefully
+      built in <a href="s17.html">Stage 17</a>. Pick a setting per endpoint and hold it.
+    </li>
+    <li>
+      <strong>Thinking blocks must be returned unmodified.</strong> In a multi-turn or tool-use conversation you
+      pass each thinking block back exactly as received — including blocks whose <code>thinking</code> field is
+      empty. The API rejects blocks whose content has been altered. Any code that rebuilds message history from
+      your own database rather than echoing the response will break here.
+    </li>
+  </ol>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Turning thinking to maximum everywhere.</strong> It reads as thoroughness and bills as waste. Most
+      endpoints in a real system are not reasoning problems.</li>
+    <li><strong>Prompting for chain-of-thought on top of thinking.</strong> Paying twice for the same thing, and on
+      some models an outright refusal.</li>
+    <li><strong>Treating the visible summary as the reasoning.</strong> It is a summary, produced by a
+      <em>different model</em>, and never the raw chain of thought. Useful for debugging your prompt; not an
+      audit trail of how the answer was reached.</li>
+    <li><strong>Forgetting <code>max_tokens</code> has to cover both.</strong> Thinking counts against it. Set it
+      too tight and the model runs out of room mid-answer.</li>
+    <li><strong>Benchmarking a thinking model against a non-thinking one on cost per request.</strong> Compare
+      cost per <em>correct</em> answer, as in <a href="s31.html">Stage 31</a> — a model that costs 3× and halves
+      your escalation-to-human rate may be much cheaper overall.</li>
+    <li><strong>Assuming this stage's syntax is current.</strong> This area has changed twice already. The
+      concepts hold; check the parameter names.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Thinking doesn't fix missing information.</strong> A model reasoning hard about a corpus that
+      doesn't contain the answer produces a well-reasoned wrong answer. Retrieval problems stay retrieval problems
+      (<a href="s50.html">Stage 50</a>).</li>
+    <li><strong>It doesn't make the model honest.</strong> The reasoning is not a verified derivation, and the
+      summary you read is not the reasoning. Grounding checks from <a href="s25.html">Stage 25</a> still apply,
+      unchanged.</li>
+    <li><strong>Latency can be genuinely unacceptable.</strong> For anything conversational or realtime
+      (<a href="s54.html">Stage 54</a>), high effort is often simply off the table regardless of quality.</li>
+    <li><strong>Deep thinking on very long budgets needs batch processing.</strong> Long-running requests hit
+      timeouts and connection limits; that's an architectural constraint, not a tuning one.</li>
+    <li><strong>Model-dependent behaviour is the norm here.</strong> Defaults, whether thinking can be disabled at
+      all, and whether blocks persist across turns all vary by model. Read the per-model table rather than
+      generalising from one.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Add an <code>effort</code> parameter to <code>llm.py</code>'s <code>ask()</code>, defaulting to low, and
+      set it explicitly per call site — high only for the eval judge and the agent planning step.</li>
+    <li>Extend the <code>Usage</code> dataclass with a <code>thinking_tokens</code> counter, and add it to
+      <code>report()</code> so <code>make demo</code> shows reasoning cost separately from answer cost.</li>
+    <li>Run the eval suite at low and at high effort and record both in <code>RESULTS.json</code>. Write down the
+      quality difference and the cost difference in one sentence each. If high effort doesn't move the score, that
+      is a finding worth keeping.</li>
+    <li>Add a test asserting that the offline provider path is unaffected by effort — a config knob that silently
+      changes offline behaviour would make your tests lie.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      Your team switches models and the monthly bill triples with no code change. What happened, and what do you check?
+      <details><summary>Answer</summary>
+        <p>The new model thinks by default, and thinking is billed as output. I'd check
+        <code>thinking_tokens</code> against total output tokens to confirm, then look at which endpoints are
+        paying for reasoning they don't need — classification and extraction almost never do. Lower effort there,
+        keep it high where the task is genuinely multi-step, and compare cost per successful outcome rather than
+        per request before concluding the model is too expensive.</p>
+      </details>
+    </li>
+    <li>
+      A colleague adds "think carefully step by step before answering" to every prompt on a thinking model. What do you say?
+      <details><summary>Answer</summary>
+        <p>It's redundant — the reasoning already happens in a separate channel, so the instruction buys nothing
+        and costs tokens on every call. On some models a request to produce the reasoning in the response text is
+        refused outright. If they want to see the reasoning, the answer is <code>display: "summarized"</code> and
+        reading the thinking block, not prompting for it.</p>
+      </details>
+    </li>
+    <li>
+      Why does changing effort mid-conversation cost more than you'd expect?
+      <details><summary>Answer</summary>
+        <p>The thinking configuration is rendered into the prompt, so changing it invalidates the cache
+        breakpoints. You lose the cached prefix and pay full input price to rebuild it — which on a long system
+        prompt is a much bigger number than the effort change itself. Pick a setting per endpoint and hold it
+        stable.</p>
+      </details>
+    </li>
+    <li>
+      Your multi-turn agent works on the first turn and errors on the second. You rebuild message history from your database. What's the likely cause?
+      <details><summary>Answer</summary>
+        <p>Thinking blocks must be passed back exactly as received, including ones whose <code>thinking</code>
+        field is empty. Rebuilding history from your own storage almost always drops or reconstructs them, and the
+        API rejects modified blocks. Echo the response content verbatim, and store it alongside your own
+        representation rather than instead of it.</p>
+      </details>
+    </li>
+    <li>
+      When is a thinking model the wrong choice regardless of quality?
+      <details><summary>Answer</summary>
+        <p>When latency is the product. A realtime voice agent has a turn budget of a few hundred milliseconds;
+        deep reasoning doesn't fit in it at any price. Same for anything in a request hot path, like a guardrail
+        that runs on every message. In those places you want the fastest adequate model, and you move the
+        reasoning offline — pre-compute it, or do it in a background pass.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s51"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How has prompting changed with reasoning models?"</summary>
+    <p>The half of prompting that told the model how to reason has largely been absorbed into the model —
+    chain-of-thought instructions are redundant, self-consistency is mostly superseded and much more expensive,
+    and on some models asking for the reasoning in the response is refused outright. What hasn't changed at all is
+    the half that tells the model what you want: task framing, constraints, output contract, and an escape hatch.
+    If anything those matter more, because you're now paying for reasoning and it's wasted if the model is
+    reasoning hard about a badly specified task. The new skill is configuration — choosing effort per endpoint
+    against how much of the difficulty is genuinely left for the model.</p>
+  </details>
+  <details>
+    <summary>"When would you turn thinking down or off?"</summary>
+    <p>Whenever the difficulty isn't in the model's half of the problem. Classification and extraction are pattern
+    work with a known answer — reasoning buys nothing and costs latency. A RAG answer over chunks I already
+    retrieved and re-ranked is mostly summarisation; the hard part happened upstream. Anything on a hot path, like
+    a guardrail running on every message, or anything conversational where the latency budget is a few hundred
+    milliseconds. I'd keep it high for genuine multi-step work: resolving conflicting sources, agent planning, and
+    the eval judge — because a cheap judge produces confident wrong metrics, which is worse than none.</p>
+  </details>
+  <details>
+    <summary>"What's the operational risk of adopting a reasoning model?"</summary>
+    <p>Cost that arrives with no code change, because thinking is billed as output and is invisible by default —
+    you can triple spend by switching a model string. So I'd instrument thinking tokens separately before the
+    migration, not after, and set effort explicitly per endpoint rather than inheriting a default. Two other
+    traps: changing the thinking configuration invalidates prompt caching, so it interacts badly with the caching
+    work you did for cost; and thinking blocks must be echoed back unmodified in multi-turn, which breaks any code
+    that rebuilds history from its own database. And I'd re-run the eval at both settings, because the assumption
+    that more thinking means better answers is worth actually testing on your own task.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can explain what a thinking block is and how it's billed</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I know which Stage 14 techniques are now redundant, and which are unchanged</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can choose effort per endpoint and justify each choice</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I know why the visible summary isn't an audit trail</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can name the caching and multi-turn traps</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I compare cost per correct answer, not cost per request</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: effort per call site, thinking tokens reported, eval run at two settings</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s51.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

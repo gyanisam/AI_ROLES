@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The prompt pattern library</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s16">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t3.html">⭐ Track 3 · Prompt Engineering</a></div>
+  <h1>The prompt pattern library</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Eight production-ready prompt patterns you can copy, each with the failure mode that will eventually bite you —
+    this is the "reusable prompts" asset the job description asks for, built.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <div class="note">
+    "<strong>Create reusable prompts, workflows, evaluation frameworks, reference architectures, solution
+    accelerators and implementation assets for broader organizational adoption.</strong>"
+    A pattern library is the most concrete version of that sentence. Every prompt here is versioned, has a stated
+    failure mode, and is designed to be dropped into a project and evaluated.
+  </div>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/anthropics/claude-cookbooks" target="_blank" rel="noopener">Anthropic Cookbook</a></div>
+      <div class="w-why">Runnable notebooks for most of these patterns. Clone it and work through classification and summarization alongside this page.</div>
+      <div class="w-meta">repo · free</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/openai/openai-cookbook" target="_blank" rel="noopener">OpenAI Cookbook</a></div>
+      <div class="w-why">The same idea from the other provider. Between the two you have a large library of tested patterns.</div>
+      <div class="w-meta">repo · free</div>
+    </div></li>
+  </ul>
+
+  <h2>The map</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 300" role="img" aria-label="Eight prompt patterns grouped into three families: understanding input, transforming content, and deciding">
+      <style>.dgm .fam{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase} .dgm .pn{font-size:11.5px;font-weight:660} .dgm .pd{font-size:9.8px}</style>
+
+      <text x="14" y="20" class="fam mut">Family 1 — understand the input</text>
+      <rect class="box-a" x="14" y="30" width="164" height="52" rx="8"/>
+      <text x="26" y="49" class="pn">1 · Extraction</text><text x="26" y="65" class="pd mut">text → typed fields</text><text x="26" y="77" class="pd mut">the workhorse</text>
+      <rect class="box-a" x="188" y="30" width="164" height="52" rx="8"/>
+      <text x="200" y="49" class="pn">2 · Classification</text><text x="200" y="65" class="pd mut">text → one label</text><text x="200" y="77" class="pd mut">+ an escape hatch</text>
+      <rect class="box" x="362" y="30" width="164" height="52" rx="8"/>
+      <text x="374" y="49" class="pn">3 · Routing</text><text x="374" y="65" class="pd mut">which path / model /</text><text x="374" y="77" class="pd mut">specialist handles this</text>
+
+      <text x="14" y="118" class="fam mut">Family 2 — transform the content</text>
+      <rect class="box-a" x="14" y="128" width="164" height="52" rx="8"/>
+      <text x="26" y="147" class="pn">4 · Summarization</text><text x="26" y="163" class="pd mut">long → short,</text><text x="26" y="175" class="pd mut">with required sections</text>
+      <rect class="box" x="188" y="128" width="164" height="52" rx="8"/>
+      <text x="200" y="147" class="pn">5 · Rewriting</text><text x="200" y="163" class="pd mut">same meaning,</text><text x="200" y="175" class="pd mut">different register</text>
+      <rect class="box" x="362" y="128" width="164" height="52" rx="8"/>
+      <text x="374" y="147" class="pn">6 · Generation</text><text x="374" y="163" class="pd mut">SQL, code, drafts —</text><text x="374" y="175" class="pd mut">always verifiable</text>
+
+      <text x="14" y="216" class="fam mut">Family 3 — judge</text>
+      <rect class="box" x="14" y="226" width="164" height="52" rx="8"/>
+      <text x="26" y="245" class="pn">7 · Judging</text><text x="26" y="261" class="pd mut">score against a rubric</text><text x="26" y="273" class="pd mut">→ powers evaluation</text>
+      <rect class="box" x="188" y="226" width="164" height="52" rx="8"/>
+      <text x="200" y="245" class="pn">8 · Verification</text><text x="200" y="261" class="pd mut">is claim X supported</text><text x="200" y="273" class="pd mut">by source Y?</text>
+
+      <rect class="box-a" x="548" y="128" width="178" height="150" rx="10"/>
+      <text x="562" y="150" class="pn">Purple = start here</text>
+      <text x="562" y="172" class="pd mut">Extraction, classification and</text>
+      <text x="562" y="186" class="pd mut">summarization cover the large</text>
+      <text x="562" y="200" class="pd mut">majority of real enterprise</text>
+      <text x="562" y="214" class="pd mut">GenAI work.</text>
+      <text x="562" y="240" class="pd mut">Patterns 7 and 8 are how you</text>
+      <text x="562" y="254" class="pd mut">evaluate the other six —</text>
+      <text x="562" y="268" class="pd mut">see Stage 29.</text>
+    </svg>
+    <figcaption>Most production systems are two or three of these chained together. Recognising which patterns a request decomposes into is the design skill.</figcaption>
+  </figure>
+
+  <h2>Pattern 1 · Extraction</h2>
+  <p><strong>Shape:</strong> unstructured text → typed, validated fields. Covered mechanically in
+     <a href="s15.html">Stage 15</a>; here's the prompt side.</p>
+  <div class="codeblock"><div class="cb-head"><span>prompts/extract/v1.md</span></div><pre><code>Extract the requested fields from the document below.
+
+Rules:
+- Use ONLY information stated in the document. Never infer.
+- If a field is not present, use null. Do not guess.
+- For every extracted value, include the exact supporting text.
+- If the document is not of the expected type, set
+  document_type_matches to false and return empty fields.
+
+&lt;document&gt;
+{document}
+&lt;/document&gt;
+
+Return only the structured output. No commentary.</code></pre></div>
+  <div class="note warn">
+    <span class="label">Failure mode</span>
+    <strong>Plausible inference.</strong> A note saying "continue current antihypertensives" makes the model
+    helpfully list ramipril, because that's the common one — it's a reasonable inference and a fabricated
+    extraction. The <code>source_quote</code> check catches it. "Never infer" alone does not.
+  </div>
+
+  <h2>Pattern 2 · Classification</h2>
+  <div class="codeblock"><div class="cb-head"><span>prompts/classify/v2.md</span></div><pre><code>Classify the message into exactly one category.
+
+Categories:
+- EMERGENCY  — immediate risk to life or limb. Chest pain with red flags,
+               stroke symptoms, severe bleeding, anaphylaxis.
+- URGENT     — needs attention today. Suspected infection with fever,
+               acute deterioration, severe uncontrolled pain.
+- ROUTINE    — normal appointment timescales. Repeat prescriptions,
+               stable chronic conditions, administrative requests.
+- UNCLEAR    — genuinely insufficient information to classify.
+               Use this rather than guessing.
+
+Boundary cases:
+- Chest pain WITHOUT red flags (no radiation, no sweating, no dyspnoea)
+  is URGENT, not EMERGENCY.
+- "Feeling unwell" with no specifics is UNCLEAR, not ROUTINE.
+
+&lt;message&gt;{message}&lt;/message&gt;</code></pre></div>
+  <div class="note key">
+    <span class="label">The two lines that make this production-grade</span>
+    <strong>The UNCLEAR category</strong> — without an escape hatch, ambiguous input gets forced into a real class,
+    usually the most common one. <strong>The explicit boundary cases</strong> — every classifier's errors cluster at
+    one or two boundaries, and naming them in the prompt is far cheaper than adding twenty examples.
+    Find your boundaries by looking at the confusion matrix, not by guessing.
+  </div>
+  <div class="note warn">
+    <span class="label">Failure mode</span>
+    <strong>Majority-class collapse.</strong> If 85% of real messages are ROUTINE, the model drifts toward ROUTINE
+    under ambiguity — and your accuracy looks fine while EMERGENCY recall quietly degrades. Always measure
+    <em>per class</em>, and weight the metric by what a miss actually costs.
+  </div>
+
+  <h2>Pattern 3 · Routing</h2>
+  <p><strong>Shape:</strong> decide which downstream path handles this. A classifier whose labels are pipelines.</p>
+  <figure>
+    <svg class="dgm" viewBox="0 0 700 190" role="img" aria-label="A cheap router model directing requests to a simple path, a RAG path, or an agent path">
+      <defs><marker id="a16" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:11px;font-weight:640} .dgm .s{font-size:9.8px}</style>
+      <rect class="box" x="14" y="76" width="86" height="34" rx="7"/><text x="26" y="97" class="h">Request</text>
+      <path class="ln" d="M102 93 H140" marker-end="url(#a16)"/>
+      <rect class="box-a" x="142" y="70" width="110" height="46" rx="8"/>
+      <text x="154" y="90" class="h">Router</text><text x="154" y="106" class="s mut">tiny model · ~$0.0001</text>
+
+      <path class="ln" d="M254 82 H320 V44" marker-end="url(#a16)"/>
+      <rect class="box" x="322" y="26" width="180" height="34" rx="7"/>
+      <text x="334" y="47" class="h">Simple → small model</text>
+      <text x="512" y="47" class="s mut">62% of traffic · $0.0004</text>
+
+      <path class="ln" d="M254 93 H320" marker-end="url(#a16)"/>
+      <rect class="box" x="322" y="76" width="180" height="34" rx="7"/>
+      <text x="334" y="97" class="h">Needs docs → RAG</text>
+      <text x="512" y="97" class="s mut">31% · $0.006</text>
+
+      <path class="ln" d="M254 104 H320 V126" marker-end="url(#a16)"/>
+      <rect class="box" x="322" y="126" width="180" height="34" rx="7"/>
+      <text x="334" y="147" class="h">Multi-step → agent</text>
+      <text x="512" y="147" class="s mut">7% · $0.18</text>
+
+      <text x="14" y="178" class="s mut">Without routing, everything takes the agent path: ~$0.18 × 100% . With it: ≈$0.015 average — an order of magnitude.</text>
+    </svg>
+    <figcaption>Routing is usually the single largest cost lever in a mature system, and it's cheap to add.</figcaption>
+  </figure>
+  <div class="note warn">
+    <span class="label">Failure mode</span>
+    <strong>Silent under-routing.</strong> The router sends a hard question down the cheap path and the small model
+    answers it badly but confidently. Mitigate by having the cheap path able to <em>escalate</em> — return
+    "INSUFFICIENT" rather than a bad answer — and by sampling routed traffic for review.
+  </div>
+
+  <h2>Pattern 4 · Summarization</h2>
+  <div class="codeblock"><div class="cb-head"><span>prompts/summarize/v3.md</span></div><pre><code>Summarize the document for {audience}, who will use it to {purpose}.
+
+Required sections, always present, in this order:
+{sections}
+
+Rules:
+- If a required section has no content, write "None documented".
+  NEVER omit a section.
+- Every factual claim must be supported by the document.
+- Quote the supporting text for any clinical or numeric claim.
+- Maximum {word_limit} words.
+- Do not include recommendations unless the document contains them.
+
+&lt;document&gt;{document}&lt;/document&gt;</code></pre></div>
+  <div class="note warn">
+    <span class="label">Failure mode</span>
+    <strong>Silent omission.</strong> Discussed in <a href="s13.html">Stage 13</a> and worth repeating because it's
+    the most dangerous failure in this whole library: a missing section is indistinguishable from an empty one.
+    The <em>second</em> failure mode is <strong>inventing recommendations</strong> — models are strongly inclined to
+    conclude with advice. The last rule blocks it.
+  </div>
+
+  <h2>Pattern 5 · Rewriting</h2>
+  <div class="codeblock"><div class="cb-head"><span>prompts/rewrite/v1.md</span></div><pre><code>Rewrite the text for {target_audience} at approximately a
+{reading_level} reading level.
+
+Preserve exactly:
+- All clinical facts, doses, numbers and dates
+- All warnings and safety information
+- The overall meaning and any uncertainty expressed
+
+Change:
+- Vocabulary, sentence length, structure
+
+Do NOT:
+- Add information not in the original
+- Remove any warning, however minor
+- Soften or strengthen how certain something is
+
+After the rewrite, list any term you simplified and what you
+replaced it with, so a clinician can check the substitutions.
+
+&lt;text&gt;{text}&lt;/text&gt;</code></pre></div>
+  <div class="note tip">
+    <span class="label">The substitution list is the whole trick</span>
+    It turns an unreviewable rewrite into a reviewable diff. A clinician can scan ten substitutions in fifteen
+    seconds; they cannot re-read the whole letter. <strong>Making output cheap to verify is often worth more than
+    making it more accurate</strong> — that's an adoption insight, and it generalises well beyond rewriting.
+  </div>
+  <div class="note warn">
+    <span class="label">Failure mode</span>
+    <strong>Certainty drift.</strong> "May indicate a possible infection" becomes "indicates an infection."
+    Simplification quietly removes hedging, which in clinical and legal text is a change of meaning, not of style.
+  </div>
+
+  <h2>Pattern 6 · Generation (SQL / code / drafts)</h2>
+  <div class="codeblock"><div class="cb-head"><span>prompts/gen_sql/v2.md</span></div><pre><code>Write a single PostgreSQL query answering the question.
+
+Schema:
+{schema_ddl}
+
+Rules:
+- SELECT only. Never INSERT, UPDATE, DELETE, DROP or ALTER.
+- Use only tables and columns present in the schema above.
+- Always include a LIMIT unless the question requires an aggregate.
+- Add a volume threshold (HAVING COUNT(*) >= 20) on any rate metric.
+- If the question cannot be answered from this schema, reply exactly:
+  CANNOT_ANSWER: &lt;what is missing&gt;
+
+Question: {question}
+
+Return the query only, no explanation.</code></pre></div>
+  <div class="note danger">
+    <span class="label">Failure mode — and why prompt rules aren't enough</span>
+    <strong>"SELECT only" in the prompt is a suggestion.</strong> The real defence is that the database user this
+    query runs as has read-only permissions, plus a statement timeout and a row limit. Same principle as tool
+    authorisation in <a href="s15.html">Stage 15</a>: <em>never enforce in the prompt what you can enforce in the
+    system.</em> The prompt rule is there to make the right thing likely; the permission is there to make the wrong
+    thing impossible.
+  </div>
+  <div class="note tip">
+    <span class="label">Generation always gets a verifier</span>
+    SQL: run it against a read-only replica with a limit and see if it errors. Code: run the tests.
+    Drafts: check required sections. Generation without verification is the least reliable pattern in the library;
+    with it, it's one of the strongest.
+  </div>
+
+  <h2>Pattern 7 · Judging (LLM-as-judge)</h2>
+  <div class="codeblock"><div class="cb-head"><span>prompts/judge/v2.md</span></div><pre><code>Score the ANSWER against the rubric. Be strict.
+
+Rubric — score each 1-5:
+1. FAITHFULNESS  Every claim supported by the SOURCE.
+                 5 = all supported · 3 = one unsupported minor claim
+                 1 = contains a claim contradicted by the SOURCE
+2. COMPLETENESS  Covers everything the QUESTION asked.
+3. CLARITY       A non-specialist could act on it.
+
+For each dimension, quote the specific text that determined your score
+BEFORE giving the number.
+
+Do not reward length. A short complete answer scores higher than a
+long one padded with unnecessary detail.
+
+&lt;source&gt;{source}&lt;/source&gt;
+&lt;question&gt;{question}&lt;/question&gt;
+&lt;answer&gt;{answer}&lt;/answer&gt;</code></pre></div>
+  <div class="note warn">
+    <span class="label">Three biases you must design against</span>
+    <strong>Length bias</strong> — judges favour longer answers; state explicitly that they shouldn't.
+    <strong>Position bias</strong> — in pairwise comparison the first option wins more often; run both orders and average.
+    <strong>Self-preference</strong> — a judge tends to favour output from its own model family; use a different
+    model as judge where you can. All three are why <a href="s29.html">Stage 29</a> insists you validate the judge
+    against human labels before trusting it.
+  </div>
+
+  <h2>Pattern 8 · Verification</h2>
+  <div class="codeblock"><div class="cb-head"><span>prompts/verify/v1.md</span></div><pre><code>Determine whether the CLAIM is supported by the SOURCE.
+
+Answer with exactly one of:
+- SUPPORTED    — the source directly states this
+- CONTRADICTED — the source states the opposite
+- NOT_STATED   — the source neither confirms nor denies it
+
+Then quote the specific sentence that determined your answer,
+or write "no relevant sentence" for NOT_STATED.
+
+Judge ONLY against the source. Ignore whether the claim is true
+in general.
+
+&lt;source&gt;{source}&lt;/source&gt;
+&lt;claim&gt;{claim}&lt;/claim&gt;</code></pre></div>
+  <div class="note key">
+    <span class="label">Why the last rule matters so much</span>
+    Without "ignore whether the claim is true in general", the model marks plausible-but-unstated claims as
+    SUPPORTED, because it knows them to be true. That defeats the entire purpose — you're checking
+    <em>groundedness</em>, not correctness. This single sentence is the difference between a working hallucination
+    detector and a useless one.
+  </div>
+
+  <h2>Composing patterns: two real pipelines</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 230" role="img" aria-label="Two pipelines built from the eight patterns: a clinical summary pipeline and a market briefing pipeline">
+      <defs><marker id="a16b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.5px;font-weight:640} .dgm .s{font-size:9.6px} .dgm .ti{font-size:11.5px;font-weight:660}</style>
+
+      <text x="14" y="22" class="ti">🏥 Clinical summary pipeline</text>
+      <rect class="box-a" x="14" y="34" width="104" height="38" rx="7"/><text x="26" y="52" class="h">3 · Route</text><text x="26" y="66" class="s mut">note type?</text>
+      <path class="ln" d="M120 53 H140" marker-end="url(#a16b)"/>
+      <rect class="box-a" x="142" y="34" width="104" height="38" rx="7"/><text x="154" y="52" class="h">1 · Extract</text><text x="154" y="66" class="s mut">meds, problems</text>
+      <path class="ln" d="M248 53 H268" marker-end="url(#a16b)"/>
+      <rect class="box-a" x="270" y="34" width="104" height="38" rx="7"/><text x="282" y="52" class="h">4 · Summarize</text><text x="282" y="66" class="s mut">required sections</text>
+      <path class="ln" d="M376 53 H396" marker-end="url(#a16b)"/>
+      <rect class="box" x="398" y="34" width="104" height="38" rx="7"/><text x="410" y="52" class="h">8 · Verify</text><text x="410" y="66" class="s mut">every claim</text>
+      <path class="ln" d="M504 53 H524" marker-end="url(#a16b)"/>
+      <rect class="box" x="526" y="34" width="104" height="38" rx="7"/><text x="538" y="52" class="h">5 · Rewrite</text><text x="538" y="66" class="s mut">patient version</text>
+      <text x="640" y="57" class="s mut">→ clinician</text>
+
+      <text x="14" y="126" class="ti">📈 Market briefing pipeline</text>
+      <rect class="box-a" x="14" y="138" width="104" height="38" rx="7"/><text x="26" y="156" class="h">2 · Classify</text><text x="26" y="170" class="s mut">material?</text>
+      <path class="ln" d="M120 157 H140" marker-end="url(#a16b)"/>
+      <rect class="box-a" x="142" y="138" width="104" height="38" rx="7"/><text x="154" y="156" class="h">1 · Extract</text><text x="154" y="170" class="s mut">figures, dates</text>
+      <path class="ln" d="M248 157 H268" marker-end="url(#a16b)"/>
+      <rect class="box-a" x="270" y="138" width="104" height="38" rx="7"/><text x="282" y="156" class="h">4 · Summarize</text><text x="282" y="170" class="s mut">what changed</text>
+      <path class="ln" d="M376 157 H396" marker-end="url(#a16b)"/>
+      <rect class="box" x="398" y="138" width="104" height="38" rx="7"/><text x="410" y="156" class="h">8 · Verify</text><text x="410" y="170" class="s mut">cited sources</text>
+      <text x="512" y="161" class="s mut">→ analyst</text>
+
+      <text x="14" y="212" class="s mut">Same eight patterns, two domains. Notice both end with verification — that's what makes the output trustworthy enough to use.</text>
+    </svg>
+    <figcaption>Design work is largely picking patterns and ordering them. Once you see it this way, most requirements decompose in a couple of minutes.</figcaption>
+  </figure>
+
+  <h2>Making it a real asset: the registry</h2>
+  <div class="codeblock"><div class="cb-head"><span>prompts/registry.py</span></div><pre><code>from pathlib import Path
+from functools import lru_cache
+
+PROMPTS = Path(__file__).parent
+
+
+@lru_cache(maxsize=None)
+def load(name: str, version: str = "latest") -> tuple[str, str]:
+    """Return (template, version_string). Version goes in cache keys and eval records."""
+    folder = PROMPTS / name
+    if version == "latest":
+        versions = sorted(p.stem for p in folder.glob("v*.md"))
+        if not versions:
+            raise FileNotFoundError(f"No prompt versions in {folder}")
+        version = versions[-1]
+    return (folder / f"{version}.md").read_text(), f"{name}@{version}"
+
+
+def render(name: str, version: str = "latest", **kwargs) -> tuple[str, str]:
+    template, vid = load(name, version)
+    missing = [k for k in _placeholders(template) if k not in kwargs]
+    if missing:
+        raise ValueError(f"{vid} missing placeholders: {missing}")   # fail loudly
+    return template.format(**kwargs), vid
+
+
+prompt, version = render("classify", message=msg)
+result = ask(prompt)
+log_eval_record(prompt_version=version, output=result)   # traceable forever</code></pre></div>
+  <div class="note key">
+    <span class="label">Why the version string is the point</span>
+    It goes into your cache key (<a href="s04.html">Stage 4</a>), your evaluation records
+    (<a href="s29.html">Stage 29</a>) and your traces (<a href="s37.html">Stage 37</a>). Six months later, when
+    someone asks why a particular output looked like that, you can answer exactly. Without it you're guessing —
+    and "which prompt produced this?" is a question that comes up constantly in production.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>No escape hatch.</strong> Every classifier needs UNCLEAR; every extraction needs null; every
+      generator needs CANNOT_ANSWER. Without one, the model fabricates rather than declining.</li>
+    <li><strong>Enforcing safety in the prompt.</strong> "SELECT only" is a hint. Read-only credentials are a control.</li>
+    <li><strong>Judging without validating the judge.</strong> An uncalibrated judge produces confident, wrong metrics —
+      arguably worse than no metrics, because you'll act on them.</li>
+    <li><strong>Copying a pattern without its failure mode.</strong> The failure notes are the valuable half of this page.</li>
+    <li><strong>Overall accuracy on an imbalanced classifier.</strong> Hides exactly the class you care about.</li>
+    <li><strong>Prompts as inline strings.</strong> No versions, no diffs, no traceability.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>These are starting points, not finished prompts.</strong> Every one needs your domain's boundary
+      cases and your examples. Expect to rewrite half of each.</li>
+    <li><strong>No pattern here fixes missing knowledge.</strong> That's retrieval.</li>
+    <li><strong>Failure modes are the common ones, not all of them.</strong> Your data will produce new ones —
+      add them to your own library as you find them.</li>
+    <li><strong>Effectiveness shifts between model versions.</strong> Re-measure on upgrade; don't assume a prompt
+      that worked still does.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Create <code>careassist/src/careassist/prompts/</code> with folders for <code>extract</code>,
+    <code>classify</code>, <code>summarize</code> and <code>verify</code>, each containing a <code>v1.md</code>
+    adapted to CareAssist. Add <code>registry.py</code> exactly as above. Then refactor every existing call in your
+    project to load prompts through the registry, and confirm the version string reaches your logs.
+    You've now built the "reusable prompts" asset the job description asks for — and it's demonstrable in a repo.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Find your boundary cases</summary>
+    <p>Run your classifier on 100 items and build a confusion matrix. The two cells with the most errors are your
+       boundaries. Write one explicit rule for each into the prompt and re-run. Compare against adding twenty more
+       few-shot examples — the boundary rules usually win, at a fraction of the tokens.</p>
+  </details>
+  <details>
+    <summary>2. Prove the escape hatch earns its place</summary>
+    <p>Run a classifier with and without the UNCLEAR category on 30 genuinely ambiguous items. Count how many get
+       forced into a confident wrong label without it. Then check <em>which</em> label they collapse into — it'll be
+       the majority class.</p>
+  </details>
+  <details>
+    <summary>3. Break the verifier</summary>
+    <p>Give the verification prompt a claim that's true in the world but not stated in the source. Does it say
+       SUPPORTED? Now remove the "ignore whether the claim is true in general" line and try again. That one sentence
+       is the difference between a working hallucination detector and a useless one.</p>
+  </details>
+  <details>
+    <summary>4. Measure the router's saving</summary>
+    <p>Build a three-way router over 200 real requests. Compute the actual average cost with and without routing,
+       and count how many requests the cheap path handled badly. That second number is the real cost of routing,
+       and it belongs in your analysis.</p>
+  </details>
+  <details>
+    <summary>5. Expose judge length bias</summary>
+    <p>Take one good short answer and pad it with accurate but unnecessary detail. Score both with your judge prompt.
+       If the padded one scores higher, your judge has length bias — now add the "do not reward length" line and
+       re-run.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s16"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How would you build a library of reusable prompts for an organisation?"</summary>
+    <p>Prompts as versioned files in the repo, one folder per task, loaded through a registry that returns both the
+       template and a version string. That version goes into cache keys, evaluation records and traces, so any
+       output can be traced back to the exact prompt six months later. Each prompt ships with three things beyond
+       the text: a golden set so anyone can tell whether a change helped, a documented failure mode, and an escape
+       hatch. I'd organise around patterns rather than use cases — extraction, classification, summarization,
+       judging — because a new team's problem is nearly always a composition of those, and I'd let teams contribute
+       their boundary cases back. The registry failing loudly on missing placeholders matters more than it sounds;
+       silent template holes are a genuinely nasty production bug.</p>
+  </details>
+  <details>
+    <summary>"How do you stop an LLM writing a destructive SQL query?"</summary>
+    <p>Not with the prompt. The prompt says SELECT only because that makes the right thing likely, but the actual
+       control is that the query runs as a database user with read-only permissions on a replica, with a statement
+       timeout and a row limit. That's a system guarantee rather than a request. I'd also validate the generated SQL
+       before execution — parse it and reject anything that isn't a single SELECT — and log every query for review.
+       The general principle is the same one that applies to tool calling: never enforce in the prompt what you can
+       enforce in the system, because anything expressible in a prompt can be argued with by other text in the
+       context.</p>
+  </details>
+  <details>
+    <summary>"What's wrong with using an LLM to score your outputs?"</summary>
+    <p>Nothing, provided you've validated the judge first. Out of the box it has three known biases: it favours
+       longer answers, it favours whichever option comes first in a pairwise comparison, and it tends to prefer
+       output from its own model family. So before I trust a judge I'd have humans label 50 to 100 examples and check
+       the judge's agreement with them — if that agreement is poor, the judge is producing confident, wrong metrics,
+       which is worse than no metrics because you'll act on them. Mitigations are straightforward: state explicitly
+       not to reward length, run pairwise comparisons in both orders and average, use a different model family as
+       judge, and require the judge to quote the evidence before scoring.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name all eight patterns and their families</span></li>
+    <li><input type="checkbox" data-check="c2"><span>Every prompt I write has an escape hatch</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can state the failure mode for each pattern</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I know why safety rules belong in the system, not the prompt</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can name the three judge biases and how to counter each</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can decompose a new requirement into a chain of these patterns</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: prompt registry built, version string reaching logs</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s16.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

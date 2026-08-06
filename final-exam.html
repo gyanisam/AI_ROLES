@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final assessment — AI-ready</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-root=".">
+
+<div class="page">
+  <div class="kicker">Final assessment</div>
+  <h1>Are you ready to apply?</h1>
+  <p class="lede">
+    Seventy-five questions across all eleven tracks, plus three system-design scenarios with worked
+    solutions. Harder than the chapter quizzes and deliberately close to real interview difficulty —
+    several questions have a tempting answer that is exactly what a candidate who has read about
+    the topic but never shipped it would choose.
+  </p>
+
+  <div class="note key">
+    <span class="label">How to take it</span>
+    Do it in one sitting, without notes, after you've finished the tracks you intend to finish.
+    Then read <em>every</em> explanation, including the ones you got right — the reasoning is the
+    point, not the score. Retake it a week later; the questions reshuffle.
+  </div>
+
+  <h2>Where you stand</h2>
+  <div class="grid c4" id="readyStats" style="margin-bottom:1.4rem"></div>
+  <div id="jdReadiness"></div>
+
+  <h2>The assessment</h2>
+  <div class="quiz" data-quiz="final-exam"></div>
+
+  <h2>Scoring</h2>
+  <div class="grid c3">
+    <div class="card">
+      <h3>85%+ · Ready</h3>
+      <p class="meta" style="margin-bottom:0">You can defend the technical half of this job description.
+      Spend your remaining time on the demo and the stories, not on more study.</p>
+    </div>
+    <div class="card">
+      <h3>70–84% · Nearly</h3>
+      <p class="meta" style="margin-bottom:0">Apply anyway — you'll learn more from two interviews than
+      two weeks of revision. Restudy the flagged topics in parallel.</p>
+    </div>
+    <div class="card">
+      <h3>Below 70% · Not yet</h3>
+      <p class="meta" style="margin-bottom:0">Look at which tracks the missed topics cluster in. It's
+      usually one or two, and it's usually evaluation and RAG debugging.</p>
+    </div>
+  </div>
+
+  <h2>System-design scenarios</h2>
+  <p>
+    These are the format of the second technical round: a vague brief, forty minutes, a whiteboard.
+    Work each one yourself for fifteen minutes <em>before</em> opening the solution. What's assessed is
+    almost never the architecture — it's the order in which you ask questions and whether you name
+    the trade-offs without being prompted.
+  </p>
+
+  <div class="note">
+    <span class="label">The pattern</span>
+    In all three: clarify who the users are and what they're allowed to see, establish the baseline
+    and the success measure, sketch the path, then <strong>volunteer the failure modes before you're
+    asked</strong>. That last step is what separates the offers from the near-misses.
+  </div>
+
+  <h3>Scenario 1 — Enterprise document Q&amp;A for 10,000 employees</h3>
+  <p class="meta">
+    "We have about 400,000 documents across HR, clinical, finance and legal. People can't find
+    anything. Build us a search assistant."
+  </p>
+  <details>
+    <summary>Worked solution</summary>
+
+    <p><strong>Questions first (5 minutes, and this is most of the grade):</strong></p>
+    <ul>
+      <li><em>Who is allowed to see what?</em> Ask this before anything else. With four departments
+        and HR and legal among them, permissions are not a feature — they determine the data model.
+        Nearly every candidate asks about vector databases first, and it's the wrong opening.</li>
+      <li>What do people do today, and how long does it take? That's the baseline and the business case.</li>
+      <li>What kind of question is typical — a lookup, or something requiring synthesis across documents?</li>
+      <li>How often do documents change, and what happens when one is superseded?</li>
+    </ul>
+
+    <p><strong>Architecture:</strong></p>
+    <ul>
+      <li><strong>Ingestion.</strong> Chunk on headings with a size cap and overlap; prefix each chunk
+        with its document title and heading path. Carry ACL groups, effective date and a supersession
+        pointer onto every chunk — denormalised, so the filter needs no join.</li>
+      <li><strong>Storage.</strong> Postgres with pgvector. One database means the permission filter,
+        the transaction and the backup all cover the vectors too. HNSW index, partial — only current,
+        embedded chunks. A generated tsvector column with a GIN index for keyword search.</li>
+      <li><strong>Retrieval.</strong> Filter by group, currency and date <em>inside</em> the ranking
+        query. Hybrid: BM25 plus vector, fused with reciprocal rank fusion, then a cross-encoder
+        re-rank down to four or five. Query rewriting for follow-ups.</li>
+      <li><strong>Generation.</strong> Retrieved text wrapped as untrusted data. Every claim cited,
+        every clinical or numeric claim quoted. An explicit escape hatch.</li>
+      <li><strong>Output.</strong> Verify quoted spans against the retrieved text. Four actions:
+        allow, redact, block, escalate.</li>
+    </ul>
+
+    <p><strong>Volunteer these before you're asked:</strong></p>
+    <ul>
+      <li>The ACL filter must be in the ranking query. Filter after top-k and a restricted document
+        displaces a permitted one — silently, and it won't show up in testing because the leaked
+        chunk usually isn't the top hit.</li>
+      <li>Superseded documents are the most common source of confidently wrong answers in an
+        enterprise corpus. Without a currency filter the model sees both versions and has no
+        principled way to choose.</li>
+      <li>An uploaded or emailed document is a prompt-injection vector. The real defence is that no
+        tool trusts model output — not the wrapper text.</li>
+      <li>Evaluation: 60 golden questions including <code>must_refuse</code>, <code>not_in_corpus</code>
+        and a permissions case, run in CI. Report per category, never as one number.</li>
+    </ul>
+
+    <p><strong>If they push on cost:</strong> prompt-cache the instruction prefix, retrieve four chunks
+    rather than twenty (measure recall first), and route simple lookups to a cheaper model — watching
+    the escalation rate against its computed break-even of <code>1 − cheap/strong</code> — about 67% at a 3× price ratio — because past that point the cascade costs more than not having one.</p>
+  </details>
+
+  <h3>Scenario 2 — Real-time anomaly monitoring on a live data feed</h3>
+  <p class="meta">
+    "We get 50,000 events a second from our trading systems. We want AI to spot when something's
+    wrong and tell someone."
+  </p>
+  <details>
+    <summary>Worked solution</summary>
+
+    <p><strong>Questions first:</strong></p>
+    <ul>
+      <li>Who receives the alert, and how many can they actually action in an hour? This sets the
+        threshold, and it's the number the whole design hangs from.</li>
+      <li>What does "something's wrong" mean — do you have labelled historical incidents?</li>
+      <li>How fast must the alert arrive to still be useful? Seconds, or is a 5-minute window fine?</li>
+      <li>What's the cost of a miss versus the cost of a false alarm?</li>
+    </ul>
+
+    <p><strong>The trap:</strong> at 50,000 events a second, an LLM in the hot path is impossible —
+    both on latency and on cost. Say this early. The correct shape is a cheap statistical layer on
+    the stream and an LLM only on what survives it, which is a handful of events an hour.</p>
+
+    <p><strong>Architecture:</strong></p>
+    <ul>
+      <li><strong>Stream layer.</strong> Windowed aggregation per instrument. Compare against a
+        rolling per-instrument baseline, never a global threshold — normal volume differs by orders
+        of magnitude, so a global threshold only ever alerts on the largest names.</li>
+      <li><strong>Suppression.</strong> Known scheduled events — earnings, index rebalances, market
+        open — filtered out, or your top alerts are all things everyone already knew.</li>
+      <li><strong>Threshold.</strong> Set from the team's alert budget, not from a statistical
+        principle. A well-founded threshold producing 400 alerts a day is useless.</li>
+      <li><strong>LLM layer.</strong> Only for candidates that survive. Its job is <em>explanation</em>,
+        not detection: gather related news and recent filings, summarise with citations, draft the
+        alert. Perhaps twenty calls an hour.</li>
+      <li><strong>Delivery.</strong> Alert with the evidence attached and a one-click "not useful",
+        which feeds the eval set.</li>
+    </ul>
+
+    <p><strong>Volunteer these:</strong></p>
+    <ul>
+      <li>Alert fatigue is the failure mode, not missed detections. Once the channel is muted, recall
+        is zero regardless of the model.</li>
+      <li>Don't retrain on dismissed alerts as negatives — dismissal often means "no time", not
+        "not anomalous". You'd train the system into silence.</li>
+      <li>Non-stationarity: the baseline must be rolling, and drift detection is not optional.</li>
+      <li>Backtest honestly. Replay historical incidents and measure how many the pipeline surfaces
+        and how many alerts it produced per day getting there.</li>
+    </ul>
+
+    <p><strong>Boundary:</strong> this monitors and explains. It does not trade, and it does not
+    recommend a trade. Say so unprompted — an interviewer probing a finance use case is partly
+    checking whether you know where the regulatory line is.</p>
+  </details>
+
+  <h3>Scenario 3 — An agent that acts on a patient record</h3>
+  <p class="meta">
+    "We want an assistant that reviews a patient's medications against current guidelines and
+    arranges follow-up where needed."
+  </p>
+  <details>
+    <summary>Worked solution</summary>
+
+    <p><strong>Questions first:</strong></p>
+    <ul>
+      <li>"Arranges" — does it draft, or does it send? This single word changes the entire design
+        and it's almost always left ambiguous on purpose.</li>
+      <li>Who is accountable for the clinical decision? The answer must be a person.</li>
+      <li>What does the reviewer see when they approve — the recommendation only, or the reasoning
+        and sources?</li>
+      <li>What's the volume, and what happens to items nobody reviews?</li>
+    </ul>
+
+    <p><strong>Architecture:</strong></p>
+    <ul>
+      <li><strong>Three tools, deliberately narrow.</strong> <code>search_guidelines</code> (read),
+        <code>get_patient_summary</code> (read, authorised), <code>draft_outreach_note</code> (write,
+        gated). Each description says when <em>not</em> to use it and what an empty result means.</li>
+      <li><strong>Authorisation in the executor.</strong> Checked against the session, never against
+        the argument the model produced. Tool arguments are model output, and model output is
+        influenced by everything in the context including retrieved documents. Same discipline as
+        parameterised SQL.</li>
+      <li><strong>Autonomy per action, not per system.</strong> Reads run free. The write pauses and
+        persists resumable state — an <code>ApprovalRequired</code> path, not an error.</li>
+      <li><strong>Caps.</strong> Step cap, per-run spend cap that raises rather than continuing,
+        tool-output truncation, and repetition detection on identical repeated calls.</li>
+      <li><strong>Scope guardrail.</strong> The output gate blocks individual dosing direction. The
+        system supports the decision; it never makes it.</li>
+    </ul>
+
+    <p><strong>Volunteer these:</strong></p>
+    <ul>
+      <li>Automation bias is the real clinical risk. If the reviewer is under time pressure and the
+        interface has an "approve" button, you have built an automation system with a rubber stamp
+        on it. Show the reasoning and the source, make approval require a moment of attention, and
+        measure the approval rate — if it's 99%, nobody is reviewing.</li>
+      <li>An unreviewed queue is a safety issue in itself. Items must expire and escalate.</li>
+      <li>Every action needs an audit trail: what the agent saw, what it proposed, who approved,
+        when. Without it the system is unsupportable in a regulated setting.</li>
+      <li>Evaluation is trajectory-level, not just answer-level. Did it call the right tools, in a
+        sensible order, and stop when it should have?</li>
+    </ul>
+
+    <p><strong>Governance:</strong> a Business Associate Agreement covering the data before any PHI
+    crosses the boundary, a named clinical owner, and an entry in the model inventory so that when
+    the provider deprecates the version, someone knows this system depends on it.</p>
+  </details>
+
+  <h2>After the assessment</h2>
+  <div class="grid c2">
+    <div class="card">
+      <h3>Whatever you scored</h3>
+      <p class="meta" style="margin-bottom:0">Go to the <a href="progress.html">dashboard</a> and look at
+      which tracks your missed topics cluster in. Two weak tracks is a two-week plan; topics scattered
+      evenly across eleven usually means you rushed rather than that you don't know it.</p>
+    </div>
+    <div class="card">
+      <h3>The part this can't test</h3>
+      <p class="meta" style="margin-bottom:0">Whether you've shipped something. Run
+      <code>make demo</code> on the <a href="capstone/README.md">capstone</a> in front of someone and
+      talk through why it refuses two of the four questions. That conversation is worth more than
+      this entire exam.</p>
+    </div>
+  </div>
+
+</div>
+
+<script src="assets/curriculum.js"></script>
+<script src="assets/progress.js"></script>
+<script src="assets/quiz.js"></script>
+<script src="quizzes/final-exam.js"></script>
+<script>
+(() => {
+  function paint() {
+    const o = Progress.overall();
+    const jd = Progress.readiness();
+    const r = { pct: jd.length ? Math.round(jd.reduce((a, b) => a + b.score, 0) / jd.length) : 0 };
+    document.getElementById("readyStats").innerHTML = `
+      <div class="stat"><div class="n">${o.done}<span style="font-size:.9rem;color:var(--fg-muted)">/${o.total}</span></div><div class="l">stages complete</div></div>
+      <div class="stat"><div class="n">${o.quizAvg === null ? "—" : o.quizAvg + "%"}</div><div class="l">chapter quiz average</div></div>
+      <div class="stat"><div class="n">${r.pct}%</div><div class="l">interview readiness</div></div>
+      <div class="stat"><div class="n">${(Progress.getQuiz("final-exam") || {}).best ?? "—"}${Progress.getQuiz("final-exam") ? "%" : ""}</div><div class="l">best on this exam</div></div>`;
+
+    const rows = jd.map(row => {
+      const avg = row.score;
+      const cls = avg >= 85 ? "ok" : avg >= 70 ? "warn" : "bad";
+      return `<div style="display:flex;gap:.7rem;align-items:center;padding:.4rem 0;border-bottom:1px solid var(--border)">
+        <div style="flex:1;font-size:.92rem">${row.req}</div>
+        <div class="bar ${cls}" style="width:110px;flex:none"><i style="width:${avg}%"></i></div>
+        <span class="pill ${cls}" style="flex:none;min-width:52px;text-align:center">${avg}%</span>
+      </div>`;
+    }).join("");
+    document.getElementById("jdReadiness").innerHTML =
+      `<p class="meta">Each line of the job description, scored from your quiz averages in the tracks that defend it.</p>${rows}`;
+  }
+  paint();
+  document.addEventListener("progress:changed", paint);
+})();
+</script>
+<script src="assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model atlas — capabilities &amp; drawbacks</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-root=".">
+
+<div class="page">
+  <div class="kicker">Reference</div>
+  <h1>Model atlas — capabilities &amp; drawbacks</h1>
+  <p class="lede">
+    What each family of model is genuinely good at, and — more usefully — where it breaks.
+    This page is the concrete version of the job description's
+    "<em>evaluate emerging AI frameworks, platforms, and technology stacks</em>".
+  </p>
+
+  <div class="note warn">
+    <span class="label">Read this first — how to use a page that will go stale</span>
+    Specific model names and prices change every few months. <strong>Everything here is written to survive that:</strong>
+    the capability <em>tiers</em>, the <em>drawback</em> tables and the <em>selection logic</em> change on a scale of
+    years, not months. Where a number appears it's an order-of-magnitude illustration, dated mid-2026.
+    The final section gives you a benchmark script so you can regenerate the parts that matter for your own task —
+    which is the only version of this page you should actually trust.
+  </div>
+
+  <h2>The one decision that matters most</h2>
+  <p>
+    Before choosing between models, choose whether you need a generative model at all. This is the question that
+    most often gets skipped, and getting it wrong costs more than any subsequent choice.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 290" role="img" aria-label="Comparison of classical ML and LLM approaches across cost, latency, determinism, explainability and the kind of input each handles">
+      <style>.dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px} .dgm .big{font-size:14px;font-weight:750}</style>
+
+      <rect class="box-a" x="14" y="34" width="348" height="238" rx="10"/>
+      <text x="28" y="56" class="h">Classical ML  (gradient boosting, regression)</text>
+      <text x="28" y="82" class="big" fill="var(--ok)">~$0.000001 / call</text>
+      <text x="28" y="102" class="s mut">Latency: sub-millisecond</text>
+      <text x="28" y="120" class="s mut">Deterministic: yes</text>
+      <text x="28" y="138" class="s mut">Explainable: yes — feature attributions</text>
+      <text x="28" y="156" class="s mut">Input: structured / tabular</text>
+      <text x="28" y="174" class="s mut">Output: a number or a label</text>
+      <text x="28" y="204" class="h">Use when</text>
+      <text x="28" y="222" class="s mut">You have labelled history and tabular inputs.</text>
+      <text x="28" y="238" class="s mut">Best accuracy per dollar by orders of magnitude.</text>
+      <text x="28" y="258" class="s mut">Needs: training data, retraining as things drift.</text>
+
+      <rect class="box" x="378" y="34" width="348" height="238" rx="10"/>
+      <text x="392" y="56" class="h">LLM</text>
+      <text x="392" y="82" class="big" fill="var(--warn)">~$0.001 – $0.05 / call</text>
+      <text x="392" y="102" class="s mut">Latency: 0.5 – 10 seconds</text>
+      <text x="392" y="120" class="s mut">Deterministic: no, even at temperature 0</text>
+      <text x="392" y="138" class="s mut">Explainable: it can narrate, not justify</text>
+      <text x="392" y="156" class="s mut">Input: unstructured text, images</text>
+      <text x="392" y="174" class="s mut">Output: language, structured extraction</text>
+      <text x="392" y="204" class="h">Use when</text>
+      <text x="392" y="222" class="s mut">Input is unstructured, or output must be language.</text>
+      <text x="392" y="238" class="s mut">No training data needed to start.</text>
+      <text x="392" y="258" class="s mut">Needs: evaluation, grounding, guardrails.</text>
+    </svg>
+    <figcaption>A thousand-fold cost difference. On structured data with a numeric output, reaching for an LLM is the most expensive common mistake in the field.</figcaption>
+  </figure>
+
+  <div class="note key">
+    <span class="label">The honest rule</span>
+    <strong>Structured in, number or label out → classical ML.</strong>
+    <strong>Unstructured in, or language out → LLM.</strong>
+    Many good systems use both: the LLM extracts structure from free text, and a cheap classical model does the
+    scoring. If you're in a regulated setting and someone will ask "why did it decide that", a gradient-boosted
+    model with feature attributions answers far better than a prompt does.
+  </div>
+
+  <h2>1 · Text &amp; reasoning models (LLMs)</h2>
+
+  <h3>The three tiers</h3>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th></th><th>Small / fast</th><th>Mid</th><th>Frontier</th></tr></thead>
+    <tbody>
+      <tr><td>Relative cost</td><td>1×</td><td>~3–5×</td><td>~15–30×</td></tr>
+      <tr><td>Speed</td><td>Fastest</td><td>Moderate</td><td>Slowest</td></tr>
+      <tr><td>Good at</td><td>Classification, routing, extraction from clean text, summarising short input</td><td>Most production work — RAG answers, structured extraction from messy input</td><td>Multi-step reasoning, ambiguous judgement, long-context synthesis, hard code</td></tr>
+      <tr><td>Breaks on</td><td>Ambiguity, multi-step reasoning, long context</td><td>Genuinely hard reasoning; subtle domain judgement</td><td>Nothing much — except your budget and your latency target</td></tr>
+      <tr><td>Where it belongs</td><td>The cheap leg of a cascade; the router itself; high-volume bulk passes</td><td>The default working tier</td><td>The escalation path; the judge in an eval harness</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 260" role="img" aria-label="Scatter plot of model tiers by cost and capability, showing that most production traffic should sit in the cheap and mid tiers">
+      <style>.dgm .ax{font-size:10px;letter-spacing:.07em;text-transform:uppercase} .dgm .lb{font-size:11px;font-weight:650} .dgm .s{font-size:9.6px}</style>
+      <line class="ln" x1="70" y1="212" x2="710" y2="212"/>
+      <line class="ln" x1="70" y1="212" x2="70" y2="26"/>
+      <text x="340" y="240" class="ax mut">cost per call  →</text>
+      <text x="16" y="130" class="ax mut" transform="rotate(-90 26 130)">capability  →</text>
+
+      <circle cx="140" cy="176" r="26" fill="var(--accent)" opacity=".28" stroke="var(--accent)"/>
+      <text x="118" y="180" class="lb">small</text>
+      <text x="110" y="216" class="s mut">62% of traffic</text>
+
+      <circle cx="310" cy="112" r="34" fill="var(--accent)" opacity=".38" stroke="var(--accent)"/>
+      <text x="294" y="116" class="lb">mid</text>
+      <text x="278" y="216" class="s mut">31% of traffic</text>
+
+      <circle cx="560" cy="60" r="28" fill="var(--bad)" opacity=".22" stroke="var(--bad)"/>
+      <text x="540" y="64" class="lb">frontier</text>
+      <text x="524" y="216" class="s mut">7% of traffic</text>
+
+      <path class="ln" d="M166 168 C 220 150, 250 132, 278 118" stroke-dasharray="3 3"/>
+      <path class="ln" d="M344 100 C 420 84, 490 68, 532 62" stroke-dasharray="3 3"/>
+
+      <text x="380" y="150" class="s mut">Capability rises fast then flattens;</text>
+      <text x="380" y="166" class="s mut">cost keeps climbing. The gap between</text>
+      <text x="380" y="182" class="s mut">mid and frontier is small for most tasks</text>
+      <text x="380" y="198" class="s mut">and large for a few — routing finds which.</text>
+
+      <text x="88" y="44" class="s mut">A well-routed system spends most of its calls in the two cheap circles</text>
+      <text x="88" y="60" class="s mut">and reserves the expensive one for what genuinely needs it.</text>
+    </svg>
+    <figcaption>Traffic percentages are from the cascade example in <a href="stages/s17.html">Stage 17</a> — measure your own; the shape is what generalises.</figcaption>
+  </figure>
+
+  <h3>Drawbacks — every LLM, regardless of vendor</h3>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Drawback</th><th>What it costs you</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Hallucination</strong></td><td>Confident wrong answers, indistinguishable in tone from right ones</td><td>Grounding, citations, escape hatches, verification. Cannot be eliminated — <a href="stages/s13.html">Stage 13</a></td></tr>
+      <tr><td><strong>Knowledge cutoff</strong></td><td>Confidently uses deprecated APIs, unaware of recent events</td><td>Retrieval; paste current docs into the prompt</td></tr>
+      <tr><td><strong>Non-determinism</strong></td><td>Same input, different output — even at temperature 0</td><td>Validate structure, evaluate content. Never depend on byte-identical output.</td></tr>
+      <tr><td><strong>Context degradation</strong></td><td>Material in the middle of a long prompt is used less reliably</td><td>Order by stability, restate key constraints at the end, retrieve fewer better chunks</td></tr>
+      <tr><td><strong>Weak exact computation</strong></td><td>Arithmetic and counting are unreliable — it never sees digits as digits</td><td>Give it a calculator tool</td></tr>
+      <tr><td><strong>Prompt injection</strong></td><td>Untrusted text in the context can redirect behaviour</td><td>Treat retrieved content as data; enforce authorisation in code — <a href="stages/s15.html">Stage 15</a></td></tr>
+      <tr><td><strong>Cost variance</strong></td><td>A verbose response or a long context can cost 50× the median</td><td>Cap max_tokens, cap agent steps, cap retrieved chunks</td></tr>
+      <tr><td><strong>Rate limits</strong></td><td>Throttling under load, which looks like an outage</td><td>Backoff with jitter, semaphores, a fallback model — <a href="stages/s04.html">Stage 4</a></td></tr>
+      <tr><td><strong>Vendor lock-in</strong></td><td>Prompts tuned to one model behave differently on another</td><td>Thin abstraction layer; keep an eval set so switching is measurable</td></tr>
+      <tr><td><strong>Silent version drift</strong></td><td>A model update changes behaviour with no code change on your side</td><td>Pin versions where possible; run the eval suite on a schedule, not just on deploy</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Reasoning-tuned models — the newer wrinkle</h3>
+  <p>
+    Some models are trained to reason at length internally before answering. They're substantially better at
+    multi-step problems and substantially worse value on simple ones.
+  </p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Use them for</th><th>Don't use them for</th></tr></thead>
+    <tbody>
+      <tr><td>Genuinely multi-step problems; hard debugging; planning; anything where you'd otherwise write elaborate chain-of-thought prompting</td><td>Classification, extraction, routing, summarising — you pay for reasoning tokens and latency you don't need</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">The interaction people miss</span>
+    Adding explicit "think step by step" to a reasoning-tuned model is often <strong>redundant or actively worse</strong>.
+    Test it. This is a live example of why prompting advice needs re-measuring on model upgrades rather than
+    being carried forward as folklore.
+  </div>
+
+  <h2>2 · Embedding models</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Dimension</th><th>What to weigh</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Vector size</strong></td><td>Bigger isn't automatically better. It multiplies storage and search cost across your whole corpus. Many models support truncation to a smaller size with modest quality loss — test it.</td></tr>
+      <tr><td><strong>Domain fit</strong></td><td>The largest real differentiator. A general model may not know that "MI" and "myocardial infarction" are the same thing. Test on <em>your</em> vocabulary.</td></tr>
+      <tr><td><strong>Max input length</strong></td><td>Determines your chunking strategy. Longer isn't better — a chunk covering three topics embeds to the average of all three and matches none well.</td></tr>
+      <tr><td><strong>Multilingual</strong></td><td>Matters if your corpus is. Cross-lingual retrieval works surprisingly well with the right model.</td></tr>
+      <tr><td><strong>Cost</strong></td><td>Cheap per token, but you embed the entire corpus — and again on every re-index. Cache by content hash.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="label">Embedding drawbacks — the three that cause real bugs</span>
+    <strong>Negation is barely represented.</strong> "No evidence of infection" and "evidence of infection" score as
+    highly similar. In clinical and legal retrieval this is a genuine safety issue — see <a href="stages/s06.html">Stage 6</a>.<br>
+    <strong>Numbers and dates carry almost no meaning.</strong> "Dosage increased to 20mg" and "reduced to 5mg" look alike.
+    Use metadata filters for anything numeric or temporal.<br>
+    <strong>Changing the embedding model invalidates your entire index.</strong> You must re-embed everything.
+    Budget for that before you pick one, and record which model produced the index.
+  </div>
+
+  <h2>3 · Image models</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Strong at</th><th>Weak at</th></tr></thead>
+    <tbody>
+      <tr><td>Photoreal scenes and portraits; strong stylistic range; composition from clear direction; inpainting and localised edits</td><td>Exact text in-frame; hands and fine anatomy; precise counts and spatial relations; character consistency across a set; anything requiring exact repeatability</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Selection criterion</th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr><td>Prompt adherence</td><td>Does it actually follow composition and lighting direction, or produce something pretty but different? The main practical differentiator.</td></tr>
+      <tr><td>Inpainting quality</td><td>Determines whether you fix defects or re-roll — a large difference in real throughput.</td></tr>
+      <tr><td>Reference-image support</td><td>The main lever for character and style consistency.</td></tr>
+      <tr><td>Structural control</td><td>Pose, depth or edge conditioning turns "roll again and hope" into deliberate work.</td></tr>
+      <tr><td>Commercial licence &amp; indemnity</td><td>Differs enormously. A legal question, and one to settle before scale — <a href="stages/s20.html">Stage 20</a>.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>4 · Video models</h2>
+  <div class="note key">
+    <span class="label">The economics are the capability</span>
+    Priced <strong>per second of output</strong>, minutes per attempt, short maximum clip length. This isn't a
+    footnote — it dictates the entire production workflow (<a href="stages/s22.html">Stage 22</a>).
+    Compare models on <em>attempts-per-usable-clip</em>, not on their best cherry-picked sample.
+  </div>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Drawback</th><th>Design around it by</th></tr></thead>
+    <tbody>
+      <tr><td>Temporal flicker and morphing</td><td>Shorter clips, slower motion, simpler frames</td></tr>
+      <tr><td>Identity drift within a clip</td><td>Start from an approved still; limit head movement</td></tr>
+      <tr><td>No reliable lip sync</td><td>Design for voiceover — don't attempt on-camera dialogue</td></tr>
+      <tr><td>No cross-clip memory</td><td>Consistency is your job: style block, approved stills, last-frame chaining, one colour grade</td></tr>
+      <tr><td>Complex physical interaction fails</td><td>Cut away before the difficult moment</td></tr>
+      <tr><td>Expensive iteration</td><td>Storyboard on cheap images first — that's the whole point of pre-production</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>5 · Speech &amp; music models</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th></th><th>Text-to-speech</th><th>Speech-to-text</th><th>Music</th></tr></thead>
+    <tbody>
+      <tr><td>Maturity</td><td>High — genuinely usable for narration</td><td>Very high — the most reliable generative-adjacent tech here</td><td>Good for beds and loops</td></tr>
+      <tr><td>Choose on</td><td>Prosody and pacing control; latency if interactive; voice range</td><td>Word error rate <em>on your domain vocabulary</em>; speaker diarisation; timestamps</td><td>Structure over time; loop points; licence</td></tr>
+      <tr><td>Weak at</td><td>Emphasis on unusual words; long unbroken passages; genuine emotion</td><td>Names, drug names, technical jargon, heavy accents, crosstalk</td><td>Long-form structure; precise briefs</td></tr>
+      <tr><td>Watch for</td><td><strong>Voice cloning consent.</strong> Cloning a real voice without permission is a consent question, not a capability one.</td><td>Recording-consent law, which varies by jurisdiction</td><td>Licence terms for commercial use</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">Practical tip for transcription</span>
+    Most speech-to-text APIs accept a vocabulary or prompt hint. Supplying your domain terms — drug names, product
+    names, staff names — measurably reduces errors on exactly the words that matter most. It's a two-line change
+    people routinely skip.
+  </div>
+
+  <h2>6 · Vision-language models</h2>
+  <p>Covered in depth in <a href="stages/s23.html">Stage 23</a>. The summary for selection purposes:</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Reliable</th><th>Verify</th><th>Don't rely on</th></tr></thead>
+    <tbody>
+      <tr><td>Scene description, general visual Q&amp;A, document classification, reading clear printed text</td><td>Form-field extraction, chart trends, layout understanding</td><td>Exact values off a chart, dense multi-column tables, counting, precise spatial relations</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>
+    Selection criteria worth testing: token cost per page at your resolution, table handling, whether a legibility
+    signal is obtainable, and behaviour on poor scans.
+  </p>
+
+  <h2>7 · Open vs closed, hosted vs self-hosted</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Comparison of hosted API and self-hosted open model across setup, cost curve, data control, capability and operational burden">
+      <style>.dgm .h{font-size:11.5px;font-weight:660} .dgm .s{font-size:9.8px} .dgm .t{font-size:10px;font-weight:650}</style>
+
+      <rect class="box-a" x="14" y="34" width="348" height="200" rx="10"/>
+      <text x="28" y="56" class="h">Hosted API  (the default)</text>
+      <text x="28" y="80" class="t" fill="var(--ok)">✓ Running in minutes</text>
+      <text x="28" y="98" class="t" fill="var(--ok)">✓ Best available capability</text>
+      <text x="28" y="116" class="t" fill="var(--ok)">✓ No ops burden, no GPUs</text>
+      <text x="28" y="134" class="t" fill="var(--ok)">✓ Scales without you doing anything</text>
+      <text x="28" y="158" class="t" fill="var(--bad)">✗ Data leaves your boundary</text>
+      <text x="28" y="176" class="t" fill="var(--bad)">✗ Cost scales linearly with usage</text>
+      <text x="28" y="194" class="t" fill="var(--bad)">✗ Versions change under you</text>
+      <text x="28" y="220" class="s mut">Choose unless you have a specific reason not to.</text>
+
+      <rect class="box" x="378" y="34" width="348" height="200" rx="10"/>
+      <text x="392" y="56" class="h">Self-hosted open model</text>
+      <text x="392" y="80" class="t" fill="var(--ok)">✓ Data never leaves your network</text>
+      <text x="392" y="98" class="t" fill="var(--ok)">✓ Fixed cost — wins at high steady volume</text>
+      <text x="392" y="116" class="t" fill="var(--ok)">✓ Version frozen until you change it</text>
+      <text x="392" y="134" class="t" fill="var(--ok)">✓ Fine-tune freely</text>
+      <text x="392" y="158" class="t" fill="var(--bad)">✗ GPUs, ops, on-call, capacity planning</text>
+      <text x="392" y="176" class="t" fill="var(--bad)">✗ Generally behind frontier capability</text>
+      <text x="392" y="194" class="t" fill="var(--bad)">✗ Idle capacity is wasted money</text>
+      <text x="392" y="220" class="s mut">Choose for data residency, or genuinely high steady volume.</text>
+    </svg>
+    <figcaption>There's also a middle ground worth knowing: enterprise cloud endpoints (Azure OpenAI, Bedrock, Vertex) give hosted convenience inside your cloud tenancy and contractual boundary.</figcaption>
+  </figure>
+
+  <div class="note key">
+    <span class="label">For healthcare specifically</span>
+    The question is rarely "open or closed" — it's <strong>"is there a signed agreement covering this data, and does
+    it stay in the right jurisdiction?"</strong> Major providers offer enterprise terms and business associate
+    agreements. That path is usually far more practical than self-hosting, and de-identifying before the call is
+    the strongest control either way. See <a href="stages/s38.html">Stage 38</a>.
+  </div>
+
+  <h2>8 · Fine-tune, RAG, or prompt?</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 300" role="img" aria-label="Decision tree for choosing between prompting, retrieval augmented generation and fine-tuning">
+      <defs><marker id="am" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .q{font-size:11.5px;font-weight:645} .dgm .a{font-size:10px} .dgm .r{font-size:11.5px;font-weight:700} .dgm .s{font-size:9.6px}</style>
+
+      <rect class="box" x="230" y="14" width="280" height="34" rx="8"/>
+      <text x="244" y="36" class="q">Does a clear prompt with 2–3 examples work?</text>
+
+      <path class="ln" d="M230 31 H150 V64" marker-end="url(#am)"/><text x="158" y="52" class="a mut">yes</text>
+      <rect class="box-a" x="40" y="66" width="220" height="34" rx="8"/>
+      <text x="54" y="88" class="r">→ Prompting. You're done.</text>
+      <text x="54" y="116" class="s mut">Hours of work. Trivially changeable.</text>
+      <text x="54" y="132" class="s mut">Most tasks stop here — and most teams</text>
+      <text x="54" y="148" class="s mut">skip past it too quickly.</text>
+
+      <path class="ln" d="M370 50 V84" marker-end="url(#am)"/><text x="378" y="70" class="a mut">no</text>
+      <rect class="box" x="230" y="86" width="280" height="34" rx="8"/>
+      <text x="244" y="108" class="q">Is it missing FACTS it was never trained on?</text>
+
+      <path class="ln" d="M510 103 H600 V136" marker-end="url(#am)"/><text x="520" y="122" class="a mut">yes</text>
+      <rect class="box-a" x="490" y="138" width="236" height="34" rx="8"/>
+      <text x="504" y="160" class="r">→ RAG</text>
+      <text x="504" y="188" class="s mut">Your documents, current data,</text>
+      <text x="504" y="204" class="s mut">anything that changes. Also gives</text>
+      <text x="504" y="220" class="s mut">you citations, which regulated</text>
+      <text x="504" y="236" class="s mut">settings usually require.</text>
+
+      <path class="ln" d="M370 122 V156" marker-end="url(#am)"/><text x="378" y="142" class="a mut">no</text>
+      <rect class="box" x="230" y="158" width="280" height="34" rx="8"/>
+      <text x="244" y="180" class="q">A consistent STYLE, format or behaviour?</text>
+
+      <path class="ln" d="M370 194 V228" marker-end="url(#am)"/><text x="378" y="214" class="a mut">yes</text>
+      <rect class="box" x="230" y="230" width="280" height="34" rx="8"/>
+      <text x="244" y="252" class="r">→ Fine-tune — and only now</text>
+      <text x="244" y="280" class="s mut">Needs hundreds of examples, slow to iterate, and it teaches HOW to respond far</text>
+      <text x="244" y="294" class="s mut">better than WHAT is true. Fine-tuning to add facts is the classic expensive mistake.</text>
+    </svg>
+    <figcaption>They compose: a fine-tuned small model doing retrieval is a perfectly good architecture. But work down the tree, not up it.</figcaption>
+  </figure>
+
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th></th><th>Prompting</th><th>RAG</th><th>Fine-tuning</th></tr></thead>
+    <tbody>
+      <tr><td>Time to first result</td><td>Hours</td><td>Days</td><td>Weeks</td></tr>
+      <tr><td>Adds knowledge?</td><td>Only what you paste in</td><td><strong>Yes</strong></td><td>Unreliably — not what it's for</td></tr>
+      <tr><td>Changes style/format?</td><td>Somewhat</td><td>No</td><td><strong>Yes, best</strong></td></tr>
+      <tr><td>Keeps data current?</td><td>No</td><td><strong>Yes</strong></td><td>No — frozen at training time</td></tr>
+      <tr><td>Gives citations?</td><td>No</td><td><strong>Yes</strong></td><td>No</td></tr>
+      <tr><td>Iteration speed</td><td>Instant</td><td>Fast</td><td>Slow</td></tr>
+      <tr><td>Reduces per-call cost?</td><td>No</td><td>No — increases it</td><td><strong>Sometimes</strong> — a tuned small model can replace a frontier one</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">The legitimate case for fine-tuning</span>
+    Not "the model doesn't know our products" — that's RAG. The real cases are: a consistent output format or tone
+    you can't reliably prompt into place; a narrow high-volume task where a tuned small model matches a frontier
+    model at a fraction of the cost; or a domain style that would otherwise need an enormous system prompt on every
+    call. LoRA-style methods make this hours and tens of dollars rather than days and thousands, which changes the
+    calculation — but not the ordering.
+  </div>
+
+  <h2>9 · Run your own comparison</h2>
+  <p>
+    This is the section that keeps the page useful. Any published benchmark tells you about someone else's task.
+    Fifty examples from <em>your</em> task tell you more than every leaderboard combined.
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>benchmark.py</span></div><pre><code>"""Compare models on YOUR task. The only benchmark that matters."""
+import time, statistics, json
+from concurrent.futures import ThreadPoolExecutor
+
+CANDIDATES = ["claude-haiku-4-5", "claude-sonnet-4-5", "gpt-4.1-mini"]
+
+
+def evaluate(model: str, cases: list[dict], score_fn) -> dict:
+    """Run every case, score it, and record cost and latency alongside."""
+    def one(case):
+        t0 = time.perf_counter()
+        try:
+            out = ask(case["prompt"], model=model, temperature=0)
+            ok, detail = score_fn(out, case["expected"])
+        except Exception as e:
+            return {"ok": False, "latency": 0, "cost": 0, "error": str(e)}
+        return {"ok": ok, "detail": detail,
+                "latency": time.perf_counter() - t0,
+                "cost": last_call_cost(),          # from your llm.py wrapper
+                "case_id": case["id"]}
+
+    with ThreadPoolExecutor(max_workers=5) as pool:   # respect rate limits
+        results = list(pool.map(one, cases))
+
+    lat = sorted(r["latency"] for r in results)
+    return {
+        "model": model,
+        "accuracy": sum(r["ok"] for r in results) / len(results),
+        "p50_latency": statistics.median(lat),
+        "p95_latency": lat[int(len(lat) * 0.95) - 1],
+        "cost_per_1k": sum(r["cost"] for r in results) / len(results) * 1000,
+        "failures": [r["case_id"] for r in results if not r["ok"]],
+    }
+
+
+def compare(cases, score_fn):
+    rows = [evaluate(m, cases, score_fn) for m in CANDIDATES]
+    print(f"{'model':22} {'acc':>6} {'p50':>7} {'p95':>7} {'$/1k':>8}")
+    for r in rows:
+        print(f"{r['model']:22} {r['accuracy']:>6.1%} {r['p50_latency']:>6.2f}s "
+              f"{r['p95_latency']:>6.2f}s {r['cost_per_1k']:>7.2f}")
+
+    # The most useful output: which cases the cheap model fails but the strong one passes.
+    cheap, strong = set(rows[0]["failures"]), set(rows[-1]["failures"])
+    print(f"\nonly the cheap model fails: {sorted(cheap - strong)}")
+    print(f"both models fail (task problem, not model problem): {sorted(cheap & strong)}")
+    return rows</code></pre></div>
+
+  <div class="output">model                     acc     p50     p95     $/1k
+claude-haiku-4-5        88.0%   0.71s   1.14s     0.94
+claude-sonnet-4-5       94.0%   1.98s   3.40s     6.20
+gpt-4.1-mini            90.0%   1.12s   2.05s     1.80
+
+only the cheap model fails: ['c07', 'c19', 'c31']
+both models fail (task problem, not model problem): ['c22', 'c44']</div>
+
+  <div class="note key">
+    <span class="label">Read the last two lines, not the table</span>
+    The table tells you what to pick. The <strong>failure sets tell you what to build.</strong>
+    Three cases only the cheap model fails means a cascade will work and you know what to route on.
+    Two cases <em>both</em> models fail is not a model-selection problem at all — it's a prompt, retrieval or
+    task-definition problem, and no amount of money spent on a bigger model will fix it.
+  </div>
+
+  <h2>The technology-evaluation scorecard</h2>
+  <p>
+    For assessing a new framework, platform or model family — the recurring "should we adopt this?" question.
+    Score 1–5, and record the date, because the answer expires.
+  </p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Criterion</th><th>The question to actually ask</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Fit</strong></td><td>Does it solve a problem we actually have, or one we might have?</td></tr>
+      <tr><td><strong>Measured benefit</strong></td><td>What did it score on <em>our</em> eval set, versus what we use now?</td></tr>
+      <tr><td><strong>Exit cost</strong></td><td>If we adopt this and it's wrong in a year, how hard is it to leave?</td></tr>
+      <tr><td><strong>Operational burden</strong></td><td>Who is on call for it? What breaks at 3am and who understands it?</td></tr>
+      <tr><td><strong>Maturity</strong></td><td>Release cadence, breaking-change history, issue-response time, who else runs it in production</td></tr>
+      <tr><td><strong>Security &amp; compliance</strong></td><td>Where does data go? Is there an agreement? Does it pass our review?</td></tr>
+      <tr><td><strong>Team cost</strong></td><td>Learning curve, and how many people would need to learn it</td></tr>
+      <tr><td><strong>Boring alternative</strong></td><td><strong>What does the version we already know how to run score?</strong> Often within a few points, at zero adoption cost.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">The last row is the one that earns your reputation</span>
+    Being the person who says "I tested it, it's 3% better, and it isn't worth a new dependency and an on-call
+    rotation" is far more valuable than being the person who adopts everything. Recommending <em>against</em>
+    adoption, with numbers, is exactly the judgement the job description means by
+    "identify opportunities for standardization and enterprise adoption".
+  </div>
+
+  <h2>Keeping this page honest</h2>
+  <div class="note warn">
+    <span class="label">Re-check schedule</span>
+    <strong>Every 3 months</strong> — model names, prices, context limits, which tier your traffic actually needs.
+    <strong>Every 6 months</strong> — re-run <code>benchmark.py</code> on your golden set; capability moves and a
+    cheaper tier may now clear your bar.
+    <strong>On any provider announcement</strong> — check whether a model you depend on is deprecated, and whether
+    behaviour changed under a version you thought was pinned.<br><br>
+    What does <em>not</em> need re-checking: the drawback tables, the classical-ML-vs-LLM logic, the
+    fine-tune/RAG/prompt tree, and the scorecard. Those are the durable parts, and they're why this page is
+    structured the way it is.
+  </div>
+
+  <p style="margin-top:2rem">
+    <a class="btn ghost" href="usecases.html">← Use-case gallery</a>
+    <a class="btn" href="stages/s17.html">Optimization &amp; routing →</a>
+  </p>
+</div>
+
+<script src="assets/curriculum.js"></script>
+<script src="assets/progress.js"></script>
+<script src="assets/quiz.js"></script>
+<script src="assets/layout.js"></script>
+</body>
+</html>

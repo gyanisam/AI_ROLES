@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep learning &amp; transformers</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s12">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t2.html">📊 Track 2 · Machine Learning &amp; Deep Learning Core</a></div>
+  <h1>Deep learning &amp; transformers</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    You don't need to build a transformer — you need to understand it well enough that context windows, costs,
+    hallucination and fine-tuning stop being mysterious and become predictable.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Everything in Track 3 follows from this page. Why long context degrades. Why attention costs scale the way they
+    do. Why a model can't spell but can write code. Why fine-tuning teaches style better than facts.
+    You can memorise those as rules, or you can understand the machine and derive them — and only the second
+    survives an interviewer's follow-up question.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">▶️</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/watch?v=aircAruvnKk" target="_blank" rel="noopener">But what is a neural network?</a> — 3Blue1Brown, Deep Learning Ch.1</div>
+      <div class="w-why">The best visual explanation of neural networks in existence. Watch chapters 1 and 2 before this page.</div>
+      <div class="w-meta">~19 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">▶️</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/watch?v=wjZofJX0v4M" target="_blank" rel="noopener">Transformers, the tech behind LLMs</a> — 3Blue1Brown, Ch.5</div>
+      <div class="w-why">Then <a href="https://www.youtube.com/watch?v=eMlx5fFNoYc" target="_blank" rel="noopener">Attention in transformers, step-by-step</a> (Ch.6). Together these are the clearest treatment of attention available anywhere. <strong>The two most valuable videos in this whole course.</strong></div>
+      <div class="w-meta">~27 min each · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">▶️</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY" target="_blank" rel="noopener">Let's build GPT: from scratch, in code, spelled out</a> — Andrej Karpathy</div>
+      <div class="w-why">If you want it to click permanently, type this out alongside him. Two hours that replace a term of lectures. Optional but transformative.</div>
+      <div class="w-meta">~2 hrs · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener">Attention Is All You Need</a> (2017)</div>
+      <div class="w-why">The paper that started it. Read the abstract and look at Figure 1 — you'll recognise the diagram after this page. You don't need the maths.</div>
+      <div class="w-meta">paper</div>
+    </div></li>
+  </ul>
+
+  <h2>1 · A neural network, in one picture</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="A small neural network with an input layer, two hidden layers and an output, showing that each layer is a matrix multiply followed by a non-linearity">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.6px}</style>
+      <g fill="var(--accent)" opacity=".65">
+        <circle cx="80" cy="60" r="11"/><circle cx="80" cy="100" r="11"/><circle cx="80" cy="140" r="11"/><circle cx="80" cy="180" r="11"/>
+      </g>
+      <g fill="var(--fg-muted)" opacity=".55">
+        <circle cx="240" cy="70" r="11"/><circle cx="240" cy="110" r="11"/><circle cx="240" cy="150" r="11"/>
+        <circle cx="400" cy="70" r="11"/><circle cx="400" cy="110" r="11"/><circle cx="400" cy="150" r="11"/>
+      </g>
+      <circle cx="560" cy="110" r="11" fill="var(--accent)" opacity=".8"/>
+
+      <g stroke="var(--border-strong)" opacity=".45">
+        <path d="M91 60 L229 70 M91 60 L229 110 M91 60 L229 150 M91 100 L229 70 M91 100 L229 110 M91 100 L229 150
+                 M91 140 L229 70 M91 140 L229 110 M91 140 L229 150 M91 180 L229 70 M91 180 L229 110 M91 180 L229 150"/>
+        <path d="M251 70 L389 70 M251 70 L389 110 M251 70 L389 150 M251 110 L389 70 M251 110 L389 110 M251 110 L389 150
+                 M251 150 L389 70 M251 150 L389 110 M251 150 L389 150"/>
+        <path d="M411 70 L549 110 M411 110 L549 110 M411 150 L549 110"/>
+      </g>
+
+      <text x="52" y="212" class="s mut">inputs</text>
+      <text x="212" y="212" class="s mut">hidden 1</text>
+      <text x="372" y="212" class="s mut">hidden 2</text>
+      <text x="536" y="212" class="s mut">output</text>
+
+      <rect class="box" x="80" y="228" width="580" height="0" rx="0"/>
+      <text x="14" y="26" class="h">Each layer:  output = activation( input × W + b )</text>
+      <text x="14" y="242" class="s mut">W and b are learned by gradient descent. The activation (e.g. ReLU) is the non-linearity — without it, stacked layers collapse into a single matrix.</text>
+    </svg>
+    <figcaption>That's the whole idea. Everything else is arrangement, scale and training tricks.</figcaption>
+  </figure>
+
+  <pre data-lang="python"><code>import numpy as np
+
+x = np.array([1.0, 0.5, -0.2, 0.8])     # 4 inputs
+W1, b1 = np.random.randn(4, 3) * 0.5, np.zeros(3)
+W2, b2 = np.random.randn(3, 1) * 0.5, np.zeros(1)
+
+h = np.maximum(0, x @ W1 + b1)          # layer 1 + ReLU
+y = h @ W2 + b2                         # output
+print(y.round(3))</code></pre>
+  <div class="output">[0.284]</div>
+  <p>Stack a hundred of those, learn <code>W</code> by gradient descent (<a href="s06.html">Stage 6</a>), and you have deep learning.</p>
+
+  <h2>2 · Tokenization — why the model can't spell</h2>
+  <p>
+    Before anything else, text becomes tokens (<a href="s13.html">Stage 13</a> covers the cost side).
+    The consequence worth understanding here: <strong>the model never sees letters.</strong>
+  </p>
+  <div class="note tip">
+    <span class="label">This explains a family of "weird" failures</span>
+    Counting letters in a word, reversing a string, rhyming reliably, arithmetic on long numbers — all hard, all for
+    the same reason. "strawberry" might be three tokens; asking how many r's it contains is asking about something
+    the model can't directly perceive. It isn't stupidity, it's a representation boundary — and the fix is a tool,
+    not a better prompt.
+  </div>
+
+  <h2>3 · Embeddings — meaning as position</h2>
+  <p>
+    Each token becomes a vector. Tokens used in similar contexts end up pointing in similar directions
+    (<a href="s06.html">Stage 6</a>). Crucially, these are <em>learned</em>, not designed — nobody told the model
+    that "physician" and "doctor" are related; it inferred that from usage.
+  </p>
+  <div class="note warn">
+    <span class="label">A distinction worth keeping straight</span>
+    The <strong>internal token embeddings</strong> inside an LLM are not the same thing as the
+    <strong>sentence embeddings</strong> you get from an embedding API for RAG (<a href="s24.html">Stage 24</a>).
+    Related idea, different objects, different models. Conflating them in an interview is a small but noticeable tell.
+  </div>
+
+  <h2>4 · Attention — the actual idea</h2>
+  <p>
+    Here's the problem attention solves. In "The nurse gave the patient <em>her</em> chart", what does
+    "her" refer to? To predict the next word well, the model needs each token's representation to be informed by
+    the <em>relevant</em> other tokens — not all of them equally.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 300" role="img" aria-label="Attention mechanism: each token emits a query, key and value; queries are matched against keys to produce weights, which combine the values">
+      <defs><marker id="a12" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.7px} .dgm .q{font-size:10.5px;font-weight:650}</style>
+
+      <text x="14" y="20" class="h">Every token produces three vectors</text>
+      <rect class="box-a" x="14" y="30" width="150" height="58" rx="8"/>
+      <text x="26" y="50" class="q">QUERY</text>
+      <text x="26" y="66" class="s mut">"what am I looking for?"</text>
+      <text x="26" y="80" class="s mut">— "her" seeks a person</text>
+
+      <rect class="box-a" x="176" y="30" width="150" height="58" rx="8"/>
+      <text x="188" y="50" class="q">KEY</text>
+      <text x="188" y="66" class="s mut">"what do I offer?"</text>
+      <text x="188" y="80" class="s mut">— "nurse" offers: a person</text>
+
+      <rect class="box-a" x="338" y="30" width="150" height="58" rx="8"/>
+      <text x="350" y="50" class="q">VALUE</text>
+      <text x="350" y="66" class="s mut">"what do I contribute?"</text>
+      <text x="350" y="80" class="s mut">— the actual content</text>
+
+      <rect class="box" x="500" y="30" width="226" height="58" rx="8"/>
+      <text x="512" y="50" class="h">The library analogy</text>
+      <text x="512" y="66" class="s mut">Query = your request. Key = the spine</text>
+      <text x="512" y="80" class="s mut">label. Value = the book's contents.</text>
+
+      <text x="14" y="122" class="h">Match every query against every key → attention weights</text>
+
+      <text x="30" y="152" class="s mut">"her" attends to:</text>
+      <text x="150" y="152" class="s mut">The</text>
+      <rect class="box" x="180" y="140" width="20" height="14" rx="2"/>
+      <text x="230" y="152" class="s mut">nurse</text>
+      <rect class="box-a" x="280" y="136" width="120" height="20" rx="3"/>
+      <text x="410" y="152" class="s" fill="var(--accent)">0.61</text>
+
+      <text x="150" y="176" class="s mut">gave</text>
+      <rect class="box" x="180" y="164" width="16" height="14" rx="2"/>
+      <text x="230" y="176" class="s mut">the</text>
+      <rect class="box" x="280" y="164" width="12" height="14" rx="2"/>
+      <text x="410" y="176" class="s mut">0.04</text>
+
+      <text x="150" y="200" class="s mut">patient</text>
+      <rect class="box" x="180" y="188" width="20" height="14" rx="2"/>
+      <text x="230" y="200" class="s mut">patient</text>
+      <rect class="box" x="280" y="186" width="52" height="18" rx="3" fill="var(--warn-soft)" stroke="var(--warn)"/>
+      <text x="410" y="200" class="s mut">0.27</text>
+
+      <text x="450" y="176" class="s mut">The model resolves "her" mostly to</text>
+      <text x="450" y="192" class="s mut">"nurse" — but keeps some weight on</text>
+      <text x="450" y="208" class="s mut">"patient", because it's genuinely ambiguous.</text>
+
+      <path class="ln" d="M300 214 V238" marker-end="url(#a12)"/>
+      <rect class="box-a" x="120" y="240" width="380" height="34" rx="8"/>
+      <text x="134" y="262" class="h">Output = weighted sum of the VALUES, using those weights</text>
+
+      <text x="14" y="292" class="s mut">Multi-head attention runs many of these in parallel — one head may track grammar, another long-range references, another topic.</text>
+    </svg>
+    <figcaption>That's it. Query-key matching produces weights; weights combine values. Everything else in a transformer is plumbing around this.</figcaption>
+  </figure>
+
+  <div class="note key">
+    <span class="label">Why this was the breakthrough</span>
+    Earlier architectures processed text left to right, one step at a time, so distant words were connected only
+    through a long chain — and the connection faded. Attention connects <strong>every token to every other token
+    directly, in one step</strong>, and does it for all positions in parallel rather than sequentially.
+    That parallelism is what made training on internet-scale data feasible. The capability came from scale;
+    the scale came from parallelism; the parallelism came from attention.
+  </div>
+
+  <h3>The cost consequence you can now derive</h3>
+  <p>
+    Every token attends to every other token, so the work grows with the <em>square</em> of sequence length.
+    Double the context and attention cost roughly quadruples.
+  </p>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 190" role="img" aria-label="Quadratic growth of attention cost with sequence length compared with linear growth">
+      <style>.dgm .s{font-size:9.8px} .dgm .h{font-size:11px;font-weight:650}</style>
+      <line class="ln" x1="70" y1="150" x2="560" y2="150"/>
+      <line class="ln" x1="70" y1="150" x2="70" y2="26"/>
+      <text x="270" y="176" class="s mut">sequence length  →</text>
+      <text x="18" y="100" class="s mut" transform="rotate(-90 28 100)">cost</text>
+      <path d="M70 150 Q 340 146, 560 118" fill="none" stroke="var(--fg-muted)" stroke-width="2" stroke-dasharray="4 3"/>
+      <text x="470" y="112" class="s mut">linear (as assumed)</text>
+      <path d="M70 150 Q 380 148, 560 34" fill="none" stroke="var(--bad)" stroke-width="2.5"/>
+      <text x="440" y="46" class="s" fill="var(--bad)">quadratic (attention)</text>
+      <text x="14" y="20" class="h">Why very long contexts get expensive fast</text>
+      <text x="590" y="80" class="s mut">Mitigated in practice by</text>
+      <text x="590" y="96" class="s mut">optimised implementations</text>
+      <text x="590" y="112" class="s mut">and attention variants —</text>
+      <text x="590" y="128" class="s mut">but the shape still bites.</text>
+    </svg>
+    <figcaption>This is why "just put everything in the context window" is a bad default, quite apart from quality.</figcaption>
+  </figure>
+
+  <h2>5 · The transformer block</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 280" role="img" aria-label="A transformer block containing attention and a feed-forward network with residual connections, repeated many times">
+      <defs><marker id="a12b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.6px;font-weight:645} .dgm .s{font-size:9.5px}</style>
+
+      <rect class="box" x="14" y="60" width="96" height="36" rx="7"/>
+      <text x="26" y="82" class="h">Tokens</text>
+      <path class="ln" d="M112 78 H132" marker-end="url(#a12b)"/>
+      <rect class="box" x="134" y="60" width="110" height="36" rx="7"/>
+      <text x="146" y="76" class="h">Embeddings</text><text x="146" y="90" class="s mut">+ position</text>
+      <path class="ln" d="M246 78 H266" marker-end="url(#a12b)"/>
+
+      <rect class="box-a" x="268" y="30" width="240" height="130" rx="10"/>
+      <text x="282" y="52" class="h">× 32–100 blocks</text>
+      <rect class="box" x="284" y="62" width="208" height="34" rx="6"/>
+      <text x="296" y="83" class="h">Multi-head attention</text>
+      <rect class="box" x="284" y="106" width="208" height="34" rx="6"/>
+      <text x="296" y="127" class="h">Feed-forward network</text>
+      <path class="ln" d="M388 96 V106" marker-end="url(#a12b)"/>
+      <path class="ln" d="M276 79 Q 262 79, 262 123 Q 262 140, 276 140" stroke-dasharray="3 3"/>
+      <text x="196" y="130" class="s mut">residual connections</text>
+      <text x="196" y="144" class="s mut">let signal skip layers</text>
+
+      <path class="ln" d="M510 95 H530" marker-end="url(#a12b)"/>
+      <rect class="box" x="532" y="60" width="96" height="36" rx="7"/>
+      <text x="544" y="76" class="h">Softmax</text><text x="544" y="90" class="s mut">over vocab</text>
+      <path class="ln" d="M630 78 H650" marker-end="url(#a12b)"/>
+      <rect class="box-a" x="652" y="60" width="74" height="36" rx="7"/>
+      <text x="664" y="82" class="h">1 token</text>
+
+      <path class="ln" d="M689 100 V196 H62 V96" marker-end="url(#a12b)" stroke-dasharray="4 3"/>
+      <text x="290" y="192" class="s mut">append and run the whole thing again — this is the decoding loop from Stage 13</text>
+
+      <text x="14" y="234" class="h">Two things worth knowing about the parts</text>
+      <text x="14" y="254" class="s mut">• <tspan font-weight="650">Attention</tspan> moves information between tokens. <tspan font-weight="650">Feed-forward</tspan> layers process each token individually —</text>
+      <text x="14" y="268" class="s mut">   and hold most of the parameters. That's where much of the model's stored knowledge is thought to live.</text>
+    </svg>
+    <figcaption>The output of the whole stack is one token. Then it all runs again. Fluency emerges from repetition of this, not from planning.</figcaption>
+  </figure>
+
+  <h2>6 · How a model becomes useful: the three training stages</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Three training stages: pretraining on internet text, instruction tuning on examples, and RLHF on human preferences">
+      <defs><marker id="a12c" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:11.5px;font-weight:660} .dgm .s{font-size:9.7px}</style>
+
+      <rect class="box-a" x="14" y="34" width="222" height="180" rx="10"/>
+      <text x="28" y="56" class="h">1 · Pretraining</text>
+      <text x="28" y="78" class="s mut">Predict the next token across</text>
+      <text x="28" y="93" class="s mut">an enormous amount of text.</text>
+      <text x="28" y="116" class="s mut">Months. Millions of dollars.</text>
+      <text x="28" y="131" class="s mut">Done once, by a few labs.</text>
+      <text x="28" y="156" class="s mut">Result: knows a great deal,</text>
+      <text x="28" y="171" class="s mut">follows instructions badly.</text>
+      <text x="28" y="194" class="s mut">Ask a question and it may</text>
+      <text x="28" y="207" class="s mut">continue with more questions.</text>
+      <path class="ln" d="M238 124 H254" marker-end="url(#a12c)"/>
+
+      <rect class="box-a" x="256" y="34" width="222" height="180" rx="10"/>
+      <text x="270" y="56" class="h">2 · Instruction tuning</text>
+      <text x="270" y="78" class="s mut">Fine-tune on curated</text>
+      <text x="270" y="93" class="s mut">instruction → response pairs.</text>
+      <text x="270" y="116" class="s mut">Days. Thousands of dollars.</text>
+      <text x="270" y="139" class="s mut">Result: it now answers the</text>
+      <text x="270" y="154" class="s mut">question you asked.</text>
+      <text x="270" y="180" class="s mut">This is the step your own</text>
+      <text x="270" y="195" class="s mut">fine-tuning imitates.</text>
+      <path class="ln" d="M480 124 H496" marker-end="url(#a12c)"/>
+
+      <rect class="box" x="498" y="34" width="228" height="180" rx="10"/>
+      <text x="512" y="56" class="h">3 · Preference tuning (RLHF)</text>
+      <text x="512" y="78" class="s mut">Humans rank pairs of answers;</text>
+      <text x="512" y="93" class="s mut">a reward model learns the</text>
+      <text x="512" y="108" class="s mut">preference; the model optimises</text>
+      <text x="512" y="123" class="s mut">against it.</text>
+      <text x="512" y="148" class="s mut">Result: helpful, safer, and —</text>
+      <text x="512" y="163" class="s mut">a known side effect —</text>
+      <text x="512" y="178" class="s mut">somewhat sycophantic.</text>
+      <text x="512" y="202" class="s mut">Optimising for "what people</text>
+      <text x="512" y="215" class="s mut">rate highly" has costs.</text>
+    </svg>
+    <figcaption>Stage 3 is why models agree with you too readily. It's a direct consequence of the training objective, not a bug someone forgot to fix.</figcaption>
+  </figure>
+
+  <div class="note key">
+    <span class="label">Now you can derive the fine-tuning rule from first principles</span>
+    Stage 1 stored the knowledge, across a vast corpus, over months. Stages 2 and 3 shaped <em>behaviour</em>, using
+    far fewer examples. When you fine-tune, you are doing a small version of stage 2 — so you should expect it to be
+    good at <strong>changing how the model responds</strong> and poor at <strong>reliably adding facts</strong>.
+    That's exactly the guidance in the <a href="../model-atlas.html">Model Atlas</a>, and now it's a conclusion
+    rather than a rule you memorised.
+  </div>
+
+  <h2>7 · What this explains — the payoff table</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Observation from Track 3</th><th>Why, mechanically</th></tr></thead>
+    <tbody>
+      <tr><td>Chain-of-thought improves multi-step answers</td><td>One token at a time, conditioned on everything before. Written reasoning becomes context the final answer is predicted from.</td></tr>
+      <tr><td>Hallucination is confident and fluent</td><td>Fluency and accuracy come from the same next-token machinery. There is no verification step anywhere in the stack.</td></tr>
+      <tr><td>Very long contexts get expensive fast</td><td>Attention is quadratic in sequence length.</td></tr>
+      <tr><td>Material in the middle of a long prompt is used less reliably</td><td>Attention is spread across far more tokens; position handling is weaker at distance.</td></tr>
+      <tr><td>It can't count letters or reverse strings</td><td>It never sees letters. Tokens are the atoms.</td></tr>
+      <tr><td>Arithmetic is unreliable</td><td>Digits are tokens, not quantities. Use a tool.</td></tr>
+      <tr><td>Fine-tuning changes style, not knowledge</td><td>Knowledge came from pretraining; tuning is a small behavioural nudge.</td></tr>
+      <tr><td>Models agree with you too easily</td><td>Preference tuning optimised for answers humans rate highly.</td></tr>
+      <tr><td>Temperature changes variety, not confidence</td><td>It rescales the logits before softmax — nothing else.</td></tr>
+      <tr><td>Same input, different output</td><td>Sampling, plus batching and hardware non-determinism.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>8 · Encoder, decoder, and where BERT fits</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th></th><th>Encoder-only</th><th>Decoder-only</th></tr></thead>
+    <tbody>
+      <tr><td>Sees</td><td>The whole input at once, both directions</td><td>Only tokens to its left</td></tr>
+      <tr><td>Good for</td><td>Classification, embeddings, extraction, re-ranking</td><td>Generating text</td></tr>
+      <tr><td>Examples</td><td>BERT-family models, most embedding and re-ranking models</td><td>Every model you call "an LLM"</td></tr>
+      <tr><td>Size &amp; cost</td><td>Small — often millions of parameters, runs on a CPU</td><td>Large</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">A genuinely useful, under-used option</span>
+    A small encoder model fine-tuned on a few thousand labelled examples will often <strong>beat an LLM at
+    classification</strong> while costing a thousandth as much and running in milliseconds on a CPU.
+    If you have labels and a fixed set of categories at high volume, this is frequently the right answer —
+    and almost nobody considers it, because the conversation defaults to "which LLM?". The cross-encoder
+    re-rankers in <a href="s25.html">Stage 25</a> are exactly this idea.
+  </div>
+
+  <h2>9 · Parameters, context and quantization</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Term</th><th>Plain meaning</th><th>What it affects</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Parameters</strong></td><td>The learned numbers — the weights</td><td>Capability and memory needed. More is generally more capable and more expensive.</td></tr>
+      <tr><td><strong>Context window</strong></td><td>How many tokens it can consider at once</td><td>How much you can pass in. Not the same as how well it uses it.</td></tr>
+      <tr><td><strong>Quantization</strong></td><td>Storing weights at lower precision</td><td>Roughly halves memory for a small quality cost. How a large model fits on a smaller GPU.</td></tr>
+      <tr><td><strong>KV cache</strong></td><td>Reusing attention computations for tokens already processed</td><td>Why generating token 500 isn't 500× slower than token 1 — and why prompt caching works</td></tr>
+      <tr><td><strong>Distillation</strong></td><td>Training a small model to imitate a large one</td><td>How small fast models get surprisingly capable on narrow tasks</td></tr>
+      <tr><td><strong>LoRA</strong></td><td>Training a small add-on instead of all the weights</td><td>Fine-tuning in hours and tens of dollars rather than days and thousands</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Thinking the model plans its answer.</strong> It commits to token 1 before knowing token 50.
+      Almost every prompting technique exists because of this.</li>
+    <li><strong>Confusing token embeddings with sentence embeddings.</strong> Related idea, different objects.</li>
+    <li><strong>Assuming a large context window means uniform attention across it.</strong> Capacity isn't quality.</li>
+    <li><strong>Believing more parameters is always better.</strong> A distilled or fine-tuned small model often wins
+      on a narrow task, at a fraction of the cost.</li>
+    <li><strong>Reaching for an LLM for classification when you have labels.</strong> A small encoder is likely
+      cheaper, faster and more accurate.</li>
+    <li><strong>Expecting fine-tuning to add facts.</strong> Wrong training stage. That's retrieval.</li>
+    <li><strong>Treating sycophancy as a bug.</strong> It's a predictable consequence of preference tuning, and you
+      design around it — don't ask leading questions when you want an honest evaluation.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>This is a working mental model, not the architecture.</strong> Positional encodings, layer
+      normalisation, attention variants and training dynamics are all simplified or omitted. Karpathy's video is
+      the next step if you want the real thing.</li>
+    <li><strong>No maths.</strong> Deliberately. For this role the intuitions carry you; for an ML Scientist role
+      they don't.</li>
+    <li><strong>Interpretability is genuinely unsolved.</strong> "Knowledge lives in the feed-forward layers" is a
+      research finding, not a settled fact. Be appropriately hedged about mechanistic claims — overclaiming here is
+      a tell in the other direction.</li>
+    <li><strong>Architectures keep changing.</strong> Mixture-of-experts, state-space models and long-context tricks
+      all modify this picture. The core — attention connecting tokens, trained by gradient descent — has held for
+      years and is what to internalise.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Add <code>careassist/notebooks/01_transformers.ipynb</code> with three cells.
+    <strong>(a)</strong> Tokenize five clinical phrases and print token counts and the tokens themselves — see the
+    medical terms fragment. <strong>(b)</strong> Ask a model to count the letter "s" in "assessments" ten times and
+    record the accuracy; then do it with a code tool and compare. <strong>(c)</strong> Write one paragraph
+    explaining attention to a non-technical colleague, using the library analogy.
+    That third cell is the exercise — <strong>if you can't explain it simply, you don't have it yet</strong>,
+    and it's a very common interview question.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Watch the two 3Blue1Brown videos properly</summary>
+    <p>Chapters 5 and 6 of the Deep Learning series, with a notebook open. Pause and write down each of query, key
+       and value in your own words before continuing. This is the highest-value hour in the whole course.</p>
+  </details>
+  <details>
+    <summary>2. Prove the tokenization limit</summary>
+    <p>Ask a model to count letters in ten words, reverse five strings, and multiply two four-digit numbers.
+       Record the accuracy. Then do the same with a code-execution tool available. The gap is the argument for
+       tools over prompting, and it's a concrete example you can cite.</p>
+  </details>
+  <details>
+    <summary>3. Feel the quadratic cost</summary>
+    <p>Time the same short question with 1k, 4k, 16k and 64k tokens of padding context. Plot time-to-first-token
+       against context length. Then check whether answer quality on a question buried in the middle changes with
+       length. Two effects, one experiment.</p>
+  </details>
+  <details>
+    <summary>4. Beat an LLM with a small encoder</summary>
+    <p>Take a classification task with a few thousand labelled examples. Compare an LLM prompt against a fine-tuned
+       small encoder model on accuracy, latency and cost per thousand calls. The result surprises most people, and
+       it's a strong thing to have measured yourself.</p>
+  </details>
+  <details>
+    <summary>5. Explain it out loud</summary>
+    <p>Explain attention to someone non-technical in under two minutes without using the words "vector", "matrix" or
+       "dot product". If they can restate it back, you understand it. This is the exercise that most improves your
+       interview performance on this topic.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s12"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Explain how a transformer works."</summary>
+    <p>Text is split into tokens, each token becomes a vector, and then the model runs a stack of blocks. The key
+       piece is attention: every token produces a query, a key and a value. Think of a library — the query is what
+       you're looking for, the key is the spine label, the value is the contents. Matching queries against keys gives
+       a weight for every pair of tokens, and each token's new representation is a weighted sum of the values.
+       So in "the nurse gave the patient her chart", the token "her" ends up mostly informed by "nurse".
+       Alongside attention, feed-forward layers process each token individually and hold most of the parameters.
+       Repeat that stack thirty-odd times, apply a softmax over the vocabulary, and you get one token — then the
+       whole thing runs again. The reason this was the breakthrough is that it connects distant tokens directly and
+       in parallel rather than sequentially, and that parallelism is what made training at internet scale feasible.</p>
+  </details>
+  <details>
+    <summary>"Why does fine-tuning teach style better than facts?"</summary>
+    <p>Because of which training stage it imitates. Knowledge is acquired in pretraining — an enormous corpus over
+       months, at enormous cost. Instruction tuning and preference tuning come afterwards and shape behaviour using
+       far fewer examples. When you fine-tune, you're doing a small version of that behavioural stage, so it's
+       effective at changing tone, format and consistency, and unreliable at installing facts — the facts don't get
+       reinforced enough to be recalled dependably, and they're frozen at training time anyway. If the model needs
+       to know something it wasn't trained on, that's retrieval, which also gives you citations and lets the
+       knowledge change without retraining.</p>
+  </details>
+  <details>
+    <summary>"Why do LLMs struggle with arithmetic and counting letters?"</summary>
+    <p>Because they never see letters or digits as such. Text is tokenized first, so "strawberry" might be three
+       tokens and a long number is split into arbitrary chunks — asking how many r's it contains is asking about
+       something below the model's representation. It's a representation boundary rather than a reasoning failure,
+       which is why prompting doesn't fix it reliably and a tool does. In practice I'd give the model a calculator
+       or code execution for anything requiring exact computation, and I'd treat any confidently produced number
+       that wasn't computed by a tool as unverified.</p>
+  </details>
+  <details>
+    <summary>"When would you use a small encoder model instead of an LLM?"</summary>
+    <p>When I have labelled data and a fixed set of categories at high volume. A small encoder fine-tuned on a few
+       thousand examples will often beat an LLM prompt at classification while costing a thousandth as much and
+       running in milliseconds on a CPU. It's also deterministic, which matters for audit. The trade-off is that it
+       needs labels and it does one thing, whereas an LLM needs no training data and handles novel categories — so
+       a pattern I like is using an LLM to bootstrap labels, then training the encoder to serve production traffic.
+       Cross-encoder re-rankers in RAG are the same idea. It's an under-used option because the conversation
+       usually defaults to "which LLM?".</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can explain attention using query/key/value and an analogy</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can explain why attention was the breakthrough (parallelism → scale)</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can derive why long contexts cost more, from the mechanism</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I know the three training stages and what each contributes</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can explain why fine-tuning changes style rather than knowledge</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I know why tokenization causes the counting and spelling failures</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I know when a small encoder beats an LLM</span></li>
+    <li><input type="checkbox" data-check="c8"><span>I watched 3Blue1Brown chapters 5 and 6</span></li>
+    <li><input type="checkbox" data-check="c9"><span>Capstone: the transformers notebook, including the plain-English explanation</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s12.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

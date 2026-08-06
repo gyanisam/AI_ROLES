@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hiring &amp; growing an AI team</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s44">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t8.html">🧑‍💼 Track 8 · AI Leadership &amp; Program Management</a></div>
+  <h1>Hiring &amp; growing an AI team</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    You now know what this work actually requires — which means you can assess it, and most interviewers in this
+    field currently can't.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    AI hiring is unusually noisy. The field is young, credentials are unreliable, and a large share of candidates
+    have built impressive-looking demos and never shipped anything. Meanwhile the skills that actually predict
+    success — evaluation discipline, production instincts, knowing when <em>not</em> to use AI — are almost never
+    tested.
+  </p>
+  <p>
+    Having worked through this course, you have an unusual advantage: <strong>you know which questions separate the
+    two, because you know which answers are hard to fake.</strong>
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=structured%20interviewing%20hiring%20bias" target="_blank" rel="noopener">Search: <em>"structured interviewing hiring bias"</em> and <em>"work sample tests validity"</em></a></div>
+      <div class="w-why">Structured interviews with scoring rubrics predict performance substantially better than unstructured ones, and work samples better still. Worth knowing the evidence before you design a loop.</div>
+      <div class="w-meta">~30 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📖</span><div class="w-body">
+      <div class="w-title"><a href="https://progression.fyi/" target="_blank" rel="noopener">Search for published engineering career ladders (several companies publish theirs)</a></div>
+      <div class="w-why">Don't write one from scratch. Adapt a published ladder and add the AI-specific competencies below.</div>
+      <div class="w-meta">~30 min</div>
+    </div></li>
+  </ul>
+
+  <h2>What actually predicts success in this role</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 320" role="img" aria-label="Signals that predict success in AI engineering roles versus signals that are commonly used but predict poorly">
+      <style>.dgm .h{font-size:11.5px;font-weight:660} .dgm .s{font-size:9.6px}</style>
+
+      <rect class="box-a" x="14" y="30" width="348" height="270" rx="10"/>
+      <text x="28" y="52" class="h">✓ Predicts well</text>
+      <text x="28" y="80" class="s mut"><tspan font-weight="650">"How do you know it works?"</tspan></text>
+      <text x="28" y="95" class="s mut">A real answer means golden sets, per-category</text>
+      <text x="28" y="109" class="s mut">metrics, judge calibration. Very hard to fake.</text>
+      <text x="28" y="133" class="s mut"><tspan font-weight="650">Has shipped and operated something</tspan></text>
+      <text x="28" y="148" class="s mut">Knows what broke at 3am. Different person</text>
+      <text x="28" y="162" class="s mut">from someone who has only built.</text>
+      <text x="28" y="186" class="s mut"><tspan font-weight="650">Can say when NOT to use AI</tspan></text>
+      <text x="28" y="201" class="s mut">Reaching for an LLM on tabular data is the</text>
+      <text x="28" y="215" class="s mut">clearest inexperience tell there is.</text>
+      <text x="28" y="239" class="s mut"><tspan font-weight="650">Talks about cost unprompted</tspan></text>
+      <text x="28" y="254" class="s mut">Almost nobody does. Strong signal.</text>
+      <text x="28" y="278" class="s mut"><tspan font-weight="650">Describes something they got wrong</tspan></text>
+      <text x="28" y="293" class="s mut">Specifically, with what changed.</text>
+
+      <rect class="box" x="378" y="30" width="348" height="270" rx="10" stroke="var(--bad)"/>
+      <text x="392" y="52" class="h">✗ Predicts poorly</text>
+      <text x="392" y="80" class="s mut"><tspan font-weight="650">Framework name-dropping</tspan></text>
+      <text x="392" y="95" class="s mut">Knowing five agent frameworks says nothing</text>
+      <text x="392" y="109" class="s mut">about judgement.</text>
+      <text x="392" y="133" class="s mut"><tspan font-weight="650">Paper-reading depth</tspan></text>
+      <text x="392" y="148" class="s mut">Genuinely valuable for a research role.</text>
+      <text x="392" y="162" class="s mut">Weakly correlated with shipping.</text>
+      <text x="392" y="186" class="s mut"><tspan font-weight="650">Impressive demos</tspan></text>
+      <text x="392" y="201" class="s mut">A demo shows it worked once, on data</text>
+      <text x="392" y="215" class="s mut">they chose.</text>
+      <text x="392" y="239" class="s mut"><tspan font-weight="650">Certifications</tspan></text>
+      <text x="392" y="254" class="s mut">Nearly uninformative in this field so far.</text>
+      <text x="392" y="278" class="s mut"><tspan font-weight="650">Leetcode-style algorithm puzzles</tspan></text>
+      <text x="392" y="293" class="s mut">Tests something this job doesn't require.</text>
+    </svg>
+    <figcaption>The left column is hard to fake and rarely tested. The right column is easy to prepare for and commonly over-weighted.</figcaption>
+  </figure>
+
+  <div class="note key">
+    <span class="label">The single best screening question</span>
+    <strong>"Tell me about something you built — how did you know it was good enough to ship?"</strong><br>
+    Someone who has done this work talks about a labelled set, what they measured, what the baseline was, and what
+    they got wrong. Someone who hasn't talks about the demo, the framework, or how impressed stakeholders were.
+    The difference is audible within ninety seconds, and it doesn't require you to interrogate them.
+  </div>
+
+  <h2>A five-stage interview loop</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Stage</th><th>Assesses</th><th>Format</th></tr></thead>
+    <tbody>
+      <tr><td><strong>1 · Screen</strong> · 30 min</td><td>Has this person shipped anything? Can they explain it clearly?</td><td>Two questions: walk me through a project; how did you know it was good enough.</td></tr>
+      <tr><td><strong>2 · Practical</strong> · 90 min</td><td>Can they actually do the work?</td><td><strong>Work sample, not puzzles.</strong> See below.</td></tr>
+      <tr><td><strong>3 · System design</strong> · 60 min</td><td>Judgement, and whether they reach for the simplest thing that works</td><td>A scenario. Look for clarifying questions before designing.</td></tr>
+      <tr><td><strong>4 · Production &amp; debugging</strong> · 45 min</td><td>Have they operated something, or only built it?</td><td>"This system worked yesterday and gives wrong answers today. Diagnose it."</td></tr>
+      <tr><td><strong>5 · Collaboration</strong> · 45 min</td><td>How they handle disagreement, failure and stakeholders</td><td>Behavioural, structured, with the same questions for every candidate.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="label">Stage 4 is the one most loops omit, and it's the most discriminating</span>
+    "It worked yesterday, it's wrong today, what do you check?" cleanly separates people who have run a system from
+    people who have built one. Strong answers reach for: did the provider change a model version, was a prompt
+    deployed, was the index rebuilt, has the input distribution shifted, is the cache serving stale answers.
+    Weak answers go straight to "I'd improve the prompt".
+  </div>
+
+  <h2>The work sample</h2>
+  <p>
+    Two hours, done with you present, on a laptop. Not a take-home — take-homes disadvantage people with caring
+    responsibilities and tell you nothing about how someone thinks under discussion.
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>hiring/work-sample.md</span></div><pre><code># Work sample · 90 minutes, pairing with the interviewer
+
+You're given:
+- A small corpus (~200 documents, synthetic clinical guidelines)
+- A working but naive RAG pipeline: fixed-size chunking, vector-only
+  retrieval, a basic prompt. It runs.
+- 20 questions with known-correct answers
+- An API key with a spend cap
+
+The pipeline currently answers 11 of 20 correctly.
+
+## Your task
+Improve it. You choose what to do and in what order.
+Talk through your reasoning as you go.
+
+## What we're actually watching for
+- Do they MEASURE before changing anything, or start editing the prompt?
+- Do they diagnose retrieval vs generation separately?
+- Do they change one thing at a time?
+- Do they notice the questions include two that have no answer in the
+  corpus, and that the pipeline confidently invents answers for both?
+- Do they mention cost or latency unprompted?
+- When something doesn't work, do they say so?
+
+## What we are NOT assessing
+- How many of the 20 they fix (a good candidate may fix 4 and explain
+  clearly why the rest need a different approach)
+- Whether they know a specific library
+- Typing speed or syntax recall — they can look things up</code></pre></div>
+
+  <div class="note key">
+    <span class="label">Why this design works</span>
+    <strong>It rewards the behaviours that predict success</strong> — measuring first, isolating variables,
+    separating retrieval from generation — rather than recall. The two unanswerable questions are the key detail:
+    a candidate who notices the system fabricates answers, and treats that as more serious than the nine wrong
+    answers, is demonstrating exactly the judgement this role needs.<br><br>
+    And "a good candidate may fix 4 and explain why the rest need a different approach" is worth stating in the
+    rubric, because it stops interviewers scoring on output volume.
+  </div>
+
+  <h2>Scoring rubric</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Competency</th><th>1 · Below</th><th>3 · Meets</th><th>5 · Strong</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Evaluation discipline</strong></td><td>Changes things and checks a few outputs by eye</td><td>Measures before and after on the given set</td><td>Builds a per-category view; notices the fabrication cases; distrusts small samples</td></tr>
+      <tr><td><strong>Diagnosis</strong></td><td>Goes straight to the prompt</td><td>Separates retrieval from generation</td><td>Uses the recall curve shape to localise the problem before touching anything</td></tr>
+      <tr><td><strong>Judgement</strong></td><td>Reaches for the most sophisticated option</td><td>Chooses reasonable techniques</td><td>Explicitly considers and rejects complexity; explains why the simple thing suffices</td></tr>
+      <tr><td><strong>Production instincts</strong></td><td>Doesn't mention cost, latency or failure modes</td><td>Mentions them when asked</td><td>Raises them unprompted; asks about volume and error cost</td></tr>
+      <tr><td><strong>Communication</strong></td><td>Silent, or narrates without reasoning</td><td>Explains what and why</td><td>Thinks aloud, states uncertainty, changes mind on evidence</td></tr>
+      <tr><td><strong>Honesty</strong></td><td>Claims things work without checking</td><td>Reports results accurately</td><td>Volunteers what didn't work and what they're unsure about</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">Score independently, then discuss</span>
+    Every interviewer scores against the rubric before the debrief. Discussing first anchors everyone on whoever
+    speaks loudest, and it's the most common way structured interviewing quietly reverts to unstructured.
+  </div>
+
+  <h2>The AI competency ladder</h2>
+  <p>
+    Add these to whatever engineering ladder your organisation already uses — don't write a parallel one.
+  </p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th></th><th>Mid</th><th>Senior</th><th>Staff / Lead</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Evaluation</strong></td><td>Uses an existing eval suite; adds cases</td><td>Designs a golden set for a new problem; calibrates a judge</td><td>Sets evaluation standards others adopt; defines what "good enough" means for the org</td></tr>
+      <tr><td><strong>Problem framing</strong></td><td>Implements a scoped brief</td><td>Writes the brief; establishes the baseline; sets the kill threshold</td><td>Says no to the wrong projects, with evidence, to senior stakeholders</td></tr>
+      <tr><td><strong>Architecture</strong></td><td>Follows the reference architecture</td><td>Adapts it, and documents why in an ADR</td><td>Writes the reference architecture; identifies constraints before they bite</td></tr>
+      <tr><td><strong>Production</strong></td><td>Ships behind someone else's platform</td><td>Owns a system in production, including on-call</td><td>Designs the platform others ship on</td></tr>
+      <tr><td><strong>Cost</strong></td><td>Aware of it</td><td>Optimises deliberately, with measurement</td><td>Owns the unit economics of a portfolio</td></tr>
+      <tr><td><strong>Risk</strong></td><td>Follows the guardrail patterns</td><td>Red-teams their own system; sets the autonomy ceiling</td><td>Engages governance early; shapes org-level policy</td></tr>
+      <tr><td><strong>Multiplier</strong></td><td>Documents their own work</td><td>Reviews others; extracts a reusable component</td><td>Raises the whole team's floor; their standards outlive them</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note key">
+    <span class="label">The senior/staff boundary in this field</span>
+    It isn't technical depth. It's the shift from <strong>"can deliver a system"</strong> to
+    <strong>"changes what the organisation is capable of"</strong> — the reference architecture, the standards, the
+    ability to stop the wrong project. That's exactly what <a href="s39.html">Stage 39</a> is about, and it's why
+    reusable assets are a promotion criterion rather than a nice-to-have.
+  </div>
+
+  <h2>Growing people</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Situation</th><th>What usually works</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Strong engineer, new to AI</strong></td><td>The fastest transition there is. Give them evaluation first — it's the discipline that transfers least from general engineering and matters most. They'll pick up prompting in a fortnight.</td></tr>
+      <tr><td><strong>Strong data scientist, new to production</strong></td><td>Pair them with a backend engineer on a real deployment. The gap is deployment, observability and API design, not modelling.</td></tr>
+      <tr><td><strong>Enthusiastic but reaches for complexity</strong></td><td>Make them measure. A single week comparing a workflow against their multi-agent design usually does more than any amount of advice.</td></tr>
+      <tr><td><strong>Strong IC who wants to lead</strong></td><td>Give them the reference architecture or the platform component first — multiplier work before people work. It's reversible and it reveals whether they enjoy it.</td></tr>
+      <tr><td><strong>Someone stuck at senior</strong></td><td>Usually they're delivering well and not multiplying. Name it explicitly and give them a concrete multiplier objective, not vague "show more leadership" feedback.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Keeping the team current without chasing every release</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 230" role="img" aria-label="A sustainable approach to keeping an AI team current, contrasted with chasing every announcement">
+      <style>.dgm .h{font-size:10.8px;font-weight:645} .dgm .s{font-size:9.4px}</style>
+
+      <rect class="box" x="14" y="30" width="330" height="86" rx="8" stroke="var(--bad)"/>
+      <text x="26" y="50" class="h">❌ Chasing announcements</text>
+      <text x="26" y="70" class="s mut">Everyone reads everything, tries everything,</text>
+      <text x="26" y="86" class="s mut">rewrites things that worked.</text>
+      <text x="26" y="106" class="s mut">Result: churn, no depth, and a codebase</text>
+
+      <rect class="box-a" x="356" y="30" width="370" height="86" rx="8"/>
+      <text x="368" y="50" class="h">✅ One owner per area, rotating</text>
+      <text x="368" y="70" class="s mut">One person tracks retrieval, one tracks agents, one tracks</text>
+      <text x="368" y="86" class="s mut">models and pricing. 30 minutes a week each.</text>
+      <text x="368" y="106" class="s mut">They bring anything material to a monthly 30-minute session.</text>
+
+      <rect class="box" x="14" y="128" width="712" height="42" rx="8"/>
+      <text x="26" y="148" class="h">The filter: does this change a decision we've already made?</text>
+      <text x="26" y="164" class="s mut">If not, it's interesting rather than actionable. Log it in the Model Atlas review notes and move on.</text>
+
+      <rect class="box" x="14" y="182" width="712" height="42" rx="8" stroke="var(--accent)"/>
+      <text x="26" y="202" class="h">And re-run the benchmark quarterly</text>
+      <text x="26" y="218" class="s mut">The scorecard against your own eval set (Stage 39) answers "is this better?" with evidence, not enthusiasm — for the whole team at once.</text>
+    </svg>
+    <figcaption>Rotating ownership keeps everyone learning without everyone being distracted. The quarterly benchmark is what turns awareness into decisions.</figcaption>
+  </figure>
+
+  <h2>The job description you'd write</h2>
+  <div class="codeblock"><div class="cb-head"><span>hiring/ai-solution-engineer.md</span></div><pre><code># AI Solution Engineer
+
+## What you'd actually do
+Take a business problem — usually vague — and work out whether AI is the
+right answer. Often it isn't, and saying so is part of the job. Where it
+is, build it, prove it works with numbers, and get it into production
+with a team that will own it.
+
+## What we need you to be good at
+- Framing a problem and defining what "good enough" means, with a baseline
+- Building and shipping: Python, APIs, databases, deployment
+- Evaluation: golden sets, metrics that survive scrutiny
+- Knowing when a classical model, a rule, or nothing at all beats an LLM
+
+## What we don't need
+- Training foundation models
+- Publications
+- Any particular framework
+
+## How we interview
+A 30-minute conversation, a 90-minute pairing session on a real (small)
+problem — no take-home — a system design discussion, a debugging
+conversation, and a collaboration interview. We'll send the rubric in
+advance. We're assessing how you think, not what you've memorised.
+
+## Honest about the role
+Roughly half this job is not model work: it's data access, evaluation,
+security review and helping another team take ownership. If that sounds
+tedious rather than interesting, this isn't the right role.</code></pre></div>
+  <div class="note tip">
+    <span class="label">Two unusual sections worth including</span>
+    <strong>"What we don't need"</strong> stops strong candidates self-selecting out because they assume a research
+    background is required — which is a large and avoidable loss.<br>
+    <strong>"Honest about the role"</strong> reduces early attrition. Someone who joins expecting model work and
+    finds data-access meetings leaves within a year, and that's an expensive way to learn something a paragraph
+    could have communicated.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Testing algorithm puzzles.</strong> Assesses something this job doesn't require, and filters out
+      good candidates.</li>
+    <li><strong>Take-home assignments.</strong> Disadvantage people with caring responsibilities and reveal nothing
+      about reasoning. Pair instead.</li>
+    <li><strong>Weighting demos and frameworks.</strong> Both are easy to prepare and predict little.</li>
+    <li><strong>No production or debugging round.</strong> The most discriminating interview, routinely omitted.</li>
+    <li><strong>Unstructured interviews with different questions per candidate.</strong> Unfair and less predictive.</li>
+    <li><strong>Discussing before scoring.</strong> Anchors the panel on whoever speaks first.</li>
+    <li><strong>Scoring the work sample on output volume.</strong> Fixing four and explaining the rest well is a
+      stronger signal than fixing nine mechanically.</li>
+    <li><strong>Hiring only senior people.</strong> Nobody grows, and the seniors end up doing work that doesn't
+      stretch them.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Hiring practice is regulated and varies by jurisdiction.</strong> Work with your HR and legal
+      functions on process, records and accommodations — this is engineering guidance, not employment advice.</li>
+    <li><strong>Structured interviewing reduces bias; it doesn't remove it.</strong> Diverse panels, consistent
+      questions and independent scoring all help, and none is sufficient alone.</li>
+    <li><strong>Accommodations matter.</strong> A live pairing session is not accessible to everyone. Have an
+      alternative format ready and offer it proactively rather than on request.</li>
+    <li><strong>Ladders are political.</strong> Adapting an existing one is far easier than introducing a parallel
+      AI-specific track, which tends to create promotion inequity.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Create <code>careassist/docs/hiring/</code> with: the five-stage loop, the work-sample brief with its
+    "what we're watching for" section, the scoring rubric, the AI competency additions to a ladder, and the job
+    description including "what we don't need" and "honest about the role".<br><br>
+    Then the useful test — <strong>score yourself against the rubric honestly</strong>, using your capstone as the
+    evidence. Where you'd score a 3 rather than a 5 is your own development plan, and being able to say that out
+    loud in an EM interview is a strong signal in itself.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Write the screening question script</summary>
+    <p>Two questions, thirty minutes. Then write what a 1, 3 and 5 answer sounds like for each. The exercise of
+       writing the 5 answer is what makes you able to recognise it live.</p>
+  </details>
+  <details>
+    <summary>2. Build the work sample</summary>
+    <p>Take your own capstone, degrade it — fixed chunking, vector-only, no escape hatch — and write 20 questions
+       including two with no answer in the corpus. You now have a real work sample, and building it takes an
+       afternoon.</p>
+  </details>
+  <details>
+    <summary>3. Score yourself</summary>
+    <p>Go through the rubric using your capstone as evidence. Be honest about the 3s. That list is both your
+       development plan and a genuinely good answer to "what's your biggest weakness".</p>
+  </details>
+  <details>
+    <summary>4. Write the honest job ad</summary>
+    <p>Include "what we don't need" and a paragraph on the unglamorous half of the role. Then ask someone in the
+       field whether they'd apply. Their hesitation tells you what's unclear.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s44"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How would you interview an AI engineer?"</summary>
+    <p>Structured, with a rubric shared in advance, and a work sample rather than puzzles. The screening question I'd
+       lead with is "tell me about something you built — how did you know it was good enough to ship?", because
+       someone who has done this work immediately talks about a labelled set, a baseline and what they got wrong,
+       and someone who hasn't talks about the demo. Then a ninety-minute pairing session on a deliberately naive RAG
+       pipeline with twenty known-answer questions, two of which have no answer in the corpus — I'm watching whether
+       they measure before changing anything, whether they separate retrieval from generation, and whether they
+       notice the system fabricates answers. Then system design, then a debugging round — "it worked yesterday,
+       it's wrong today" — which is the most discriminating interview and the one most loops omit. Every interviewer
+       scores independently before we discuss, or the panel just anchors on whoever speaks first.</p>
+  </details>
+  <details>
+    <summary>"What's your first hire and what do you look for?"</summary>
+    <p>Usually a strong production engineer rather than deep model expertise, because what stalls AI projects is
+       deployment, permissions, observability and queues — ordinary engineering. What I'm looking for beyond that:
+       have they operated something, not just built it; can they say when <em>not</em> to use AI, since reaching for
+       an LLM on tabular data is the clearest inexperience signal there is; and do they mention cost unprompted,
+       which almost nobody does. I'd deliberately down-weight framework knowledge and impressive demos — both are
+       easy to prepare and predict little. And I'd be honest in the job ad about the unglamorous half of the role,
+       because someone who joins expecting model work and finds data-access meetings leaves within a year.</p>
+  </details>
+  <details>
+    <summary>"How do you help a senior engineer reach staff level?"</summary>
+    <p>In this field the boundary isn't technical depth, it's the shift from delivering systems to changing what the
+       organisation can do. Someone stuck at senior is usually delivering very well and not multiplying, and the
+       failure is normally mine — giving vague "show more leadership" feedback instead of a concrete objective. So
+       I'd name it explicitly and give them multiplier work with a clear outcome: own the reference architecture,
+       extract the evaluation harness into something two other teams adopt, or set the evaluation standard the org
+       uses. Those are reversible, they reveal whether the person actually enjoys that kind of work, and they
+       produce evidence for a promotion case rather than an impression. I'd also be honest that not everyone wants
+       it, and a deep senior IC is a legitimate destination rather than a stalled career.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I know which signals predict success and which are noise</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I have a five-stage loop including a production/debugging round</span></li>
+    <li><input type="checkbox" data-check="c3"><span>My work sample is a pairing session, not a take-home</span></li>
+    <li><input type="checkbox" data-check="c4"><span>There's a written rubric, scored independently before discussion</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can articulate the senior/staff boundary in this field</span></li>
+    <li><input type="checkbox" data-check="c6"><span>The team stays current via rotating ownership, not universal churn</span></li>
+    <li><input type="checkbox" data-check="c7"><span>My job ad says what we don't need and is honest about the role</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: hiring pack written, and I scored myself against the rubric</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s44.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

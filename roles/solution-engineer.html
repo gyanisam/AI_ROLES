@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Solution Engineer — role kit — AI-ready</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root="..">
+<div class="page wide">
+  <div class="kicker">Role kit</div>
+  <h1>🚀 AI Solution Engineer</h1>
+  <p class="lede">The flagship role this course was built backwards from: you are measured by how many AI solutions actually reach production and pay for themselves — not by demos. This kit is for people doing the whole ladder, hands-on: curated external material, month-one scenarios, and the interview questions that separate builders from prompt hobbyists.</p>
+
+  <h2>Your route</h2>
+  <p>Your ordered track flow lives on the <a href="../index.html#role=solution-engineer">home page</a> and follows you in the progress dashboard. This kit adds the material the tracks don't carry: curated external learning, practical scenarios, and interview preparation.</p>
+  <div id="flowMini"></div>
+
+  <h2>Best learning materials</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/watch?v=zjkBMFhNj_g" target="_blank" rel="noopener">Andrej Karpathy — Intro to Large Language Models</a></div>
+      <div class="w-why">The mental model of what an LLM actually is and isn't. When a stakeholder asks "why did it make that up?", this is where your answer comes from.</div>
+      <div class="w-meta">~60 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://platform.openai.com/docs/guides/prompt-engineering" target="_blank" rel="noopener">OpenAI prompt engineering guide</a> and <a href="https://docs.anthropic.com/" target="_blank" rel="noopener">Anthropic docs</a></div>
+      <div class="w-why">Official provider docs are the ground truth for structured outputs, tool use and context handling. Read both — the differences teach you what's model-specific vs fundamental.</div>
+      <div class="w-meta">~2 h · official docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY" target="_blank" rel="noopener">Karpathy — Let's build GPT from scratch</a></div>
+      <div class="w-why">You'll never train a model in this job, but interviewers respect candidates who understand tokens, attention and why context windows cost what they cost. Watch once, at 1.5×, without pausing to code.</div>
+      <div class="w-meta">~2 h · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.deeplearning.ai/short-courses/" target="_blank" rel="noopener">DeepLearning.AI short courses</a> (RAG, agents, evaluation)</div>
+      <div class="w-why">Free, one-to-two-hour, hands-on. Pick the ones matching Tracks 4–5 to see the same concepts with different tooling — that contrast is what makes knowledge transferable.</div>
+      <div class="w-meta">~1–2 h each · deeplearning.ai</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://huyenchip.com/2025/01/07/agents.html" target="_blank" rel="noopener">Chip Huyen — Agents</a> and her blog generally</div>
+      <div class="w-why">The most honest public writing on production AI engineering: failure modes, evaluation, when agents are the wrong answer. Reads like the job feels.</div>
+      <div class="w-meta">~45 min per essay · huyenchip.com</div>
+    </div></li>
+    <li><span class="w-ico">📗</span><div class="w-body">
+      <div class="w-title"><a href="https://www.oreilly.com/library/view/ai-engineering/9781098166298/" target="_blank" rel="noopener">AI Engineering</a> (Chip Huyen, O'Reilly)</div>
+      <div class="w-why">The book closest to this JD: evaluation-driven development, RAG vs fine-tuning, inference cost. Worth buying; skim after Track 5 so it consolidates rather than introduces.</div>
+      <div class="w-meta">~15 h · book</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.evidentlyai.com/blog" target="_blank" rel="noopener">Evidently AI blog — LLM evaluation guides</a></div>
+      <div class="w-why">Concrete, tool-agnostic walkthroughs of eval datasets, LLM-as-judge pitfalls and drift monitoring. Pairs directly with your Track 5 work.</div>
+      <div class="w-meta">~30 min per guide · evidentlyai.com</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=llm+production+lessons+learned+conference+talk" target="_blank" rel="noopener">Search: production LLM lessons-learned talks</a></div>
+      <div class="w-why">Post-mortems from teams who shipped are the cheapest experience you can buy. Watch two or three; note how often the failure is data, evaluation or cost — not the model.</div>
+      <div class="w-meta">~40 min each · YouTube search</div>
+    </div></li>
+  </ul>
+
+  <h2>Practical scenarios</h2>
+  <details>
+    <summary>Week 2: you inherit a "95% accurate" POC chatbot the previous contractor built, and the business wants it live next month.</summary>
+    <div>
+      <p><strong>How to approach it.</strong> First find out what "95%" means — almost always it's vibes on a handful of hand-picked examples. Build a real evaluation set (Track 5): 50–100 representative queries with expected answers, including the ugly ones users actually send. Run the POC against it and report the honest number, per category, before promising any date. Then list the POC→production gaps explicitly: error handling, retrieval quality on real documents, cost per request at expected volume, guardrails, monitoring. Present a phased plan — a limited pilot with the eval harness attached beats a big-bang launch you can't defend. The skill being tested here is saying "not yet" with numbers instead of anxiety.</p>
+    </div>
+  </details>
+  <details>
+    <summary>A stakeholder asks you to "add AI" to an invoice-approval workflow. No metric, no scope, just enthusiasm.</summary>
+    <div>
+      <p><strong>How to approach it.</strong> Run the Track 1 framing discipline before writing any code. What decision does a human make today, with what inputs, at what volume, and what does an error cost in each direction? Often the honest answer is a classifier or even a rules threshold, not an LLM — say so; it builds the credibility you'll spend later. Write a one-page solution brief: the metric that moves (e.g. hours of manual review per week), the baseline, the target, and the cheapest experiment that tests the riskiest assumption. Prototype in days, not weeks, and put the prototype in front of the actual approvers early — their edge cases will reshape the design more than any architecture diagram.</p>
+    </div>
+  </details>
+  <details>
+    <summary>Your RAG system answers well in testing but users report confident wrong answers about policies that changed last quarter.</summary>
+    <div>
+      <p><strong>How to approach it.</strong> This is a retrieval and data-freshness problem wearing a model costume. Trace specific failures end to end (Track 4 discipline): was the current policy document ingested, chunked so the effective date survives, and actually retrieved for that query? Commonly the old version still ranks higher, or metadata like effective dates was thrown away at chunking time. Fix the pipeline — versioned ingestion, date filtering at query time, and retirement of superseded chunks — then add those failed queries to your eval set so the regression can never come back silently. Also add a visible "source and date" citation to every answer: it turns silent wrongness into checkable wrongness.</p>
+    </div>
+  </details>
+  <details>
+    <summary>Finance flags that your deployed assistant's API bill tripled this month, and asks whether it should be shut down.</summary>
+    <div>
+      <p><strong>How to approach it.</strong> Get to cost per request and cost per successful outcome before the meeting — a tripled bill can be healthy growth or a runaway loop, and only unit numbers distinguish them. Check the usual suspects from Track 5: context windows growing with conversation length, retries on failures, an agent looping, or a prompt change that ballooned tokens. Then present options with numbers: model cascade (cheap model first, escalate on low confidence), caching, context truncation, or capping agent steps — each with its expected quality trade-off from your eval harness. Frame it as unit economics against the value delivered: "each resolved ticket costs $0.14 against $6 of agent time saved" ends the shutdown conversation; "we'll try to optimise" does not.</p>
+    </div>
+  </details>
+
+  <h2>Use cases to study</h2>
+  <ul>
+    <li><a href="../usecases.html">Document / knowledge-base Q&amp;A</a> — the most common first project you'll inherit; know the architecture, eval design and cost model cold.</li>
+    <li><a href="../usecases.html">Support-ticket triage and drafting</a> — the classic "prove ROI fast" build; interviewers love asking how you'd measure it honestly.</li>
+    <li><a href="../usecases.html">Structured extraction from documents</a> — where deterministic evaluation is actually possible; use it to show you don't reach for LLM-as-judge by default.</li>
+    <li><a href="../usecases.html">Agent-based workflow automation</a> — the case where you should be able to argue <em>against</em> agents as often as for them.</li>
+    <li>Study all twelve in the <a href="../usecases.html">gallery</a> at the level of: problem → architecture → evaluation → cost → risks. That five-part shape is the interview answer format.</li>
+  </ul>
+
+  <h2>Interview preparation</h2>
+  <details>
+    <summary>Why do you want to be an AI Solution Engineer rather than an ML engineer or a pure software engineer?</summary>
+    <div><p><strong>Model answer:</strong> Because the bottleneck in applied AI right now isn't model quality, it's the gap between a promising POC and a system a business actually runs — and that gap is exactly what this role owns. I like working across the whole chain: framing the business problem, building the pipeline, designing the evaluation, and defending the cost model. I don't want to train models; the research frontier moves without me and the applied frontier is underserved. And I've seen enough "95% accurate" demos die in production to find the unglamorous parts — eval sets, guardrails, monitoring — genuinely interesting, because they're where the outcome is decided.</p></div>
+  </details>
+  <details>
+    <summary>A POC works. What's actually left before production? Walk me through the gap.</summary>
+    <div><p><strong>Model answer:</strong> The POC proved the happy path on curated inputs; production means surviving real ones. Concretely: an evaluation set of representative real queries with an honest baseline number, per category — that usually knocks the "95%" down to the 70s and tells you where. Then error handling and fallbacks for the model being wrong, slow, or down; guardrails on inputs and outputs; a data pipeline that stays fresh rather than a one-off ingestion; cost per request at projected volume, not demo volume; logging and monitoring so you find out about degradation from dashboards rather than angry users; and security review — prompt injection, data access, PII. My rule of thumb is that the POC is 20% of the work, and I say that early so nobody prices the remaining 80% at zero.</p></div>
+  </details>
+  <details>
+    <summary>How do you evaluate an LLM feature when there's no single right answer?</summary>
+    <div><p><strong>Model answer:</strong> I split evaluation into layers. First, deterministic checks wherever possible — format validity, required fields present, citations pointing at real sources, no leaked PII — because these are cheap, fast and objective. Second, a labelled evaluation set of real representative inputs, graded on rubric criteria (correct, grounded, complete, safe), initially by humans to establish ground truth. Third, LLM-as-judge to scale that grading — but calibrated against the human labels first, because judges have known biases: they prefer longer answers, their own model family's style, and they're inconsistent at the margins. The trade-off I'm honest about: eval sets are always partial and go stale, so I treat every production failure as a new eval case. What I refuse to do is ship on vibes — "it looked good on the examples we tried" is how systems fail in front of customers.</p></div>
+  </details>
+  <details>
+    <summary>When would you fine-tune instead of using RAG or prompting?</summary>
+    <div><p><strong>Model answer:</strong> Order of escalation: prompting first, then RAG, then fine-tuning — because each step up costs more and locks you in harder. Prompting plus structured outputs solves most format-and-behaviour problems. RAG is the answer when the model needs knowledge that changes or that it never saw — you get updatability, citations and access control, which fine-tuning can't give you; a fine-tuned model can't unlearn last quarter's policy. Fine-tuning earns its keep for style and format consistency at scale, latency/cost reduction by making a small model match a big one on a narrow task, or genuinely specialised domains where prompting has plateaued and you have thousands of good examples. The honest trade-off: fine-tuning adds a training pipeline, versioning, re-evaluation on every base-model change, and it entangles knowledge with weights. Most teams that think they need fine-tuning need better retrieval and a better eval set.</p></div>
+  </details>
+  <details>
+    <summary>Estimate and control cost for an assistant handling 10,000 requests a day.</summary>
+    <div><p><strong>Model answer:</strong> I start from tokens per request: prompt (system + retrieved context + history) plus completion. Say 3,000 in and 500 out — at a mid-tier model's rates that's roughly $0.01–0.02 per request, so $100–200/day, $3–6k/month, before retries and growth. The controls, in order of impact: keep retrieved context tight (retrieval quality is a cost lever, not just a quality lever); truncate or summarise conversation history; use a model cascade — a cheap model handles the easy 80%, escalating on low confidence; cache both prompts and, where valid, responses; cap agent steps. Crucially I track cost per successful outcome, not just per request, because a cheap model that fails and triggers human rework is more expensive than an expensive model that works. And I put a per-user and global budget alarm in from day one — cost incidents should page someone, like errors do.</p></div>
+  </details>
+  <details>
+    <summary>Your model's output quality degraded in production but nothing in your code changed. What do you do?</summary>
+    <div><p><strong>Model answer:</strong> First, confirm it's real: run the current system against my frozen eval set and compare with the last known-good run — that separates measured degradation from anecdote. If it's real, the suspects are: the provider updated the model behind the API version (why I pin model versions and re-run evals on any change); the input distribution shifted — new document types, new user population, seasonal queries my eval set doesn't cover; the retrieval corpus changed — bad ingestion, deleted documents, index drift; or a dependency changed silently. I diff failing cases against the same queries' historical outputs to localise which stage moved. The prevention story matters as much as the diagnosis: version-pin everything versionable, log inputs/outputs so replay is possible, and monitor proxy quality metrics continuously rather than discovering drift from complaints.</p></div>
+  </details>
+  <details>
+    <summary>Design a system to answer employee questions over 5,000 internal policy documents. Walk me through it.</summary>
+    <div><p><strong>Model answer:</strong> Ingestion: parse the documents preserving structure and metadata — owner, effective date, audience — because policy questions are usually "what applies to me, now". Chunk on semantic boundaries (sections, not fixed windows), embed, and store in pgvector alongside the metadata; hybrid retrieval (vector + keyword) because policy language is full of exact terms embeddings blur. At query time: filter by the user's entitlements and document validity dates <em>before</em> ranking — access control in the retrieval layer, never in the prompt. Generate with mandatory citations to the source sections, and refuse rather than guess when retrieval confidence is low. Evaluation: a set of real employee questions labelled with correct policy sections, measuring retrieval hit-rate separately from answer faithfulness — when quality drops you need to know which half broke. Risks I'd name unprompted: stale documents (pipeline, not one-off load), conflicting policies (surface both, don't arbitrate), and the failure mode that matters most — a confident wrong answer about, say, parental leave is worse than "I don't know, here's the HR contact".</p></div>
+  </details>
+  <details>
+    <summary>How do you decide whether an agent is the right architecture, versus a fixed pipeline?</summary>
+    <div><p><strong>Model answer:</strong> My default is the fixed pipeline, and the agent has to earn its way in. If the steps to solve the problem are knowable in advance, a pipeline is cheaper, faster, testable step-by-step and debuggable — you can evaluate each stage. Agents make sense when the path genuinely varies per request: which tools, in what order, with intermediate decisions that depend on results. The costs of agency are real and I say them out loud: compounding error rates across steps (90% per step is ~59% over five), unbounded latency and cost, and much harder evaluation because there's no single trace to grade. When I do build agents I constrain them: capped iterations, a small whitelisted toolset, budgets, and full tracing. A useful test I apply: if I can draw the flowchart, I build the flowchart.</p></div>
+  </details>
+  <details>
+    <summary>Tell me about a time you had to push back on a stakeholder's AI request.</summary>
+    <div><p><strong>Model answer:</strong> (Shape your own story to this structure.) A sponsor wanted a customer-facing chatbot answering billing questions, live in six weeks, "since ChatGPT already exists". Instead of a flat no, I ran a two-day spike: built a quick prototype on real billing FAQs and a 60-question eval set from actual support tickets. It scored well on general questions and badly on account-specific ones — which needed integration work nobody had scoped, plus a compliance review for customer-facing financial answers. I showed the sponsor the per-category numbers and proposed an internal-facing version first: agents use it, we harvest failures into the eval set, and we earn the evidence for the customer-facing decision. It shipped in five weeks and cut average handle time measurably. The lesson I'd generalise: don't argue feasibility in the abstract — build the smallest thing that makes the risk visible, and let the stakeholder read the numbers themselves.</p></div>
+  </details>
+  <details>
+    <summary>What guardrails would you put on a customer-facing AI system?</summary>
+    <div><p><strong>Model answer:</strong> Four gates. Input: prompt-injection screening, off-topic and abuse filtering, PII detection before anything reaches the model. Retrieval/context: access control enforced in the data layer — the model can only see what this user may see; entitlements in a system prompt are a request, not a control. Output: format validation, grounding checks against retrieved sources, blocked-topic filters (legal, medical, financial advice as policy requires), and a confidence threshold below which the system refuses or escalates to a human. Operational: rate limits, cost caps per user, full audit logging, and a kill switch someone on call can actually pull. The honest trade-off: every guardrail adds latency and false positives that block legitimate use, so I tune them against a measured false-positive rate rather than stacking filters until the product is unusable — and I design the refusal path to be useful (handoff, contact, sources) rather than a dead end.</p></div>
+  </details>
+  <details>
+    <summary>What metrics would you report monthly to leadership for a deployed AI solution?</summary>
+    <div><p><strong>Model answer:</strong> Three layers, one page. Business: the metric from the original solution brief — tickets deflected, hours saved, revenue influenced — against baseline and target; if this layer is missing, the project is undefendable at budget time. Quality: eval-set scores per category with trend, grounded-answer rate, escalation/refusal rate, and a count of reviewed production failures with their fixes. Economics and operations: cost per request and per successful outcome, latency p50/p95, availability, and incident count. I'd also always include one honest "what's not working" item — the failure category we're attacking next — because a report that's all green teaches leadership to stop reading it, and the trust you build by self-reporting problems is what you spend when you need budget for the fix.</p></div>
+  </details>
+  <details>
+    <summary>How do you keep up with a field that changes monthly, without chasing every new thing?</summary>
+    <div><p><strong>Model answer:</strong> I separate signal into three buckets. Fundamentals — how transformers, retrieval and evaluation work — change slowly, and that's where deep time goes, because it's what transfers across model generations. Provider capabilities — new models, context lengths, pricing, tool-use features — I track through official docs and changelogs, and I evaluate a new model the same way every time: run it against my existing eval sets and cost model, which turns hype into a number in an afternoon. Everything else — frameworks, wrappers, this week's agent library — I deliberately lag on, letting others find the sharp edges first, since most of it doesn't survive six months. One habit worth naming: keeping evals for current systems means "should we switch to model X" is a one-day empirical question rather than an opinion war, and that's a large practical advantage of eval-driven development.</p></div>
+  </details>
+
+  <div class="note key"><span class="label">Also</span> The <a href="../final-exam.html">final assessment</a> is scored line by line against the job description — do it before real interviews. Keep the <a href="../ml-reference.html">ML reference</a> open for metric questions, and the <a href="../usecases.html">use-case gallery</a> is your system-design answer bank.</div>
+</div>
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/roles.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script>
+(() => {
+  const r = ROLES.byId("solution-engineer");
+  document.getElementById("flowMini").innerHTML = r.flow.map((s, i) => {
+    if (s.track) {
+      const t = CURRICULUM.tracks.find(x => x.id === s.track);
+      const st = Progress.trackStats(t.id);
+      return `<div class="trackrow">
+        <div class="tname"><a href="../tracks/${t.id}.html">${i + 1}. ${t.emoji} ${t.name}</a>${s.optional ? ' <span class="meta">(optional)</span>' : ""}</div>
+        <div class="tnum">${st.done}/${st.total}</div>
+        <div class="tbar bar ${st.pct === 100 ? "ok" : ""}"><i style="width:${st.pct}%"></i></div>
+      </div>`;
+    }
+    const href = s.href.startsWith("roles/") ? s.href.replace("roles/", "") : "../" + s.href;
+    return `<div class="trackrow">
+      <div class="tname"><a href="${href}">${i + 1}. ${s.emoji} ${s.title}</a></div>
+      <div class="tnum"></div><div class="tbar meta">${s.meta || ""}</div>
+    </div>`;
+  }).join("");
+})();
+</script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

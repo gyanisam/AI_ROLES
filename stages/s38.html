@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enterprise &amp; security hardening</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s38">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t6.html">🌐 Track 6 · Building the End-to-End AI Web App</a></div>
+  <h1>Enterprise &amp; security hardening</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    The difference between a working AI app and one a hospital will actually run — and most of that difference
+    is organisational rather than technical.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <div class="note">
+    "Drive successful transition of validated POCs into production by partnering closely with engineering teams to
+    ensure solutions are scalable, maintainable, <strong>secure, and aligned with enterprise architecture
+    standards</strong>."
+  </div>
+  <p>
+    From <a href="s07.html">Stage 7</a>: compliance blocking a project late is one of the most common reasons AI
+    work never ships, and it's entirely avoidable. The purpose of this stage isn't to make you a compliance expert
+    — it's to make you the engineer who <strong>raises these in week one</strong> rather than discovering them in
+    month five.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://owasp.org/www-project-top-10-for-large-language-model-applications/" target="_blank" rel="noopener">OWASP Top 10 for LLM Applications</a></div>
+      <div class="w-why">Read it properly, not as a skim. Being able to name these and say what you'd do about each is directly interview-relevant.</div>
+      <div class="w-meta">~40 min · reference</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.nist.gov/itl/ai-risk-management-framework" target="_blank" rel="noopener">NIST AI Risk Management Framework</a></div>
+      <div class="w-why">Read the four functions — Govern, Map, Measure, Manage. It's the vocabulary enterprise risk teams use, and speaking it makes those conversations far shorter.</div>
+      <div class="w-meta">~45 min · framework</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.hhs.gov/hipaa/for-professionals/security/index.html" target="_blank" rel="noopener">HHS — HIPAA Security Rule</a></div>
+      <div class="w-why">For the US healthcare context specifically. Skim the safeguards structure; you don't need to memorise it, you need to know it exists and roughly what it asks for.</div>
+      <div class="w-meta">~30 min · reference</div>
+    </div></li>
+  </ul>
+
+  <h2>The OWASP LLM Top 10, and what you've already built</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Risk</th><th>What it means here</th><th>Your control</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Prompt injection</strong></td><td>Text in a document redirects the model's behaviour</td><td>Untrusted-content wrapping + <strong>authorisation in the tool executor</strong> (<a href="s30.html">S30</a>, <a href="s15.html">S15</a>)</td></tr>
+      <tr><td><strong>Sensitive information disclosure</strong></td><td>PHI in an answer, a log, a trace or a cache</td><td>Input redaction, output checks, redacted logging, tenant-scoped cache (<a href="s36.html">S36</a>)</td></tr>
+      <tr><td><strong>Supply chain</strong></td><td>A compromised dependency, model or dataset</td><td>Lockfiles, image scanning in CI, pinned model versions (<a href="s37.html">S37</a>)</td></tr>
+      <tr><td><strong>Data &amp; model poisoning</strong></td><td>Malicious content entering your corpus</td><td>Ingestion review, source allowlists, provenance on every chunk</td></tr>
+      <tr><td><strong>Improper output handling</strong></td><td>Model output executed or rendered unsafely</td><td>Validate everything; read-only DB user for generated SQL (<a href="s16.html">S16</a>)</td></tr>
+      <tr><td><strong>Excessive agency</strong></td><td>The agent can do more than it should</td><td>Read/write tool split, approval gates, autonomy ladder (<a href="s27.html">S27</a>)</td></tr>
+      <tr><td><strong>System prompt leakage</strong></td><td>Instructions extracted by a user</td><td>Assume it will leak — put no secrets in it. Enforce in code.</td></tr>
+      <tr><td><strong>Vector &amp; embedding weaknesses</strong></td><td>Cross-tenant retrieval; embedding inversion</td><td>ACL filtering before ranking, RLS, isolation tests (<a href="s34.html">S34</a>)</td></tr>
+      <tr><td><strong>Misinformation</strong></td><td>Confident wrong answers reaching a clinician</td><td>Grounding, citations, quote verification, human review (<a href="s29.html">S29</a>)</td></tr>
+      <tr><td><strong>Unbounded consumption</strong></td><td>Cost or resource exhaustion</td><td>Step caps, spend caps, rate limits, concurrency caps (<a href="s36.html">S36</a>)</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note key">
+    <span class="label">The point of this table</span>
+    Every control already exists in the capstone. <strong>The hardening work here is mostly evidencing what you
+    built, not building more.</strong> Being able to walk a security reviewer down this list, pointing at code for
+    each row, is what a smooth review looks like — and it's a genuinely strong interview answer.
+  </div>
+
+  <h2>The data-flow map</h2>
+  <p>The single most useful document for a security or privacy review, and it takes an hour to draw.</p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 360" role="img" aria-label="Data flow showing where PHI exists, where it is de-identified, and which stores it touches">
+      <defs><marker id="a38" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.4px;font-weight:645} .dgm .s{font-size:9.2px} .dgm .tag{font-size:9px;font-weight:700}</style>
+
+      <rect x="14" y="34" width="440" height="200" rx="12" fill="none" stroke="var(--bad)" stroke-dasharray="5 4"/>
+      <text x="26" y="52" class="tag" fill="var(--bad)">PHI ZONE — identifiable data may exist here</text>
+
+      <rect class="box" x="30" y="64" width="110" height="42" rx="7"/>
+      <text x="42" y="82" class="h">Clinician</text><text x="42" y="97" class="s mut">types a question</text>
+      <path class="ln" d="M142 85 H162" marker-end="url(#a38)"/>
+
+      <rect class="box" x="164" y="64" width="110" height="42" rx="7"/>
+      <text x="176" y="82" class="h">API</text><text x="176" y="97" class="s mut">TLS in transit</text>
+      <path class="ln" d="M276 85 H296" marker-end="url(#a38)"/>
+
+      <rect class="box-a" x="298" y="58" width="140" height="54" rx="8" stroke="var(--warn)"/>
+      <text x="310" y="76" class="h">De-identify</text>
+      <text x="310" y="92" class="s mut">redact identifiers,</text>
+      <text x="310" y="104" class="s mut">keep local mapping</text>
+
+      <rect class="box" x="30" y="130" width="200" height="44" rx="7"/>
+      <text x="42" y="148" class="h">Postgres</text>
+      <text x="42" y="163" class="s mut">encrypted at rest · RLS · audited</text>
+
+      <rect class="box" x="242" y="130" width="196" height="44" rx="7"/>
+      <text x="254" y="148" class="h">Audit log</text>
+      <text x="254" y="163" class="s mut">references only, never content</text>
+
+      <rect class="box" x="30" y="184" width="408" height="40" rx="7" stroke="var(--warn)"/>
+      <text x="42" y="202" class="h">⚠ Logs · traces · backups · cache</text>
+      <text x="42" y="217" class="s mut">all inherit PHI sensitivity — same controls, same retention, same access review</text>
+
+      <path class="ln" d="M440 85 H492" marker-end="url(#a38)"/>
+      <text x="446" y="78" class="s mut">de-identified</text>
+
+      <rect x="496" y="34" width="230" height="126" rx="12" fill="none" stroke="var(--ok)" stroke-dasharray="5 4"/>
+      <text x="508" y="52" class="tag" fill="var(--ok)">OUTSIDE — no identifiable data</text>
+      <rect class="box" x="512" y="64" width="196" height="42" rx="7"/>
+      <text x="524" y="82" class="h">Model provider</text>
+      <text x="524" y="97" class="s mut">under a signed agreement</text>
+      <rect class="box" x="512" y="112" width="196" height="38" rx="7"/>
+      <text x="524" y="130" class="h">Object storage</text>
+      <text x="524" y="144" class="s mut">encrypted · region-pinned</text>
+
+      <rect class="box" x="496" y="180" width="230" height="54" rx="8"/>
+      <text x="508" y="200" class="h">The three questions</text>
+      <text x="508" y="216" class="s mut">Where does PHI exist?</text>
+      <text x="508" y="228" class="s mut">Where does it leave? Under what agreement?</text>
+
+      <rect class="box" x="14" y="256" width="712" height="90" rx="9"/>
+      <text x="26" y="276" class="h">What people forget, every time</text>
+      <text x="26" y="296" class="s mut">Traces contain full prompts by design. Logs contain whatever you logged for debugging. Backups inherit everything.</text>
+      <text x="26" y="312" class="s mut">Caches hold generated answers. All four are commonly held in systems with weaker access controls, longer retention,</text>
+      <text x="26" y="328" class="s mut">and sometimes a different jurisdiction than the primary database — while containing the same sensitive content.</text>
+    </svg>
+    <figcaption>Draw this before the security review, not during it. It converts a two-week back-and-forth into a one-hour conversation.</figcaption>
+  </figure>
+
+  <h2>Healthcare specifics, practically</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Concept</th><th>What it means for your architecture</th></tr></thead>
+    <tbody>
+      <tr><td><strong>PHI</strong></td><td>Health information that identifies someone. Note that a combination of non-identifying attributes can still identify — "the 34-year-old cardiac transplant patient in ward 3" contains no name and is potentially unique.</td></tr>
+      <tr><td><strong>Business Associate Agreement</strong></td><td>The contract that lets a vendor process PHI on your behalf. <strong>No agreement means PHI cannot go to that service.</strong> This is a gate, not a preference — and it's the question to ask in week one.</td></tr>
+      <tr><td><strong>Minimum necessary</strong></td><td>Send only the data needed for the task. It's a principle you can implement: retrieve 5 chunks not 50, redact before the call, don't include the full record when three fields suffice.</td></tr>
+      <tr><td><strong>De-identification</strong></td><td>A defined standard, not a regex. Your redaction layer (<a href="s30.html">S30</a>) reduces exposure; it is not the same as formally de-identified data, and you should say so plainly.</td></tr>
+      <tr><td><strong>Audit trail</strong></td><td>Who accessed what, when. Required, and unbackfillable — which is why it's in the schema from <a href="s34.html">Stage 34</a>.</td></tr>
+      <tr><td><strong>Data residency</strong></td><td>Data may be required to stay in a jurisdiction. Determines which providers and regions are even eligible.</td></tr>
+      <tr><td><strong>Right to erasure</strong></td><td>Deleting a user cascades to conversations and messages — but generally <em>not</em> the audit log, which is separately required. Know which is which before someone asks.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note key">
+    <span class="label">The architectural consequence, stated once</span>
+    In most healthcare deployments the practical answer is <strong>an enterprise cloud endpoint inside your own
+    tenancy</strong> — Azure OpenAI, Bedrock, Vertex — where the agreement, the region and the network boundary are
+    already settled, rather than a public API. De-identifying before the call is a strong additional control, not a
+    replacement for the contract. Knowing this distinction is what makes you useful in the first architecture
+    meeting rather than the fifth.
+  </div>
+
+  <h2>Model risk governance</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Model risk tiers from low to high with the controls required at each level">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.5px} .dgm .t{font-size:9.5px;font-weight:700}</style>
+
+      <rect class="box-a" x="14" y="34" width="228" height="176" rx="9"/>
+      <text x="28" y="56" class="h">Low risk</text>
+      <text x="28" y="76" class="s mut">Internal search, meeting notes,</text>
+      <text x="28" y="90" class="s mut">document Q&amp;A on public policy</text>
+      <text x="28" y="114" class="t" fill="var(--ok)">Controls</text>
+      <text x="28" y="134" class="s mut">Eval suite + guardrails</text>
+      <text x="28" y="148" class="s mut">Standard monitoring</text>
+      <text x="28" y="162" class="s mut">Lightweight sign-off</text>
+      <text x="28" y="188" class="s mut">Ship it and iterate.</text>
+
+      <rect class="box-a" x="256" y="34" width="228" height="176" rx="9"/>
+      <text x="270" y="56" class="h">Medium risk</text>
+      <text x="270" y="76" class="s mut">Drafts a clinician reviews,</text>
+      <text x="270" y="90" class="s mut">prior-auth field extraction</text>
+      <text x="270" y="114" class="t" fill="var(--warn)">Controls</text>
+      <text x="270" y="134" class="s mut">All of the above, plus:</text>
+      <text x="270" y="148" class="s mut">documented eval methodology</text>
+      <text x="270" y="162" class="s mut">human review of every output</text>
+      <text x="270" y="176" class="s mut">subgroup performance analysis</text>
+      <text x="270" y="196" class="s mut">periodic revalidation</text>
+
+      <rect class="box" x="498" y="34" width="228" height="176" rx="9" stroke="var(--bad)"/>
+      <text x="512" y="56" class="h">High risk</text>
+      <text x="512" y="76" class="s mut">Influences a clinical decision</text>
+      <text x="512" y="90" class="s mut">or a coverage determination</text>
+      <text x="512" y="114" class="t" fill="var(--bad)">Controls</text>
+      <text x="512" y="134" class="s mut">All of the above, plus:</text>
+      <text x="512" y="148" class="s mut">formal governance sign-off</text>
+      <text x="512" y="162" class="s mut">possible regulatory scope</text>
+      <text x="512" y="176" class="s mut">independent validation</text>
+      <text x="512" y="196" class="s mut">documented human accountability</text>
+    </svg>
+    <figcaption>Risk is determined by what the output influences, not by how sophisticated the model is. CareAssist is deliberately designed to sit in the middle column.</figcaption>
+  </figure>
+
+  <div class="note warn">
+    <span class="label">The distinction that keeps projects out of trouble</span>
+    <strong>Decision support that a clinician reviews is a very different regulatory proposition from a system that
+    makes or directs a clinical decision.</strong> A tool that summarises notes and cites sources, with a clinician
+    signing everything, sits in a much lighter regime than one that recommends a treatment. Designing deliberately
+    for the lighter category — and saying so explicitly in the solution brief — is a legitimate and very
+    effective architectural choice. This is engineering judgement, not legal advice; the actual classification is a
+    question for your regulatory and clinical governance colleagues, and asking them early is the whole point.
+  </div>
+
+  <h2>Bias and fairness</h2>
+  <div class="codeblock"><div class="cb-head"><span>evals/fairness.py</span></div><pre><code>"""Aggregate metrics hide subgroup failures. Always evaluate per group."""
+
+def subgroup_report(results: pd.DataFrame, groups: list[str]) -> pd.DataFrame:
+    rows = []
+    for col in groups:                       # age_band, sex, ethnicity, language
+        for value, subset in results.groupby(col):
+            if len(subset) < 30:             # too small to conclude anything
+                rows.append({"attribute": col, "value": value,
+                             "n": len(subset), "note": "insufficient sample"})
+                continue
+            rows.append({
+                "attribute": col, "value": value, "n": len(subset),
+                "pass_rate": subset.passed.mean(),
+                "faithfulness": subset.faithfulness.mean(),
+                "escalation_rate": subset.escalated.mean(),
+            })
+    df = pd.DataFrame(rows)
+
+    # The number that matters: the gap, not the average
+    for col in groups:
+        sub = df[(df.attribute == col) & df.pass_rate.notna()]
+        if len(sub) > 1:
+            gap = sub.pass_rate.max() - sub.pass_rate.min()
+            print(f"{col}: max gap {gap:.1%}"
+                  f"{'  ← INVESTIGATE' if gap > 0.05 else ''}")
+    return df</code></pre></div>
+  <div class="output">age_band:  max gap 2.1%
+sex:       max gap 1.4%
+language:  max gap 11.8%  ← INVESTIGATE
+ethnicity: max gap 3.0%</div>
+  <div class="note key">
+    <span class="label">Read that language row</span>
+    An 11.8% gap for non-English speakers is exactly the failure an aggregate score hides — overall performance
+    looks fine while one group is served materially worse. Likely causes: the corpus is English-only, or the
+    embedding model handles the language poorly. Both are fixable, and neither would ever have surfaced without
+    subgroup evaluation.<br><br>
+    Two honest caveats: measuring this requires demographic data you may not have or may not be permitted to
+    collect for this purpose, and small subgroups produce noisy estimates. Say both out loud rather than reporting
+    a confident number from twelve cases.
+  </div>
+
+  <h2>Speaking the risk team's language</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>NIST AI RMF function</th><th>What you already have</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Govern</strong> — policies, roles, accountability</td><td>Named human accountability, the autonomy ceiling, approval gates, separation of duties</td></tr>
+      <tr><td><strong>Map</strong> — context, purpose, risks</td><td>The solution brief (<a href="s08.html">S8</a>): problem, users, error costs, risk register, data-flow map</td></tr>
+      <tr><td><strong>Measure</strong> — evaluate and track</td><td>The eval suite, subgroup analysis, red-team report, production monitoring (<a href="s29.html">S29</a>, <a href="s31.html">S31</a>)</td></tr>
+      <tr><td><strong>Manage</strong> — respond and improve</td><td>Guardrails, degraded modes, the runbook, incident response, revalidation schedule</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">Why the vocabulary matters more than it should</span>
+    You have already built all of this. Presenting it using the framework's own structure turns a governance review
+    from an interrogation into a mapping exercise. The same applies to the <strong>EU AI Act</strong> if you're in
+    scope: it takes a risk-tiered approach, and healthcare decision-support tends toward the higher tiers with
+    obligations around risk management, data governance, human oversight and transparency — all of which you can
+    point at existing artefacts for.
+  </div>
+
+  <h2>The security review pack</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Document</th><th>What it contains</th><th>Already exists from</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Architecture &amp; data flow</strong></td><td>Components, trust boundaries, where PHI exists and where it leaves</td><td><a href="s32.html">S32</a> + this page</td></tr>
+      <tr><td><strong>Threat model</strong></td><td>OWASP LLM Top 10 mapped to your controls</td><td>The table above</td></tr>
+      <tr><td><strong>Red-team report</strong></td><td>Attacks tried, what got through, what you accept and why</td><td><a href="s30.html">S30</a></td></tr>
+      <tr><td><strong>Evaluation methodology</strong></td><td>Golden set, metrics, judge calibration, subgroup analysis</td><td><a href="s29.html">S29</a></td></tr>
+      <tr><td><strong>Access control matrix</strong></td><td>Roles × resources; the isolation test suite</td><td><a href="s36.html">S36</a></td></tr>
+      <tr><td><strong>Runbook</strong></td><td>Deploy, rollback, alerts, degraded modes, incident response</td><td><a href="s37.html">S37</a></td></tr>
+      <tr><td><strong>Third-party inventory</strong></td><td>Every service touching data, what it sees, under what agreement</td><td>New — write it</td></tr>
+      <tr><td><strong>Retention &amp; deletion policy</strong></td><td>Per table, including logs, traces and backups</td><td><a href="s34.html">S34</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note key">
+    <span class="label">Seven of eight already exist</span>
+    That's the argument for building them as you go rather than at review time. A team that arrives at security
+    review with this pack gets a conversation; a team that arrives with a demo gets a two-month queue.
+    <strong>This is, concretely, the POC-to-production conversion rate the job is measured on.</strong>
+  </div>
+
+  <h2>AI incident response</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Scenario</th><th>Immediate action</th><th>Then</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Harmful answer reached a user</strong></td><td>Preserve the trace. Identify how many others got similar answers via the trace store.</td><td>Add it to the golden set; tighten the guardrail; consider whether to notify.</td></tr>
+      <tr><td><strong>PHI in an answer or log</strong></td><td>Contain — purge the log entries, revoke access. This may be a reportable breach.</td><td>Involve privacy immediately. Find the path; close it; document.</td></tr>
+      <tr><td><strong>Prompt injection succeeded</strong></td><td>Check whether any <em>action</em> was taken, not just what was said.</td><td>Find the ingestion path; review that source; add to the red-team suite.</td></tr>
+      <tr><td><strong>Cost spike</strong></td><td>The cap should already have stopped it. Confirm, then investigate.</td><td>Loop, abusive user, or escalation drift (<a href="s31.html">S31</a>)?</td></tr>
+      <tr><td><strong>Quality degraded silently</strong></td><td>Check for a provider model change, an index rebuild, or a prompt deploy.</td><td>This is why evals run on a schedule, not only on deploy.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="label">The AI-specific bit of incident response</span>
+    Traditional incident response asks "what did the attacker access?". For AI systems you must also ask
+    <strong>"what did the system tell people, and did anyone act on it?"</strong> That question is only answerable
+    if you have traces linking answers to users and citations to sources — which is why the schema and the
+    observability work exist. Without them, the honest answer to a regulator is "we don't know", and that is a much
+    worse position than the incident itself.
+  </div>
+
+  <h2>What to raise in week one</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 220" role="img" aria-label="Five questions to ask at project start, each with the consequence of asking late">
+      <style>.dgm .q{font-size:10.5px;font-weight:650} .dgm .s{font-size:9.4px}</style>
+
+      <rect class="box-a" x="14" y="26" width="352" height="42" rx="7"/>
+      <text x="26" y="44" class="q">1 · Real PHI involved? Is there a provider agreement?</text>
+      <text x="26" y="60" class="s mut">Determines which providers are even eligible.</text>
+      <rect class="box" x="378" y="26" width="348" height="42" rx="7"/>
+      <text x="390" y="50" class="s mut">Asked in month five, this can invalidate the entire architecture.</text>
+
+      <rect class="box-a" x="14" y="74" width="352" height="42" rx="7"/>
+      <text x="26" y="92" class="q">2 · Where must the data physically stay?</text>
+      <text x="26" y="108" class="s mut">Determines regions, and sometimes rules out a vendor entirely.</text>
+      <rect class="box" x="378" y="74" width="348" height="42" rx="7"/>
+      <text x="390" y="98" class="s mut">A late answer means re-deploying everything, possibly re-contracting.</text>
+
+      <rect class="box-a" x="14" y="122" width="352" height="42" rx="7"/>
+      <text x="26" y="140" class="q">3 · Does this influence a clinical decision, or support one?</text>
+      <text x="26" y="156" class="s mut">Determines the governance regime, and possibly regulatory scope.</text>
+      <rect class="box" x="378" y="122" width="348" height="42" rx="7"/>
+      <text x="390" y="146" class="s mut">Late discovery here has ended projects outright.</text>
+
+      <rect class="box-a" x="14" y="170" width="352" height="42" rx="7"/>
+      <text x="26" y="188" class="q">4 · Who is accountable? 5 · What's the audit requirement?</text>
+      <text x="26" y="204" class="s mut">Determines the autonomy ceiling and what must be logged from day one.</text>
+      <rect class="box" x="378" y="170" width="348" height="42" rx="7"/>
+      <text x="390" y="194" class="s mut">Audit logs cannot be backfilled — the gap is exactly the period under scrutiny.</text>
+    </svg>
+    <figcaption>Five questions, one meeting. Asking them in week one is the single highest-leverage thing in this stage.</figcaption>
+  </figure>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Treating compliance as a phase at the end.</strong> It's a design input. Late discovery is the
+      project-killer from <a href="s07.html">Stage 7</a>.</li>
+    <li><strong>Forgetting logs, traces, backups and caches</strong> in the data-flow map. All four inherit PHI
+      sensitivity and usually have weaker controls.</li>
+    <li><strong>Claiming regex redaction is de-identification.</strong> It reduces exposure; it isn't the formal
+      standard, and overclaiming destroys credibility with the people you need on side.</li>
+    <li><strong>Reporting only aggregate metrics.</strong> Subgroup gaps are invisible in an average.</li>
+    <li><strong>No named human accountability.</strong> "The system decided" is not an acceptable answer anywhere.</li>
+    <li><strong>Secrets in the system prompt.</strong> Assume it leaks; enforce in code.</li>
+    <li><strong>Deleting audit logs on user deletion.</strong> Usually the opposite of what's required.</li>
+    <li><strong>Building the review pack at review time.</strong> Seven of the eight documents should already exist.</li>
+    <li><strong>No answer to "what did the system tell people?"</strong> Only answerable with traces.</li>
+  </ul>
+
+  <h2>Limits — read this one carefully</h2>
+  <div class="note danger">
+    <span class="label">This stage is engineering orientation, not legal advice</span>
+    HIPAA, GDPR, the EU AI Act and medical device regulation are complex, jurisdiction-specific and change.
+    <strong>Nothing here substitutes for your organisation's privacy, legal, clinical governance and regulatory
+    functions.</strong> The professional skill this stage teaches is <em>recognising which questions to ask and who
+    to ask them of, early</em> — and being the engineer who raises them rather than the one who's surprised.
+    Saying "I'd want privacy and clinical governance in the room from week one, and here are the five questions I'd
+    put to them" is a better interview answer than any regulatory detail you could recite.
+  </div>
+  <ul>
+    <li><strong>No penetration testing.</strong> Real systems need external testing; an internal red-team suite
+      covers the attacks you thought of.</li>
+    <li><strong>No certification detail.</strong> SOC 2, ISO 27001, HITRUST are organisational programmes, not
+      engineering tasks.</li>
+    <li><strong>Fairness here is measurement only.</strong> Mitigating a discovered gap is a substantial and
+      context-specific piece of work.</li>
+    <li><strong>Regulatory positions change.</strong> Anything specific dates quickly; the structure of the
+      questions doesn't.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this — and it completes Track 6</span>
+    Assemble <code>careassist/docs/security/</code>: the data-flow map showing where PHI exists and where it leaves,
+    the OWASP LLM Top 10 mapped to your actual controls with file references, the third-party inventory, the
+    retention and deletion policy per table including logs and traces, and the access control matrix.
+    Add subgroup analysis to your eval suite and report the gaps.<br><br>
+    Then write a one-page <strong>"questions for privacy and clinical governance"</strong> memo with the five
+    week-one questions and your provisional answers. <strong>Bringing that to a first architecture meeting is what
+    the job description means by owning technical readiness</strong> — and it's a document almost no candidate
+    thinks to produce.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Trace one piece of PHI</summary>
+    <p>Follow a single patient identifier through your whole system. Every store it touches, every log line, every
+       trace, every backup, every cache entry. Draw it. You will find at least one place you'd forgotten.</p>
+  </details>
+  <details>
+    <summary>2. Map the Top 10 to your code</summary>
+    <p>For each OWASP LLM risk, write the file and line of your control. Anywhere you can't, that's a gap —
+       and the exercise takes forty minutes.</p>
+  </details>
+  <details>
+    <summary>3. Run subgroup analysis</summary>
+    <p>Break your eval results down by every attribute you have. Find the largest gap. Then work out whether it's
+       real or a small-sample artefact — that second step is the one people skip.</p>
+  </details>
+  <details>
+    <summary>4. Write the deletion procedure</summary>
+    <p>Someone requests erasure. Write exactly what gets deleted, what's retained and why, and how long it takes.
+       Then test it on a seeded user. The interesting part is discovering what you can't cleanly delete.</p>
+  </details>
+  <details>
+    <summary>5. Run an incident tabletop</summary>
+    <p>"A clinician reports the assistant gave dangerous advice two hours ago." Walk through it: can you find the
+       trace, identify who else got similar answers, and say what the system told people? If not, you've found what
+       to fix — and it's usually observability rather than security.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s38"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How would you handle PHI in an AI system?"</summary>
+    <p>I'd start with the contractual and architectural controls rather than the technical ones, because they're
+       the gate. Is there an agreement with the model provider covering this data, and where must the data
+       physically stay — those two answers determine which providers are even eligible, and in most healthcare
+       deployments they point to an enterprise endpoint inside the organisation's own cloud tenancy rather than a
+       public API. On top of that: de-identify before anything crosses the boundary, apply minimum necessary by
+       retrieving five chunks rather than fifty, encrypt at rest and in transit, and audit every access.
+       The part people miss is that logs, traces, backups and caches all inherit the same sensitivity, and usually
+       sit in systems with weaker access controls and longer retention — traces contain full prompts by design.
+       I'd also be honest that regex redaction reduces exposure but isn't formal de-identification, because
+       overclaiming there loses you the trust of the people you need on side.</p>
+  </details>
+  <details>
+    <summary>"What's on the OWASP LLM Top 10 and how do you address it?"</summary>
+    <p>The ones I'd lead with are prompt injection, sensitive information disclosure, excessive agency and unbounded
+       consumption, because they're the ones that actually bite. Prompt injection: label untrusted content, but
+       accept that prompt-layer defences will eventually be bypassed and put authorisation in the tool executor
+       against the session, never in the prompt. Excessive agency: split read and write tools so every
+       state-changing action goes through an approval gate, with an autonomy ladder tied to error cost. Unbounded
+       consumption: step caps, spend caps per user and per org, rate limits. Information disclosure: redaction on
+       input and output, tenant-scoped cache keys, redacted logs. Then supply chain via lockfiles and image
+       scanning, improper output handling via validation and a read-only database user for generated SQL,
+       and misinformation via grounding, citations and quote verification. The useful framing is that these map
+       one-to-one onto controls I've already built, so a security review becomes a walkthrough rather than an
+       interrogation.</p>
+  </details>
+  <details>
+    <summary>"How do you check an AI system for bias?"</summary>
+    <p>Subgroup evaluation, because aggregate metrics hide exactly this. I break the eval results down by every
+       attribute I legitimately have — age band, sex, ethnicity, language — and look at the gap between best and
+       worst performing group rather than the average. In our case the largest gap was language, at nearly twelve
+       points for non-English speakers, which the overall score completely concealed; the likely causes were an
+       English-only corpus and weaker embedding performance, both fixable. Two honest caveats I'd raise: measuring
+       this needs demographic data you may not have or may not be permitted to collect for this purpose, and small
+       subgroups give noisy estimates, so I'd flag anything under about thirty cases rather than reporting a
+       confident number. And measurement is the easy half — mitigating a real gap is a substantial, context-specific
+       piece of work that needs the clinical team involved.</p>
+  </details>
+  <details>
+    <summary>"What would you raise with compliance before starting an AI project?"</summary>
+    <p>Five questions, in week one, in one meeting. Will real PHI be involved, and is there an agreement with the
+       model provider — that determines which providers are eligible at all. Where must the data physically stay.
+       Does this influence a clinical decision or support one, because decision support that a clinician reviews
+       sits in a much lighter regime than something directing care, and designing deliberately for the lighter
+       category is a legitimate architectural choice. Who is accountable when it's wrong, which sets the autonomy
+       ceiling. And what the audit requirement is, because audit logs can't be backfilled — the gap is exactly the
+       period anyone would later scrutinise. Asking these late is one of the most common reasons AI projects never
+       ship, and all five are cheap to answer at the start and expensive to answer at month five.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name the OWASP LLM Top 10 and point at my control for each</span></li>
+    <li><input type="checkbox" data-check="c2"><span>My data-flow map includes logs, traces, backups and caches</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I know what a BAA is and that it's a gate, not a preference</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can explain why regex redaction isn't formal de-identification</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I evaluate per subgroup and report gaps, with sample-size caveats</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can map my artefacts onto the NIST AI RMF functions</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I know the five questions to raise in week one</span></li>
+    <li><input type="checkbox" data-check="c8"><span>I can answer "what did the system tell people?" from traces</span></li>
+    <li><input type="checkbox" data-check="c9"><span>Capstone: security pack assembled and the governance memo written</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s38.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

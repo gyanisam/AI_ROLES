@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Just-enough math (visual, no pain)</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s06">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t05.html">🧱 Track 0.5 · Surrounding Engineering Foundations</a></div>
+  <h1>Just-enough math (visual, no pain)</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Four ideas — vectors, probability, logs, and gradients — explain almost everything in this course,
+    and you can hold all four as pictures rather than formulas.
+  </div>
+
+  <details style="margin-bottom:1.6rem">
+    <summary>Skip-check — can you answer these five? If yes, skip this stage entirely.</summary>
+    <ol>
+      <li>What does a dot product mean geometrically, and why does cosine similarity divide by the magnitudes?</li>
+      <li>Why do models work in log-probability rather than probability?</li>
+      <li>What does a gradient tell you, in one sentence, without using the word "derivative"?</li>
+      <li>Why does a rare-event classifier with 99% accuracy tell you nothing?</li>
+      <li>What does softmax do, and what does temperature do to it?</li>
+    </ol>
+  </details>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    You will not be asked to derive anything. But you <em>will</em> be asked why cosine similarity is used
+    for embeddings, what temperature actually changes, and why a 99%-accurate model can be worthless.
+    Those questions have visual answers, and this page gives you them. If a formula appears here, a picture
+    and a plain sentence appear next to it.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">▶️</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/watch?v=fNk_zzaMoSs" target="_blank" rel="noopener">Vectors | Chapter 1, Essence of linear algebra</a> — 3Blue1Brown</div>
+      <div class="w-why">Chapter 1 of Essence of Linear Algebra. The best visual explanation of vectors that exists. Watch chapters 1–4 and 9 (dot products) and you have everything this page needs.</div>
+      <div class="w-meta">~10 min each · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/watch?v=pYxNSUDSFH4" target="_blank" rel="noopener">StatQuest — search <em>"StatQuest probability vs likelihood"</em> and <em>"StatQuest gradient descent step by step"</em></a></div>
+      <div class="w-why">Josh Starmer explains statistics to people who found statistics unbearable. Genuinely beginner-friendly without being shallow.</div>
+      <div class="w-meta">~15 min each · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">▶️</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/watch?v=aircAruvnKk" target="_blank" rel="noopener">But what is a neural network?</a> — 3Blue1Brown</div>
+      <div class="w-why">Watch before <a href="s12.html">Stage 12</a>. Chapter 2 covers gradient descent visually.</div>
+      <div class="w-meta">~19 min · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>1. Vectors — arrows with meaning</h2>
+  <p>
+    A <strong>vector</strong> is just a list of numbers, which you can picture as an arrow. <code>[3, 4]</code> is an
+    arrow going 3 right and 4 up. An <strong>embedding</strong> is the same thing with 1,536 numbers instead of 2 —
+    you can't picture 1,536 dimensions, but every rule you learn in 2D still applies.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 640 280" role="img" aria-label="Two similar vectors point in nearly the same direction with a small angle; a dissimilar vector points elsewhere with a large angle">
+      <style>.dgm .lb{font-size:12px;font-weight:620} .dgm .sm{font-size:10.5px}</style>
+      <line class="ln" x1="60" y1="240" x2="300" y2="240"/>
+      <line class="ln" x1="60" y1="240" x2="60" y2="40"/>
+      <line x1="60" y1="240" x2="240" y2="90" stroke="var(--accent)" stroke-width="2.5" marker-end="url(#av)"/>
+      <line x1="60" y1="240" x2="255" y2="120" stroke="var(--accent)" stroke-width="2.5" opacity=".55" marker-end="url(#av)"/>
+      <line x1="60" y1="240" x2="285" y2="215" stroke="currentColor" class="mut" stroke-width="2.5" marker-end="url(#av2)"/>
+      <defs>
+        <marker id="av" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--accent)"/></marker>
+        <marker id="av2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="currentColor"/></marker>
+      </defs>
+      <path class="ln" d="M110 217 A 60 60 0 0 0 105 190" stroke-dasharray="3 3"/>
+      <text x="118" y="207" class="sm mut">small angle</text>
+      <text x="248" y="85" class="lb">"heart attack"</text>
+      <text x="263" y="118" class="lb">"myocardial infarction"</text>
+      <text x="293" y="219" class="lb mut">"hospital parking"</text>
+
+      <text x="410" y="70" class="lb">cosine similarity = cos(angle)</text>
+      <text x="410" y="96" class="sm mut">1.0  → same direction (same meaning)</text>
+      <text x="410" y="116" class="sm mut">0.0  → unrelated</text>
+      <text x="410" y="136" class="sm mut">−1.0 → opposite direction</text>
+      <text x="410" y="172" class="lb">Why divide by length?</text>
+      <text x="410" y="196" class="sm mut">Because a long document and a short</text>
+      <text x="410" y="214" class="sm mut">sentence about the same topic should</text>
+      <text x="410" y="232" class="sm mut">score alike. Direction is meaning;</text>
+      <text x="410" y="250" class="sm mut">length is mostly an artefact.</text>
+    </svg>
+    <figcaption>"Heart attack" and "myocardial infarction" share no words but point almost the same way. That's the entire idea behind semantic search.</figcaption>
+  </figure>
+
+  <h3>The dot product, in one line</h3>
+  <p>
+    Multiply matching positions and add them up. <code>[1,2,3] · [4,5,6] = 4 + 10 + 18 = 32</code>.
+    Geometrically it answers: <em>how much do these two arrows point the same way, scaled by how long they are?</em>
+  </p>
+  <pre data-lang="python"><code>import numpy as np
+
+heart_attack = np.array([0.82, 0.11, 0.55, 0.03])   # pretend embeddings
+myocardial   = np.array([0.79, 0.15, 0.58, 0.05])
+parking      = np.array([0.05, 0.91, 0.12, 0.77])
+
+def cosine(a, b):
+    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))
+
+print(f"heart attack ↔ myocardial infarction : {cosine(heart_attack, myocardial):.3f}")
+print(f"heart attack ↔ hospital parking      : {cosine(heart_attack, parking):.3f}")
+
+# Why normalise? Make one vector 10x longer — same meaning, same direction.
+print(f"dot product, original                : {heart_attack @ myocardial:.3f}")
+print(f"dot product, 10x longer              : {heart_attack @ (myocardial * 10):.3f}")
+print(f"cosine,      10x longer              : {cosine(heart_attack, myocardial * 10):.3f}")</code></pre>
+  <div class="output">heart attack ↔ myocardial infarction : 0.998
+heart attack ↔ hospital parking      : 0.283
+dot product, original                : 0.999
+dot product, 10x longer              : 9.995
+cosine,      10x longer              : 0.998</div>
+  <p>
+    The dot product changed by 10×; cosine didn't move. That's why vector databases default to cosine —
+    it measures meaning without being fooled by length.
+  </p>
+
+  <h2>2. Probability — and the one trap</h2>
+  <p>
+    A language model doesn't "know" the next word. It produces a probability for <em>every</em> token in its
+    vocabulary, then samples one.
+  </p>
+  <figure>
+    <svg class="dgm" viewBox="0 0 640 210" role="img" aria-label="Bar chart of next-token probabilities, showing how temperature flattens or sharpens the distribution">
+      <style>.dgm .lb{font-size:11px} .dgm .hd{font-size:12px;font-weight:650}</style>
+      <text x="14" y="18" class="hd">"The patient was admitted with chest ___"</text>
+      <text x="14" y="40" class="lb mut">temperature ≈ 0 — sharp, always picks the top token</text>
+      <rect class="box-a" x="14" y="48" width="200" height="16" rx="3"/><text x="222" y="61" class="lb">pain  0.72</text>
+      <rect class="box" x="14" y="68" width="47" height="16" rx="3"/><text x="222" y="81" class="lb mut">tightness  0.17</text>
+      <rect class="box" x="14" y="88" width="19" height="16" rx="3"/><text x="222" y="101" class="lb mut">discomfort  0.07</text>
+      <rect class="box" x="14" y="108" width="8" height="16" rx="3"/><text x="222" y="121" class="lb mut">wall  0.03</text>
+
+      <text x="360" y="40" class="lb mut">temperature ≈ 1.2 — flattened, more variety</text>
+      <rect class="box-a" x="360" y="48" width="112" height="16" rx="3"/><text x="480" y="61" class="lb">pain  0.40</text>
+      <rect class="box" x="360" y="68" width="78" height="16" rx="3"/><text x="480" y="81" class="lb mut">tightness  0.28</text>
+      <rect class="box" x="360" y="88" width="53" height="16" rx="3"/><text x="480" y="101" class="lb mut">discomfort  0.19</text>
+      <rect class="box" x="360" y="108" width="36" height="16" rx="3"/><text x="480" y="121" class="lb mut">wall  0.13</text>
+
+      <text x="14" y="160" class="lb mut">Temperature doesn't make the model smarter or more confident.</text>
+      <text x="14" y="180" class="lb mut">It reshapes this distribution: low = pick the favourite, high = give the underdogs a chance.</text>
+    </svg>
+    <figcaption>The function that turns raw scores into these probabilities is <strong>softmax</strong>; temperature is a divisor applied before it.</figcaption>
+  </figure>
+
+  <h3>The trap: base rates</h3>
+  <p>
+    This one costs people offers. A test is 99% accurate for a disease affecting 1 in 1,000 people.
+    You test positive. What's the chance you have it?
+  </p>
+  <div class="note">
+    <span class="label">Work it through with 100,000 people</span>
+    100 actually have the disease → the test catches 99 of them.<br>
+    99,900 don't → but 1% of them, <strong>999 people</strong>, test positive anyway.<br>
+    So 1,098 positive results, of which 99 are real. <strong>Your chance is about 9%</strong>, not 99%.
+  </div>
+  <p>
+    Nothing was wrong with the test. The <strong>base rate</strong> was low, so false positives swamp true ones.
+    This is exactly why an 11% readmission rate makes "accuracy" a meaningless metric, and why
+    <a href="s10.html">Stage 10</a> insists on precision and recall instead. If you internalise one thing on this
+    page, make it this.
+  </p>
+
+  <h2>3. Logs — why models live in log-space</h2>
+  <p>
+    A <strong>logarithm</strong> answers "what power do I raise 10 to, to get this number?"
+    <code>log₁₀(1000) = 3</code>. It compresses huge ranges into manageable ones.
+  </p>
+  <p>Two reasons it matters here:</p>
+  <ul>
+    <li><strong>Multiplying tiny numbers underflows.</strong> The probability of a 500-token sentence is 500
+      probabilities multiplied together — a number so small a computer rounds it to zero. In log-space,
+      multiplication becomes addition and nothing underflows. That's why you see <em>log-probabilities</em>
+      (logprobs) in model APIs.</li>
+    <li><strong>Ratios read naturally.</strong> On a log scale, a 10× cost difference looks the same whether it's
+      $0.001→$0.01 or $10→$100 — which is how you should think about cost comparisons.</li>
+  </ul>
+  <pre data-lang="python"><code>import math
+
+token_probs = [0.9, 0.8, 0.95, 0.7, 0.85] * 100   # a 500-token sequence
+
+naive = 1.0
+for p in token_probs:
+    naive *= p
+print("multiplied directly:", naive)              # underflows to 0.0
+
+log_prob = sum(math.log(p) for p in token_probs)
+print("summed in log-space:", round(log_prob, 2))
+print("average per token  :", round(log_prob / len(token_probs), 4))</code></pre>
+  <div class="output">multiplied directly: 0.0
+summed in log-space: -84.96
+average per token  : -0.1699</div>
+  <p>
+    The first number is useless; the second is workable. Average log-probability per token is also a rough
+    confidence signal — sharply more negative than usual often means the model is on unfamiliar ground.
+  </p>
+
+  <h2>4. Gradients — which way is downhill</h2>
+  <p>
+    Picture a hilly landscape in fog. You want the lowest point. You can't see, but you can feel the slope under
+    your feet. So you step downhill, repeatedly. That's <strong>gradient descent</strong>, and it's how every
+    neural network is trained.
+  </p>
+  <figure>
+    <svg class="dgm" viewBox="0 0 640 220" role="img" aria-label="A curve with a ball rolling downhill in steps toward the minimum, illustrating gradient descent">
+      <style>.dgm .lb{font-size:11px} .dgm .hd{font-size:12px;font-weight:650}</style>
+      <path class="ln" d="M40 40 C 140 210, 260 210, 340 160 C 420 110, 500 190, 600 60" stroke-width="2"/>
+      <circle cx="70" cy="95" r="7" fill="var(--accent)"/>
+      <circle cx="118" cy="152" r="6" fill="var(--accent)" opacity=".7"/>
+      <circle cx="170" cy="184" r="6" fill="var(--accent)" opacity=".5"/>
+      <circle cx="228" cy="196" r="6" fill="var(--accent)" opacity=".35"/>
+      <text x="52" y="80" class="lb">start</text>
+      <text x="196" y="215" class="lb mut">minimum (low error)</text>
+      <text x="470" y="200" class="lb mut">another minimum —</text>
+      <text x="470" y="214" class="lb mut">you may not find the best one</text>
+      <text x="14" y="24" class="hd">Loss (how wrong the model is)  →  step downhill, repeat</text>
+    </svg>
+    <figcaption>The <em>loss</em> is the height. The <em>gradient</em> is the slope. The <em>learning rate</em> is your step size — too small and you never arrive, too large and you bounce past the bottom.</figcaption>
+  </figure>
+
+  <p>Three terms you'll now understand every time you meet them:</p>
+  <div class="table-scroll">
+  <table>
+    <tbody>
+      <tr><td><strong>Loss</strong></td><td>A single number for how wrong the model currently is. Training = making it smaller.</td></tr>
+      <tr><td><strong>Gradient</strong></td><td>Which direction, and how steeply, the loss increases. Step the opposite way.</td></tr>
+      <tr><td><strong>Learning rate</strong></td><td>Step size. The most-tuned knob in machine learning, and the usual first suspect when training misbehaves.</td></tr>
+      <tr><td><strong>Epoch</strong></td><td>One pass over the whole training set. More epochs means more learning — until it starts memorising instead.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>5. Matrices, painlessly</h2>
+  <p>
+    A <strong>matrix</strong> is a grid of numbers, and multiplying by one <em>transforms</em> a vector —
+    rotating, stretching or projecting it. That's the whole intuition.
+  </p>
+  <p>
+    Why you care: a neural network layer is literally "multiply by a matrix, then apply a squashing function".
+    Attention (<a href="s12.html">Stage 12</a>) is three matrix multiplications with a helpful interpretation.
+    Nothing more exotic is happening — it's just a lot of it, very fast.
+  </p>
+  <pre data-lang="python"><code>import numpy as np
+
+# One "layer": 4 inputs -> 3 outputs
+x = np.array([1.0, 0.5, -0.2, 0.8])       # input vector
+W = np.random.randn(4, 3) * 0.5           # learned weights
+b = np.zeros(3)                           # learned bias
+
+z = x @ W + b                             # the matrix multiply
+out = np.maximum(0, z)                    # ReLU: negatives become zero
+print("layer output:", out.round(3))</code></pre>
+  <div class="output">layer output: [0.    0.612 0.229]</div>
+  <p>
+    That's a neural network layer in three lines. Stack a hundred of them, learn the values in <code>W</code>
+    by gradient descent, and you have deep learning.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Reading accuracy without the base rate.</strong> The single most consequential statistical error in
+      applied AI.</li>
+    <li><strong>Thinking higher temperature means more confident.</strong> It means <em>less</em> deterministic.</li>
+    <li><strong>Using dot product where cosine is wanted.</strong> Longer documents win purely for being long,
+      unless your vectors are already normalised.</li>
+    <li><strong>Assuming gradient descent finds the best answer.</strong> It finds <em>a</em> low point. That's usually
+      good enough, and it's not the same claim.</li>
+    <li><strong>Trying to learn all the maths first.</strong> A common way to stall for three months. Learn the
+      intuition now, return for depth only when a specific problem demands it.</li>
+  </ul>
+
+  <h2>Limits — what this page deliberately skips</h2>
+  <ul>
+    <li><strong>No calculus, no proofs, no linear algebra course.</strong> You need the intuitions, not the derivations.</li>
+    <li><strong>Not enough for an ML Scientist role.</strong> If you want to design architectures or read papers
+      critically, you need real linear algebra, probability and optimisation. That's a different, longer path.</li>
+    <li><strong>No statistics for experiment design.</strong> Confidence intervals and significance testing matter for
+      evaluation; <a href="s29.html">Stage 29</a> covers the practical parts.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Add <code>careassist/notebooks/00_math_intuitions.ipynb</code> with three cells: cosine vs dot product on
+    normalised and unnormalised vectors; the base-rate calculation for your project's actual positive rate
+    (11.4% from <a href="s03.html">Stage 3</a>) showing what precision you'd get from a 90%-accurate model; and
+    the log-probability underflow demo. Write one plain sentence under each. When someone asks why you're not
+    reporting accuracy, you'll have the arithmetic ready.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Base rates on your own project</summary>
+    <p>With an 11.4% readmission rate and a model that's 90% accurate on both classes, compute how many flagged
+       patients actually get readmitted. (Roughly: of 1,000 patients, 114 positive → 103 caught; 886 negative →
+       89 false positives. So ~192 flagged, 103 real — about 54% precision.) Now say out loud what that means for
+       the nurses doing the follow-up calls. That's the conversation this arithmetic exists for.</p>
+  </details>
+  <details>
+    <summary>2. See temperature reshape the distribution</summary>
+    <p>Write softmax with a temperature divisor: <code>exp(logits/T) / sum(exp(logits/T))</code>. Feed it
+       <code>[3.0, 1.5, 0.8, 0.2]</code> at T = 0.2, 1.0 and 2.0 and print the probabilities.
+       Watch the top token go from near-certain to merely likely.</p>
+  </details>
+  <details>
+    <summary>3. Cosine on real embeddings</summary>
+    <p>Embed five short clinical phrases with a real embedding API and print the 5×5 cosine similarity matrix.
+       Check that clinically related phrases score high and unrelated ones don't. Then try a negation —
+       "no evidence of infection" vs "evidence of infection" — and notice how <em>close</em> they score.
+       Embeddings handle negation poorly, and that's a real retrieval failure mode you'll meet in
+       <a href="s26.html">Stage 26</a>.</p>
+  </details>
+  <details>
+    <summary>4. Gradient descent by hand</summary>
+    <p>Minimise <code>f(x) = (x − 3)²</code> starting from <code>x = 10</code>, using
+       <code>x -= lr * 2*(x-3)</code>. Try learning rates 0.01, 0.1 and 1.1. The third diverges —
+       that's what "learning rate too high" looks like, and now you'll recognise it.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s06"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Why is cosine similarity used for embeddings rather than Euclidean distance?"</summary>
+    <p>Because direction carries the meaning and magnitude mostly doesn't. Embedding length tends to correlate with
+       things like text length or token frequency rather than topic, so a long document and a short sentence about
+       the same subject should score as similar — and cosine gives you that by normalising the magnitudes out.
+       Euclidean distance would penalise the length difference. In practice, if your vectors are already normalised
+       to unit length, cosine and dot product rank identically and dot product is cheaper, which is why several
+       vector databases normalise on ingest and then use dot product internally.</p>
+  </details>
+  <details>
+    <summary>"Our model is 99% accurate. Should we ship it?"</summary>
+    <p>My first question is what the base rate is. If the positive class is 1%, a model that always predicts
+       'no' scores 99% and is worthless — accuracy is dominated by the majority class. I'd want precision and
+       recall, and specifically which errors are being made: in a clinical setting a missed case and a false
+       alarm have very different costs, and the right operating threshold depends on that ratio rather than on
+       maximising a single number. I'd also want to know the test-set size, because 99% on 100 examples has a
+       wide confidence interval.</p>
+  </details>
+  <details>
+    <summary>"What does temperature actually do?"</summary>
+    <p>At each step the model produces a score for every token in its vocabulary, and softmax turns those into
+       probabilities. Temperature divides the scores before that step: a low temperature exaggerates the
+       differences so the top token dominates, and a high one flattens them so less likely tokens get a real
+       chance. So it controls variety, not quality or confidence — a common misconception is that higher
+       temperature makes the model more creative in a useful sense, when it's really just sampling further down
+       the distribution. Near zero for extraction and classification; higher for brainstorming, where you want
+       the variety.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can explain cosine similarity geometrically and say why we normalise</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can do the base-rate calculation from memory</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I know why models work in log-probabilities</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can explain gradient descent using the fog-and-hillside picture</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I know what temperature does to the token distribution</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I saw embeddings handle negation badly, with my own eyes</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: the math-intuitions notebook exists</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s06.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

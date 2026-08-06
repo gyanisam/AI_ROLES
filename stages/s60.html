@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Governing the AI lifecycle</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s60">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t8.html">🧑‍💼 Track 8 · AI Leadership &amp; Program Management</a></div>
+  <h1>Governing the AI lifecycle</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    An AI initiative has eight phases rather than the SDLC's five, the order is different in one crucial place, and
+    the last phase never ends — so a software gate model applied unmodified fires at the wrong times and never asks
+    for the evidence that matters.
+  </div>
+
+  <div class="note">
+    <span class="label">Where this sits</span>
+    <a href="s59.html">Stage 59</a> named this as gap 1. <a href="s58.html">Stage 58</a> is the same lifecycle from
+    the <em>builder's</em> seat, in runnable code — worth doing, because governing a process you've never executed
+    is how you end up asking for artefacts nobody can produce. <a href="../ai-lifecycle.html">The lifecycle reference</a> is the full lookup version and <a href="../ai-pm-playbook.html">the playbook</a> has the interview answers. <a href="s43.html">Stage 43</a> covers portfolio
+    mechanics across many initiatives; this stage is one initiative, end to end.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    This is the part of the job that is unambiguously yours. Engineers will own the modelling, the architects will
+    own the design — but nobody else in the room is accountable for whether the thing progresses on evidence rather
+    than on optimism. If you run it as a software programme, four specific things go wrong, and all four are
+    expensive:
+  </p>
+  <ul>
+    <li>Data feasibility gets assessed after the design is committed, so the design has to be redone or the project
+      quietly proceeds on data that can't support it.</li>
+    <li>The gate asks "did the tests pass?" — a question an AI system can't meaningfully answer — instead of "what
+      does it score against what baseline, and where does it fail?"</li>
+    <li>The POC-to-production step is treated as hardening, when it is commonly the largest single phase — on the
+      order of a quarter to two-fifths of total effort, against the 20% a plan typically allows it.</li>
+    <li>The programme closes at go-live, and nobody funds the monitoring that would catch the system degrading six
+      months later.</li>
+  </ul>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://ml-ops.org/content/end-to-end-ml-workflow" target="_blank" rel="noopener">The end-to-end ML workflow</a></div>
+      <div class="w-why">The clearest free walkthrough of the phases. Read it for the sequence, and notice how much of it is data work — that proportion is the whole reason the gate model has to change.</div>
+      <div class="w-meta">~35 min · reading</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://en.wikipedia.org/wiki/Cross-industry_standard_process_for_data_mining" target="_blank" rel="noopener">Search: <em>"CRISP-DM"</em> and <em>"CRISP-DM limitations"</em></a></div>
+      <div class="w-why">The 1999 process model that still underpins most enterprise data-science governance. Learn it because you'll meet it, and read the critiques because its weaknesses — no deployment phase worth the name, no monitoring — are exactly where enterprise AI governance still fails.</div>
+      <div class="w-meta">~30 min · reading</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://developers.google.com/machine-learning/guides/rules-of-ml" target="_blank" rel="noopener">Google — Rules of Machine Learning</a></div>
+      <div class="w-why">43 rules from people who ran this at scale. Rules 1–10 are directly about sequencing and are worth reading as governance advice even though they're written for engineers. Rule 1 in particular is a gate criterion in disguise.</div>
+      <div class="w-meta">~50 min · reading</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://proceedings.neurips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html" target="_blank" rel="noopener">Search: <em>"hidden technical debt in machine learning systems"</em></a></div>
+      <div class="w-why">A widely-cited paper with a memorable finding: the model is a small box in a large diagram of everything else. Watch a summary — it will change how you scope AI work, permanently.</div>
+      <div class="w-meta">~25 min · paper summary</div>
+    </div></li>
+  </ul>
+
+  <h2>The eight phases</h2>
+  <p>
+    Named as a governor would name them, with the gate that closes each. The colour tells you which are cheap to
+    get wrong and which are expensive.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 470" role="img" aria-label="Eight lifecycle phases from framing through data feasibility, data preparation, baseline, build, evaluation, production transition and monitoring, with the gate that closes each and a loop from monitoring back to earlier phases showing the lifecycle never terminates">
+      <defs>
+        <marker id="a60" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:11px;font-weight:665} .dgm .s{font-size:9.5px}
+        .dgm .tag{font-size:9.2px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="18" class="tag mut">phase</text>
+      <text x="250" y="18" class="tag mut">the gate question</text>
+      <text x="606" y="18" class="tag mut">kill here?</text>
+
+      <rect class="box" x="16" y="28" width="216" height="34" rx="6"/>
+      <text x="28" y="43" class="h">1 · Frame the decision</text>
+      <text x="28" y="56" class="s mut">what changes if this works?</text>
+      <text x="250" y="48" class="s">Is there a decision this changes, and a baseline to beat?</text>
+      <text x="606" y="48" class="s" fill="var(--ok)">cheapest kill</text>
+
+      <rect class="box-a" x="16" y="68" width="216" height="34" rx="6"/>
+      <text x="28" y="83" class="h">2 · Data feasibility</text>
+      <text x="28" y="96" class="s mut">does the signal exist at all?</text>
+      <text x="250" y="88" class="s">Can we access it, is it labelled, is the answer even in there?</text>
+      <text x="606" y="88" class="s" fill="var(--ok)">cheap — do it here</text>
+
+      <rect class="box" x="16" y="108" width="216" height="34" rx="6"/>
+      <text x="28" y="123" class="h">3 · Data preparation</text>
+      <text x="28" y="136" class="s mut">~20–40% of total effort</text>
+      <text x="250" y="128" class="s">Is it clean, split correctly, and free of leakage?</text>
+      <text x="606" y="128" class="s mut">rarely</text>
+
+      <rect class="box-a" x="16" y="148" width="216" height="34" rx="6"/>
+      <text x="28" y="163" class="h">4 · Baseline</text>
+      <text x="28" y="176" class="s mut">the rule, or always-no</text>
+      <text x="250" y="168" class="s">What does the dumbest approach score? Is that already enough?</text>
+      <text x="606" y="168" class="s" fill="var(--ok)">often ends here</text>
+
+      <rect class="box" x="16" y="188" width="216" height="34" rx="6"/>
+      <text x="28" y="203" class="h">5 · Build &amp; iterate</text>
+      <text x="28" y="216" class="s mut">the part everyone pictures</text>
+      <text x="250" y="208" class="s">Does it beat the baseline by enough to change the decision?</text>
+      <text x="606" y="208" class="s mut">yes, on margin</text>
+
+      <rect class="box-a" x="16" y="228" width="216" height="34" rx="6"/>
+      <text x="28" y="243" class="h">6 · Evaluate</text>
+      <text x="28" y="256" class="s mut">against a golden set</text>
+      <text x="250" y="248" class="s">Which categories fail, and is any failure unacceptable?</text>
+      <text x="606" y="248" class="s mut">yes</text>
+
+      <rect class="box" x="16" y="268" width="216" height="34" rx="6" stroke="var(--warn)"/>
+      <text x="28" y="283" class="h">7 · Production transition</text>
+      <text x="28" y="296" class="s" fill="var(--warn)">~25–40%, planned as 20%</text>
+      <text x="250" y="288" class="s">Who operates it, what's the rollback, what's the cost per request?</text>
+      <text x="606" y="288" class="s" fill="var(--bad)">expensive kill</text>
+
+      <rect class="box-a" x="16" y="308" width="216" height="34" rx="6" stroke="var(--ok)"/>
+      <text x="28" y="323" class="h">8 · Monitor &amp; review</text>
+      <text x="28" y="336" class="s" fill="var(--ok)">never terminates</text>
+      <text x="250" y="328" class="s">Has it drifted, and when was it last actually re-evaluated?</text>
+      <text x="606" y="328" class="s mut">decommission</text>
+
+      <g class="ln">
+        <path d="M124 62 V68" marker-end="url(#a60)"/><path d="M124 102 V108" marker-end="url(#a60)"/>
+        <path d="M124 142 V148" marker-end="url(#a60)"/><path d="M124 182 V188" marker-end="url(#a60)"/>
+        <path d="M124 222 V228" marker-end="url(#a60)"/><path d="M124 262 V268" marker-end="url(#a60)"/>
+        <path d="M124 302 V308" marker-end="url(#a60)"/>
+      </g>
+
+      <path class="ln" d="M232 331 H240 V111 H232" stroke-dasharray="4 3" marker-end="url(#a60)"/>
+
+      <rect class="box" x="16" y="366" width="730" height="92" rx="9" stroke="var(--bad)"/>
+      <text x="32" y="388" class="tag" fill="var(--bad)">the two differences that break a software gate model</text>
+      <text x="32" y="410" class="s"><tspan class="h">Phase 2 comes before design.</tspan> In software you build to a spec. Here the data decides what is possible,</text>
+      <text x="32" y="426" class="s">so a design committed before data feasibility is a design that may be undeliverable at any effort.</text>
+      <text x="32" y="446" class="s"><tspan class="h">Phase 8 has no end.</tspan> "Done" is a state software reaches and an AI system doesn't. Fund it as delivery.</text>
+    </svg>
+    <figcaption>
+      Three of the eight gates are cheap places to stop, and the cheapest is the first. Most of the value of
+      governing this well is in <strong>killing things at phases 1, 2 and 4</strong> rather than at phase 7, where
+      the money has already gone. The dashed line on the left is the loop that makes this a cycle rather than a
+      sequence: <strong>drift at phase 8 sends you back to phase 3</strong>, with no code change and no error to
+      tell you it happened.
+    </figcaption>
+  </figure>
+
+  <h2>Where the software gate model actually breaks</h2>
+
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Your existing gate</th><th>Why it misfires on AI</th><th>Replace it with</th></tr>
+    </thead>
+    <tbody>
+      <tr class="hl">
+        <td><strong>Requirements signed off, then design</strong></td>
+        <td>The data determines what's achievable. Requirements written without data feasibility can be impossible at any budget, and you won't find out for a quarter.</td>
+        <td>A <strong>data feasibility gate before design</strong>, with a written answer to "is the answer present in the data at all?"</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>"Tests pass" as the quality gate</strong></td>
+        <td>There's no pass/fail. The system is right 87% of the time and the interesting question is which 13%.</td>
+        <td>Probabilistic acceptance criteria against a named golden set, <strong>plus a per-category breakdown</strong> — the average is not the gate.</td>
+      </tr>
+      <tr>
+        <td><strong>UAT sign-off by the business</strong></td>
+        <td>Users can't assess a probabilistic system from a demo. A good demo and a 60% real-world hit rate look identical for the first twenty minutes.</td>
+        <td>A <strong>shadow-mode period</strong> — the system runs on real traffic, its output recorded and compared, nothing acted on (<a href="s52.html">Stage 52</a>).</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>Go-live closes the programme</strong></td>
+        <td>Performance decays with no code change. The failure is silent and there's no error in a log to catch it.</td>
+        <td>A <strong>monitoring and review obligation with an owner and a cadence</strong>, funded as delivery. No owner means no gate.</td>
+      </tr>
+      <tr>
+        <td><strong>Change control on code</strong></td>
+        <td>Behaviour changes when the prompt changes, when the model version changes under you, or when the data shifts — none of which are code commits.</td>
+        <td>Version the <strong>prompt, model id, data snapshot and eval result together</strong>, and treat a vendor model update as a change requiring re-evaluation.</td>
+      </tr>
+      <tr>
+        <td><strong>Fixed scope, estimate, deliver</strong></td>
+        <td>You can't estimate a phase whose output is "we discovered the signal isn't there".</td>
+        <td>Fund phases 1–4 as a <strong>time-boxed option</strong> with an explicit right to stop, not as a commitment to deliver.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note key">
+    <span class="label">The single most valuable change you can make</span>
+    Move data feasibility before design and give it the right to kill the initiative. In a typical enterprise
+    portfolio this alone prevents more waste than every other governance change combined, because the most common
+    expensive AI failure is not a bad model — it's six months of design and build on data that never contained the
+    answer.
+  </div>
+
+  <h2>What to require at each gate</h2>
+  <p>
+    A gate without a required artefact is a meeting. These are deliberately small — one page each, none of them
+    needing you to be technical.
+  </p>
+
+<pre><code>GATE 1 · Framing            → one page: the decision this changes, who makes
+                              it today, what they'd do differently, and the
+                              current baseline number. If the baseline is
+                              unknown, that IS the gate 1 deliverable.
+
+GATE 2 · Data feasibility   → the readiness assessment (Stage 61): access
+                              confirmed, six quality dimensions scored,
+                              answerability checked, owners named for each
+                              gap. Verdict: go / go-with-remediation / no.
+
+GATE 3 · Data prepared      → the split strategy, in writing, and why it is
+                              grouped or time-based if the data is. Plus the
+                              leakage check. This is one paragraph that
+                              routinely saves a quarter.
+
+GATE 4 · Baseline           → the dumbest-approach score. Two lines. If the
+                              baseline is already good enough, stop and say
+                              so — this is a success, not a failure.
+
+GATE 5 · Model beats it     → the margin over baseline, and whether that
+                              margin changes the decision from gate 1.
+                              "Better" is not the criterion; "better enough
+                              to act differently" is.
+
+GATE 6 · Evaluated          → results per category on a named golden set,
+                              the failure catalogue, and the threshold with
+                              the cost reasoning behind it. Plus: who owns
+                              the golden set going forward.
+
+GATE 7 · Production ready   → named operator, rollback procedure, cost per
+                              request at expected volume, guardrail
+                              behaviour, and the shadow-mode comparison.
+
+GATE 8 · Live review        → recurring. Drift indicators, cost actual vs
+                              forecast, the date of the last real
+                              re-evaluation, and adoption. Empty
+                              "last evaluated" is the finding.
+</code></pre>
+
+  <h2>Kill criteria — written at gate 1, not discovered at gate 7</h2>
+  <p>
+    The reason to write these before anyone is invested: after six months the conversation is about sunk cost and
+    reputations, and the honest answer becomes unsayable. Four that generalise:
+  </p>
+  <ol>
+    <li><strong>Data readiness fails with no owner or no date for remediation.</strong> This is not a modelling
+      problem and no model will fix it. The most common real cause of a stalled AI programme.</li>
+    <li><strong>The model can't beat the baseline by a margin that changes the decision.</strong> Better than
+      nothing but not better than the current rule is a maintenance liability with a story attached.</li>
+    <li><strong>The unit economics don't close</strong> — cost per resolved case exceeds the value of resolving it,
+      after caching and routing have already been applied (<a href="s17.html">Stage 17</a>).</li>
+    <li><strong>Adoption fails in the pilot.</strong> The intended users don't use it. This is a kill signal even
+      when every technical number is good, and it's the one people argue with hardest.</li>
+  </ol>
+
+  <div class="note tip">
+    <span class="label">The question that reveals whether governance is real</span>
+    In an interview, ask: "when did you last stop an AI initiative, and at which gate?" A portfolio that has never
+    killed anything either has extraordinary luck or gates without teeth. Asked of your own portfolio, it's the
+    fastest health check there is.
+  </div>
+
+  <h2>Worked example — the same initiative, both ways</h2>
+  <p>
+    A real and very common shape: "let's use AI to prioritise our prior-authorisation queue."
+  </p>
+
+<pre><code>RUN AS A SOFTWARE PROGRAMME
+  Q1  Requirements workshop, solution design signed off, vendor selected
+  Q2  Build. Data access request raised in week 3, granted in week 11.
+      Discovered: the outcome field is only populated after manual review,
+      so the label is the thing being predicted. No usable label.
+  Q3  Re-scope to a "recommendation" with no measurable outcome.
+      Demo goes well. UAT signed off on 12 hand-picked cases.
+  Q4  Go-live. No baseline was ever established, so nobody can say whether
+      the queue got better. Programme closes. Six months later usage is 8%
+      and nobody owns the question of why.
+  Spent: ~4 quarters. Learned: nothing that transfers.
+
+RUN AS AN AI PROGRAMME
+  Wk 1–2   GATE 1. What decision changes? A reviewer's queue order. Current
+           baseline: FIFO, and 22% of cases are urgent-but-late. Now we have
+           a number to beat and a definition of better.
+  Wk 3–6   GATE 2, funded as a time-boxed option. Data access takes four
+           weeks — the same four weeks, but they're on the critical path by
+           design rather than by surprise. Finding: the label leaks.
+           Decision at the gate: pivot to predicting from pre-review fields
+           only, accepting a weaker signal, OR stop.
+  Wk 7–8   GATE 4. Baseline: a three-rule heuristic on age and case type
+           already catches 71% of urgent-but-late cases. This is the moment
+           the initiative changes character — the bar is now 71%, not zero.
+  Wk 9–14  GATE 5/6. Model reaches 84% at acceptable precision. Margin over
+           the rule is real. Per-category: performs worst on the rarest and
+           highest-risk case type. Catalogued, threshold set on cost.
+  Wk 15–22 GATE 7. Shadow mode for three weeks against live traffic, then a
+           canary. Cost per request known. Rollback: revert to the heuristic,
+           which is retained deliberately for exactly this reason.
+  Ongoing  GATE 8. Monthly review, owner named, re-evaluation quarterly.
+  Spent: ~2 quarters to production. Two legitimate stop points passed
+  deliberately rather than missed.
+</code></pre>
+
+  <p>
+    Note what the second version's advantage actually is. It isn't speed for its own sake — it's that
+    <strong>the bad news arrives in week 6 instead of month 9</strong>, and that a plausible outcome ("the rule is
+    good enough, we're done") is available as a success rather than an embarrassment.
+  </p>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Applying the SDLC gate model unmodified.</strong> The gates fire at the wrong times, and the
+      evidence that would have stopped the initiative early is never requested.</li>
+    <li><strong>Treating POC-to-production as hardening.</strong> It's usually the largest single phase —
+      permissions, monitoring, cost, operability, rollback. Estimating it as 20% is why AI programmes have a
+      reputation for late surprises.</li>
+    <li><strong>No baseline at gate 1.</strong> Then no subsequent number means anything, and the programme cannot
+      be shown to have succeeded or failed. Depressingly common.</li>
+    <li><strong>Closing the programme at go-live.</strong> Monitoring is unfunded, drift is uncaught, and the
+      failure is silent — no alert fires when a model gets quietly worse.</li>
+    <li><strong>Accepting an average as the gate 6 evidence.</strong> The average hides the category that matters.
+      Always require the breakdown.</li>
+    <li><strong>Writing kill criteria after the investment.</strong> By then they're unsayable. Gate 1 or never.</li>
+    <li><strong>Signing off on a demo.</strong> A demo is a hand-picked sample and tells you almost nothing about
+      real distribution performance. Shadow mode is the honest version.</li>
+    <li><strong>Treating a vendor model update as a non-event.</strong> The behaviour of your system just changed
+      without a commit. It needs re-evaluation like any other change.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Eight gates is too many for small work.</strong> A two-week prompt-engineering improvement doesn't
+      need this. Collapse to three — framing, evaluation, production — and scale ceremony to risk, or governance
+      becomes a tax people route around.</li>
+    <li><strong>This is the supervised-learning shape.</strong> A pure LLM or RAG initiative has no training phase;
+      phases 3–5 become prompt and retrieval iteration. The sequence and the gate questions survive, but don't
+      demand a training artefact that doesn't exist — it's the fastest way to look like you're following a template
+      rather than thinking.</li>
+    <li><strong>Gates create latency.</strong> Every gate is a wait for a meeting. For genuinely exploratory work,
+      the honest structure is a small standing budget with no gates and a hard time box.</li>
+    <li><strong>Governance doesn't create capability.</strong> A perfectly governed portfolio of poorly built
+      systems is still a poor portfolio. The gates raise the floor and never the ceiling.</li>
+    <li><strong>The phase proportions vary hugely.</strong> The ranges here come from the general pattern that data
+      work and production integration dominate applied ML effort while modelling is a small slice. They are a prompt
+      to ask "why is your estimate different?", not a planning constant — and they do not sum tidily to 100%, because
+      they are independent ranges rather than a decomposition. <a href="../ai-lifecycle.html">The lifecycle
+      reference</a> has the per-phase table.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Take your organisation's existing gate model and mark, gate by gate, where it breaks on AI work using the
+      table above. Produce the modified version — this is a genuinely portable artefact.</li>
+    <li>Write the eight gate deliverables for the CareAssist capstone, or for a real initiative. One page each,
+      maximum.</li>
+    <li>Write its four kill criteria, with the specific numeric trigger for each. Vague criteria are not criteria.</li>
+    <li>Run the "when did we last stop something?" check across whatever AI work you can see, and write down what
+      the answer tells you.</li>
+    <li>Draft the gate 8 review agenda — the recurring one. Include the four items nobody will bring unless you ask
+      for them: drift, cost actual vs forecast, date of last real re-evaluation, and adoption.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      Why does data feasibility have to come before design, when in software the equivalent work comes after?
+      <details><summary>Answer</summary>
+        <p>Because in software you build to a specification — the requirement determines the design, and the data
+        model is something you create to serve it. In AI the causality reverses: the data determines what is
+        achievable, and no amount of design or effort creates signal that isn't there. So a design committed before
+        feasibility can be undeliverable at any budget, and you typically find out one to two quarters later, after
+        the expensive commitments are made. Concretely, gate 2 asks: can we actually access it, is it labelled, and
+        is the answer present in the data at all? That last question — answerability — is the one people skip, and
+        it's the one that ends projects.</p>
+      </details>
+    </li>
+    <li>
+      Your quality gate currently says "all tests pass". What replaces it, and why can't it be a single number?
+      <details><summary>Answer</summary>
+        <p>It becomes probabilistic acceptance criteria against a named golden set — something like "≥90% precision
+        at ≥60% recall on the 200-case set, no category below 70%, failure modes catalogued". It can't be a single
+        number because the average hides the distribution: a system averaging 94% can be at zero on one category,
+        and if that's the high-risk category then the average is reporting a dangerous system as a working one. So
+        the gate evidence is the per-category breakdown plus a catalogue of how it fails, not a headline figure.
+        The other half is the threshold: whatever cut-off turns a score into a decision has to be justified by the
+        relative cost of a false positive versus a false negative, and 0.5 is a default rather than an answer.</p>
+      </details>
+    </li>
+    <li>
+      At gate 4 the three-rule heuristic already catches 71% of the cases you care about. What's the right response?
+      <details><summary>Answer</summary>
+        <p>Treat it as a success and re-set the bar. The heuristic becomes the thing to beat, and the question at
+        gate 5 is no longer "does the model work" but "does the model beat 71% by enough to justify its build cost,
+        its inference cost, and the operational burden of owning a model?" Often it doesn't, and shipping the
+        heuristic is the correct outcome — cheaper, explainable, and it doesn't drift. This is also the honest place
+        to note that keeping the heuristic has a second value: it's the rollback path at gate 7. The failure mode is
+        treating "we didn't need AI" as an embarrassment, because then nobody ever reports it and the organisation
+        builds models it doesn't need.</p>
+      </details>
+    </li>
+    <li>
+      Why is closing the programme at go-live worse for AI than for software?
+      <details><summary>Answer</summary>
+        <p>Because an AI system's performance degrades without anyone changing anything, and it does so silently.
+        The data distribution shifts, user behaviour adapts, the upstream source changes format, or the vendor
+        updates the model underneath you — and none of those raise an error. A web service that breaks throws 500s;
+        a model that has become 15% worse returns confident output at the same rate as before. So the monitoring and
+        re-evaluation obligation has to be funded as delivery, with a named owner and a cadence, or it doesn't
+        happen. The gate 8 tell is the "last evaluated" field being blank on something that's been live for a year.</p>
+      </details>
+    </li>
+    <li>
+      A stakeholder wants to skip shadow mode because the demo went well and the users signed off. What do you say?
+      <details><summary>Answer</summary>
+        <p>That a demo and UAT can't distinguish a good system from a mediocre one, because both look right on a
+        hand-picked sample — the failure isn't visible in twenty minutes, it's visible in the tail of the real
+        distribution. Shadow mode costs a few weeks, changes nothing for users because nothing is acted on, and
+        answers the only question that matters: how does it perform on real traffic rather than on the cases we
+        chose? I'd also point out the asymmetry — if it's good, we've lost three weeks; if it's bad, we've avoided
+        deploying a system that quietly makes worse decisions than the process it replaced, in a category we
+        wouldn't have thought to check. If the pressure is real I'd offer the smaller version: a canary on a few
+        percent of traffic with an automatic rollback, rather than nothing.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s60"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Walk me through how you'd govern an AI initiative from idea to production."</summary>
+    <p>Eight phases, and I'd call out the two places it differs from a software programme. Framing first — what
+    decision does this change, and what's the current baseline, because without a baseline no later number means
+    anything. Then data feasibility <em>before</em> design, funded as a time-boxed option with the right to stop:
+    can we access it, is it labelled, is the answer even in there. That ordering is the single most valuable change,
+    because the most expensive common failure is quarters of build on data that never contained the answer. Then
+    preparation with the split strategy written down, then a deliberate dumb baseline — and if the baseline is good
+    enough we stop and call that a success. Then build, then evaluation against a named golden set with a
+    per-category breakdown, never an average. Then production transition, which I'd scope as the majority of the
+    work rather than as hardening, with shadow mode before anyone acts on the output. And then the phase that
+    doesn't end: monitoring, with an owner and a cadence, funded as delivery — because an AI system degrades
+    silently and nothing throws an error when it does.</p>
+  </details>
+  <details>
+    <summary>"Where do most AI initiatives fail, in your experience of governing them?"</summary>
+    <p>Not in modelling. Three places. First, data — access takes longer than anyone plans for, and then the label
+    turns out to leak or the answer isn't in the data at all. That's why I want feasibility before design with the
+    right to kill. Second, the absence of a baseline: without one, nobody can say whether the thing worked, so it
+    neither gets killed nor gets celebrated, and it just persists. Third, the POC-to-production gap, which is
+    usually most of the work and routinely estimated at a fraction of it — permissions, monitoring, cost,
+    operability, rollback. There's a fourth I'd add that's less discussed: adoption. Every technical number can be
+    good and the intended users still don't use it, and unless someone has made adoption an explicit gate with a
+    kill trigger, that discovery gets deferred indefinitely.</p>
+  </details>
+  <details>
+    <summary>"How do you decide how much governance an AI initiative needs?"</summary>
+    <p>Scale it to risk and to reversibility, because governance that's disproportionate gets routed around, and
+    then you have less control than if you'd asked for less. My rule is that the full eight gates apply when the
+    output affects a person's care, money or rights, or when it's hard to reverse. A two-week prompt improvement to
+    an internal summarisation tool collapses to three: framing, evaluation, production. What I would not scale away
+    at any size is the baseline and the per-category evaluation — those are cheap and they're the difference between
+    knowing and believing. And the kill criteria get written at gate 1 regardless of size, because the point of
+    writing them early is that afterwards they become unsayable.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name the eight phases and the gate question for each</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can explain why data feasibility precedes design, in causal terms</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I know the four places a software gate model misfires on AI work</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I require a per-category breakdown, never an average, as gate evidence</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I've written four kill criteria with numeric triggers, at gate 1</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I treat "the baseline was good enough" as a success I'd report</span></li>
+    <li><input type="checkbox" data-check="c7"><span>My gate 8 is recurring, owned, and funded as delivery</span></li>
+    <li><input type="checkbox" data-check="c8"><span>I can scale this down to three gates without losing the baseline or the breakdown</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s60.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Engineering Manager — role kit — AI-ready</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root="..">
+<div class="page wide">
+  <div class="kicker">Role kit</div>
+  <h1>🧑‍💼 AI Engineering Manager</h1>
+  <p class="lede">You don't have to be the best engineer in the room — you have to be un-bluffable, and those are different skills with different price tags. This kit is for experienced engineering managers taking on AI teams: the technical bar to hold, how to hire when everyone's CV says "GenAI", how to run a portfolio where killing projects is normal, and the budget conversation where inference cost is a line item that moves weekly.</p>
+
+  <h2>Your route</h2>
+  <p>Your ordered track flow lives on the <a href="../index.html#role=engineering-manager">home page</a> and follows you in the progress dashboard. This kit adds the material the tracks don't carry: curated external learning, practical scenarios, and interview preparation.</p>
+  <div id="flowMini"></div>
+
+  <h2>Best learning materials</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/watch?v=zjkBMFhNj_g" target="_blank" rel="noopener">Intro to Large Language Models — Andrej Karpathy</a></div>
+      <div class="w-why">The baseline mental model. If your team explains a failure and you can't place it in this picture, you're bluffable — this hour is the cheapest fix available.</div>
+      <div class="w-meta">~60 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.oreilly.com/library/view/ai-engineering/9781098166298/" target="_blank" rel="noopener">AI Engineering — Chip Huyen</a></div>
+      <div class="w-why">The book to actually read cover to cover for this role. It's the shared vocabulary of the people you'll manage, and the evaluation and inference-optimisation chapters are your review checklist and your budget model respectively.</div>
+      <div class="w-meta">book · O'Reilly</div>
+    </div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building Effective Agents — Anthropic</a></div>
+      <div class="w-why">Your design-review north star: workflows before agents, simplest pattern that works. When a team proposes a multi-agent system, this is the document you review it against.</div>
+      <div class="w-meta">~30 min · Anthropic</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.manning.com/books/the-manager-s-path" target="_blank" rel="noopener">The Manager's Path — Camille Fournier</a> (or your preferred EM canon)</div>
+      <div class="w-why">Deliberately non-AI: the management fundamentals don't change, and the most common failure of new AI EMs is neglecting them while chasing technical novelty. If you've read it, skim the debugging-teams chapters again with your new team in mind.</div>
+      <div class="w-meta">book · O'Reilly/Manning editions vary</div>
+    </div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning" target="_blank" rel="noopener">Google Cloud — MLOps maturity levels</a></div>
+      <div class="w-why">You'll be asked "what's your team's MLOps maturity and what's the plan" in interviews and in the job. This is the reference model everyone quotes, so know it and have opinions about where it's overkill.</div>
+      <div class="w-meta">~40 min · Google Cloud docs</div>
+    </div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://huyenchip.com/blog/" target="_blank" rel="noopener">Chip Huyen's blog</a> &amp; <a href="https://www.interconnects.ai/" target="_blank" rel="noopener">Interconnects</a></div>
+      <div class="w-why">How to stay current without pretending to read papers: one practitioner-level source, one research-summary source, ~an hour a week. Your credibility decays monthly in this field; this is the maintenance budget.</div>
+      <div class="w-meta">~1 hr/week · blogs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=llm+observability+evaluation+production+engineering+talk" target="_blank" rel="noopener">Search: LLM evaluation &amp; observability in production (conference talks)</a></div>
+      <div class="w-why">Watch two or three engineering-conference talks on running LLM systems in production. You're not learning to build the tooling — you're learning what a healthy team's operational practice looks like, so you notice when yours doesn't have one.</div>
+      <div class="w-meta">pick 2–3 · YouTube search</div>
+    </div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://www.anthropic.com/pricing" target="_blank" rel="noopener">Anthropic pricing</a> &amp; <a href="https://platform.openai.com/docs/pricing" target="_blank" rel="noopener">OpenAI pricing</a></div>
+      <div class="w-why">Your FinOps ground truth. Internalise the tier ratios and the input/output asymmetry well enough to sanity-check a cost forecast in a meeting without opening a laptop.</div>
+      <div class="w-meta">~20 min · official docs</div>
+    </div></li>
+  </ul>
+
+  <h2>Practical scenarios</h2>
+  <details>
+    <summary>Month one: you inherit a team of five, and you can't yet tell who's strong</summary>
+    <div>
+      <p>Two engineers are confident and visible; two are quiet; one is the informal "AI expert" everyone defers to. You need your own read before calibration season.</p>
+      <p><strong>How to approach it.</strong> Don't assess in meetings — assess in artefacts. Read the team's last month of pull requests, the eval harness (whether one exists tells you half of what you need), the prompts under version control or not, and two or three design docs, and form your view before asking anyone's opinion of anyone. The strongest signal in AI teams is error-analysis behaviour: strong engineers can show you categorised failures and what they changed because of them; weak ones show you demos and aggregate scores. Be alert to the "AI expert" pattern — deference is sometimes earned and sometimes just first-mover advantage from whoever read about transformers earliest; check whether their systems are the ones with evals and monitoring or the ones with mystique. Pair this with normal new-manager practice — 1:1s asking each person what they'd fix — and where the artefact evidence and the social hierarchy disagree, trust the artefacts. Track 5 gives you exactly the literacy this read requires.</p>
+    </div>
+  </details>
+  <details>
+    <summary>A senior engineer proposes a multi-agent architecture; your instinct says it's over-engineered; they know more than you</summary>
+    <div>
+      <p>The design is sophisticated, the engineer is credible, and the problem is a document-processing pipeline that, as far as you can tell, has a fixed sequence of steps.</p>
+      <p><strong>How to approach it.</strong> Don't argue the architecture — you'll lose on detail. Interrogate the requirements-to-design mapping, which is exactly the ground where a manager should be strongest: what in this problem requires dynamic decision-making about which step comes next? If the steps are known in advance, a plain pipeline with LLM calls does the job with deterministic behaviour, easier evals, and lower cost — this is the central argument of Anthropic's agent guidance, and citing it changes the conversation from your instinct versus their expertise to their design versus the field's stated best practice. Ask for the eval and debugging story too: "how will we know it works, and what does debugging look like when step three misbehaves?" — complexity that can't answer that isn't sophistication, it's risk. Then give them a real path: if the simple version hits its ceiling in evals, the agent design is the funded next step. You've held the bar without pretending to out-engineer them — which is the actual job.</p>
+    </div>
+  </details>
+  <details>
+    <summary>Your inference bill doubles in a month and Finance wants it explained and cut</summary>
+    <div>
+      <p>No usage announcement, no new launch. The bill just doubled, and the team's first answer is "usage grew".</p>
+      <p><strong>How to approach it.</strong> "Usage grew" is not an explanation until it's decomposed — require cost attribution per feature, per model tier, and per token direction (output tokens cost several times input), and if the team can't produce that breakdown within a day, the finding is that you have no cost observability, which is the first thing to fix regardless of this bill. The usual culprits, roughly in order: context growth (conversation history or RAG context creeping upward per call), a retry or agent loop multiplying calls silently, an engineer switching a workload to a frontier-tier model "temporarily", and a genuine power-user tail. Each has a distinct fix — context caps, loop budgets, tier routing with an approval step for frontier-model use, rate limits — and each fix has a quality cost the team should quantify from evals before you promise Finance a number. Come back to Finance with cost per successful outcome by feature and a trend line, not an apology: the sustainable position is a team that treats cost as an engineering metric with alerts, the same as latency, so next month's anomaly is caught in days, not on the invoice.</p>
+    </div>
+  </details>
+  <details>
+    <summary>You have eight AI initiatives, budget for five, and three have been "two weeks from a breakthrough" for a quarter</summary>
+    <div>
+      <p>Portfolio review is next month. Every project lead believes theirs is the important one.</p>
+      <p><strong>How to approach it.</strong> Set kill criteria before the review, not during it — during, every decision is personal. For each initiative demand three numbers: current measured performance against the business-case threshold (from the eval harness, not the lead's summary), trajectory over the last three checkpoints, and cost to date plus burn. "Two weeks from a breakthrough" for a quarter is a flat trajectory wearing optimism, and the eval history makes that visible in a way no status meeting does — plateaued error analysis with no new hypothesis is what a genuine ceiling looks like, and it's a kill signal, not a staffing signal. Kill in person, with the reasoning written down, and frame it accurately: the experiment succeeded at producing a negative result cheaply, the people are wanted on the funded work, and the write-up becomes a reusable asset so the organisation doesn't rediscover this dead end next year. A portfolio that never kills anything isn't ambitious — it's ungated. Expect one appeal to executive sponsorship over your head; pre-brief that executive before the review with the trajectory chart, because charts don't get emotional.</p>
+    </div>
+  </details>
+
+  <h2>Use cases to study</h2>
+  <p>From the <a href="../usecases.html">use-case gallery</a> — as a manager you study these to review designs and interview candidates, not to build them:</p>
+  <ul>
+    <li><strong>Document/knowledge-base RAG assistant</strong> — the design your team will build most often; know the architecture well enough to ask where retrieval quality is measured and what the chunking trade-offs were.</li>
+    <li><strong>Customer support automation</strong> — the best case for probing escalation design, error budgets, and per-segment evaluation in a design review or an interview you're conducting.</li>
+    <li><strong>An agent-based workflow case</strong> — so your "does this actually need to be an agent?" question comes with a worked alternative in your pocket.</li>
+    <li><strong>Document extraction automation</strong> — the cleanest cost model in the gallery; use it to practise the FinOps conversation with concrete numbers.</li>
+    <li><strong>A classical-ML case (churn/forecasting)</strong> — because a team that reaches for an LLM on tabular prediction needs a manager who notices, and interviewers test for exactly that.</li>
+  </ul>
+
+  <h2>Interview preparation</h2>
+  <details>
+    <summary>You're not the strongest engineer on the team you'd manage. How do you hold the technical bar?</summary>
+    <div><p><strong>Model answer:</strong> By separating two things that get conflated: being the best builder, which is not my job, and being un-bluffable, which is. Un-bluffable means I can run what the team ships, read their code and prompts, and — most importantly — hold the standard questions that expose weak work regardless of my depth: where's the eval set and does it resemble production, what did the error analysis show, what does this cost per outcome at scale, what happens when it's wrong, and what's the simplest design that was considered and rejected, with reasons. Strong engineers answer those in minutes and enjoy the questions; weak work can't survive them, and no amount of jargon changes that. I maintain the floor deliberately — I've built small LLM systems myself, I read the team's PRs, and I budget a weekly hour to stay current — because the floor decays fast in this field. And I hold the bar through mechanisms rather than personal heroics: design reviews with published criteria, eval sign-off as a definition of done, and hiring people better than me at building, which is the point of the job. The EM who tries to out-engineer their team fails in one direction; the one who abdicates technical judgement fails in the other, and the second failure is more common and more expensive.</p></div>
+  </details>
+  <details>
+    <summary>How do you interview AI engineers when every CV says "built GenAI applications"?</summary>
+    <div><p><strong>Model answer:</strong> I design the loop to separate people who've operated AI systems from people who've demoed them, because the CV no longer does. The strongest signal is error-analysis depth: I ask them to walk through a system they shipped, then go straight to "tell me about its failures — what were the categories, how did you find them, what did you change, what did you still not fix?" Someone who ran a real system talks about failure taxonomies, eval sets they rebuilt, and trade-offs they lost; someone who wrapped an API in a demo talks about features and gets vague exactly here. Second signal: judgement about simplicity — I present a problem and see whether they reach for the simplest sufficient design or maximum architecture; proposing an agent swarm for a static pipeline is a red flag at any seniority. Third: evaluation as instinct — do they ask "how would we know it works?" unprompted, because the engineers who ask that question are the ones whose work reaches production. I also weight fundamentals over framework fluency, since this year's framework list will be obsolete before their first promotion, and I calibrate the panel with a shared rubric so we're not all measuring confidence. What I've stopped doing is crediting keyword density; the field is two years into everyone having the same keywords.</p></div>
+  </details>
+  <details>
+    <summary>How do you decide which AI projects to kill, and how do you actually do it?</summary>
+    <div><p><strong>Model answer:</strong> The deciding is easy if you set it up honestly; the doing is where managers flinch. Every initiative gets kill criteria at funding time — the measured performance threshold the business case needs, a checkpoint cadence, and a burn cap — so that killing is executing an agreement, not delivering a verdict. The evidence I trust is trajectory in the eval history: a team that's plateaued for three checkpoints with no new hypothesis from error analysis is at a genuine ceiling, and "we're close, two more weeks" is not data. AI portfolios need this discipline more than software ones because feasibility risk is real — some use cases simply don't reach viable accuracy — so a healthy portfolio kills things regularly; one that doesn't is either sandbagging its ambitions or ignoring its gates. The execution part: I kill in person, with the reasoning written down and shared, I move the people to funded work immediately and visibly — the fastest way to make kills survivable is for the org to watch that careers survive them — and I make the team write the negative result up as a reusable asset, because "we proved X doesn't work at Y cost" has real value that a quietly abandoned project destroys. What I protect against is the sponsor end-run: the executive who loved the demo hears the trajectory story from me before the review, with the chart, so the decision arrives pre-socialised.</p></div>
+  </details>
+  <details>
+    <summary>Walk me through how you'd run a design review for an LLM-based system.</summary>
+    <div><p><strong>Model answer:</strong> Published criteria, written design doc in advance, and my questions aim at judgement rather than trivia. The sequence I hold: first, the problem-to-technique mapping — why does this need an LLM at all, and why this pattern; I want to see the simpler alternatives considered and rejected with reasons, because "we started with a single prompt and here's where it broke" is the signature of a trustworthy design, and workflows-before-agents is the default I make teams argue away from, not toward. Second, evaluation as a first-class section: what's the eval set, how does it resemble production traffic, what are the per-category targets, and what's the regression story when prompts or models change — a design without this section isn't reviewable, it's a hope. Third, failure behaviour: what happens on a wrong answer, a timeout, a hallucinated citation; who or what catches it; where are the guardrail points. Fourth, cost and capacity: tokens per interaction, projected cost per outcome at target scale, and which model tier — with routing considered. Fifth, operations: monitoring, drift detection, prompt versioning, rollback. My role in the room is to keep the review adversarial about the design and generous about the people, and to notice what's absent — the sections a team didn't write are more informative than the ones they polished.</p></div>
+  </details>
+  <details>
+    <summary>How do you budget for an AI team, and what surprises first-time AI budget owners?</summary>
+    <div><p><strong>Model answer:</strong> The structure is people, inference, tooling/platform, and experimentation — and the surprises cluster in the second and fourth. Inference is a variable cost that scales with success: a feature that wins can 10× its own bill, so I budget it per feature at target adoption with explicit unit economics (cost per successful outcome), not as last month's invoice plus growth, and I insist on cost observability with per-feature attribution and alerts from day one — the doubled bill you can't decompose is the classic first-year incident. Model-tier choice is the biggest single lever, often 10–30× per token, so tier-routing decisions are budget decisions and I treat frontier-model usage as something that needs a reason. The experimentation line is the one finance pushes back on and the one I defend hardest: AI portfolios carry feasibility risk, so I explicitly fund spikes that are allowed to fail, sized so that a negative result costs tens of thousands rather than being discovered in production for ten times that — that line is what makes kill decisions cheap. What surprised me least but matters most: the maintenance tail. Prompts and models degrade with drift and provider changes, so every shipped feature carries an ongoing evaluation-and-monitoring cost, and a budget that funds only building accumulates a fleet of silently rotting features. I present all of it to finance as unit costs and trends, because "AI spend" as one line invites exactly the wrong conversation.</p></div>
+  </details>
+  <details>
+    <summary>An executive asks you to commit your team to shipping an "AI agent" this half. It's the wrong solution. What do you do?</summary>
+    <div><p><strong>Model answer:</strong> I don't fight the word — I extract the outcome behind it, because "agent" from an executive usually means "software that gets a business result with less human effort", and that's a legitimate ask wearing this year's vocabulary. So first, discovery: what result, on what process, measured how. Then I commit to the outcome and reserve the architecture: my team ships the simplest system that hits the metric, and if that's a well-evaluated pipeline rather than an autonomous agent, the executive gets a working thing with a number attached, which serves them far better in front of their peers than an impressive demo that can't be trusted unattended. I'm honest about the trade-off rather than silently substituting: I'll say directly that full autonomy raises the evaluation and guardrail burden enormously for this use case, that I'd rather ship the constrained version and earn autonomy incrementally as the eval evidence supports it, and that this sequencing is the industry's stated best practice, not my conservatism. If the answer is still "it must be an agent, for the board" — that happens — I scope the narrowest genuinely-agentic slice with hard caps and a human approval step, and I put the risk in writing. What I won't do is let my team's technical credibility be spent on shipping something we can't stand behind operationally; protecting that is a core part of what the team pays me for.</p></div>
+  </details>
+  <details>
+    <summary>How do you performance-manage engineers when the systems they build are probabilistic?</summary>
+    <div><p><strong>Model answer:</strong> By evaluating decision quality and engineering discipline, not model outcomes — because in probabilistic work, outcome and performance decouple in both directions: a strong engineer can run a rigorous spike that proves a use case infeasible, and a weak one can luck into a demo that impresses everyone and rots in production. What I actually assess: did they build the eval before scaling the build; is their error analysis specific and did it drive changes; do they choose the simplest sufficient design; is their work operable — versioned prompts, monitoring, a rollback story; and do they make their uncertainty legible, saying "I don't know yet, here's the experiment" rather than performing confidence. The engineer who killed their own project with a clean negative result gets explicit credit in calibration, publicly, because if kills damage careers I've taught the team to hide bad news, and in AI systems hidden bad news ships to customers. The failure modes I manage against are equally specific: demo-driven development (visible wins, no evals, someone else pays later), complexity as competence signalling, and the quiet engineer whose unglamorous eval harness is carrying the whole team's quality — that last one is the person most often under-rewarded, and correcting that is one of the highest-leverage things an AI EM does.</p></div>
+  </details>
+  <details>
+    <summary>What does "AI governance" mean for your team, concretely, without becoming a bureaucracy?</summary>
+    <div><p><strong>Model answer:</strong> Four checkpoints and a set of defaults, wired into the delivery process rather than bolted beside it. Checkpoint one at framing: a use-case risk classification — what data does this touch, who's affected when it's wrong, is any decision automated — which takes an hour and determines how heavy everything after is; low-risk internal tools get the light path, and having a light path is what stops governance becoming a bureaucracy. Checkpoint two at design: the data flow reviewed against provider terms — which fields leave our boundary, retention, region — with legal and security seeing the actual diagram in week two rather than discovering the feature in week ten; almost every governance blow-up I've seen was a late surprise, not a hard problem. Checkpoint three before launch: eval evidence including adversarial and per-segment results — bias concentrated in one user group is invisible in aggregate metrics and is precisely what a launch review exists to catch — plus a defined error budget and a human path for failures. Checkpoint four in operation: monitoring, drift alerts, an incident route for bad outputs, and a kill switch per feature. The defaults do the rest: approved model providers and tiers, a prompt-versioning standard, no customer PII to external APIs without redaction. Run this way, governance is a few percent of schedule and the launches don't stall; the framing I give the team is that this is what lets us ship fast repeatedly, because one bad headline buys years of the heavyweight version.</p></div>
+  </details>
+  <details>
+    <summary>How do you keep your own technical judgement current enough to lead this team in two years?</summary>
+    <div><p><strong>Model answer:</strong> Deliberately and cheaply, because the failure mode isn't ignorance — it's judgement frozen at the moment you became a manager, which in this field means obsolete in eighteen months. My maintenance budget: a weekly hour of curated reading — one practitioner source, one research-summary source — chosen to answer "what changed and does it matter for us", not to perform paper-reading; hands-on contact monthly, meaning I build something small myself with current tools, because capabilities shift under you and the only way to calibrate "how hard is this now" is to touch it — an EM whose difficulty intuitions are two years old mis-scopes everything; and I read a sample of my team's PRs and eval reports weekly, which is both management practice and free technical education from people better than me. Structurally, I make the team my sensor network: engineers rotate through a short "what's newly possible" slot in staff meetings, which keeps me current and signals that staying current is valued work. What I consciously don't do is chase every release — most announcements don't survive contact with production, and part of the judgement I'm maintaining is exactly the filter for which ones will. The honest test I hold myself to: can I still be surprised by my team in detail, and never in kind.</p></div>
+  </details>
+  <details>
+    <summary>Your team's flagship system degraded in production and nobody noticed for three weeks. Walk me through your response.</summary>
+    <div><p><strong>Model answer:</strong> Two problems, handled in order: the degradation, and the three weeks — and the second is mine. Immediately: assess current impact with real numbers, decide whether to mitigate now (roll back a prompt or model version, tighten a guardrail, route more traffic to human review), and inform affected stakeholders factually before they find out sideways. Then the diagnosis, which in LLM systems has a known suspect list: a provider-side model update, input drift (users or documents changed), a knowledge base going stale, or an internal change nobody connected to quality. But the real finding is already on the table: we had no continuous evaluation in production — three silent weeks means quality was only ever measured at ship time, and that's an engineering-management failure, not an engineering one, because teams build what their manager inspects. So the systemic fix: scheduled eval runs against production samples with alerting on per-category regression, drift monitoring on inputs, and quality on the same dashboard as latency and cost — treating "is it still good?" as an operational metric rather than a launch-time fact. Blamelessly for the team, non-blamelessly for the process, and I'd tell my leadership the same sentence I'd want from my own reports: here's what broke, here's the customer impact, here's why our instrumentation missed it, and here's the mechanism that makes this class of incident detectable in days — because the degradation was probably inevitable, but the three weeks were a choice we'd made by omission.</p></div>
+  </details>
+  <details>
+    <summary>How do you structure an AI engineering team — and do you need "AI engineers" at all?</summary>
+    <div><p><strong>Model answer:</strong> Mostly you need strong software engineers with AI-layer literacy, plus a small number of genuine specialists — and getting that ratio wrong in either direction is expensive. The bulk of production AI work is software engineering: APIs, data pipelines, testing, operations, cost control; an LLM application lives or dies on retrieval quality, eval harnesses, and error handling, all of which strong product engineers learn in months. What justifies a true specialist — someone with deep ML background — is specific: fine-tuning decisions, hard retrieval problems, evaluation methodology design, and being the team's calibration point for what's actually possible; one or two per team, leveraged across everyone, beats a team of five researchers who've never carried a pager. Around that core I hold two structural opinions. First, evaluation is an owned capability, not a side task — whether it's a person or a rotating role, someone owns the eval infrastructure, because when it's everyone's job it's nobody's. Second, I resist the "AI team" as a separate island: AI capabilities embedded in product teams ship faster and stay relevant, with a small platform group owning shared assets — the LLM gateway, eval tooling, cost observability — so each product team isn't rebuilding the same wrapper. The hiring implication is the useful headline: I'd rather teach a rigorous backend engineer the AI layer than teach a model expert to care about production — the first transition succeeds routinely, the second is rarer than the market wants it to be.</p></div>
+  </details>
+  <details>
+    <summary>Why do you want to manage an AI team rather than continue managing a conventional engineering team?</summary>
+    <div><p><strong>Model answer:</strong> Because this is where engineering management is genuinely hard again, and I've done the work to be useful rather than decorative. Most of my craft transfers — hiring, growing people, delivery, stakeholder management — but AI teams add problems I find worth having: holding a technical bar in a field that moves monthly, running a portfolio where honest kill decisions are a core mechanism rather than an embarrassment, budgeting a variable cost that scales with your own success, and protecting rigour — evals, error analysis, operability — against enormous organisational pressure to ship demos. I've prepared specifically rather than assuming management skills float free of domain: I've built and evaluated LLM systems hands-on at small scale, I can read my future team's code and challenge their eval methodology, and I know the current stack well enough that I can't be waved off with jargon. I'm equally clear about what I'm not: I won't be the best engineer in the room, and I'd worry about any EM candidate who claimed to be — the job is judgement, mechanisms, and people, applied to a domain where I've made myself un-bluffable. And candidly, there's a market truth: the industry has many strong AI engineers and very few managers who can actually evaluate their work; that gap is where I want to spend the next five years.</p></div>
+  </details>
+
+  <div class="note key"><span class="label">Also</span> <a href="../stages/s57.html">Stage 57</a> is the whole EM path in one stage — technical bar and sequencing; Track 8's stages on operating model, hiring, budget &amp; FinOps carry the day-to-day; the <a href="../ai-lifecycle.html">AI lifecycle</a> is your governance reference; and the <a href="../final-exam.html">final assessment</a> system-design scenarios are worth doing even as a manager — they're exactly what you'll review others on.</div>
+</div>
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/roles.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script>
+(() => {
+  const r = ROLES.byId("engineering-manager");
+  document.getElementById("flowMini").innerHTML = r.flow.map((s, i) => {
+    if (s.track) {
+      const t = CURRICULUM.tracks.find(x => x.id === s.track);
+      const st = Progress.trackStats(t.id);
+      return `<div class="trackrow">
+        <div class="tname"><a href="../tracks/${t.id}.html">${i + 1}. ${t.emoji} ${t.name}</a>${s.optional ? ' <span class="meta">(optional)</span>' : ""}</div>
+        <div class="tnum">${st.done}/${st.total}</div>
+        <div class="tbar bar ${st.pct === 100 ? "ok" : ""}"><i style="width:${st.pct}%"></i></div>
+      </div>`;
+    }
+    const href = s.href.startsWith("roles/") ? s.href.replace("roles/", "") : "../" + s.href;
+    return `<div class="trackrow">
+      <div class="tname"><a href="${href}">${i + 1}. ${s.emoji} ${s.title}</a></div>
+      <div class="tnum"></div><div class="tbar meta">${s.meta || ""}</div>
+    </div>`;
+  }).join("");
+})();
+</script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

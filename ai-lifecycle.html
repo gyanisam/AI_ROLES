@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The AI lifecycle — the complete reference</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-root=".">
+
+<div class="page wide">
+  <div class="kicker">Knowledge base</div>
+  <h1>The AI lifecycle, end to end</h1>
+  <p class="lede">
+    The complete reference for the process an AI system goes through, written for the person <strong>governing</strong>
+    it: eight phases in full, the artefact and exit criterion for each, who does what, how the shape changes for
+    classical ML versus RAG versus agents, the five feedback loops that make it a cycle rather than a line, the six
+    kinds of decay, a maturity ladder, and a crosswalk to the frameworks you'll be asked about.
+    <a href="stages/s60.html">Stage 60</a> is the teaching version of this page;
+    <a href="stages/s58.html">Stage 58</a> is the same lifecycle as runnable code.
+  </p>
+
+  <div class="note key">
+    <span class="label">The two facts everything else follows from</span>
+    <strong>1 · The data decides what is possible</strong>, so feasibility comes before design — the reverse of
+    software, where the requirement determines the design.
+    <strong>2 · There is no permanent "done"</strong>, because performance decays with no code change and the failure
+    is silent. Every structural difference on this page is a consequence of one of those two.
+  </div>
+
+  <h2 id="map">Part 1 · The lifecycle as a cycle</h2>
+  <p>
+    Drawn as a line, this process teaches the wrong thing. Here it is with the loops that actually dominate the
+    total cost of ownership.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 430" role="img" aria-label="The eight phases arranged as a cycle: frame, data feasibility, data preparation, baseline, build, evaluate, transition to production, and monitor — with five feedback loops returning from monitoring and evaluation to earlier phases">
+      <defs>
+        <marker id="alc" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:10.5px;font-weight:665} .dgm .s{font-size:9.3px}
+        .dgm .tag{font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+        .dgm .num{font-size:9px;font-weight:700}
+      </style>
+
+      <rect class="box" x="20" y="34" width="132" height="56" rx="8"/>
+      <text x="32" y="52" class="num mut">01</text>
+      <text x="32" y="68" class="h">Frame</text>
+      <text x="32" y="82" class="s mut">decision + baseline</text>
+
+      <rect class="box-a" x="176" y="34" width="132" height="56" rx="8" stroke="var(--ok)"/>
+      <text x="188" y="52" class="num mut">02</text>
+      <text x="188" y="68" class="h">Data feasibility</text>
+      <text x="188" y="82" class="s" fill="var(--ok)">cheapest real kill</text>
+
+      <rect class="box" x="332" y="34" width="132" height="56" rx="8"/>
+      <text x="344" y="52" class="num mut">03</text>
+      <text x="344" y="68" class="h">Data prep</text>
+      <text x="344" y="82" class="s mut">split, clean, leakage</text>
+
+      <rect class="box-a" x="488" y="34" width="132" height="56" rx="8"/>
+      <text x="500" y="52" class="num mut">04</text>
+      <text x="500" y="68" class="h">Baseline</text>
+      <text x="500" y="82" class="s mut">the bar to beat</text>
+
+      <rect class="box" x="488" y="132" width="132" height="56" rx="8"/>
+      <text x="500" y="150" class="num mut">05</text>
+      <text x="500" y="166" class="h">Build &amp; iterate</text>
+      <text x="500" y="180" class="s mut">the visible part</text>
+
+      <rect class="box-a" x="332" y="132" width="132" height="56" rx="8"/>
+      <text x="344" y="150" class="num mut">06</text>
+      <text x="344" y="166" class="h">Evaluate</text>
+      <text x="344" y="180" class="s mut">golden set, by category</text>
+
+      <rect class="box" x="176" y="132" width="132" height="56" rx="8" stroke="var(--warn)"/>
+      <text x="188" y="150" class="num mut">07</text>
+      <text x="188" y="166" class="h">Transition</text>
+      <text x="188" y="180" class="s" fill="var(--warn)">the big underestimate</text>
+
+      <rect class="box-a" x="20" y="132" width="132" height="56" rx="8" stroke="var(--ok)"/>
+      <text x="32" y="150" class="num mut">08</text>
+      <text x="32" y="166" class="h">Monitor</text>
+      <text x="32" y="180" class="s" fill="var(--ok)">never ends</text>
+
+      <g class="ln">
+        <path d="M152 62 H176" marker-end="url(#alc)"/>
+        <path d="M308 62 H332" marker-end="url(#alc)"/>
+        <path d="M464 62 H488" marker-end="url(#alc)"/>
+        <path d="M554 90 V132" marker-end="url(#alc)"/>
+        <path d="M488 160 H464" marker-end="url(#alc)"/>
+        <path d="M332 160 H308" marker-end="url(#alc)"/>
+        <path d="M176 160 H152" marker-end="url(#alc)"/>
+      </g>
+
+      <text x="16" y="226" class="tag mut">the five loops — where the real cost of ownership lives</text>
+
+      <g class="ln" stroke-dasharray="4 3">
+        <path d="M420 188 V202 H532 V188" marker-end="url(#alc)"/>
+      </g>
+      <text x="476" y="199" class="s mut" text-anchor="middle">L1 · iterate</text>
+
+      <rect class="box" x="16" y="240" width="730" height="176" rx="9"/>
+      <text x="32" y="262" class="s"><tspan class="h">L1 · Iteration (06 → 05).</tspan> Evaluate, change one thing, re-evaluate. Fast, cheap, and the only loop most people picture.</text>
+      <text x="32" y="284" class="s"><tspan class="h">L2 · Re-framing (06 → 01).</tspan> The evaluation reveals the metric was wrong, or that the decision doesn't move even when the model is right.</text>
+      <text x="32" y="306" class="s"><tspan class="h">L3 · Data hunger (06 → 03).</tspan> The per-category breakdown shows a category failing because it is barely represented. Data work, not model work.</text>
+      <text x="32" y="328" class="s"><tspan class="h">L4 · Drift (08 → 03/05).</tspan> The world moved. Re-train on fresh data, or the input distribution changed and preparation must change. <tspan fill="var(--bad)">Silent — no error fires.</tspan></text>
+      <text x="32" y="350" class="s"><tspan class="h">L5 · Incident (08 → 06).</tspan> A real failure becomes a permanent golden-set case. This is how an eval suite gets good, and it only happens if someone owns it.</text>
+      <text x="32" y="380" class="s mut">Software has L1. AI programmes are dominated by L4 and L5, which is why a programme that closes at go-live has funded</text>
+      <text x="32" y="396" class="s mut">roughly the first half of the work and none of the half that determines whether the system is still correct next year.</text>
+    </svg>
+    <figcaption>
+      Phases 1–4 are cheap and are where a well-governed initiative dies. Phase 7 is the one that's systematically
+      underestimated. Phase 8 and its two loops are the part that goes unfunded.
+    </figcaption>
+  </figure>
+
+  <h2 id="phases">Part 2 · The eight phases in full</h2>
+  <p>
+    For each: what it is for, what comes out, who is accountable, when you may leave, and how it characteristically
+    fails. The share-of-effort column is a rule of thumb from internal enterprise AI work, not a planning constant —
+    use it to challenge an estimate, not to make one.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Phase</th><th>Purpose</th><th>Artefact out</th><th>Accountable</th>
+        <th>Exit criterion</th><th>Characteristic failure</th><th>~Effort</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="hl">
+        <td><strong>01 · Frame</strong></td>
+        <td>Establish that a decision changes, and what it is measured against today.</td>
+        <td>One-page brief: the decision, the current owner, the baseline number, kill criteria.</td>
+        <td>You (program) with the business sponsor</td>
+        <td>A named decision, a baseline number, and four kill criteria with numeric triggers.</td>
+        <td>No baseline — so no later number is interpretable and the initiative can neither succeed nor be stopped.</td>
+        <td>2–5%</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>02 · Data feasibility</strong></td>
+        <td>Find out whether the answer exists in accessible data <em>before</em> committing a design.</td>
+        <td>Data readiness assessment: six dimensions scored, answerability, label timing, verdict, owners.</td>
+        <td>You, with data engineering and analytics</td>
+        <td>Go / go-with-remediation / no-go, with an owner and date against every gap.</td>
+        <td>Skipped, or done after design. Label timing unchecked — the single most expensive omission in the lifecycle.</td>
+        <td>5–10%</td>
+      </tr>
+      <tr>
+        <td><strong>03 · Data preparation</strong></td>
+        <td>Make the data usable and construct a split that doesn't lie to you.</td>
+        <td>Versioned dataset snapshot, the split strategy in writing, the leakage checks performed.</td>
+        <td>Data engineering</td>
+        <td>Split respects group and time structure; preprocessing is fitted inside the pipeline, after the split.</td>
+        <td>A random split on grouped or time-ordered data, or a scaler fitted before the split. Both inflate every later number silently.</td>
+        <td>20–40%</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>04 · Baseline</strong></td>
+        <td>Establish the dumbest thing that could work, so "better" has a meaning.</td>
+        <td>Two lines: what the majority class or the existing rule scores, on the same test set.</td>
+        <td>Analytics or engineering; you require it</td>
+        <td>A number exists. If it is already sufficient, the correct exit is to ship it and close the initiative as a success.</td>
+        <td>Treated as a formality, or its success treated as an embarrassment — so nobody reports that AI wasn't needed.</td>
+        <td>1–3%</td>
+      </tr>
+      <tr>
+        <td><strong>05 · Build &amp; iterate</strong></td>
+        <td>Beat the baseline by a margin that changes the decision from phase 1.</td>
+        <td>The trained pipeline or the versioned prompt/retrieval configuration, plus the experiment log.</td>
+        <td>Engineering / data science</td>
+        <td>Margin over baseline is real, reproducible, and large enough to act on differently.</td>
+        <td>Tuning against the test set until it becomes training data. Or optimising a metric nobody chose deliberately.</td>
+        <td>10–20%</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>06 · Evaluate</strong></td>
+        <td>Find out where it fails, not whether it works on average.</td>
+        <td>Results per category on a named golden set, failure catalogue, threshold with cost reasoning, model report.</td>
+        <td>Engineering produces it; you accept or reject it</td>
+        <td>No category is unacceptably bad; the threshold is justified by error costs; the golden set has an owner.</td>
+        <td>An average accepted as the gate evidence, hiding a category at zero. Or a golden set nobody owns, so it never grows.</td>
+        <td>10–15%</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>07 · Transition to production</strong></td>
+        <td>Make it operable, affordable, reversible and integrated.</td>
+        <td>Runbook, named operator, rollback procedure, cost per request at volume, guardrail config, shadow-mode comparison.</td>
+        <td>Engineering and platform; you gate it</td>
+        <td>Someone is on the hook to operate it, it can be turned off, and the unit economics are known.</td>
+        <td>Scoped as "hardening". It is usually the largest single phase — permissions, monitoring, integration, cost, operability.</td>
+        <td>25–40%</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>08 · Monitor &amp; review</strong></td>
+        <td>Detect silent decay, and feed real failures back into the evaluation.</td>
+        <td>Recurring review: drift indicators, cost actual vs forecast, date of last real re-evaluation, adoption.</td>
+        <td>You — nobody else will own this</td>
+        <td>No exit. Only decommissioning, which is itself a decision that needs making explicitly.</td>
+        <td>Unfunded because the programme closed at go-live. "Last evaluated" is blank on a system that has been live for a year.</td>
+        <td>ongoing</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note tip">
+    <span class="label">Reading the effort column honestly</span>
+    These ranges come from the widely-reported pattern that data work and production integration dominate applied
+    ML effort while modelling is a small slice — the "hidden technical debt" observation. They are a prompt to ask
+    "why is your estimate different?", not a substitute for your own numbers. If someone hands you a plan where
+    phases 3 and 7 together are 20% of the effort, that plan is optimistic and now you can say why.
+  </div>
+
+  <h2 id="variants">Part 3 · The same lifecycle, four different systems</h2>
+  <p>
+    This is where a template applied blindly makes you look like you're following a process rather than thinking.
+    The sequence and the gate questions survive across all four; the artefacts change substantially.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Phase</th>
+        <th>Classical / tabular ML</th>
+        <th>Prompted LLM</th>
+        <th>RAG over documents</th>
+        <th>Agentic system</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>01 Frame</strong></td>
+        <td>Same. Baseline = existing rule or majority class.</td>
+        <td>Same. Baseline = the manual process, timed.</td>
+        <td>Same. Baseline = search, or asking a colleague.</td>
+        <td>Same, plus: what is the autonomy level and who approves writes?</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>02 Data feasibility</strong></td>
+        <td>Labels exist, available at decision time, signal plausible.</td>
+        <td>Little data needed — but examples for the eval set are needed and often forgotten.</td>
+        <td><strong>Answerability</strong> is the whole gate: is the answer in the corpus, and are permissions modellable?</td>
+        <td>Do the tools exist, are they safe to call, and is there an audit trail?</td>
+      </tr>
+      <tr>
+        <td><strong>03 Data prep</strong></td>
+        <td>Cleaning, encoding, the split. The dominant phase.</td>
+        <td>Building the golden set. Usually the dominant phase here too.</td>
+        <td>Ingestion: parsing, cleaning, chunking, metadata, ACLs. Dominant, and underestimated worst of all.</td>
+        <td>Tool definitions and their descriptions — which are prompt engineering, not plumbing.</td>
+      </tr>
+      <tr>
+        <td><strong>04 Baseline</strong></td>
+        <td>Majority class, or a three-rule heuristic.</td>
+        <td>Zero-shot with a naive prompt.</td>
+        <td>Keyword search alone. Frequently much stronger than expected.</td>
+        <td>A fixed workflow with no agency. Usually the right answer.</td>
+      </tr>
+      <tr>
+        <td><strong>05 Build</strong></td>
+        <td>Train, tune with cross-validation only.</td>
+        <td>Prompt iteration, few-shot, structure, decomposition.</td>
+        <td>Chunking, hybrid retrieval, re-ranking, query rewriting.</td>
+        <td>Loop, tool orchestration, caps, circuit breakers.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>06 Evaluate</strong></td>
+        <td>Precision / recall / PR-AUC per category; calibration.</td>
+        <td>Rubric or LLM-as-judge on the golden set; refusal behaviour.</td>
+        <td>Retrieval recall@k <em>separately from</em> answer groundedness and citation accuracy.</td>
+        <td><strong>Trajectory</strong> evaluation — did it take a sane path, not just reach a right answer.</td>
+      </tr>
+      <tr>
+        <td><strong>07 Transition</strong></td>
+        <td>Serialise the whole pipeline plus the threshold, to avoid training-serving skew.</td>
+        <td>Version the prompt; cache; route cheap-to-strong.</td>
+        <td>Re-index strategy, freshness, delete propagation, ACL enforcement inside the query.</td>
+        <td>Autonomy gates, human approval, spend caps, kill switch.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>08 Monitor</strong></td>
+        <td>Feature and prediction drift; recalibrate.</td>
+        <td>Vendor model updates; prompt regression suite in CI.</td>
+        <td>Corpus drift, stale documents, retrieval quality decay.</td>
+        <td>Loop rate, tool-error rate, cost per resolved task, escalation rate.</td>
+      </tr>
+      <tr>
+        <td><strong>What has no analogue</strong></td>
+        <td>—</td>
+        <td>No training phase at all. Don't demand a training artefact.</td>
+        <td>No training phase; "the model" is a component, and the system is the retrieval.</td>
+        <td>No single accuracy number exists. Resist inventing one.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="raci">Part 4 · Who does what</h2>
+  <p>
+    A · accountable (one only) · R · does the work · C · consulted · I · informed. Adapt the titles; the shape is
+    what matters. Note where you are accountable — those are the rows that don't happen unless you make them.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Phase</th><th>You (AI PM)</th><th>Sponsor</th><th>Data eng</th><th>DS / ML eng</th><th>Platform</th><th>Risk / legal</th><th>End users</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>01 Frame</strong></td><td><strong>A</strong></td><td>R</td><td>C</td><td>C</td><td>I</td><td>C</td><td>C</td></tr>
+      <tr><td><strong>02 Data feasibility</strong></td><td><strong>A</strong></td><td>I</td><td>R</td><td>R</td><td>I</td><td>C</td><td>I</td></tr>
+      <tr><td><strong>03 Data prep</strong></td><td>C</td><td>I</td><td><strong>A</strong>·R</td><td>R</td><td>C</td><td>C</td><td>I</td></tr>
+      <tr><td><strong>04 Baseline</strong></td><td><strong>A</strong></td><td>I</td><td>C</td><td>R</td><td>I</td><td>I</td><td>I</td></tr>
+      <tr><td><strong>05 Build</strong></td><td>I</td><td>I</td><td>C</td><td><strong>A</strong>·R</td><td>C</td><td>I</td><td>C</td></tr>
+      <tr><td><strong>06 Evaluate</strong></td><td>C</td><td>C</td><td>I</td><td><strong>A</strong>·R</td><td>I</td><td>C</td><td>R</td></tr>
+      <tr><td><strong>07 Transition</strong></td><td>C</td><td>I</td><td>C</td><td>R</td><td><strong>A</strong>·R</td><td>C</td><td>C</td></tr>
+      <tr class="hl"><td><strong>08 Monitor</strong></td><td><strong>A</strong></td><td>I</td><td>C</td><td>R</td><td>R</td><td>C</td><td>C</td></tr>
+      <tr class="hl"><td><strong>Golden set ownership</strong></td><td><strong>A</strong></td><td>I</td><td>I</td><td>R</td><td>I</td><td>C</td><td>R</td></tr>
+      <tr class="hl"><td><strong>Decommissioning</strong></td><td><strong>A</strong></td><td>C</td><td>I</td><td>C</td><td>R</td><td>C</td><td>I</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note">
+    <span class="label">The three rows that go unowned by default</span>
+    Monitoring, golden-set ownership and decommissioning. All three are unglamorous, none belongs naturally to
+    engineering, and an organisation without them accumulates unevaluated models nobody can switch off. Claiming
+    these three is the fastest way for a new AI program manager to be obviously useful.
+  </div>
+
+  <h2 id="decay">Part 5 · The six kinds of decay</h2>
+  <p>
+    "Drift" is used for all of these and they have different causes, different detection methods and different
+    fixes. Being able to distinguish them is a strong credibility signal.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Kind</th><th>What changed</th><th>How you detect it</th><th>The fix</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Data drift</strong><br><span class="meta">covariate shift</span></td>
+        <td>The inputs now look different. The relationship still holds.</td>
+        <td>Compare input distributions against the training snapshot. Detectable without labels — which is why it's monitored most.</td>
+        <td>Re-train on recent data. Often routine.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>Concept drift</strong></td>
+        <td>The relationship itself changed — the same inputs now imply a different outcome.</td>
+        <td><strong>Needs outcomes.</strong> Accuracy on recent labelled data. This is why the delay in getting labels is a governance problem.</td>
+        <td>Re-train, and revisit features. Sometimes re-frame.</td>
+      </tr>
+      <tr>
+        <td><strong>Upstream change</strong></td>
+        <td>A source system changed a format, a code list or a default.</td>
+        <td>Schema and validity checks in the pipeline. Cheapest to catch, most often missing.</td>
+        <td>Fix the pipeline. Then add the contract and the alert you didn't have.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>Vendor model update</strong></td>
+        <td>Nothing of yours. The provider changed the model under your API.</td>
+        <td>A prompt regression suite in CI. Without one, you learn from users.</td>
+        <td>Re-evaluate and re-tune the prompt. Pin versions where the provider allows it.</td>
+      </tr>
+      <tr>
+        <td><strong>User adaptation</strong></td>
+        <td>People learned what the system rewards and changed their inputs.</td>
+        <td>Input distribution plus a qualitative channel. Metrics alone often miss it.</td>
+        <td>Usually a design change, not a model change.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>Feedback contamination</strong></td>
+        <td>The system's own outputs became its training data or shaped the world it measures.</td>
+        <td>Hard. Requires a held-out channel deliberately unaffected by the system.</td>
+        <td>Design against it up front: reserve an untouched slice. Very expensive to fix later.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note key">
+    <span class="label">Why concept drift is the governance problem</span>
+    Data drift can be detected with no labels, so it gets monitored. Concept drift needs outcomes, and outcomes
+    arrive weeks or months late — so the most dangerous kind of decay is the one your dashboard structurally cannot
+    show you. The governance answer is to fund the outcome-collection path deliberately at phase 7, not to buy a
+    better dashboard.
+  </div>
+
+  <h2 id="maturity">Part 6 · Maturity — where you are, and the next move</h2>
+  <p>
+    Useful for diagnosing an organisation in your first month, and for answering "where would you start?" in an
+    interview. Most large enterprises with active AI work sit at level 1 or 2.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 300" role="img" aria-label="A five-level maturity ladder from ad-hoc experiments through repeatable projects, governed portfolio, automated pipelines, to continuous evaluation and improvement, each with its diagnostic tell and next move">
+      <style>
+        .dgm .h{font-size:11px;font-weight:665} .dgm .s{font-size:9.4px}
+        .dgm .tag{font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <rect class="box" x="16" y="238" width="716" height="46" rx="7"/>
+      <text x="30" y="256" class="h">L0 · Ad hoc</text>
+      <text x="150" y="256" class="s mut">Notebooks, demos, nothing in production.</text>
+      <text x="440" y="256" class="s">Tell: nobody can list what's running.</text>
+      <text x="30" y="274" class="s" fill="var(--ok)">Next: build the inventory. That is the entire first move.</text>
+
+      <rect class="box-a" x="16" y="186" width="716" height="46" rx="7"/>
+      <text x="30" y="204" class="h">L1 · Repeatable</text>
+      <text x="150" y="204" class="s mut">Projects ship, each in its own way.</text>
+      <text x="440" y="204" class="s">Tell: no two initiatives evaluated alike.</text>
+      <text x="30" y="222" class="s" fill="var(--ok)">Next: one gate model, and require a baseline on every initiative.</text>
+
+      <rect class="box" x="16" y="134" width="716" height="46" rx="7"/>
+      <text x="30" y="152" class="h">L2 · Governed</text>
+      <text x="150" y="152" class="s mut">Gates, model inventory, kill criteria exist.</text>
+      <text x="440" y="152" class="s">Tell: gates have fired at least once.</text>
+      <text x="30" y="170" class="s" fill="var(--ok)">Next: automate evaluation into CI so it happens without being asked.</text>
+
+      <rect class="box-a" x="16" y="82" width="716" height="46" rx="7"/>
+      <text x="30" y="100" class="h">L3 · Automated</text>
+      <text x="150" y="100" class="s mut">Pipelines, versioned data and prompts, CI evals.</text>
+      <text x="440" y="100" class="s">Tell: a regression is caught before release.</text>
+      <text x="30" y="118" class="s" fill="var(--ok)">Next: close the loop — production failures become eval cases automatically.</text>
+
+      <rect class="box" x="16" y="30" width="716" height="46" rx="7" stroke="var(--ok)"/>
+      <text x="30" y="48" class="h">L4 · Improving</text>
+      <text x="180" y="48" class="s mut">Incidents feed the golden set; drift triggers retraining.</text>
+      <text x="500" y="48" class="s">Tell: the eval suite grows monthly.</text>
+      <text x="30" y="66" class="s mut">Rare. Worth knowing it exists so you can name the direction of travel.</text>
+    </svg>
+    <figcaption>
+      Two honest notes: skipping a level doesn't work — automated evaluation on top of undefined success criteria
+      just produces confident nonsense faster. And maturity is per-team, not per-company; one group at L3 alongside
+      three at L0 is the normal enterprise picture.
+    </figcaption>
+  </figure>
+
+  <h2 id="crosswalk">Part 7 · Framework crosswalk</h2>
+  <p>
+    You will be asked about these by name. This is what each one actually adds, and where it maps onto the eight
+    phases — so you can use them as vocabulary without pretending any single one is the process.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Framework</th><th>What it is</th><th>Maps to</th><th>What it adds</th><th>What it misses</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>CRISP-DM</strong></td>
+        <td>The 1999 data-mining process still embedded in most enterprise data-science governance.</td>
+        <td>Phases 01–06</td>
+        <td>A shared vocabulary older colleagues already have, and an explicit business-understanding phase.</td>
+        <td>Deployment is one box and monitoring is essentially absent — exactly where modern AI work fails.</td>
+      </tr>
+      <tr>
+        <td><strong>Microsoft TDSP</strong></td>
+        <td>Team Data Science Process — CRISP-DM with roles and artefacts attached.</td>
+        <td>Phases 01–07</td>
+        <td>Role definitions and a document set, which is genuinely useful if you're standing up a team.</td>
+        <td>Still light on the never-ending phase 8 and on LLM-shaped work.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>MLOps</strong></td>
+        <td>The engineering discipline of automating and monitoring the lifecycle.</td>
+        <td>Phases 03, 05, 07, 08</td>
+        <td>The answer to phase 8: versioning of data and models, CI for evaluation, drift monitoring, reproducibility.</td>
+        <td>Says little about framing or about whether the initiative should exist. Assumes the problem is worth solving.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>NIST AI RMF</strong></td>
+        <td>Voluntary risk framework: Govern, Map, Measure, Manage.</td>
+        <td>Wraps all eight</td>
+        <td>The risk vocabulary executives and auditors recognise, and an explicit governance function above the lifecycle.</td>
+        <td>Deliberately not prescriptive. It won't tell you what to require at a gate — that's still your job.</td>
+      </tr>
+      <tr>
+        <td><strong>ISO/IEC 42001</strong></td>
+        <td>A certifiable management system standard for AI.</td>
+        <td>Governance layer</td>
+        <td>Auditability, and a structure procurement teams can point at.</td>
+        <td>Management-system shaped: it certifies that you have a process, not that the process is good.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>EU AI Act</strong></td>
+        <td>Regulation, with obligations scaled by risk classification.</td>
+        <td>01, 02, 06, 07, 08</td>
+        <td>Hard requirements where they apply: classification, data governance, technical documentation, logging, human oversight, post-market monitoring.</td>
+        <td>Jurisdictional and still bedding in — dated material goes stale fast. Confirm the current position rather than quoting a summary.</td>
+      </tr>
+      <tr>
+        <td><strong>Model cards / datasheets</strong></td>
+        <td>Documentation formats for models and datasets.</td>
+        <td>Phases 02, 06</td>
+        <td>A ready-made evidence checklist — intended use, out-of-scope use, disaggregated performance, collection method.</td>
+        <td>Documentation only. A complete model card can describe a bad model perfectly.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note tip">
+    <span class="label">How to use these in an interview</span>
+    Name one and say what it's for, then say what it doesn't do. "We used the NIST vocabulary for the risk
+    conversation because it's what our auditors recognise, but it doesn't tell you what evidence to require at a
+    gate, so we wrote that ourselves" is a far stronger answer than listing four frameworks. Fluency plus a stated
+    limitation reads as experience; a list reads as revision.
+  </div>
+
+  <h2 id="antipatterns">Part 8 · Anti-pattern catalogue</h2>
+  <p>
+    Each of these is common, each has a phase where it originates, and each has a specific counter. Worth reading as
+    a checklist against a plan you've been handed.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Anti-pattern</th><th>Origin</th><th>Why it survives</th><th>The counter</th></tr></thead>
+    <tbody>
+      <tr class="hl"><td><strong>No baseline</strong></td><td>01</td><td>Nobody asks, and without it the initiative can never be shown to have failed.</td><td>Make the baseline the phase 1 deliverable. If it's unknown, establishing it is the first work.</td></tr>
+      <tr><td><strong>Solution-first framing</strong></td><td>01</td><td>The sponsor arrives asking for "an AI chatbot" rather than describing a problem.</td><td>Ask what decision changes and what the person does differently. If nothing, stop.</td></tr>
+      <tr class="hl"><td><strong>Design before data</strong></td><td>02</td><td>It matches the software process everyone already knows.</td><td>A feasibility gate with the right to kill, funded as a time-boxed option.</td></tr>
+      <tr><td><strong>Label leakage in time</strong></td><td>02</td><td>The field exists, so nobody asks <em>when</em> it is populated.</td><td>Ask when each field is written relative to the decision. One question.</td></tr>
+      <tr><td><strong>Random split on structured data</strong></td><td>03</td><td>It's the library default and it produces better numbers.</td><td>Require the split strategy in writing, with the group or time key named.</td></tr>
+      <tr><td><strong>Preprocessing before the split</strong></td><td>03</td><td>Invisible, and inflates everything downstream.</td><td>Require that preprocessing lives inside the pipeline object.</td></tr>
+      <tr><td><strong>Test-set tuning</strong></td><td>05</td><td>Gradual. Nobody decides to do it.</td><td>Ask how many times the test set has been used. Hold a genuinely untouched set for the gate.</td></tr>
+      <tr class="hl"><td><strong>Average as gate evidence</strong></td><td>06</td><td>It's the number on the dashboard, and it's usually flattering.</td><td>Refuse it. Require the per-category breakdown as the gate artefact.</td></tr>
+      <tr><td><strong>Default threshold as policy</strong></td><td>06</td><td>0.5 is a library default that looks like a decision.</td><td>Require the cost reasoning. It's a business judgement, so it's yours to force.</td></tr>
+      <tr><td><strong>Demo-driven sign-off</strong></td><td>07</td><td>Hand-picked cases look identical to a working system for twenty minutes.</td><td>Shadow mode on real traffic; failing that, a canary with automatic rollback.</td></tr>
+      <tr class="hl"><td><strong>Production as "hardening"</strong></td><td>07</td><td>It's the least visible work and the easiest to defer in an estimate.</td><td>Scope it as the largest phase until someone proves otherwise.</td></tr>
+      <tr><td><strong>No rollback</strong></td><td>07</td><td>The thing being replaced gets decommissioned immediately for tidiness.</td><td>Retain the baseline heuristic deliberately. It is the rollback path.</td></tr>
+      <tr class="hl"><td><strong>Programme closes at go-live</strong></td><td>08</td><td>Every incentive in a delivery organisation points this way.</td><td>Fund monitoring as delivery, with a named owner and a review cadence.</td></tr>
+      <tr><td><strong>Orphan models</strong></td><td>08</td><td>The builder moved teams. Nothing broke, so nobody noticed.</td><td>The model inventory, with an owner column and a last-evaluated column.</td></tr>
+      <tr><td><strong>Governance theatre</strong></td><td>all</td><td>A gate with no evidence requirement is cheaper for everyone.</td><td>"When did we last stop something?" If never, the gates aren't real.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="checklist">Part 9 · The recurring review agenda</h2>
+  <p>
+    Phase 8 in practical form. Four items nobody will bring unless you ask for them, and they take fifteen minutes.
+  </p>
+
+<pre><code>AI PORTFOLIO REVIEW · monthly
+
+FOR EACH SYSTEM IN PRODUCTION
+  1 · DRIFT      Input distribution vs the training snapshot.
+                 And: do we have outcomes yet? If not, we cannot see
+                 concept drift at all — say so out loud.
+  2 · COST       Actual cost per request vs forecast. Cache hit rate.
+                 A rising cost per resolved case is an early quality signal.
+  3 · EVALUATED  Date of the last real re-evaluation on fresh data.
+                 A blank here on a system live for a year IS the finding.
+  4 · ADOPTION   Are the intended users using it? Declining use with
+                 healthy technical metrics usually means it is wrong in a
+                 way the metrics do not capture.
+
+THEN, ACROSS THE PORTFOLIO
+  5 · INVENTORY  Anything running that is not on this list?
+  6 · ORPHANS    Anything whose owner has moved on?
+  7 · INCIDENTS  Did every incident this month become a golden-set case?
+                 If not, the eval suite is not learning.
+  8 · CANDIDATES Anything that should be decommissioned? Retiring a system
+                 is a success to report, not an admission.
+</code></pre>
+
+  <div class="note">
+    <span class="label">Print this one</span>
+    Items 3 and 7 are the two that distinguish a real review from a status meeting, and both are questions only the
+    governing role will ask. Item 8 is the one that makes the portfolio shrink, which is usually the highest-value
+    thing that happens in the meeting.
+  </div>
+
+  <h2>Where this page is deliberately thin</h2>
+  <ul>
+    <li><strong>It's a governance view, not an engineering one.</strong> The phases are named for what you must
+      require, not for how the work is done. <a href="stages/s58.html">Stage 58</a> is the builder's version and
+      <a href="ml-reference.html">the ML reference</a> is the metric detail.</li>
+    <li><strong>The effort percentages are indicative.</strong> They vary enormously by system type and by how much
+      integration surface exists. Use them to challenge, never to plan.</li>
+    <li><strong>The regulatory row ages fastest.</strong> Anything about the EU AI Act specifically should be
+      re-checked against the current text rather than trusted from a summary — including this one.</li>
+    <li><strong>Small work doesn't need eight gates.</strong> Collapse to framing, evaluation and production, and
+      keep only the baseline and the per-category breakdown. Governance disproportionate to risk gets routed
+      around, which leaves you with less control than asking for less would have.</li>
+    <li><strong>None of this creates capability.</strong> A perfectly governed portfolio of poorly built systems is
+      still a poor portfolio. Gates raise the floor; they never raise the ceiling.</li>
+  </ul>
+
+  <h2>Where to go next</h2>
+  <div class="grid c3">
+    <a class="card" href="stages/s59.html">
+      <h3>Stage 59 · The gap map</h3>
+      <p class="meta">Program manager to AI program manager: the eight gaps, scored, with the study plan that falls out.</p>
+    </a>
+    <a class="card" href="stages/s60.html">
+      <h3>Stage 60 · Governing the lifecycle</h3>
+      <p class="meta">The teaching version of this page — where a software gate model breaks, and the kill criteria.</p>
+    </a>
+    <a class="card" href="stages/s61.html">
+      <h3>Stage 61 · Data &amp; model assessment</h3>
+      <p class="meta">The two assessments in full: six data dimensions, and the ten questions for any model result.</p>
+    </a>
+    <a class="card" href="stages/s58.html">
+      <h3>Stage 58 · The same lifecycle in code</h3>
+      <p class="meta">Split, baseline, train, tune, evaluate, calibrate, persist, predict — runnable, with the trap at each step.</p>
+    </a>
+    <a class="card" href="ml-reference.html">
+      <h3>Models, metrics and fit</h3>
+      <p class="meta">Which model, which metric, and diagnosing fit from two numbers.</p>
+    </a>
+    <a class="card" href="switching-in.html">
+      <h3>Switching in</h3>
+      <p class="meta">The role map — pick the target before you study, and the Tuesday test.</p>
+    </a>
+  </div>
+
+</div>
+
+<script src="assets/curriculum.js"></script>
+<script src="assets/progress.js"></script>
+<script src="assets/quiz.js"></script>
+<script src="assets/layout.js"></script>
+</body>
+</html>

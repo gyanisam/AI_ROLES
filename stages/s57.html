@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From program manager to engineering manager</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s57">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t8.html">🧑‍💼 Track 8 · AI Leadership &amp; Program Management</a></div>
+  <h1>From program manager to engineering manager</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    You already do most of the organisational half of this job — what changes is that you become accountable for
+    people and for technical outcomes, and you need enough technical depth that nobody can bluff you.
+  </div>
+
+  <div class="note">
+    <span class="label">The rest of Track 8 is the other half</span>
+    <a href="s42.html">Operating model</a>, <a href="s43.html">portfolio and stage gates</a>,
+    <a href="s44.html">hiring</a>, <a href="s45.html">budget</a> and
+    <a href="s46.html">governance</a> cover the organisational craft — and a program manager will find several of
+    them easy. This stage covers what those don't: the transition itself, the technical bar, and the people
+    craft.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Program manager to engineering manager is one of the most common lateral moves in the industry and one of the
+    least well supported. The organisational skills transfer almost completely — which is exactly why it's
+    dangerous. You arrive able to do 70% of the job on day one, which makes it easy to keep doing that 70% and
+    never build the part that actually decides whether you're good.
+  </p>
+  <p>
+    And for an AI team specifically, the stakes on the technical half are higher than usual. In
+    <a href="s31.html">Stage 31</a> terms: an AI system fails silently. A manager who can't challenge an
+    evaluation number is a manager whose team can ship a regression for a quarter without anyone noticing.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📕</span><div class="w-body">
+      <div class="w-title"><a href="https://www.oreilly.com/library/view/the-managers-path/9781491973882/" target="_blank" rel="noopener">Camille Fournier — <em>The Manager's Path</em></a></div>
+      <div class="w-why">The standard reference, and the chapters on the first-time manager and on the tech-lead-to-manager shift are the relevant ones. Read those two rather than the whole book first.</div>
+      <div class="w-meta">~2 hrs · book (2 chapters)</div>
+    </div></li>
+    <li><span class="w-ico">📕</span><div class="w-body">
+      <div class="w-title"><a href="https://www.google.com/search?q=Michael%20Lopp%20%E2%80%94%20Managing%20Humans" target="_blank" rel="noopener">Michael Lopp — <em>Managing Humans</em></a></div>
+      <div class="w-why">Less structured, better on what the job actually feels like — particularly the 1:1 material and the politics of engineering teams.</div>
+      <div class="w-meta">~selective · book</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=engineering%20manager%201%3A1s" target="_blank" rel="noopener">Search: <em>"engineering manager 1:1s"</em> and <em>"first 90 days engineering manager"</em></a></div>
+      <div class="w-why">Prefer material by people who came from a non-traditional route. The advice for ex-tech-leads is different from what you need.</div>
+      <div class="w-meta">varies · talks</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://progression.fyi/" target="_blank" rel="noopener">Search: <em>"engineering competency ladder examples"</em></a></div>
+      <div class="w-why">Read three real ones. It's how you learn what "senior" is supposed to mean, which you'll be asked to judge in month two.</div>
+      <div class="w-meta">~30 min · reading</div>
+    </div></li>
+  </ul>
+
+  <h2>What actually changes</h2>
+  <p>
+    Most of the surprise in this transition is in this table. The delivery mechanics look identical and the
+    accountability underneath them is completely different.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th></th><th>Program manager</th><th>Engineering manager</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Accountable for</strong></td>
+        <td>A programme landing</td>
+        <td>People growing, and technical outcomes being sound</td>
+      </tr>
+      <tr>
+        <td><strong>Authority comes from</strong></td>
+        <td>Influence, process, visibility. You persuade.</td>
+        <td>Line management <em>plus</em> earned technical respect. The first without the second doesn't work.</td>
+      </tr>
+      <tr>
+        <td><strong>Success looks like</strong></td>
+        <td>It shipped, roughly on time</td>
+        <td>The team ships repeatedly without you in the room, and people are better than last year</td>
+      </tr>
+      <tr>
+        <td><strong>Failure looks like</strong></td>
+        <td>Slipped dates, escalations</td>
+        <td>Quiet attrition, and technical decisions nobody challenged</td>
+      </tr>
+      <tr>
+        <td><strong>Your worst day</strong></td>
+        <td>A steering committee going badly</td>
+        <td>Telling someone their performance isn't good enough</td>
+      </tr>
+      <tr>
+        <td><strong>Hardest new judgement</strong></td>
+        <td>—</td>
+        <td>When to overrule a technical decision and when to defer. Getting this wrong in either direction is how managers lose teams.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note key">
+    <span class="label">The trap of arriving 70% competent</span>
+    You can run the standups, the roadmap, the stakeholder communication and the reporting from week one — and
+    doing all of that well feels like doing the job. It isn't. The 30% you can't yet do — technical judgement and
+    people development — is the whole difference between a competent coordinator with a manager title and an
+    engineering manager. Spend your first months on the 30%.
+  </div>
+
+  <h2>The technical bar — different from an engineer's</h2>
+  <p>
+    The question isn't "can you write production code". Most good engineering managers write little. The bar is:
+    <strong>can anyone bluff you?</strong>
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 280" role="img" aria-label="Three tiers of technical depth: too little produces a non-technical manager whose decisions go to whoever is most assertive, enough makes you un-bluffable, and too much makes you a bottleneck who takes the interesting work">
+      <style>
+        .dgm .h{font-size:11.5px;font-weight:670} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:9.6px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <rect class="box" x="14" y="30" width="238" height="230" rx="9" stroke="var(--bad)"/>
+      <text x="30" y="54" class="tag" fill="var(--bad)">too little</text>
+      <text x="30" y="78" class="h">The non-technical manager</text>
+      <text x="30" y="102" class="s mut">Can't tell a good technical</text>
+      <text x="30" y="118" class="s mut">argument from a confident one.</text>
+      <text x="30" y="142" class="s">So decisions get made by</text>
+      <text x="30" y="158" class="s">whoever is most assertive —</text>
+      <text x="30" y="174" class="s">not whoever is most right.</text>
+      <text x="30" y="204" class="s mut">Symptom: the team routes</text>
+      <text x="30" y="220" class="s mut">around you on anything</text>
+      <text x="30" y="236" class="s mut">that matters.</text>
+
+      <rect class="box-a" x="262" y="30" width="238" height="230" rx="9"/>
+      <text x="278" y="54" class="tag" fill="var(--ok)">enough — aim here</text>
+      <text x="278" y="78" class="h">Un-bluffable</text>
+      <text x="278" y="102" class="s">· Read a PR and ask a</text>
+      <text x="278" y="118" class="s">  question that lands</text>
+      <text x="278" y="138" class="s">· Run the eval yourself and</text>
+      <text x="278" y="154" class="s">  challenge the number</text>
+      <text x="278" y="174" class="s">· Know what's genuinely hard</text>
+      <text x="278" y="194" class="s">· Smell a bad estimate</text>
+      <text x="278" y="222" class="s mut">You don't need to be the</text>
+      <text x="278" y="238" class="s mut">best engineer in the room.</text>
+
+      <rect class="box" x="510" y="30" width="236" height="230" rx="9" stroke="var(--warn)"/>
+      <text x="526" y="54" class="tag" fill="var(--warn)">too much involvement</text>
+      <text x="526" y="78" class="h">The bottleneck</text>
+      <text x="526" y="102" class="s mut">Reviews every PR. Keeps the</text>
+      <text x="526" y="118" class="s mut">interesting problems. Becomes</text>
+      <text x="526" y="134" class="s mut">the single point of decision.</text>
+      <text x="526" y="164" class="s">Rare for a switcher — but the</text>
+      <text x="526" y="180" class="s">trap if you overcorrect for</text>
+      <text x="526" y="196" class="s">feeling technically insecure.</text>
+      <text x="526" y="226" class="s mut">Symptom: nothing ships</text>
+      <text x="526" y="242" class="s mut">while you're on leave.</text>
+    </svg>
+    <figcaption>
+      A switcher's risk is almost always the left box. The specific, achievable target is the middle one — and
+      everything in Tracks 3 to 5 of this course is aimed at getting you there.
+    </figcaption>
+  </figure>
+
+  <p><strong>Concretely, un-bluffable for an AI team means you can:</strong></p>
+  <ul>
+    <li>Ask "what's the base rate?" when someone reports accuracy, and know why it matters
+      (<a href="s10.html">Stage 10</a>).</li>
+    <li>Ask whether the ACL filter runs inside the retrieval query or after top-k — and know why the answer
+      decides whether you have a data-leak bug (<a href="s25.html">Stage 25</a>).</li>
+    <li>Look at an eval result and ask for the per-category breakdown rather than accepting the average
+      (<a href="s29.html">Stage 29</a>).</li>
+    <li>Hear "we'll just fine-tune it on our docs" and know that's a retrieval problem
+      (<a href="s53.html">Stage 53</a>).</li>
+    <li>Hear "it's only a simple chatbot over our documents" and know that permissions and document parsing are
+      the project (<a href="s50.html">Stage 50</a>).</li>
+    <li>Do the cascade arithmetic yourself rather than repeating a threshold you read
+      (<a href="s17.html">Stage 17</a>).</li>
+  </ul>
+  <p>
+    That is a short, finishable list. It is also exactly the list that separates a manager the team respects from
+    one they manage around.
+  </p>
+
+  <h2>The people craft — what Track 8 doesn't cover</h2>
+
+  <h3>1:1s are not status meetings</h3>
+  <p>
+    The single biggest habit to unlearn. A program manager's default meeting extracts status; a manager's 1:1 is
+    <strong>their</strong> meeting, and if you fill it with project updates you've deleted the only reliable
+    channel you have for hearing what's actually wrong.
+  </p>
+  <ul>
+    <li>Weekly, 30 minutes, never cancelled — cancelling communicates more than the meeting does.</li>
+    <li>They set the agenda. If they have nothing, that's data: either things are genuinely fine, or they don't
+      trust the channel yet.</li>
+    <li>Your questions are about them, not the work: what's frustrating, what do you want to be doing in a year,
+      what am I missing.</li>
+    <li>Status belongs in writing or in the team meeting. Every minute of status is a minute of the real
+      conversation you didn't have.</li>
+  </ul>
+
+  <h3>Feedback: specific, timely, and separate from review</h3>
+  <p>
+    Program management rewards diplomatic, deferred, consensus-shaped communication. Management requires the
+    opposite: small, specific, and close to the event. "In that design review you dismissed Priya's point before
+    she finished — I want to talk about it" within a day beats a paragraph in a performance review six months
+    later, which is both too late to change anything and impossible to argue with.
+  </p>
+
+  <h3>The conversation you'll dread</h3>
+  <p>
+    Telling someone their performance isn't good enough is the skill that most distinguishes managers who can do
+    the job. What makes it survivable:
+  </p>
+  <ul>
+    <li><strong>It should never be a surprise.</strong> If it is, you failed in the preceding months, not in the
+      meeting.</li>
+    <li><strong>Be specific and behavioural.</strong> "Three of the last four estimates were out by more than
+      double, and you didn't flag either slip until the deadline" — not "your delivery has been disappointing".</li>
+    <li><strong>Say what good looks like and by when.</strong> Vague expectations are unfair and unactionable.</li>
+    <li><strong>Don't soften it into ambiguity.</strong> The kindest version is the clearest one. A conversation
+      the person leaves thinking it went fine is a failure with extra steps.</li>
+  </ul>
+
+  <h3>Giving technical feedback when you're not the strongest engineer</h3>
+  <p>
+    This is the specific problem of your transition, and it has a specific answer: <strong>ask rather than
+    assert.</strong> "What happens if the provider returns a 429 here?" is a question you can ask without knowing
+    the answer, and it does the same work as a correction while remaining honest about your position. If they have
+    a good answer, you learned something. If they don't, they've found the problem themselves — which is a better
+    outcome than you finding it for them.
+  </p>
+  <p>
+    Never fake technical certainty. Engineers detect it instantly and it costs you more credibility than admitting
+    a gap ever does. "I don't know enough about this to have a view — walk me through it" is a genuinely strong
+    move from a manager.
+  </p>
+
+  <h3>Delegation, and the trap of keeping the interesting work</h3>
+  <p>
+    As a program manager your value was your own output. As a manager your value is the team's output, and the
+    hardest version of this for a switcher is resisting the pull back to the work you're already good at — the
+    stakeholder deck, the plan, the reporting. If you're doing all the stakeholder communication yourself, you're
+    both a bottleneck and denying your seniors the visibility they need to be promoted.
+  </p>
+
+  <h2>Two transitions at once — sequence them</h2>
+  <p>
+    Program manager to engineering manager is one transition. Non-AI to AI is another. Doing both simultaneously,
+    at a new company, with a team you don't know, is the version that fails.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Route</th><th>What's new</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr class="hl">
+        <td><strong>Become EM of a team you already work with</strong></td>
+        <td>The function. Domain, people and context are known.</td>
+        <td><strong>By far the best route.</strong> You already have the relationships, and the team's judgement of your technical growth is based on watching it happen.</td>
+      </tr>
+      <tr>
+        <td>Become EM of an AI team internally, having built AI literacy first</td>
+        <td>The function, plus a domain you've deliberately prepared for.</td>
+        <td><strong>Good.</strong> This is what this course is for. Do Tracks 3–5 before, not after.</td>
+      </tr>
+      <tr>
+        <td>Become EM of an AI team at a new company</td>
+        <td>Function, domain, people, company, all at once.</td>
+        <td><strong>Hard, and survivable only with an unusually supportive manager.</strong> Ask in the interview who else has done this there.</td>
+      </tr>
+      <tr>
+        <td>EM of an AI team, no prior AI exposure, new company</td>
+        <td>Everything.</td>
+        <td><strong>Don't.</strong> You'll spend a year unable to tell a good technical argument from a confident one, on a team that can tell.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Worked example — the first 90 days, retargeted</h2>
+  <p>
+    <a href="s56.html">Stage 56</a> has a 90-day plan for an individual-contributor role. For an EM the shape is
+    different: people first, because everything else depends on it.
+  </p>
+
+<pre><code>DAYS 1–30 · People and calibration
+  · 1:1 with everyone in week one. Their agenda. Three questions:
+    what's working, what's frustrating, what do you want in a year
+  · Read the eval suite and the last quarter's incidents before the roadmap —
+    they tell you what the team believes and what actually bites
+  · Do NOT reorganise anything. You don't yet know why it's like that.
+
+DAYS 31–60 · Earn the technical standing
+  · Read PRs. Ask questions rather than assert. One good question a week
+    buys more credibility than a month of standups run well.
+  · Run the eval yourself, end to end, on your own machine
+  · Find one number nobody can currently produce — cost per feature is the
+    usual candidate — and produce it
+
+DAYS 61–90 · Change one thing that only you would
+  · The program management contribution: intake, stage gates, or the
+    model inventory (Stage 46)
+  · Plus: name the thing the team has been quietly complaining about for a
+    year, and fix it. This is what converts standing into trust.
+</code></pre>
+
+  <p>
+    Note what's absent from days 1–30: strategy, reorganisation, a new process. A switcher's instinct is to
+    demonstrate value by bringing structure, and structure imposed before understanding is how you lose a team in
+    a month.
+  </p>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Running 1:1s as status meetings.</strong> The default failure for a program manager, and it costs
+      you the only channel that reliably surfaces problems early.</li>
+    <li><strong>Bringing process on day three.</strong> You have the skill and not yet the standing. The process
+      will be right and rejected.</li>
+    <li><strong>Faking technical certainty.</strong> Detected instantly, and it's more expensive than the gap it
+      hides. "Walk me through it" is a strong move, not a weak one.</li>
+    <li><strong>Never developing technical judgement at all.</strong> The other failure mode. If after a year you
+      still can't challenge an eval number, you're a coordinator with a manager's title and the team knows.</li>
+    <li><strong>Staying in the comfortable 70%.</strong> Roadmaps and reporting feel like the job because you're
+      good at them. The 30% is the job.</li>
+    <li><strong>Keeping the stakeholder work.</strong> It's your strength, which is exactly why delegating it is
+      how your seniors get visible.</li>
+    <li><strong>Softening the hard conversation into ambiguity.</strong> The kindest version is the clearest one.</li>
+    <li><strong>Doing both transitions at a new company.</strong> Sequence them.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Some teams won't accept a manager who hasn't been an engineer.</strong> It's a real and sometimes
+      reasonable position. Ask in the interview whether anyone there has made this move — the answer tells you
+      about the culture more than any values page.</li>
+    <li><strong>This is a career change, not a promotion.</strong> Expect to be worse at your job for six months
+      than you were at the last one. Managers who can't tolerate that go back.</li>
+    <li><strong>Management is not a step up from program management.</strong> It's sideways into a different job
+      with a different skill set, and a smaller market. If what you like is delivery, staying and going deeper is a
+      legitimate and often better choice.</li>
+    <li><strong>You may not enjoy it.</strong> A significant fraction of the job is other people's difficulties,
+      and there's little visible output of your own. Find that out before you optimise for it.</li>
+    <li><strong>The technical bar here is a floor, not a ceiling.</strong> Un-bluffable is enough for most teams;
+      some genuinely need a manager who can still design the system, and no course substitutes for years of
+      building.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Write your own "un-bluffable checklist" — ten questions you can ask about an AI system, with the reason
+      each one matters. Use the list above as a start and add the ones specific to your domain.</li>
+    <li>Draft the 1:1 questions you'd actually use, and the sentence you'd open with to make clear it isn't a
+      status meeting.</li>
+    <li>Write a specific-and-behavioural version of a difficult feedback conversation, based on a real situation
+      you've witnessed. Read it aloud. If it could be misheard as "it's fine", rewrite it.</li>
+    <li>Build the 90-day plan above against a real team — ideally one you already work with.</li>
+    <li>Pick the sequencing route from the table and write down what you'd need to do first. If the answer is
+      "build AI literacy", that's Tracks 3 to 5, and it's a schedule rather than an aspiration.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      An engineer says "we should fine-tune the model on our documentation so it knows our products." You're not sure. What do you say?
+      <details><summary>Answer</summary>
+        <p>Ask rather than assert: "help me understand the choice — how would that compare with retrieval, and what
+        happens when the docs change?" That's honest about my position and it surfaces the issue, because
+        fine-tuning teaches behaviour rather than facts and loses citations. If they have a good answer I've
+        learned something; if they don't, they've found it themselves. Asserting "that's wrong, use RAG" from a
+        manager who can't defend it under follow-up is worse than the question.</p>
+      </details>
+    </li>
+    <li>
+      Your team's dashboard shows the eval at 91%. What do you ask?
+      <details><summary>Answer</summary>
+        <p>The per-category breakdown, because an average of 91% can hide a refusal category at zero — which is a
+        dangerous system reported as a working one. Then what the test set is and whether it was drawn from the
+        same period and pipeline as training. And whether the number moved because the system improved or because
+        the cases changed. Those three questions are most of what un-bluffable means, and none of them requires me
+        to be able to write the eval harness.</p>
+      </details>
+    </li>
+    <li>
+      Two weeks in, you can see the sprint process is inefficient. Do you fix it?
+      <details><summary>Answer</summary>
+        <p>No — not yet. I have the skill and not the standing, and a correct process imposed in week two gets
+        complied with rather than adopted. I'd ask about it in 1:1s: is this working, what would you change, why is
+        it like this. Usually there's a reason, and often the team already knows the fix and lacks the authority.
+        Then it's their change with my sponsorship, which sticks, rather than my change, which doesn't.</p>
+      </details>
+    </li>
+    <li>
+      Why is running 1:1s as status meetings the characteristic program manager failure?
+      <details><summary>Answer</summary>
+        <p>Because extracting status is what the previous job rewarded and it feels productive. But status is
+        available in writing, and the 1:1 is the only channel that reliably surfaces the things that don't appear
+        in a report — someone quietly looking for another job, a technical disagreement that's gone unspoken,
+        somebody bored. Fill it with project updates and you've kept the meeting and deleted its function.</p>
+      </details>
+    </li>
+    <li>
+      What's the honest risk of moving to EM of an AI team at a new company with no prior AI exposure?
+      <details><summary>Answer</summary>
+        <p>Four simultaneous unknowns — function, domain, people and company — with no baseline to judge anything
+        against. The specific failure is being unable to tell a good technical argument from a confident one for
+        about a year, on a team who can tell that you can't. The mitigation is to sequence: acquire the AI
+        literacy first, and ideally take the EM step with a team you already know, so their judgement of your
+        technical growth is based on having watched it.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s57"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"You've never been an engineer. Why should you manage engineers?"</summary>
+    <p>I'd take the concern seriously rather than deflect it, because it's legitimate — the failure mode they're
+    worried about is a manager who can't tell a good technical argument from a confident one, so decisions get
+    made by whoever's most assertive. My answer is that I've deliberately built to a specific bar: I can read a
+    PR and ask a question that lands, run the eval myself and ask for the per-category breakdown, and I know that
+    "a simple chatbot over our documents" means permissions and document parsing are the project. I'm not claiming
+    I'd be the strongest engineer on the team — I wouldn't. What I'd bring is the half that AI projects actually
+    fail on: data access, evaluation discipline, and getting things through governance to production.</p>
+  </details>
+  <details>
+    <summary>"What would your first month look like?"</summary>
+    <p>People first, and deliberately no changes. 1:1 with everyone in week one, on their agenda — what's working,
+    what's frustrating, where do you want to be in a year. Then reading rather than reorganising: the eval suite
+    and the last quarter's incidents, because those tell me what the team believes "working" means and what
+    actually bites. What I'd explicitly not do is bring process in week two. I'd have the skill and not the
+    standing, and a correct process imposed early gets complied with rather than adopted. The structural
+    contribution comes around month three, once I understand why things are the way they are.</p>
+  </details>
+  <details>
+    <summary>"What's the hardest part of this transition for you?"</summary>
+    <p>Two things, and they pull in opposite directions. The first is that I'll arrive able to do about 70% of the
+    job — the roadmaps, stakeholder work, reporting — and doing that well will feel like doing the job. It isn't,
+    and the pull back to what I'm already good at is the trap. The second is technical judgement: knowing when to
+    defer to an engineer and when to push, which I can only calibrate by being close to real work rather than
+    reading about it. The related one is giving technical feedback without faking certainty — I've settled on
+    asking rather than asserting, because "what happens if this returns a 429?" does the same work honestly.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can say what changes in accountability, not just in tasks</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I have my own un-bluffable checklist, and can answer every item on it</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I know why 1:1s aren't status meetings, and what I'd open with</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can write specific, behavioural feedback that can't be misheard as "it's fine"</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I give technical feedback by asking, not asserting — and never fake certainty</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I know which 70% is comfortable and which 30% is the actual job</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I've chosen a sequencing route and know what comes first</span></li>
+    <li><input type="checkbox" data-check="c8"><span>I've honestly considered that I might not enjoy it</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s57.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running open models yourself</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s55">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t6.html">🌐 Track 6 · The End-to-End AI Web Application</a></div>
+  <h1>Running open models yourself</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Self-hosting is the answer to exactly two questions — "the data cannot leave" and "the volume is enormous" —
+    and the honest version of the argument requires knowing what it actually costs to run.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    The course has treated self-hosting as a decision node in a table: build-vs-buy, one of four reasons, move on.
+    That's fine until a compliance officer says the data can't go to a third party, and then it becomes the entire
+    project.
+  </p>
+  <p>
+    This is also the most common place where an engineer's instinct and the business's interest diverge. Running
+    your own model is genuinely interesting work, which makes it easy to argue for on grounds that sound technical
+    and are actually enthusiasm. The version of this skill that the role wants is being able to build the cost
+    model that says <em>no</em> — and then being able to execute properly on the occasions it says yes.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">💻</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/ollama/ollama" target="_blank" rel="noopener">Ollama</a></div>
+      <div class="w-why">The fastest way to have a model running locally — minutes, on a laptop. Start here; it makes everything else concrete.</div>
+      <div class="w-meta">~15 min · repo</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.vllm.ai/en/latest/" target="_blank" rel="noopener">vLLM documentation</a></div>
+      <div class="w-why">What you actually serve production traffic with. The continuous-batching and paged-attention concepts are why it beats a naive loop by an order of magnitude.</div>
+      <div class="w-meta">~30 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=LLM%20inference%20optimisation%20KV%20cache%20batching" target="_blank" rel="noopener">Search: <em>"LLM inference optimisation KV cache batching"</em></a></div>
+      <div class="w-why">The mechanics behind why throughput and latency trade against each other on your own hardware.</div>
+      <div class="w-meta">varies · talk</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=GPU%20inference%20cost%20per%20million%20tokens%20calculation" target="_blank" rel="noopener">Search: <em>"GPU inference cost per million tokens calculation"</em></a></div>
+      <div class="w-why">Do this arithmetic yourself once. It's the argument that decides most of these conversations.</div>
+      <div class="w-meta">~20 min · reading</div>
+    </div></li>
+  </ul>
+
+  <h2>The four reasons — and only one is usually real</h2>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Reason</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Data cannot leave the boundary</strong> — regulation, contract, or a jurisdiction with no acceptable provider</td>
+        <td><strong>The genuine one.</strong> If there is no agreement that permits the data to reach a hosted API, no amount of engineering elsewhere fixes it. This decides the project.</td>
+      </tr>
+      <tr>
+        <td><strong>Volume makes it cheaper</strong></td>
+        <td><strong>Real, at a threshold most teams never reach.</strong> Do the arithmetic below before believing it — a GPU bills whether or not you send it traffic.</td>
+      </tr>
+      <tr>
+        <td><strong>Latency — no network hop</strong></td>
+        <td><strong>Rarely decisive.</strong> The network round trip is tens of milliseconds; generation dominates. Real for on-device and edge, not for a server in the same cloud region.</td>
+      </tr>
+      <tr>
+        <td><strong>Control, no vendor lock-in, no deprecation</strong></td>
+        <td><strong>Usually enthusiasm wearing a suit.</strong> Name the specific thing the API prevents you from doing. If you can't, this is a preference. That said, deprecation risk is real and open weights genuinely don't disappear.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Effective cost per million tokens against GPU utilisation, showing self-hosting far more expensive than a hosted API at low utilisation and far cheaper at high utilisation, crossing over around ten to twenty percent">
+      <style>
+        .dgm .h{font-size:11.5px;font-weight:665} .dgm .s{font-size:10px}
+        .dgm .ax{font-size:9.6px}
+      </style>
+
+      <line class="ln" x1="70" y1="196" x2="700" y2="196"/>
+      <line class="ln" x1="70" y1="30" x2="70" y2="196"/>
+      <text x="70" y="216" class="ax mut">1%</text>
+      <text x="216" y="216" class="ax mut">10%</text>
+      <text x="392" y="216" class="ax mut">30%</text>
+      <text x="560" y="216" class="ax mut">60%</text>
+      <text x="672" y="216" class="ax mut">100%</text>
+      <text x="330" y="236" class="s mut">sustained GPU utilisation</text>
+      <text x="20" y="112" class="s mut" transform="rotate(-90 20 112)" text-anchor="middle">cost / M tokens</text>
+
+      <path class="ln" d="M70 44 C 150 150, 240 176, 400 186 S 600 192, 690 193"
+            fill="none" stroke="var(--bad)" stroke-width="2"/>
+      <text x="96" y="40" class="h" fill="var(--bad)">self-hosted GPU</text>
+      <text x="96" y="56" class="s mut">fixed monthly cost ÷ what you actually push through it</text>
+
+      <line class="ln" x1="70" y1="150" x2="690" y2="150" stroke="var(--ok)" stroke-width="2" stroke-dasharray="6 4"/>
+      <text x="536" y="142" class="h" fill="var(--ok)">hosted API</text>
+      <text x="470" y="166" class="s mut">flat per token · $0 when idle</text>
+
+      <circle cx="248" cy="152" r="4" fill="var(--accent)"/>
+      <line class="ln" x1="248" y1="152" x2="248" y2="196" stroke-dasharray="3 3"/>
+      <text x="258" y="130" class="h">break-even</text>
+      <text x="258" y="146" class="s mut">~10–20% for a typical setup</text>
+
+      <rect class="box" x="88" y="66" width="150" height="46" rx="7" stroke-dasharray="4 3"/>
+      <text x="100" y="86" class="s" fill="var(--bad)">most internal tools</text>
+      <text x="100" y="102" class="s mut">live here — 1–5%</text>
+
+      <rect class="box" x="540" y="60" width="152" height="46" rx="7" stroke-dasharray="4 3"/>
+      <text x="552" y="80" class="s" fill="var(--ok)">high-volume product</text>
+      <text x="552" y="96" class="s mut">traffic — self-host wins</text>
+    </svg>
+    <figcaption>
+      Shape, not precise figures — re-run the arithmetic with current prices. The point is that the answer is a
+      curve in utilisation, so any comparison quoting a single cost-per-token for self-hosting has already
+      assumed the conclusion.
+    </figcaption>
+  </figure>
+
+  <h2>The arithmetic that settles it</h2>
+  <p>
+    This is the single most useful thing in the stage. A hosted API bills per token; a GPU bills per hour whether
+    idle or saturated. So the comparison hinges entirely on <strong>utilisation</strong>.
+  </p>
+
+<pre><code>An 8B open model on one A10G-class GPU, served with vLLM:
+
+  GPU cost                      ~$1.00 / hour  ·  $730 / month, always on
+  realistic sustained throughput ~1,200 output tokens/sec at good batch sizes
+  monthly capacity if saturated  ~3.1 billion output tokens
+
+  effective cost at 100% util     ~$0.23 per million output tokens
+  effective cost at  10% util     ~$2.31 per million output tokens
+  effective cost at   1% util    ~$23.15 per million output tokens
+    ($730 / 3,150 million tokens = $0.232 per M at full utilisation;
+     divide capacity by the utilisation to get the rest)
+
+Hosted small model, for comparison: single-digit dollars per million
+output tokens, and $0.00 when nobody is calling it.
+</code></pre>
+
+  <div class="note key">
+    <span class="label">Read what that actually says</span>
+    Self-hosting wins <strong>only when you keep the GPU busy</strong>. At full utilisation it is dramatically
+    cheaper; at 10% it is roughly a wash; at 1% — which describes most internal enterprise tools — it is an order
+    of magnitude worse, <em>before</em> you count the engineer maintaining it. The question is never "is the GPU
+    cheaper per token", it's "what is our sustained utilisation going to be", and the honest answer for an
+    internal tool with 40 users is: very low.
+  </div>
+
+  <p>
+    And add the costs the table doesn't show: redundancy (one GPU is a single point of failure, so realistically
+    two), autoscaling that is slow because model loading takes minutes, an on-call rotation, and the engineer-days
+    that go into all of it. A fair comparison includes a salary line.
+  </p>
+
+  <h2>Doing it properly, if the answer is yes</h2>
+
+  <h3>Pick the smallest model that passes your eval</h3>
+  <p>
+    The instinct is to reach for the largest model you can fit. Invert it: start small and go up only when your
+    eval set says you must. An 8B model that passes is enormously cheaper to serve than a 70B that passes more
+    comfortably — and on a narrow task, after the fine-tuning from <a href="s53.html">Stage 53</a>, small models
+    are startlingly competitive.
+  </p>
+
+  <h3>Quantisation is close to free quality-wise</h3>
+  <p>
+    Quantisation stores weights at lower precision — 8-bit or 4-bit instead of 16. Memory drops roughly
+    proportionally, which decides whether a model fits your GPU at all. Quality loss at 8-bit is usually
+    negligible; at 4-bit it is small but real and <em>task-dependent</em>, so measure it on your eval rather than
+    trusting a benchmark. This is what makes a capable model fit on hardware you can actually afford.
+  </p>
+
+  <h3>Serve with vLLM, not a loop</h3>
+  <p>
+    The naive approach — load the model, handle one request at a time — wastes most of the GPU. A serving engine
+    like vLLM adds two things that matter enormously:
+  </p>
+  <ul>
+    <li><strong>Continuous batching.</strong> New requests join the batch as others finish, instead of waiting for
+      a whole batch to complete. This is most of the throughput difference.</li>
+    <li><strong>Paged KV-cache management.</strong> The attention cache is allocated in pages rather than
+      contiguous blocks, so memory isn't wasted on padding and you fit far more concurrent sequences.</li>
+  </ul>
+  <p>
+    Together these are commonly an order of magnitude more throughput than a naive server on the same hardware —
+    which moves the utilisation number that decides the whole cost argument.
+  </p>
+
+  <h3>Keep the interface identical</h3>
+  <p>
+    Serve an OpenAI-compatible endpoint and point your existing wrapper at it. Everything from
+    <a href="s01.html">Stage 1</a> onward — retries, cost accounting, caching, the eval harness — should work
+    unchanged with a different base URL. If self-hosting requires rewriting your application, the abstraction was
+    wrong.
+  </p>
+
+<pre><code># The whole change, if the wrapper was built properly in Stage 1.
+client = OpenAI(base_url="http://vllm.internal:8000/v1", api_key="unused")
+
+# Everything else is identical: same prompts, same schema validation,
+# same eval harness. Run the golden set against both and compare —
+# that comparison IS the adoption decision.
+</code></pre>
+
+  <h2>Worked example — the recommendation nobody wants</h2>
+  <p>
+    CareAssist, real deployment. The trust's information governance says patient data cannot go to a third-party
+    API without an agreement that doesn't currently exist. Self-hosting looks mandatory. Here is the honest
+    analysis:
+  </p>
+  <ol>
+    <li>
+      <strong>Separate the traffic first.</strong> Guideline questions contain no patient data. Only the
+      patient-summary path does. That's maybe 15% of calls — so the constraint applies to 15% of the system, not
+      all of it.
+    </li>
+    <li>
+      <strong>Hybrid: hosted for the 85%, self-hosted small model for the 15%.</strong> You keep frontier quality
+      where it's allowed and pay the self-hosting cost only where you must.
+    </li>
+    <li>
+      <strong>Or: get the agreement.</strong> Several providers offer arrangements that make this lawful. Six
+      weeks of procurement against an indefinite GPU and on-call commitment is frequently the better trade, and
+      raising it is part of the job even though it isn't engineering.
+    </li>
+    <li>
+      <strong>Or: redact harder and send nothing identifying</strong> — bearing in mind
+      <a href="s30.html">Stage 30</a>'s warning that regex redaction is exposure reduction, not
+      de-identification. This needs the governance team's agreement, not your opinion.
+    </li>
+  </ol>
+  <p>
+    The finding worth presenting: <strong>the constraint applies to 15% of traffic, and there are three routes
+    other than "run everything ourselves".</strong> An engineer who arrives with a GPU sizing plan has answered a
+    question nobody asked yet.
+  </p>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Comparing GPU cost per token to API cost per token at 100% utilisation.</strong> The most common
+      error, and it flatters self-hosting by an order of magnitude. Use your realistic utilisation.</li>
+    <li><strong>Leaving out the engineer.</strong> Serving, monitoring, upgrading and on-call are real recurring
+      costs that belong in the comparison.</li>
+    <li><strong>Picking the biggest model that fits.</strong> Start with the smallest that passes your eval.</li>
+    <li><strong>Serving with a naive loop</strong> and then concluding self-hosting is slow and expensive. You
+      measured your server, not the approach.</li>
+    <li><strong>Assuming quantisation is free.</strong> 8-bit usually is; 4-bit costs something task-specific.
+      Measure it.</li>
+    <li><strong>Not planning for one GPU dying.</strong> A single instance is a single point of failure, and model
+      load times make autoscaling slow. Redundancy doubles the cost you just calculated.</li>
+    <li><strong>Rewriting the application.</strong> Serve an OpenAI-compatible endpoint and change a base URL.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Open models still trail frontier models on the hardest tasks.</strong> The gap has narrowed a lot
+      and is narrow-to-nonexistent on narrow well-specified tasks — which is most production work — but it is
+      real on open-ended reasoning. Test on your eval, not on a leaderboard.</li>
+    <li><strong>You inherit the whole operational burden.</strong> Availability, capacity, upgrades, security
+      patching, GPU driver problems at 2am. That is a team commitment, not a project.</li>
+    <li><strong>"Open weights" is not the same as "open source", and licences vary</strong> — some restrict
+      commercial use or scale. Read the licence before designing around a model.</li>
+    <li><strong>Self-hosting doesn't make you compliant.</strong> It removes one specific risk — data leaving your
+      boundary. Access control, audit trails and retention are still entirely yours to build.</li>
+    <li><strong>GPU supply and pricing move.</strong> Any cost model here has a short shelf life. Re-run the
+      arithmetic rather than reusing a number.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Run a small model locally with Ollama and point the capstone at it by changing only the base URL. If
+      anything else needs to change, fix the abstraction — that's the real lesson.</li>
+    <li>Run <code>make eval</code> against the local model and against the hosted one. Put the two pass rates side
+      by side. This is the comparison that decides adoption, and most teams never actually run it.</li>
+    <li>Write <code>docs/self-hosting-cost.md</code>: a cost model with utilisation as the variable, showing the
+      break-even request volume against hosted pricing. Include the engineer.</li>
+    <li>Add a <code>CAREASSIST_BASE_URL</code> setting so the provider is configuration, not code, and add a test
+      proving the offline provider still works when it's set.</li>
+    <li>Write the one-page recommendation for the CareAssist governance scenario above — including the two options
+      that aren't self-hosting.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      A colleague says self-hosting will cut costs 90%. What do you ask?
+      <details><summary>Answer</summary>
+        <p>What utilisation they assumed. The per-token figure only holds at high sustained load, and a GPU bills
+        while idle — at 10% utilisation it's roughly a wash and at 1% it's an order of magnitude worse than the
+        API. I'd also ask whether the comparison includes redundancy and the engineer's time, because a single
+        GPU is a single point of failure and someone has to be on call for it. Then I'd propose we measure our
+        actual request pattern rather than argue about it.</p>
+      </details>
+    </li>
+    <li>
+      Information governance says patient data can't reach a third party. Is self-hosting the only answer?
+      <details><summary>Answer</summary>
+        <p>No, and jumping straight there is the mistake. First, what fraction of traffic actually contains
+        patient data — usually much less than assumed, so a hybrid keeps hosted quality for most of it. Second,
+        can we get an agreement that permits it; several providers offer one and six weeks of procurement often
+        beats an indefinite GPU commitment. Third, can we avoid sending identifying data at all, bearing in mind
+        regex redaction isn't de-identification and that's governance's call. Self-hosting is one of four routes,
+        and the others are cheaper.</p>
+      </details>
+    </li>
+    <li>
+      Why does vLLM beat a naive server by so much on the same hardware?
+      <details><summary>Answer</summary>
+        <p>Continuous batching and paged KV-cache management. A naive server processes one request at a time or
+        waits for a whole batch to finish, so the GPU idles between and inside requests; continuous batching lets
+        new requests join as others complete. Paged attention allocates the KV cache in pages rather than
+        contiguous blocks, so memory isn't wasted on padding and far more sequences fit concurrently. That's
+        commonly an order of magnitude of throughput — which directly moves the utilisation number the whole cost
+        argument depends on.</p>
+      </details>
+    </li>
+    <li>
+      What's the strongest argument for self-hosting that isn't cost or compliance?
+      <details><summary>Answer</summary>
+        <p>Deprecation. A hosted model you've validated can be retired on the provider's timetable, and then you
+        migrate under a deadline you didn't choose — Stage 46's vendor-risk scenario. Open weights don't
+        disappear; you can pin a version indefinitely and migrate when it suits you. That's genuinely valuable
+        for a system with a long validation cycle, like anything clinical. I'd still weigh it against the
+        operational burden rather than treating it as decisive.</p>
+      </details>
+    </li>
+    <li>
+      You self-host and the eval score drops four points. What now?
+      <details><summary>Answer</summary>
+        <p>Find out which category dropped before doing anything else — a uniform drop is a model-capability
+        problem, but a drop concentrated in one category is often fixable. Check the obvious mechanical causes
+        first: quantisation level, and whether the prompt template matches what the model expects, which is a
+        common and easily-missed difference between open models. Then decide honestly whether four points
+        matters for this use case; if the alternative is not shipping at all because of a data constraint, four
+        points may be the price. If it's a cost-driven migration, four points may kill it.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s55"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"When would you self-host a model rather than use an API?"</summary>
+    <p>Really only two reasons hold up. The first is that the data cannot leave the boundary — a regulatory or
+    contractual constraint with no available agreement — and that decides the project rather than being a
+    trade-off. The second is volume, but only at sustained high utilisation, because a GPU bills whether or not
+    you use it: at full load it's dramatically cheaper per token, at 10% it's a wash, at 1% it's an order of
+    magnitude worse. Latency I'd mostly discount for server-side work, since the network hop is small next to
+    generation. And "control" I'd push back on unless someone can name the specific thing the API prevents —
+    though deprecation risk is a fair version of that argument.</p>
+  </details>
+  <details>
+    <summary>"Walk me through the cost comparison."</summary>
+    <p>The key move is making utilisation the variable rather than quoting a per-token number. A GPU is a fixed
+    monthly cost with a throughput ceiling, so effective cost per million tokens is that cost divided by what you
+    actually push through it — and for an internal tool with a few dozen users that's a tiny fraction of capacity.
+    I'd calculate the break-even request volume against hosted pricing, then add the things people leave out:
+    redundancy, because one GPU is a single point of failure, and the engineer, because serving, monitoring and
+    upgrading is recurring work. Most internal tools come out clearly on the hosted side, and knowing that saves
+    a lot of interesting-but-wrong work.</p>
+  </details>
+  <details>
+    <summary>"How would you make the migration low-risk?"</summary>
+    <p>By making the provider configuration rather than code — if the wrapper was built properly, switching is a
+    base URL, because open models serve an OpenAI-compatible endpoint. Then run the same golden set against both
+    and compare per category, which is the actual adoption decision and the step most teams skip. I'd start with
+    the smallest model that passes rather than the biggest that fits, check quantisation on my own eval instead of
+    a benchmark, and serve with vLLM rather than a naive loop so I'm measuring the approach and not my server.
+    And I'd run hybrid first — self-host only the traffic that has to be self-hosted.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name the four reasons and say which are usually real</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can build a cost model with utilisation as the variable</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I know why a GPU at 1% utilisation is worse than an API</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can explain continuous batching and paged KV cache</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I start with the smallest model that passes my eval</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I know what quantisation costs and that it's task-dependent</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Switching providers is a base URL change in my code</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: local model running, both evals compared, cost model written</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s55.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

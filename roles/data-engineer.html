@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Data Engineer — role kit — AI-ready</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root="..">
+<div class="page wide">
+  <div class="kicker">Role kit</div>
+  <h1>🛢 AI Data Engineer</h1>
+  <p class="lede">Most AI projects fail on data access and data quality before they ever fail on modelling — and you're the person who prevents that. This kit is for analysts and backend developers going deep on pipelines, embeddings, vector stores and quality gates: the unglamorous layer every AI system stands on.</p>
+
+  <h2>Your route</h2>
+  <p>Your ordered track flow lives on the <a href="../index.html#role=data-engineer">home page</a> and follows you in the progress dashboard. This kit adds the material the tracks don't carry: curated external learning, practical scenarios, and interview preparation.</p>
+  <div id="flowMini"></div>
+
+  <h2>Best learning materials</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.postgresql.org/docs/current/tutorial.html" target="_blank" rel="noopener">PostgreSQL official tutorial &amp; docs</a></div>
+      <div class="w-why">Postgres is the workhorse of this role — relational modelling, indexing, and (via pgvector) your first vector store. The official docs are genuinely good; indexes and query plans especially.</div>
+      <div class="w-meta">~4 h for the core · official docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector README</a></div>
+      <div class="w-why">The exact store you'll use in the capstone. The README covers distance operators, HNSW vs IVFFlat indexes and their recall/speed trade-offs — a common interview question in itself.</div>
+      <div class="w-meta">~30 min · GitHub</div>
+    </div></li>
+    <li><span class="w-ico">📗</span><div class="w-body">
+      <div class="w-title"><a href="https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/" target="_blank" rel="noopener">Designing Data-Intensive Applications</a> (Kleppmann)</div>
+      <div class="w-why">The canonical book of the trade. Chapters on encoding, batch vs stream, and consistency are the deep foundations under every pipeline you'll build. Read slowly; it repays it.</div>
+      <div class="w-meta">~25 h · book</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/c/Freecodecamp" target="_blank" rel="noopener">freeCodeCamp — SQL and data engineering full courses</a></div>
+      <div class="w-why">Free, long-form, hands-on reps for SQL depth beyond stage s03: window functions, CTEs, optimisation. Volume of practice is what makes SQL automatic under interview pressure.</div>
+      <div class="w-meta">~4–8 h per course · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://platform.openai.com/docs/guides/embeddings" target="_blank" rel="noopener">OpenAI embeddings guide</a></div>
+      <div class="w-why">Primary-source grounding on what embeddings are, dimensions vs cost, and similarity metrics — the concepts transfer to any provider. Pair with Track 4's chunking stages.</div>
+      <div class="w-meta">~45 min · official docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.getdbt.com/docs/introduction" target="_blank" rel="noopener">dbt documentation — intro and best practices</a></div>
+      <div class="w-why">dbt is on a large share of AI data engineering JDs. Even if you never use it, its ideas — transformations as versioned, tested SQL — are the current shape of the discipline.</div>
+      <div class="w-meta">~2 h · official docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.evidentlyai.com/blog" target="_blank" rel="noopener">Evidently AI — data drift and ML monitoring guides</a></div>
+      <div class="w-why">Drift detection and data quality monitoring explained concretely, with open-source tooling you can actually run. Directly extends Track 5 into your specialty.</div>
+      <div class="w-meta">~30 min per guide · evidentlyai.com</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=chunking+strategies+rag+embedding+pipeline" target="_blank" rel="noopener">Search: chunking strategies for RAG pipelines</a></div>
+      <div class="w-why">Chunking is where AI data engineering differs most from classic ETL, and where most RAG quality is won or lost. Watch a few practical comparisons (fixed vs semantic vs structural) with real retrieval numbers.</div>
+      <div class="w-meta">~30 min · YouTube search</div>
+    </div></li>
+  </ul>
+
+  <h2>Practical scenarios</h2>
+  <details>
+    <summary>Month one: the RAG system you inherited retrieves badly, and everyone blames the model. You suspect the pipeline.</summary>
+    <div>
+      <p><strong>How to approach it.</strong> Look at the actual chunks before touching anything else — pull 20 random ones from the store and read them. Nine times out of ten you'll find the problem there: tables shredded into word salad, headers separated from their content, chunks cut mid-sentence, boilerplate embedded thousands of times. Trace one failing query end to end (Track 4 discipline): what was retrieved, what should have been, and where in ingestion the needed text got mangled or lost. Fix parsing and chunking to respect document structure, keep metadata (source, section, date) attached to every chunk, and re-embed. Then build a small retrieval eval set — 30 queries with known correct source passages — so "retrieval improved" becomes a hit-rate number, not a feeling. The lesson to internalise: retrieval quality is mostly determined before the embedding model ever runs.</p>
+    </div>
+  </details>
+  <details>
+    <summary>A nightly ingestion job silently loaded a vendor file with a changed schema, and three days of downstream chunks and embeddings are garbage.</summary>
+    <div>
+      <p><strong>How to approach it.</strong> Contain first: quarantine the affected rows (this is why every record carries an ingestion batch id — if yours don't, that's finding one), identify the blast radius by batch, and delete or re-process the poisoned chunks and their embeddings from the vector store. Then the real fix, which is the Track 5 lesson: the failure wasn't the schema change, it was that nothing <em>noticed</em>. Add quality gates at ingestion — schema validation, row-count and null-rate checks against expected ranges, and a hard rule that violations halt the load and page someone rather than passing bad data downstream. Silent success is the most dangerous state a pipeline has. Write the incident up briefly with the gate you added; that document is worth more to your reputation than the fix itself.</p>
+    </div>
+  </details>
+  <details>
+    <summary>The vector store has grown to 8M embeddings, similarity queries have slowed noticeably, and the app team is asking whether "Postgres can even handle this".</summary>
+    <div>
+      <p><strong>How to approach it.</strong> Measure before migrating — get actual query latencies (p50/p95) and check the basics: is there an ANN index at all, is it HNSW or IVFFlat, was it built with sane parameters, and does the query plan actually use it (metadata filters applied before or after the vector search matter enormously). Very often the fix is an index rebuild, tuned HNSW parameters, or filtering on an indexed metadata column first — pgvector handles this scale fine when configured properly. Present the trade-off honestly: tuned pgvector keeps one database, one backup story, and SQL joins with your relational data; a dedicated vector database buys speed at large scale at the cost of a second system to operate, sync and secure. Recommend with numbers from your own benchmark on real queries, and write it up as a decision record — "Postgres can't handle it" deserves either a fix or evidence, not a vibe-driven migration.</p>
+    </div>
+  </details>
+  <details>
+    <summary>Legal asks you to prove the AI assistant never answers from documents a user isn't entitled to see — and to delete one ex-employee's data everywhere.</summary>
+    <div>
+      <p><strong>How to approach it.</strong> Both requests are data-layer problems, and both are yours. For entitlements: access control must be enforced as a filter in the retrieval query (ACL metadata on every chunk, applied in SQL before ranking) — never as an instruction in the prompt, which is a request, not a control. Demonstrate it with a test suite: adversarial queries run as different users, asserting restricted chunks never appear in retrieved context; that suite becomes a permanent quality gate. For deletion: you need lineage — the mapping from source document to every chunk, embedding and cache entry derived from it. If that mapping doesn't exist, build it now, because deletion requests recur; then deletion is a traceable cascade rather than an archaeology project. Flag the subtle bits honestly: embeddings of deleted content, cached responses, and eval sets containing the data all count, and logs may too.</p>
+    </div>
+  </details>
+
+  <h2>Use cases to study</h2>
+  <ul>
+    <li>Document / knowledge-base Q&amp;A in the <a href="../usecases.html">gallery</a> — read it as a data engineer: the ingestion, chunking and freshness design is the part you'd own, and the part interviews probe.</li>
+    <li>Structured extraction from documents — extraction pipelines feeding databases are classic AI data engineering; note the validation-gate design.</li>
+    <li>Support-ticket triage — study where the training/eval data comes from and how labels stay clean; data supply is the hidden half of the use case.</li>
+    <li>Any use case with personalisation or per-user data — the access-control and lineage questions are aimed at your layer.</li>
+    <li>Across all twelve in the <a href="../usecases.html">gallery</a>, practise answering one question: "what data does this need, and what breaks when that data is late, wrong, or stale?" That question is your interview in miniature.</li>
+  </ul>
+
+  <h2>Interview preparation</h2>
+  <details>
+    <summary>Why AI data engineering, rather than general data engineering or ML engineering?</summary>
+    <div><p><strong>Model answer:</strong> Because it's where AI projects actually succeed or die, and the market hasn't fully priced that in yet. Most failed AI initiatives fail on data — access nobody scoped, quality nobody checked, freshness nobody owned — before any model question matters. I like that the work is concrete and verifiable: a pipeline either delivers correct, fresh, entitled data or it doesn't, and quality gates make that measurable. Compared to general data engineering, the AI layer adds problems I find genuinely interesting — chunking and embedding pipelines where design choices show up directly in retrieval quality, vector stores, drift in unstructured data. Compared to ML engineering, I'd rather own the layer with clear correctness criteria than the research end. Honest trade-off: it's lower-visibility work — the demo gets the applause, the pipeline gets the pager — and I've made peace with being the reason the demo keeps working.</p></div>
+  </details>
+  <details>
+    <summary>Walk me through designing an ingestion pipeline from raw documents to a queryable vector store.</summary>
+    <div><p><strong>Model answer:</strong> Stages, each with a validation gate. Acquisition: pull from sources with change detection — content hashes or modified-dates — so re-runs are incremental, and every record gets a batch id for lineage and rollback. Parsing: format-aware extraction that preserves structure — headings, tables, lists — because structure lost here is retrieval quality lost permanently; gate on extraction success rate and text-length sanity. Chunking: semantic boundaries (sections/paragraphs) over fixed windows, with metadata — source, section, date, ACL — attached to every chunk. Embedding: batched for cost, with the embedding model name and version stored per chunk, because a model upgrade means re-embedding everything and you need to know what was embedded with what. Loading: upsert into pgvector keyed on content hash, ANN index (HNSW) plus B-tree indexes on the metadata you'll filter by. Wrapped in: idempotency (any stage safely re-runnable), failure isolation (one bad document doesn't kill the batch — dead-letter it), and monitoring on volumes and null rates. The design principle: every stage can silently degrade retrieval, so every stage gets an explicit check.</p></div>
+  </details>
+  <details>
+    <summary>How do you choose a chunking strategy, and how do you know if it's working?</summary>
+    <div><p><strong>Model answer:</strong> Chunking is a trade-off between retrieval precision and context completeness: small chunks match queries precisely but strand answers across fragments; large chunks keep answers intact but dilute the embedding and blur retrieval. My default is structural chunking — split on the document's own boundaries, sections and paragraphs, with overlap only where structure is weak — because documents were written in units of meaning and fixed 500-token windows ignore that. Tables and code need special handling: keep them whole with their captions, or extract them separately. Metadata (heading path, source, date) travels with every chunk. How I know it works is the important half: a retrieval eval set — real queries labelled with the passages that should be retrieved — and hit-rate@k as the metric, measured before and after any chunking change. Without that, chunking debates are aesthetics. And honestly, the biggest wins I've seen came not from clever chunking algorithms but from fixing parsing so the chunker received clean text in the first place.</p></div>
+  </details>
+  <details>
+    <summary>What data quality gates would you build into a pipeline feeding an AI system?</summary>
+    <div><p><strong>Model answer:</strong> Layered, with the rule that violations halt the pipeline loudly rather than passing bad data downstream — silent success on bad data is the worst pipeline state. Schema gates at ingestion: types, required fields, referential integrity; a vendor changing a column should stop the load, not corrupt three days of chunks. Statistical gates: row counts, null rates and value distributions within expected ranges from history — the net that catches "the file arrived but it's half-empty". Content gates for unstructured data: text-extraction success rate, chunk-length distributions, duplicate detection, encoding sanity. Freshness gates: data age monitored against SLA per source, because for RAG systems stale data is a correctness bug users experience as hallucination. And AI-specific: embedding-model version consistency across the store, and checks that ACL metadata is present on every chunk — a missing entitlement tag is a security bug, not a data bug. The trade-off I manage explicitly: gates that are too strict train people to bypass or ignore them, so thresholds get tuned against false-positive history, and every gate has a named owner who gets paged.</p></div>
+  </details>
+  <details>
+    <summary>pgvector or a dedicated vector database — how do you decide?</summary>
+    <div><p><strong>Model answer:</strong> Default to pgvector, and make the dedicated store earn the migration with measurements. The case for pgvector: it's one system — your vectors live next to your relational data, so metadata filtering, joins, ACL enforcement and transactions are plain SQL; one backup story, one access-control model, and the ops team already runs Postgres. With an HNSW index it comfortably serves the low millions of embeddings most enterprise apps actually have. A dedicated store earns its place when benchmarks on <em>your</em> workload show pgvector can't hit latency at your scale, or you need its specific features at volume. The honest costs of the dedicated route: a second system to operate and secure, and — the part people underweight — a synchronisation problem, since your ACLs and metadata live in Postgres and must be mirrored into the vector store and kept consistent; that sync is a standing source of bugs and a real security surface. So: measure first, and treat "Postgres can't handle it" as a claim requiring a benchmark, because it's usually a missing or mistuned index.</p></div>
+  </details>
+  <details>
+    <summary>How would you detect and handle drift in a deployed AI system's data?</summary>
+    <div><p><strong>Model answer:</strong> Split it into the three drifts that get conflated. Input drift: the queries or documents arriving now differ from what the system was built and evaluated on — monitored via distributions of query length, topic mix (cluster on embeddings and watch cluster shares move), and out-of-vocabulary rates. Data drift in the corpus: the knowledge base aging — document age distributions, update rates per source, and coverage checks of retrieval misses to find topics users ask about that the corpus lacks. Performance drift: eval-set scores over time, plus production proxies — refusal rates, retrieval confidence, thumbs-down rates, escalations. On detection, the response depends on which drift: input drift usually means extending the eval set and possibly the corpus; corpus staleness means fixing the ingestion cadence; performance drift with no input change means investigating the stack (model version, index degradation). Two honest caveats: drift metrics false-alarm on seasonality, so baselines need to account for it; and the eval set itself decays — a quarterly refresh from recent production traffic is a quality gate for the quality gates.</p></div>
+  </details>
+  <details>
+    <summary>The retrieval system returns bad results. How do you localise the fault — data, embeddings, or query?</summary>
+    <div><p><strong>Model answer:</strong> Binary-search the pipeline with concrete probes rather than guessing. First, does the right content exist in the store at all? Query by keyword/metadata for the passage that should have been retrieved — if absent or mangled, it's an ingestion/parsing/chunking fault, which in my experience is the most common answer. If the chunk exists and is clean: is it retrievable? Embed the known-good chunk's own text as the query — if it doesn't return itself near the top, the index is broken or mistuned. Then the query side: compare ANN results with exact (brute-force) search on the same query — divergence means index recall problems (HNSW parameters, stale index); agreement means the embedding model genuinely doesn't place the query near the answer — vocabulary mismatch, where hybrid search (adding keyword/BM25) or query rewriting helps more than a better embedding model. Also check filters: an over-aggressive metadata or ACL filter excluding the right documents looks identical to bad retrieval from the outside. The meta-point: each step is a cheap, decisive experiment, and I keep the failing cases as permanent eval entries so the fix is protected by a regression test.</p></div>
+  </details>
+  <details>
+    <summary>How do you handle access control and PII in data feeding an LLM system?</summary>
+    <div><p><strong>Model answer:</strong> One principle drives the design: enforcement lives in the data layer, never the prompt. An instruction like "only discuss documents the user may access" is a request to a text generator; a SQL WHERE clause on ACL metadata is a control. So: entitlements captured as metadata on every chunk at ingestion, applied as a filter in the retrieval query before ranking, verified by an adversarial test suite — queries run as differently-entitled users, asserting restricted content never appears in the retrieved context, run in CI. For PII: classify at ingestion, and prefer redaction or tokenisation before embedding, because PII embedded into vectors is PII you can't easily find or delete later. Full lineage — source document to every chunk, embedding and cache entry — so deletion requests (GDPR-style) are a cascade, not an investigation. The subtleties worth naming unprompted: logs and eval sets accumulate PII too; embeddings of sensitive text are themselves sensitive artifacts; and external API calls need the enterprise-tier no-retention terms checked, not assumed. Trade-off: aggressive redaction degrades retrieval on people-centric queries — that's a per-field decision made with the business, on paper.</p></div>
+  </details>
+  <details>
+    <summary>Tell me about a time bad data caused a visible failure. What did you change afterwards?</summary>
+    <div><p><strong>Model answer:</strong> (Shape your own to this structure — the interviewer is listening for the systemic fix, not the heroics.) A source system changed a date format in one feed; our pipeline parsed it without error into wrong values, and for two weeks the assistant answered "when" questions confidently and wrongly — users caught it before we did, which is the worst way to learn. Recovery was straightforward: batch ids gave us the blast radius, we quarantined and re-processed. The changes that mattered came after. First, the gate that was missing: value-distribution checks, not just schema checks — the format change was schema-valid and statistically absurd, and only the second test would have caught it. Second, a contract with the source team: schema and format changes announced ahead, verified by an automated daily check on their sample feed. Third, honestly: we changed who finds out — a weekly sampled human review of production answers, because monitoring only catches what you thought to measure. The habit I took away is treating every incident as a missing gate: the postmortem isn't done until a specific automated check exists that would have caught it.</p></div>
+  </details>
+  <details>
+    <summary>What does "features" mean for classic ML versus for LLM/RAG systems, and why should a data engineer care?</summary>
+    <div><p><strong>Model answer:</strong> For classic ML, features are engineered columns — aggregations, encodings, time-windowed statistics — and the data engineering concerns are training/serving consistency (the same feature computed the same way in both places, or you get silent skew) and point-in-time correctness (no leakage of future information into training rows). For LLM/RAG systems, the analogue of features is the <em>context</em>: what gets retrieved and assembled into the prompt. The pipeline that parses, chunks, embeds and filters documents is doing exactly what feature engineering did — transforming raw data into the representation the model consumes — and it has the same failure modes in new clothes: staleness instead of leakage, chunking artefacts instead of encoding bugs, retrieval mismatch instead of skew. I care because it means the discipline transfers: versioning transformations, testing them, monitoring their outputs. Track 2's feature thinking isn't legacy knowledge — most real organisations run both kinds of systems, and the JD for this role almost always includes feeding both.</p></div>
+  </details>
+  <details>
+    <summary>How do you make a pipeline idempotent and safely re-runnable, and why does it matter so much here?</summary>
+    <div><p><strong>Model answer:</strong> Idempotency means running the pipeline twice produces the same state as once — no duplicates, no double-processing — and it matters doubly in AI pipelines because the failure mode is nasty: duplicate chunks in a vector store don't error, they silently skew retrieval toward whatever got ingested twice, and embeddings cost real money to compute redundantly. Mechanics: deterministic ids from content hashes so re-ingesting a document upserts rather than inserts; batch ids on every record so a failed run can be rolled back or resumed cleanly; checkpointing per stage so a crash at embedding doesn't force re-parsing everything; and upsert semantics at the store, keyed on the content hash. The content hash also buys change detection free — unchanged documents skip re-embedding, which at scale is most of your embedding bill. The test I actually run: execute the pipeline twice back to back, and assert row counts and a sample of vectors are unchanged; it's a five-minute test that catches a whole class of production incidents. Trade-off worth naming: full idempotency adds bookkeeping and slows the happy path slightly — worth it everywhere except genuinely append-only immutable feeds, and I'd argue even there.</p></div>
+  </details>
+  <details>
+    <summary>Leadership asks: "Is our data ready for AI?" How do you actually answer that?</summary>
+    <div><p><strong>Model answer:</strong> With an assessment against the specific use case, because "AI-ready" in the abstract is unanswerable — data ready for a support chatbot is not the same as data ready for demand forecasting. For a given use case I score five dimensions with evidence: Access — can we technically and legally reach the data, with entitlements defined? (This is where most projects actually die, and I check it first.) Quality — sampled and measured: null rates, duplication, contradictory content between sources, format consistency. Freshness — how current is it, is there an update path or just a one-off dump, and who owns the source? Coverage — does the data actually contain answers to the questions users will ask? A retrieval dry-run against a sample of real questions makes this concrete fast. Governance — PII classification, retention rules, deletion lineage. The output is a one-page traffic-light per dimension with the two or three remediation items and their cost, not a yes/no — because the honest answer is almost always "ready for this narrower version now, ready for the full ambition after these fixes". That framing turns a blocking question into a plan, and it's usually received far better than either false confidence or a flat no.</p></div>
+  </details>
+
+  <div class="note key"><span class="label">Also</span> Stage s03 (data &amp; SQL) in Track 0.5 is your core chapter — go deep, not fast. Keep the <a href="../ml-reference.html">ML reference</a> open for metric and drift questions, and read the <a href="../usecases.html">use-case gallery</a> asking "what data does this need, and what breaks when it's wrong?" The <a href="../final-exam.html">final assessment</a> checks the whole route.</div>
+</div>
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/roles.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script>
+(() => {
+  const r = ROLES.byId("data-engineer");
+  document.getElementById("flowMini").innerHTML = r.flow.map((s, i) => {
+    if (s.track) {
+      const t = CURRICULUM.tracks.find(x => x.id === s.track);
+      const st = Progress.trackStats(t.id);
+      return `<div class="trackrow">
+        <div class="tname"><a href="../tracks/${t.id}.html">${i + 1}. ${t.emoji} ${t.name}</a>${s.optional ? ' <span class="meta">(optional)</span>' : ""}</div>
+        <div class="tnum">${st.done}/${st.total}</div>
+        <div class="tbar bar ${st.pct === 100 ? "ok" : ""}"><i style="width:${st.pct}%"></i></div>
+      </div>`;
+    }
+    const href = s.href.startsWith("roles/") ? s.href.replace("roles/", "") : "../" + s.href;
+    return `<div class="trackrow">
+      <div class="tname"><a href="${href}">${i + 1}. ${s.emoji} ${s.title}</a></div>
+      <div class="tnum"></div><div class="tbar meta">${s.meta || ""}</div>
+    </div>`;
+  }).join("");
+})();
+</script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How LLMs decode, and prompt anatomy</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s13">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t3.html">⭐ Track 3 · Prompt Engineering</a></div>
+  <h1>How LLMs decode, and prompt anatomy</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    A language model predicts one token at a time from everything it has seen so far — and once you really
+    believe that, every prompting technique becomes obvious instead of magical.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    "Prompt engineering and optimization techniques" is a named requirement. But the reason to start with
+    <em>decoding</em> rather than with tips is that prompting advice you've memorised falls apart under a
+    follow-up question. Prompting advice you've <em>derived</em> doesn't. Everything in the next five stages is a
+    consequence of what's on this page.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">▶️</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/watch?v=7xTGNNLPyMI" target="_blank" rel="noopener">Deep Dive into LLMs like ChatGPT</a> — Andrej Karpathy</div>
+      <div class="w-why">Long, and the single best explanation of what's actually happening inside these models. The sections on tokenization and hallucination directly underpin this page.</div>
+      <div class="w-meta">~3.5 hrs · free · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview" target="_blank" rel="noopener">Anthropic — Prompt engineering overview</a></div>
+      <div class="w-why">The official guide, kept current. Read it alongside this track; where it disagrees with anything here, believe it.</div>
+      <div class="w-meta">~30 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🛠</span><div class="w-body">
+      <div class="w-title"><a href="https://platform.openai.com/tokenizer" target="_blank" rel="noopener">OpenAI Tokenizer</a> (interactive)</div>
+      <div class="w-why">Paste text, see the tokens. Two minutes here explains more about token costs than any amount of reading.</div>
+      <div class="w-meta">interactive</div>
+    </div></li>
+  </ul>
+
+  <h2>1. Tokens — the unit of everything</h2>
+  <p>
+    Models don't read characters or words. They read <strong>tokens</strong>: chunks of roughly ¾ of an English word.
+    You're billed per token, limited by tokens, and latency scales with tokens.
+  </p>
+  <figure>
+    <svg class="dgm" viewBox="0 0 700 150" role="img" aria-label="A sentence split into tokens, showing that common words are single tokens and rare words split into several">
+      <style>.dgm .tk{font-size:12px} .dgm .cap{font-size:10.5px}</style>
+      <text x="14" y="22" class="cap mut">"The patient has hyperlipidemia."  →  8 tokens</text>
+      <rect class="box" x="14"  y="32" width="42" height="26" rx="5"/><text x="24" y="49" class="tk">The</text>
+      <rect class="box" x="60"  y="32" width="66" height="26" rx="5"/><text x="70" y="49" class="tk">patient</text>
+      <rect class="box" x="130" y="32" width="40" height="26" rx="5"/><text x="140" y="49" class="tk">has</text>
+      <rect class="box-a" x="174" y="32" width="48" height="26" rx="5"/><text x="184" y="49" class="tk">hyper</text>
+      <rect class="box-a" x="226" y="32" width="32" height="26" rx="5"/><text x="234" y="49" class="tk">lip</text>
+      <rect class="box-a" x="262" y="32" width="32" height="26" rx="5"/><text x="270" y="49" class="tk">id</text>
+      <rect class="box-a" x="298" y="32" width="42" height="26" rx="5"/><text x="306" y="49" class="tk">emia</text>
+      <rect class="box" x="344" y="32" width="22" height="26" rx="5"/><text x="351" y="49" class="tk">.</text>
+      <text x="380" y="49" class="cap mut">← common words: 1 token</text>
+      <text x="380" y="66" class="cap mut">← rare/medical words: 4 tokens</text>
+
+      <text x="14" y="100" class="cap mut">Consequences you will actually feel:</text>
+      <text x="14" y="120" class="cap mut">• Medical, legal and non-English text costs more per word than everyday English.</text>
+      <text x="14" y="138" class="cap mut">• Models are bad at spelling and character counting — they never see letters.</text>
+    </svg>
+    <figcaption>Try it yourself in the tokenizer linked above. Paste a clinical note and a paragraph of plain English of the same length and compare token counts.</figcaption>
+  </figure>
+
+  <pre data-lang="python"><code>import anthropic
+client = anthropic.Anthropic()
+
+for text in ["The patient has hyperlipidemia.",
+             "The patient has high cholesterol.",
+             "Le patient souffre d'hypercholestérolémie."]:
+    n = client.messages.count_tokens(
+        model="claude-sonnet-4-5",
+        messages=[{"role": "user", "content": text}],
+    ).input_tokens
+    print(f"{n:3d} tokens | {text}")</code></pre>
+  <div class="output"> 14 tokens | The patient has hyperlipidemia.
+ 12 tokens | The patient has high cholesterol.
+ 22 tokens | Le patient souffre d'hypercholestérolémie.</div>
+  <div class="note tip">
+    <span class="label">A real cost lever hiding here</span>
+    Same meaning, nearly double the tokens in French. If you're processing multilingual content at volume, that's a
+    direct and often unnoticed cost difference — and a reason to measure token counts on <em>your</em> actual data
+    rather than assuming the usual "¾ of a word" rule.
+  </div>
+
+  <h2>2. The decoding loop</h2>
+  <p>
+    Here's the whole thing. The model takes everything so far, produces a probability for every token in its
+    vocabulary, samples one, appends it, and repeats.
+  </p>
+  <figure>
+    <svg class="dgm" viewBox="0 0 700 190" role="img" aria-label="The decoding loop: context in, probability distribution over vocabulary, sample a token, append, repeat">
+      <defs><marker id="ad" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:11.5px;font-weight:640} .dgm .s{font-size:10.5px}</style>
+      <rect class="box-a" x="14" y="50" width="120" height="44" rx="8"/>
+      <text x="26" y="70" class="h">Everything so far</text><text x="26" y="86" class="s mut">system + history + prompt</text>
+      <path class="ln" d="M136 72 H186" marker-end="url(#ad)"/>
+      <rect class="box" x="188" y="50" width="130" height="44" rx="8"/>
+      <text x="200" y="70" class="h">Probability for</text><text x="200" y="86" class="s mut">every token in vocab</text>
+      <path class="ln" d="M320 72 H370" marker-end="url(#ad)"/>
+      <rect class="box" x="372" y="50" width="120" height="44" rx="8"/>
+      <text x="384" y="70" class="h">Sample one</text><text x="384" y="86" class="s mut">temperature, top-p</text>
+      <path class="ln" d="M494 72 H544" marker-end="url(#ad)"/>
+      <rect class="box-a" x="546" y="50" width="120" height="44" rx="8"/>
+      <text x="558" y="70" class="h">Append it</text><text x="558" y="86" class="s mut">→ output grows</text>
+      <path class="ln" d="M606 96 V130 H74 V96" marker-end="url(#ad)" stroke-dasharray="4 3"/>
+      <text x="270" y="126" class="s mut">repeat until a stop token, or max_tokens</text>
+      <text x="14" y="168" class="s mut">Nothing here plans ahead. Nothing here checks facts. There is no step where the model verifies anything.</text>
+    </svg>
+    <figcaption>Every prompting technique is an attempt to make good next-token predictions more likely. That's all any of them do.</figcaption>
+  </figure>
+
+  <div class="note key">
+    <span class="label">Three consequences that explain almost everything</span>
+    <ol style="margin:.4rem 0 0">
+      <li><strong>The model has no plan.</strong> It commits to token 1 before knowing token 50. This is precisely why
+        chain-of-thought works: writing out reasoning creates context that makes the right final answer more probable.
+        You're not making it "think harder" — you're giving it better inputs to predict from.</li>
+      <li><strong>Its own output becomes its input.</strong> A wrong first sentence makes further wrong sentences more
+        likely, because the model conditions on it. Errors compound.</li>
+      <li><strong>There's no truth-checking step.</strong> Fluency and accuracy come from the same mechanism, so the
+        model is exactly as fluent when wrong. This is not a defect to be patched — it's structural, and it's why
+        you design around it with retrieval, validation and evaluation.</li>
+    </ol>
+  </div>
+
+  <h2>3. Why hallucination happens</h2>
+  <p>
+    The model is optimising for "what plausibly comes next", not "what is true". If your prompt makes a confident
+    answer the plausible continuation, you get a confident answer — whether or not one exists.
+  </p>
+  <pre data-lang="python"><code># A prompt that manufactures hallucination
+bad = "What were the key findings of the 2024 Hartmann study on statin adherence?"
+
+# The same information need, framed so 'I don't know' is a plausible continuation
+good = """Using only the sources provided below, answer the question.
+If the sources do not contain the answer, reply exactly: NOT IN SOURCES.
+
+SOURCES:
+{sources}
+
+QUESTION: What were the key findings on statin adherence?"""</code></pre>
+  <div class="output">bad  → "The 2024 Hartmann study found that adherence improved 34% with
+        pharmacist-led follow-up, particularly in patients over 65..."
+        (fluent, detailed, and entirely invented — there is no such study)
+
+good → "NOT IN SOURCES."</div>
+
+  <div class="note danger">
+    <span class="label">The mechanism, stated plainly</span>
+    In the first prompt, "I don't know" is an unlikely continuation — the question <em>presupposes</em> the study
+    exists, so text describing findings is the plausible next thing. In the second, "NOT IN SOURCES" is explicitly
+    made a valid and expected continuation. <strong>You reduce hallucination by changing what's plausible, not by
+    asking the model to be honest.</strong> Instructions like "don't make things up" help far less than giving it
+    a specific, easy, permitted way to decline.
+  </div>
+
+  <h2>4. Context window — and why the middle gets lost</h2>
+  <p>
+    The <strong>context window</strong> is the total tokens the model can consider: system prompt + history +
+    your prompt + the response it generates. Exceed it and something gets dropped or the call fails.
+  </p>
+  <p>
+    But the more useful practical fact is that <strong>a large window is not the same as uniform attention across
+    it</strong>. Information at the very beginning and very end of a long context tends to be used more reliably
+    than information buried in the middle — a widely reported effect often called "lost in the middle".
+  </p>
+  <div class="note tip">
+    <span class="label">What to do about it</span>
+    Put your instructions at the start <em>and</em> restate the key constraint at the end, after the retrieved
+    content. Put the most relevant retrieved chunk closest to the question. And prefer 5 well-chosen chunks over
+    50 mediocre ones — more context is not more accuracy, it's more cost, more latency and more distraction.
+    <a href="s25.html">Stage 25</a> quantifies this for RAG.
+  </div>
+
+  <h2>5. Temperature and top-p</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Setting</th><th>Does</th><th>Use for</th></tr></thead>
+    <tbody>
+      <tr><td><code>temperature ≈ 0</code></td><td>Almost always picks the highest-probability token</td><td>Extraction, classification, structured output, anything you'll validate</td></tr>
+      <tr><td><code>temperature ≈ 0.7</code></td><td>Balanced variety</td><td>Conversation, drafting</td></tr>
+      <tr><td><code>temperature ≈ 1.0+</code></td><td>Noticeably more random</td><td>Brainstorming, generating diverse options</td></tr>
+      <tr><td><code>top_p = 0.9</code></td><td>Samples only from the smallest set of tokens covering 90% of probability</td><td>An alternative to temperature — adjust one, not both</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="label">Temperature 0 is not determinism</span>
+    It makes output far more consistent, and people over-claim from there. Batching, hardware and infrastructure
+    can still produce different results for identical inputs. <strong>Never build a system whose correctness
+    depends on byte-identical output.</strong> Validate the structure and evaluate the content instead.
+  </div>
+
+  <h2>6. Prompt anatomy — the six parts</h2>
+  <p>Nearly every good production prompt has these, in roughly this order:</p>
+  <div class="codeblock"><div class="cb-head"><span>anatomy</span></div><pre><code>[1 ROLE]        You are a clinical documentation specialist.
+
+[2 TASK]        Extract every medication mentioned in the note below.
+
+[3 CONTEXT]     This is a discharge summary from a UK hospital. Doses may
+                appear in either the text or a table. Historical medications
+                that were STOPPED must be marked as such.
+
+[4 CONSTRAINTS] - Only include medications explicitly named in the note.
+                - Never infer a dose that isn't written.
+                - If a field is absent, use null — do not guess.
+
+[5 FORMAT]      Return JSON matching this schema:
+                {"medications": [{"name": str, "dose": str|null,
+                                  "status": "current"|"stopped"}]}
+
+[6 EXAMPLES]    Note: "Continue ramipril 5mg OD. Stopped atenolol."
+                Output: {"medications": [
+                  {"name": "ramipril", "dose": "5mg OD", "status": "current"},
+                  {"name": "atenolol", "dose": null, "status": "stopped"}]}
+
+[THE INPUT]     &lt;note&gt;{note_text}&lt;/note&gt;
+
+[RESTATE]       Remember: only medications explicitly named. Use null for
+                missing doses. Return only JSON.</code></pre></div>
+
+  <div class="note key">
+    <span class="label">Which parts earn their tokens</span>
+    In practice <strong>constraints, format and examples</strong> do most of the work. <strong>Role</strong> matters
+    less than people think — "you are a world-class expert" is mostly folklore, though a role that genuinely narrows
+    the domain does help. The final <strong>restate</strong> line is cheap and disproportionately effective on long
+    inputs, for the lost-in-the-middle reason above.
+  </div>
+
+  <h3>Delimiters matter more than they should</h3>
+  <p>
+    Wrapping the input in explicit tags — <code>&lt;note&gt;...&lt;/note&gt;</code> — does two things: it removes
+    ambiguity about where the data ends and your instructions resume, and it's your <em>first</em> line of defence
+    against prompt injection, because text inside a clearly labelled data block is easier to treat as data.
+    It's not sufficient on its own (<a href="s17.html">Stage 17</a> covers real defences), but it's free.
+  </p>
+
+  <h2>Before and after: a real rewrite</h2>
+  <div class="grid c2">
+    <div class="card" style="border-color:var(--bad)">
+      <h3>❌ Before</h3>
+      <pre style="font-size:.78rem"><code>Summarize this patient note
+and tell me the important stuff.
+
+{note}</code></pre>
+      <p class="meta"><strong>Output:</strong> A four-paragraph prose summary. Different structure every run.
+         Sometimes mentions allergies, sometimes doesn't. Impossible to evaluate, impossible to put in a UI,
+         impossible to tell if it got worse.</p>
+    </div>
+    <div class="card" style="border-color:var(--ok)">
+      <h3>✅ After</h3>
+      <pre style="font-size:.78rem"><code>Summarize the clinical note for a
+clinician about to see this patient.
+
+Required sections, always present,
+in this order:
+1. Active problems
+2. Current medications
+3. Allergies  (write "None documented"
+   if absent — never omit this section)
+4. Changes since last encounter
+
+Rules:
+- Every clinical claim must quote the
+  supporting text from the note.
+- Do not include anything not in the
+  note.
+- Under 200 words.
+
+&lt;note&gt;{note}&lt;/note&gt;</code></pre>
+      <p class="meta"><strong>Output:</strong> Same four sections every time. Allergies never silently missing.
+         Every claim checkable. Now <em>measurable</em>: coverage of required sections, plus faithfulness.</p>
+    </div>
+  </div>
+  <div class="note tip">
+    <span class="label">The move that did the most work</span>
+    "Write <em>None documented</em> if absent — never omit this section." Without it, a missing allergy section is
+    indistinguishable from a patient with no allergies. That single line converts a dangerous silent failure into a
+    visible statement. Look for these: <strong>the highest-value prompt lines are usually the ones that make an
+    absence explicit.</strong>
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Politeness instead of specification.</strong> "Please try to be accurate" changes nothing.
+      "Use null for any field not present in the text" changes everything.</li>
+    <li><strong>Telling it what not to do, without saying what to do instead.</strong> Negative instructions are
+      weaker than positive ones. Give it a permitted escape hatch.</li>
+    <li><strong>Assuming temperature 0 is deterministic.</strong> It isn't, and systems built on that assumption break.</li>
+    <li><strong>Stuffing the context.</strong> 50 retrieved chunks is worse than 5 good ones — more cost, more
+      latency, more distraction.</li>
+    <li><strong>No format specification.</strong> Then you're parsing prose, and prose changes shape.</li>
+    <li><strong>Editing prompts without a way to tell if it helped.</strong> This is prompt <em>fiddling</em>.
+      Engineering needs an eval set — see <a href="s29.html">Stage 29</a>.</li>
+  </ul>
+
+  <h2>Limits — what prompting can't fix</h2>
+  <ul>
+    <li><strong>Knowledge the model doesn't have.</strong> No prompt retrieves your internal policy document.
+      That's RAG.</li>
+    <li><strong>Hallucination, fundamentally.</strong> You can reduce it a great deal with grounding and escape
+      hatches. You cannot eliminate it, and any design that assumes you have is unsafe.</li>
+    <li><strong>Genuine reasoning limits.</strong> Chain-of-thought helps on multi-step problems; it doesn't make the
+      model able to do things it can't do.</li>
+    <li><strong>Arithmetic and counting.</strong> Use a tool. Models are unreliable at exact computation, partly
+      because they never see digits as digits.</li>
+    <li><strong>Consistent style at scale.</strong> Beyond a point, fine-tuning does this better than an ever-longer
+      prompt — <a href="s31.html">Stage 31</a> covers the trade-off.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Create <code>careassist/src/careassist/prompts/summarize_note/v1.md</code> using the six-part anatomy, for the
+    clinical-summary task. Run it on five synthetic notes at temperature 0 and again at 1.0, and save both sets of
+    outputs. Write one paragraph in <code>DECISIONS.md</code> on what changed and which setting you'll ship.
+    Then count the tokens and record the cost per note — you'll compare against it after
+    <a href="s17.html">Stage 17</a>.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Tokenizer intuition</summary>
+    <p>Paste into the tokenizer: a paragraph of plain English, the same content with medical terminology, a JSON
+       blob, and a code snippet. Note the tokens-per-character ratio for each. Then explain why JSON output costs
+       more than you'd guess (all those braces and quotes are tokens).</p>
+  </details>
+  <details>
+    <summary>2. Manufacture a hallucination</summary>
+    <p>Ask about a plausible-sounding study, paper or product that doesn't exist. Watch the model invent details.
+       Then rewrite the prompt with a source block and an explicit "NOT IN SOURCES" escape hatch and try again.
+       Doing this yourself is worth more than reading about it — the fluency of the invented answer is the lesson.</p>
+  </details>
+  <details>
+    <summary>3. Ablate the anatomy</summary>
+    <p>Take the six-part prompt and remove one part at a time, running each version on the same five inputs.
+       Which removal hurts most? (It's usually format, then examples, then constraints. Role usually barely
+       matters — which is worth knowing, given how much attention it gets.)</p>
+  </details>
+  <details>
+    <summary>4. Test lost-in-the-middle yourself</summary>
+    <p>Put a specific fact — "the patient's allergy is penicillin" — at the start, middle and end of a long
+       document, and ask about it. Run each position ten times and count correct answers. You may or may not
+       reproduce the effect with a modern model on your input length, and <em>that's the point</em>: measure your
+       own setup rather than trusting a general claim.</p>
+  </details>
+  <details>
+    <summary>5. Rewrite a bad prompt</summary>
+    <p>Take "analyse this contract and flag any issues" and rewrite it with all six parts, a required-sections rule,
+       and an explicit escape hatch for "no issues found". Then run both on the same document and compare how
+       usable the outputs are.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s13"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Why do LLMs hallucinate, and what can you actually do about it?"</summary>
+    <p>Because the model is trained to produce a plausible continuation, and fluency and accuracy come from the same
+       mechanism — there's no separate step where it checks whether something is true. So it's exactly as fluent when
+       wrong. The practical consequence is that you reduce hallucination by changing what's <em>plausible</em>
+       rather than by asking for honesty: ground the answer in retrieved sources and require citations, give an
+       explicit and easy escape hatch like "reply NOT IN SOURCES", validate the output against a schema, and check
+       that quoted spans actually appear in the source. What doesn't work well is instructions like "don't make
+       things up" — that's a preference, not a constraint. And I'd design assuming residual hallucination:
+       human review where the cost of being wrong is high.</p>
+  </details>
+  <details>
+    <summary>"Why does chain-of-thought prompting improve accuracy?"</summary>
+    <p>Because the model generates one token at a time conditioned on everything before it, and it commits to early
+       tokens before it has worked anything out. Asking it to reason step by step means the intermediate reasoning
+       becomes part of the context the final answer is predicted from, so the right answer becomes a more probable
+       continuation. It's not that the model thinks harder — it's that you've given it better inputs. Which also
+       explains the limits: it helps most on multi-step problems, it costs tokens and latency, and if the reasoning
+       goes wrong early it can confidently entrench the error rather than correct it. Newer reasoning-tuned models do
+       much of this internally, so adding explicit chain-of-thought on top can be redundant.</p>
+  </details>
+  <details>
+    <summary>"What temperature would you use, and why?"</summary>
+    <p>Near zero for anything I'm going to validate or compare — extraction, classification, structured output —
+       because I want the same input to give the same answer as far as possible, and variety has no value there.
+       Higher for drafting or brainstorming, where I actually want different options. The caveat I'd add is that
+       temperature 0 gives consistency, not guaranteed determinism: batching and infrastructure can still produce
+       differences, so I'd never build a system whose correctness depends on byte-identical output. And I'd adjust
+       temperature or top-p, not both — tuning two overlapping knobs together makes results hard to reason about.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can explain the decoding loop and its three consequences</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can explain hallucination mechanically, not as a mysterious defect</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I made a model hallucinate on purpose, then stopped it with an escape hatch</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I know the six parts of a prompt and which ones do the real work</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I know why temperature 0 isn't determinism</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I understand lost-in-the-middle and how to lay out a long prompt</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: <code>summarize_note/v1.md</code> written, with token cost recorded</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s13.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

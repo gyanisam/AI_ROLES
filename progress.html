@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Progress & readiness — AI-ready</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-root=".">
+
+<div class="page wide">
+
+  <div class="kicker">Dashboard</div>
+  <h1>Progress &amp; interview readiness</h1>
+  <p class="lede">Everything here is computed from your own stage completions and quiz scores, stored only in this browser.</p>
+
+  <div class="grid c2" style="align-items:start">
+    <div class="card" style="text-align:center">
+      <svg class="ring" viewBox="0 0 120 120" width="160" height="160" style="margin:0 auto">
+        <circle class="track" cx="60" cy="60" r="52"></circle>
+        <circle class="val" id="ring" cx="60" cy="60" r="52" transform="rotate(-90 60 60)"></circle>
+        <text id="ringTxt" x="60" y="60" text-anchor="middle" dominant-baseline="central"
+              style="font-size:22px;font-weight:750;fill:var(--fg)">0%</text>
+      </svg>
+      <div id="ringSub" class="meta"></div>
+    </div>
+    <div class="grid c2" id="stats"></div>
+  </div>
+
+  <h2>Tracks</h2>
+  <div id="tracks"></div>
+
+  <div id="roleBanner"></div>
+
+  <h2>Interview readiness against the job description</h2>
+  <p>Each row is a line from the actual job posting. Half the score is stages completed, half is quiz performance —
+    and untaken quizzes count as zero, because you cannot claim a skill you never tested.</p>
+  <div id="readiness"></div>
+
+  <h2 id="mgrHead">Additional expectations for an engineering manager role</h2>
+  <p id="mgrNote" class="meta">Not from the source job description — these are what a manager version of the role adds.
+     Only relevant if you're targeting AI Engineering Manager or a lead position.</p>
+  <div id="managerReadiness"></div>
+
+  <h2>Topics to review</h2>
+  <p class="meta">Pulled automatically from the questions you missed. Newest first.</p>
+  <div id="weak"></div>
+
+  <h2>Exams</h2>
+  <p class="meta">
+    Each track page ends with a <strong>track exam</strong> — 20 scenario-based questions at interview
+    difficulty. When you've sat the ones that matter to you, take the
+    <a href="final-exam.html">final assessment</a>: 75 questions across every track plus three
+    system-design scenarios with worked solutions.
+  </p>
+  <div id="examScores"></div>
+
+  <h2>Backup &amp; reset</h2>
+  <div class="card">
+    <p>Your progress lives in this browser's local storage only. Clearing site data, using a different browser,
+      or a private window will lose it. Export a file every few weeks.</p>
+    <div class="quiz-actions">
+      <button class="btn" id="exportBtn">⬇ Export progress</button>
+      <label class="btn ghost" style="cursor:pointer">⬆ Import progress
+        <input type="file" id="importInput" accept="application/json" hidden>
+      </label>
+      <button class="btn ghost" id="resetBtn" style="border-color:var(--bad);color:var(--bad)">Reset everything</button>
+    </div>
+    <div id="ioMsg" class="meta" style="margin-top:.6rem"></div>
+  </div>
+
+</div>
+
+<script src="assets/curriculum.js"></script>
+<script src="assets/roles.js"></script>
+<script src="assets/progress.js"></script>
+<script src="assets/quiz.js"></script>
+<script>
+(() => {
+  const C = 2 * Math.PI * 52;
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;" }[c]));
+
+  function paint() {
+    const role = Progress.currentRole();
+    const o = Progress.overallForRole();
+
+    document.getElementById("roleBanner").innerHTML = role
+      ? `<div class="note tip"><span class="label">Target role</span> ${role.emoji} <strong>${esc(role.name)}</strong> — progress and readiness below are scoped to this role's route. <a href="index.html">Change role</a>.</div>`
+      : `<div class="note"><span class="label">No role selected</span> Showing the full course. <a href="index.html">Pick your target role</a> to scope this dashboard to your route.</div>`;
+
+    const ring = document.getElementById("ring");
+    ring.style.strokeDasharray = C;
+    ring.style.strokeDashoffset = C * (1 - o.pct / 100);
+    document.getElementById("ringTxt").textContent = o.pct + "%";
+    const pace = Progress.paceEstimate();
+    document.getElementById("ringSub").textContent =
+      `${o.done} of ${o.total} stages` + (pace !== null ? ` · about ${pace} weeks left at your current pace` : "");
+
+    const hrs = Math.round(o.minsDone / 60);
+    const hrsTot = Math.round(o.minsTotal / 60);
+    document.getElementById("stats").innerHTML = `
+      <div class="stat"><div class="n">${o.quizAvg === null ? "—" : o.quizAvg + "%"}</div><div class="l">average quiz score (best attempts)</div></div>
+      <div class="stat"><div class="n">${o.quizzesTaken}</div><div class="l">quizzes taken</div></div>
+      <div class="stat"><div class="n">${hrs}<span style="font-size:.9rem;color:var(--fg-muted)">/${hrsTot}h</span></div><div class="l">study hours banked</div></div>
+      <div class="stat"><div class="n">${Progress.streak()}</div><div class="l">day streak · ${Progress.activeDays()} active days</div></div>`;
+
+    const roleIds = Progress.roleTrackIds();
+    document.getElementById("tracks").innerHTML = CURRICULUM.tracks.map(t => {
+      const s = Progress.trackStats(t.id);
+      const cls = s.pct === 100 ? "ok" : s.pct > 0 ? "" : "";
+      const inRoute = !role || roleIds.includes(t.id);
+      return `<div class="trackrow" style="${inRoute ? "" : "opacity:.45"}">
+        <div class="tname"><a href="tracks/${t.id}.html">${t.emoji} ${t.name}</a>${inRoute ? "" : ' <span class="meta">(not in your route)</span>'}</div>
+        <div class="tnum">${s.done}/${s.total} · ${s.quizAvg === null ? "no quiz yet" : "quiz " + s.quizAvg + "%"}</div>
+        <div class="tbar bar ${cls}"><i style="width:${s.pct}%"></i></div>
+      </div>`;
+    }).join("");
+
+    document.getElementById("readiness").innerHTML = Progress.readiness().map(row => {
+      const cls = row.score >= 75 ? "ok" : row.score >= 40 ? "warn" : "bad";
+      const links = row.tracks.map(id => {
+        const t = CURRICULUM.trackById(id);
+        return `<a href="tracks/${id}.html">${t.emoji} ${t.name}</a>`;
+      }).join(" · ");
+      return `<div class="trackrow">
+        <div class="tname" style="font-weight:550">${esc(row.req)}</div>
+        <div class="tnum"><span class="pill ${cls}">${row.score}%</span></div>
+        <div class="tbar bar ${cls}"><i style="width:${row.score}%"></i></div>
+        <div class="tbar meta">${links}</div>
+      </div>`;
+    }).join("");
+
+    // Manager-role readiness — same calculation, separate list, clearly labelled.
+    // Hidden when the selected role already scores against the manager map above.
+    const mgrDup = role && role.jd === "manager";
+    document.getElementById("mgrHead").style.display = mgrDup ? "none" : "";
+    document.getElementById("mgrNote").style.display = mgrDup ? "none" : "";
+    const mgr = mgrDup ? [] : (CURRICULUM.jdMapManager || []).map(row => {
+      const parts = row.tracks.map(id => {
+        const s = Progress.trackStats(id);
+        if (!s) return 0;
+        return s.pct * 0.5 + (s.quizAvg || 0) * s.coverage * 0.5;
+      });
+      return { ...row, score: parts.length
+        ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) : 0 };
+    });
+    document.getElementById("managerReadiness").innerHTML = mgr.map(row => {
+      const cls = row.score >= 75 ? "ok" : row.score >= 40 ? "warn" : "bad";
+      const links = row.tracks.map(id => {
+        const t = CURRICULUM.trackById(id);
+        return t ? `<a href="tracks/${id}.html">${t.emoji} ${t.name}</a>` : "";
+      }).filter(Boolean).join(" · ");
+      return `<div class="trackrow">
+        <div class="tname" style="font-weight:550">${esc(row.req)}</div>
+        <div class="tnum"><span class="pill ${cls}">${row.score}%</span></div>
+        <div class="tbar bar ${cls}"><i style="width:${row.score}%"></i></div>
+        <div class="tbar meta">${links}</div>
+      </div>`;
+    }).join("");
+
+    const weak = Progress.weakAreas();
+    document.getElementById("weak").innerHTML = weak.length
+      ? `<div style="display:flex;gap:.4rem;flex-wrap:wrap">` + weak.map(w => {
+          const st = CURRICULUM.stageById(w.stageId);
+          return `<a class="pill bad" href="${quizHref(w.stageId)}" title="${st ? esc(st.title) : ""}">${esc(w.topic)}</a>`;
+        }).join("") + `</div>`
+      : `<div class="note tip">Nothing flagged yet. Take a chapter quiz and any topic you miss will appear here, linked to the stage that teaches it.</div>`;
+
+    /* Exam scoreboard — the track exams plus the final. */
+    const exams = [...CURRICULUM.tracks.map(t => [`${t.id}-exam`, `${t.emoji} ${t.name}`, `tracks/${t.id}.html`]),
+                   ["final-exam", "🎓 Final assessment", "final-exam.html"]];
+    document.getElementById("examScores").innerHTML = exams.map(([id, label, href]) => {
+      const q = Progress.getQuiz(id);
+      const cls = !q ? "" : q.best >= 85 ? "ok" : q.best >= 70 ? "warn" : "bad";
+      return `<div style="display:flex;gap:.7rem;align-items:center;padding:.4rem 0;border-bottom:1px solid var(--border)">
+        <a href="${href}" style="flex:1;font-size:.92rem">${esc(label)}</a>
+        <span class="meta" style="flex:none">${q ? q.attempts + " attempt" + (q.attempts > 1 ? "s" : "") : "not attempted"}</span>
+        <span class="pill ${cls}" style="flex:none;min-width:52px;text-align:center">${q ? q.best + "%" : "—"}</span>
+      </div>`;
+    }).join("");
+  }
+
+  /* Exam quiz IDs aren't stages, so they need their own destination. */
+  function quizHref(quizId) {
+    if (quizId === "final-exam") return "final-exam.html";
+    const m = /^(.+)-exam$/.exec(quizId);
+    return m ? `tracks/${m[1]}.html` : `stages/${quizId}.html`;
+  }
+
+  paint();
+  document.addEventListener("progress:changed", paint);
+
+  document.getElementById("exportBtn").addEventListener("click", () => Progress.exportJSON());
+  document.getElementById("importInput").addEventListener("change", e => {
+    const f = e.target.files[0]; if (!f) return;
+    Progress.importJSON(f, err => {
+      document.getElementById("ioMsg").textContent = err
+        ? "Could not read that file — is it a progress export?"
+        : "Progress restored.";
+      paint();
+    });
+  });
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    if (confirm("Erase all stage progress and quiz scores? Export a backup first if you want to keep it.")) {
+      Progress.reset(); paint();
+      document.getElementById("ioMsg").textContent = "Everything reset.";
+    }
+  });
+})();
+</script>
+<script src="assets/layout.js"></script>
+</body>
+</html>

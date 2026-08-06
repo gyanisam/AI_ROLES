@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Use-case gallery: 12 worked solution designs</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s09">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t1.html">🎯 Track 1 · Problem Framing &amp; Solution Design</a></div>
+  <h1>Use-case gallery: 12 worked solution designs</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Judgement comes from having seen many cases, so this stage gives you twelve — and then makes you produce
+    your own before you read the answers.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    An interview for this role will hand you a scenario and ask you to design something, out loud, in ten minutes.
+    You can't reason your way there from first principles under that pressure. What you need is a stock of
+    <em>patterns</em> you recognise — "this is a fixed-sequence extraction problem", "this is a case where classical
+    ML beats an LLM", "this one's real constraint is permissions, not retrieval". Twelve worked cases is enough to
+    start pattern-matching.
+  </p>
+
+  <div class="note key">
+    <span class="label">The gallery lives on its own page</span>
+    <p style="margin:.6rem 0 0"><a class="btn" href="../usecases.html">📂 Open the use-case gallery →</a></p>
+  </div>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building Effective AI Agents</a> — Anthropic Engineering</div>
+      <div class="w-why">Read it before the gallery. Its core argument — that the successful implementations use simple composable patterns rather than complex frameworks — is exactly what the twelve cases demonstrate in practice.</div>
+      <div class="w-meta">~15 min · article</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=AI%20system%20design%20interview" target="_blank" rel="noopener">Search: <em>"AI system design interview"</em> or <em>"machine learning system design walkthrough"</em></a></div>
+      <div class="w-why">Watch someone reason through a scenario out loud. The format of the answer matters as much as the content, and hearing it once makes the nine-question script feel natural.</div>
+      <div class="w-meta">~30 min · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The shape of the answer</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 230" role="img" aria-label="A ten-minute design answer split into four segments: clarify, place on the decision tree, architecture as steps, and close with metric and autonomy">
+      <defs><marker id="a09" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.7px} .dgm .t{font-size:9.5px;font-weight:700}</style>
+
+      <rect class="box-a" x="14" y="42" width="150" height="76" rx="9"/>
+      <text x="26" y="62" class="t" fill="var(--accent)">0:00 – 2:00</text>
+      <text x="26" y="80" class="h">Clarify</text>
+      <text x="26" y="96" class="s mut">restate it · what happens</text>
+      <text x="26" y="110" class="s mut">when it's wrong · baseline</text>
+      <path class="ln" d="M166 80 H182" marker-end="url(#a09)"/>
+
+      <rect class="box-a" x="184" y="42" width="150" height="76" rx="9"/>
+      <text x="196" y="62" class="t" fill="var(--accent)">2:00 – 4:00</text>
+      <text x="196" y="80" class="h">Place it</text>
+      <text x="196" y="96" class="s mut">walk the decision tree ·</text>
+      <text x="196" y="110" class="s mut">say why not one simpler</text>
+      <path class="ln" d="M336 80 H352" marker-end="url(#a09)"/>
+
+      <rect class="box" x="354" y="42" width="176" height="76" rx="9"/>
+      <text x="366" y="62" class="t mut">4:00 – 8:00</text>
+      <text x="366" y="80" class="h">Architecture</text>
+      <text x="366" y="96" class="s mut">steps, not products ·</text>
+      <text x="366" y="110" class="s mut">where a cheap model suffices</text>
+      <path class="ln" d="M532 80 H548" marker-end="url(#a09)"/>
+
+      <rect class="box-a" x="550" y="42" width="176" height="76" rx="9"/>
+      <text x="562" y="62" class="t" fill="var(--accent)">8:00 – 10:00</text>
+      <text x="562" y="80" class="h">Close strong</text>
+      <text x="562" y="96" class="s mut">metric &amp; golden set ·</text>
+      <text x="562" y="110" class="s mut">autonomy ceiling · adoption</text>
+
+      <text x="14" y="158" class="h">Most candidates spend nine minutes in the third box.</text>
+      <text x="14" y="180" class="s mut">The purple segments are what separate a senior answer — and they're the ones you can prepare in advance,</text>
+      <text x="14" y="198" class="s mut">because clarifying questions, the decision tree and the closing checklist are the same every time.</text>
+      <text x="14" y="220" class="s mut">Nobody expects a complete design in ten minutes. They're checking whether you have a method.</text>
+    </svg>
+    <figcaption>Say out loud that you're working through a structure. It shows method and buys thinking time.</figcaption>
+  </figure>
+
+  <h2>How to read a use case (and how to write one)</h2>
+  <p>Every entry in the gallery answers the same nine questions, in the same order. Learn the order and you have a
+     script you can run on any scenario you're given:</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>#</th><th>Question</th><th>What a weak answer looks like</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><strong>What's the actual problem?</strong> Whose time, how often, what it costs.</td><td>Restating the technology: "they need a chatbot".</td></tr>
+      <tr><td>2</td><td><strong>Why AI, and why not one level simpler?</strong></td><td>Skipping it entirely — the single biggest tell.</td></tr>
+      <tr><td>3</td><td><strong>Architecture</strong>, as a sequence of steps.</td><td>Naming frameworks instead of steps.</td></tr>
+      <tr><td>4</td><td><strong>Model choice</strong>, including where a cheap model suffices.</td><td>"The best model" for every step.</td></tr>
+      <tr><td>5</td><td><strong>Evaluation</strong> — the metric, the golden set, who labels it.</td><td>"We'd check the outputs look good."</td></tr>
+      <tr><td>6</td><td><strong>Cost</strong> per unit and at volume.</td><td>No numbers at all.</td></tr>
+      <tr><td>7</td><td><strong>Risks</strong>, with mitigations.</td><td>Only listing model accuracy as a risk.</td></tr>
+      <tr><td>8</td><td><strong>Autonomy ceiling</strong> and why.</td><td>Assuming full automation is the goal.</td></tr>
+      <tr><td>9</td><td><strong>Production reality</strong> — what actually determines adoption.</td><td>Stopping at the demo.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>The five patterns worth memorising</h2>
+  <p>Across the twelve cases, the same shapes recur. If you can name these, you can design most things:</p>
+  <div class="grid c2">
+    <div class="card">
+      <h3>1 · Extract → validate → route</h3>
+      <p class="meta">Unstructured input, structured output, confidence-based routing to a human.
+         Prior-auth, meeting intelligence, contract review. The workhorse pattern — fixed steps, easily evaluated,
+         no agent needed.</p>
+    </div>
+    <div class="card">
+      <h3>2 · Retrieve → ground → cite</h3>
+      <p class="meta">Answer from your own documents, with sources. Support, document Q&amp;A, market research.
+         Two things decide success: retrieval quality and content freshness — not the model.</p>
+    </div>
+    <div class="card">
+      <h3>3 · Classical core, LLM at the edge</h3>
+      <p class="meta">Statistics or ML does the detection; an LLM only writes the explanation. Claims anomalies,
+         real-time monitoring. Cheap, fast, deterministic where it matters. The most underused pattern.</p>
+    </div>
+    <div class="card">
+      <h3>4 · Map → reduce</h3>
+      <p class="meta">Break a too-large task into many small ones, then synthesize. Clinical summarization,
+         contract review. Makes each step individually checkable and lets you use a cheap model on the bulk.</p>
+    </div>
+    <div class="card">
+      <h3>5 · Agent with an objective success signal</h3>
+      <p class="meta">Only use an agent when it can tell for itself whether it succeeded — tests pass, schema
+         validates, query returns rows. Code migration is the clean example. No signal, no agent.</p>
+    </div>
+    <div class="card" style="border-color:var(--accent)">
+      <h3>The meta-pattern</h3>
+      <p class="meta">Notice how few of these need an agent, and how many need <em>less</em> AI than first appears.
+         That instinct — solving as much as possible with the cheap deterministic layer — is what the role is
+         actually testing.</p>
+    </div>
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Reading the gallery instead of using it.</strong> Cover the answer, write yours, then compare.
+      Passive reading builds recognition, not ability.</li>
+    <li><strong>Copying the architecture without the reasoning.</strong> The numbers and tools will be wrong for your
+      context; the <em>questions</em> transfer.</li>
+    <li><strong>Ignoring the "production reality" line.</strong> That's usually the sentence that decides whether the
+      project succeeds, and it's never about the model.</li>
+    <li><strong>Treating the market cases as investment guidance.</strong> They're there to teach evaluation
+      discipline and streaming architecture in a second domain.</li>
+  </ul>
+
+  <h2>Limits of this stage</h2>
+  <ul>
+    <li><strong>Twelve cases is a start, not a library.</strong> Keep adding your own — every scenario you're given in
+      an interview or at work is another entry.</li>
+    <li><strong>Costs go stale fast.</strong> Model pricing moves. Redo the arithmetic with current numbers before
+      quoting any of it.</li>
+    <li><strong>Each case is compressed.</strong> A real brief for any of these would be several pages with data
+      access details, stakeholder mapping and a phased plan.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Write a thirteenth entry — your own, for a domain you know well, in the same nine-question format. Put it in
+    <code>careassist/docs/usecases/</code>. Then do the "10× smaller budget" exercise on it and record the answer.
+    An interviewer asking "tell me about an AI solution you've designed" is looking for exactly this document.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Cover and write (the main one)</summary>
+    <p>Pick three cases — one healthcare, one market, one general. Read only the problem statement, then write your
+       own nine-question answer before opening the rest. Compare. The gaps are your curriculum.</p>
+  </details>
+  <details>
+    <summary>2. Ten times smaller</summary>
+    <p>For each of your three, answer "what changes if the budget is 10× smaller?" Be specific: which step gets the
+       cheap model, what you drop, what you'd measure to know whether dropping it hurt.</p>
+  </details>
+  <details>
+    <summary>3. Name the pattern</summary>
+    <p>Go through all twelve and label each with one of the five patterns above. Some use two. Doing this is what
+       converts twelve memorised cases into five reusable shapes.</p>
+  </details>
+  <details>
+    <summary>4. Argue the other side</summary>
+    <p>Take case 3 (claims anomalies) and argue for a GenAI-heavy approach. Then rebut yourself. Being able to
+       steelman the option you rejected is what makes your recommendation credible rather than dogmatic.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s09"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Design an AI system for [scenario]. You have ten minutes."</summary>
+    <p>Run the nine questions out loud, in order, and say you're doing so — it shows structure and buys thinking time.
+       Start by restating the problem in business terms and asking one or two clarifying questions, especially about
+       what happens when it's wrong and how well people do it today. Then walk the decision tree and explicitly say
+       why not one level simpler. Sketch the architecture as steps rather than products, name where a cheap model
+       suffices, and state the metric and golden set before anyone asks. Finish with the autonomy ceiling and the one
+       thing that will actually determine adoption. Interviewers rarely expect a complete design in ten minutes; they
+       are checking whether you have a method.</p>
+  </details>
+  <details>
+    <summary>"When would you use an agent rather than a fixed workflow?"</summary>
+    <p>When the sequence of steps genuinely isn't knowable in advance, so there's a real decision for the model to
+       make — and, critically, when there's a cheap objective signal telling it whether it succeeded. Code migration
+       qualifies: tests pass or they don't, so the agent can iterate without a human. Most business processes don't:
+       the steps are fixed, and an agent just adds latency, cost and nondeterminism while making evaluation much
+       harder, because you can no longer attribute a bad answer to one step. My default is a workflow, and I'd want
+       to name the specific decision the agent is making before choosing one.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can run the nine questions from memory</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I wrote my own answer for three cases before reading them</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can name the five recurring patterns and give an example of each</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can answer "what if the budget were 10× smaller" with specifics</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I understand why the market cases are about evaluation discipline, not trading</span></li>
+    <li><input type="checkbox" data-check="c6"><span>Capstone: I wrote a thirteenth case for a domain I know</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s09.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

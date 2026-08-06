@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-ready — pick your target AI role</title>
+<link rel="stylesheet" href="assets/styles.css">
+<style>
+  .role-card { cursor: pointer; position: relative; }
+  .role-card.sel { border-color: var(--accent, #7c5cff); box-shadow: 0 0 0 2px var(--accent, #7c5cff) inset; }
+  .role-card .pills { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.6rem; }
+  .flow-step { display:flex; gap:.9rem; align-items:flex-start; }
+  .flow-step .num { flex:none; width:2rem; height:2rem; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-weight:700; border:1.5px solid var(--accent, #7c5cff); color:var(--accent, #7c5cff); margin-top:.15rem; }
+  .flow-step .body { flex:1; }
+  .flow-list { display:flex; flex-direction:column; gap:.7rem; margin:1rem 0 1.5rem; }
+  .flow-connector { margin-left:1rem; height:.5rem; border-left:2px dashed var(--fg-muted); opacity:.5; }
+  .opt-badge { font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; color:var(--fg-muted);
+    border:1px solid var(--fg-muted); border-radius:999px; padding:.05rem .5rem; margin-left:.4rem; }
+</style>
+</head>
+<body data-root=".">
+
+<div class="page wide">
+
+  <div class="kicker">AI-ready · beginner → job-ready</div>
+  <h1>Which AI role are you aiming for?</h1>
+  <p class="lede">
+    "AI role" covers jobs with wildly different day-to-day work. Pick the one that matches what you actually
+    want to do all day — each card below opens a route through this course built for that role, with the
+    tracks in order, curated materials and interview preparation.
+  </p>
+
+  <div class="grid c4" id="topStats" style="margin-bottom:1.6rem"></div>
+
+  <div class="note">
+    <span class="label">Not sure which role?</span>
+    Picture your Tuesday: are you in a code editor for six hours, or in four conversations and a document?
+    Both are legitimate careers. <a href="switching-in.html">Switching in</a> helps you choose honestly —
+    especially if you're coming from program or project management.
+  </div>
+
+  <h2>Choose your role</h2>
+  <div class="grid c3" id="roleCards"></div>
+
+  <div id="roleDetail" style="margin-top:1.8rem"></div>
+
+  <h2>Also in here</h2>
+  <div class="grid c3">
+    <a class="card" href="usecases.html">
+      <h3>🗂 Use-case gallery</h3>
+      <p class="meta">12 worked solution designs — clinical summarization, claims anomalies, a stock-market research assistant, a real-time monitor, and more. Each one: problem → architecture → evaluation → cost → risks.</p>
+    </a>
+    <a class="card" href="model-atlas.html">
+      <h3>🔬 Model atlas</h3>
+      <p class="meta">What each family of model is good at and — more usefully — where it breaks. Text, embedding, image, video, voice and vision models, plus when a boring old decision tree beats all of them.</p>
+    </a>
+    <a class="card" href="progress.html">
+      <h3>📈 Progress dashboard</h3>
+      <p class="meta">Scores per chapter, your weak topics linked back to the section that teaches them, and an interview-readiness meter mapped to your chosen role.</p>
+    </a>
+    <a class="card" href="glossary.html">
+      <h3>📖 Glossary</h3>
+      <p class="meta">Every term used in the course, defined in one plain sentence with an analogy. No circular definitions.</p>
+    </a>
+    <a class="card" href="resources.html">
+      <h3>🎥 Resources</h3>
+      <p class="meta">Every video, course, doc and paper referenced, grouped by topic — plus an "if you only watch ten videos" shortlist.</p>
+    </a>
+    <a class="card" href="ml-reference.html">
+      <h3>📐 ML reference</h3>
+      <p class="meta">Models, metrics and fit in one lookup: eleven model families with when each wins and fails, every error metric with what it hides, and fit diagnosed from two numbers.</p>
+    </a>
+    <a class="card" href="ai-lifecycle.html">
+      <h3>🔁 The AI lifecycle</h3>
+      <p class="meta">The complete governing reference: eight phases with the artefact and exit criterion for each, how the shape changes for ML vs RAG vs agents, who does what, the six kinds of decay, a maturity ladder and a framework crosswalk.</p>
+    </a>
+    <a class="card" href="ai-pm-playbook.html">
+      <h3>🎤 AI program manager playbook</h3>
+      <p class="meta">28 interview questions with full model answers, 10 in-tray scenarios of the kind you'll face in month one, the five-story bank, and CV lines rewritten before and after.</p>
+    </a>
+    <a class="card" href="switching-in.html">
+      <h3>🔀 Switching in</h3>
+      <p class="meta">Coming from program or project management? The role map, what transfers, the credibility ladder, the internal-move play — and a route built for your starting point.</p>
+    </a>
+    <a class="card" href="spec-driven.html">
+      <h3>📐 Spec-driven development</h3>
+      <p class="meta">Knowledge base: the loop, copy-paste templates for feature specs, acceptance criteria and ADRs, and the four prompts for driving an agent through them.</p>
+    </a>
+    <a class="card" href="final-exam.html">
+      <h3>🎓 Final assessment</h3>
+      <p class="meta">75 questions across every track plus three system-design scenarios with worked solutions — scored line by line against the job description.</p>
+    </a>
+    <a class="card" href="capstone/README.md">
+      <h3>🏗 Capstone code</h3>
+      <p class="meta">CareAssist — the healthcare AI assistant you build across the whole course, plus the market-analysis side lab.</p>
+    </a>
+  </div>
+
+  <h2>How to use this</h2>
+  <div class="grid c2">
+    <div class="card">
+      <h3>The loop that works</h3>
+      <ol style="margin-bottom:0">
+        <li><strong>Pick your role</strong> above. Your route and readiness meter follow it.</li>
+        <li><strong>Watch</strong> the "watch this first" video at the top of each stage.</li>
+        <li><strong>Read</strong> the stage. Don't skip the <em>Limits</em> section — that's the interview material.</li>
+        <li><strong>Run</strong> the worked example. Change one thing and see what breaks.</li>
+        <li><strong>Do</strong> the capstone increment. This is the part that becomes your portfolio.</li>
+        <li><strong>Take the quiz.</strong> Under 70%? Re-read before moving on.</li>
+        <li>At the end of a track, sit the <strong>track exam</strong>. Then the <a href="final-exam.html">final assessment</a>.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Honest expectations</h3>
+      <p>Timelines assume ~2 hours a day. The full Solution Engineer ladder is <strong>4–5 months</strong>; manager and analyst routes are much shorter. And you don't need all of it to start applying:</p>
+      <ul style="margin-bottom:0">
+        <li><strong>After T0–T1 and T3</strong> (~4 weeks) you can hold a junior GenAI conversation.</li>
+        <li><strong>After T4 and T5</strong> (~10 weeks) you're credible for most "AI Engineer" postings.</li>
+        <li><strong>After T6</strong> you have the thing almost no other candidate has: a deployed app.</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<script src="assets/curriculum.js"></script>
+<script src="assets/roles.js"></script>
+<script src="assets/progress.js"></script>
+<script src="assets/quiz.js"></script>
+<script>
+(() => {
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+  function currentRole() {
+    const m = location.hash.match(/#role=([\w-]+)/);
+    if (m && ROLES.byId(m[1])) return m[1];
+    const stored = RoleStore.get();
+    return ROLES.byId(stored) ? stored : null;
+  }
+
+  function stepCard(step, i) {
+    let title, meta, href, note = step.note || "", bar = "";
+    if (step.track) {
+      const t = CURRICULUM.tracks.find(x => x.id === step.track);
+      const st = Progress.trackStats(t.id);
+      title = `${t.emoji} ${t.name}`;
+      meta = `${t.weeks} · ${esc(t.outcome)}`;
+      href = `tracks/${t.id}.html`;
+      bar = `<div class="bar ${st.pct === 100 ? "ok" : ""}" style="margin-top:.5rem"><i style="width:${st.pct}%"></i></div>
+             <div class="meta" style="margin-top:.3rem">${st.done}/${st.total} stages${st.quizAvg !== null ? ` · quiz avg ${st.quizAvg}%` : ""}</div>`;
+    } else {
+      title = `${step.emoji} ${esc(step.title)}`;
+      meta = esc(step.meta || "");
+      href = step.href;
+    }
+    return `<div class="flow-step">
+      <div class="num">${i + 1}</div>
+      <a class="card body" href="${href}" style="margin:0">
+        <h3 style="margin:0">${title}${step.optional ? '<span class="opt-badge">optional</span>' : ""}</h3>
+        <p class="meta" style="margin:.35rem 0 0">${meta}</p>
+        ${note ? `<p style="margin:.45rem 0 0;font-size:.92rem">${esc(note)}</p>` : ""}
+        ${bar}
+      </a>
+    </div>`;
+  }
+
+  function paintDetail(id) {
+    const el = document.getElementById("roleDetail");
+    const r = ROLES.byId(id);
+    if (!r) { el.innerHTML = ""; return; }
+    el.innerHTML = `
+      <h2 id="yourRoute">${r.emoji} Your route — ${esc(r.name)}</h2>
+      <p class="lede" style="font-size:1rem">${esc(r.description)}</p>
+      <div class="note tip"><span class="label">Fit</span> ${esc(r.fit)}</div>
+      <div class="flow-list">
+        ${r.flow.map((s, i) => stepCard(s, i)).join('<div class="flow-connector"></div>')}
+      </div>`;
+  }
+
+  function paintCards(sel) {
+    document.getElementById("roleCards").innerHTML = ROLES.roles.map(r => `
+      <div class="card role-card ${r.id === sel ? "sel" : ""}" data-role="${r.id}" role="button" tabindex="0"
+           aria-pressed="${r.id === sel}">
+        <h3 style="margin-top:0">${r.emoji} ${esc(r.name)}</h3>
+        <p class="meta" style="margin:.4rem 0 0">${esc(r.tagline)}</p>
+        <div class="pills">
+          <span class="pill">${esc(r.codeLevel)}</span>
+          <span class="pill">${esc(r.timeline)}</span>
+        </div>
+      </div>`).join("");
+  }
+
+  function select(id, scroll) {
+    RoleStore.set(id);
+    history.replaceState(null, "", "#role=" + id);
+    paintCards(id);
+    paintDetail(id);
+    if (scroll) document.getElementById("yourRoute")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function paintStats() {
+    const o = Progress.overall();
+    document.getElementById("topStats").innerHTML = `
+      <div class="stat"><div class="n">${o.done}<span style="font-size:.9rem;color:var(--fg-muted)">/${o.total}</span></div><div class="l">stages complete</div></div>
+      <div class="stat"><div class="n">${o.pct}%</div><div class="l">course progress</div></div>
+      <div class="stat"><div class="n">${o.quizAvg === null ? "—" : o.quizAvg + "%"}</div><div class="l">average quiz score</div></div>
+      <div class="stat"><div class="n">${Progress.streak()}</div><div class="l">day streak</div></div>`;
+  }
+
+  document.getElementById("roleCards").addEventListener("click", e => {
+    const card = e.target.closest("[data-role]");
+    if (card) select(card.dataset.role, true);
+  });
+  document.getElementById("roleCards").addEventListener("keydown", e => {
+    const card = e.target.closest("[data-role]");
+    if (card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); select(card.dataset.role, true); }
+  });
+
+  function paintAll() {
+    paintStats();
+    const sel = currentRole();
+    paintCards(sel);
+    paintDetail(sel);
+  }
+  paintAll();
+  document.addEventListener("progress:changed", paintAll);
+  window.addEventListener("hashchange", () => { const r = currentRole(); if (r) select(r, false); });
+})();
+</script>
+<script src="assets/layout.js"></script>
+</body>
+</html>

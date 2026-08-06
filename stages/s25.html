@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building RAG</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s25">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t4.html">🕸️ Track 4 · RAG &amp; Agentic AI</a></div>
+  <h1>Building RAG</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    RAG is search plus a prompt — which means almost all of the engineering is in the search half, and almost all
+    of the attention usually goes to the prompt half.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    "RAG architectures" is named in the job description, and it's the single most common enterprise GenAI pattern.
+    It's also where the gap between a demo and a production system is widest: a naive RAG pipeline is forty lines
+    of code and works impressively on ten documents. The same pipeline on fifty thousand documents, with
+    permissions, versions and real user questions, is a different project entirely.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=advanced%20RAG%20techniques" target="_blank" rel="noopener">Search: <em>"advanced RAG techniques"</em> and <em>"RAG from scratch LangChain"</em></a></div>
+      <div class="w-why">The LangChain "RAG from scratch" series is a good structured walkthrough of the same pipeline this page builds. Watch the indexing and retrieval parts.</div>
+      <div class="w-meta">~60 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.anthropic.com/engineering/contextual-retrieval" target="_blank" rel="noopener">Contextual Retrieval</a> — Anthropic</div>
+      <div class="w-why">A concrete, measured technique for fixing the biggest chunking problem. Read it before <a href="s26.html">Stage 26</a>, where we use it.</div>
+      <div class="w-meta">~15 min · article</div>
+    </div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener">Retrieval-Augmented Generation</a> (2020)</div>
+      <div class="w-why">The original paper. Abstract and figure 1 only — worth seeing where the term came from.</div>
+      <div class="w-meta">paper</div>
+    </div></li>
+  </ul>
+
+  <h2>The pipeline</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 330" role="img" aria-label="RAG pipeline in two halves: an offline ingestion path and an online query path with filtering, hybrid search, re-ranking and grounded generation">
+      <defs><marker id="a25" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.4px;font-weight:645} .dgm .s{font-size:9.3px} .dgm .grp{font-size:9.5px;letter-spacing:.09em;text-transform:uppercase}</style>
+
+      <text x="14" y="20" class="grp mut">offline · ingestion — runs on a schedule</text>
+      <rect class="box" x="14" y="30" width="96" height="42" rx="7"/>
+      <text x="26" y="48" class="h">Documents</text><text x="26" y="63" class="s mut">PDF, HTML, DB</text>
+      <path class="ln" d="M112 51 H128" marker-end="url(#a25)"/>
+      <rect class="box" x="130" y="30" width="96" height="42" rx="7"/>
+      <text x="142" y="48" class="h">Parse</text><text x="142" y="63" class="s mut">strip boilerplate</text>
+      <path class="ln" d="M228 51 H244" marker-end="url(#a25)"/>
+      <rect class="box-a" x="246" y="30" width="106" height="42" rx="7"/>
+      <text x="258" y="48" class="h">Chunk</text><text x="258" y="63" class="s mut">+ metadata</text>
+      <path class="ln" d="M354 51 H370" marker-end="url(#a25)"/>
+      <rect class="box" x="372" y="30" width="96" height="42" rx="7"/>
+      <text x="384" y="48" class="h">Embed</text><text x="384" y="63" class="s mut">cached by hash</text>
+      <path class="ln" d="M470 51 H486" marker-end="url(#a25)"/>
+      <rect class="box-a" x="488" y="30" width="120" height="42" rx="7"/>
+      <text x="500" y="48" class="h">Index</text><text x="500" y="63" class="s mut">vector + keyword</text>
+
+      <path class="ln" d="M548 74 V104" marker-end="url(#a25)"/>
+
+      <text x="14" y="122" class="grp mut">online · query — every request</text>
+      <rect class="box" x="14" y="132" width="92" height="42" rx="7"/>
+      <text x="26" y="150" class="h">Question</text><text x="26" y="165" class="s mut">+ user identity</text>
+      <path class="ln" d="M108 153 H124" marker-end="url(#a25)"/>
+
+      <rect class="box-a" x="126" y="132" width="104" height="42" rx="7"/>
+      <text x="138" y="150" class="h">Rewrite</text><text x="138" y="165" class="s mut">resolve pronouns</text>
+      <path class="ln" d="M232 153 H248" marker-end="url(#a25)"/>
+
+      <rect class="box-a" x="250" y="126" width="112" height="54" rx="7" stroke="var(--bad)"/>
+      <text x="262" y="144" class="h">FILTER</text><text x="262" y="159" class="s mut">ACL · date ·</text><text x="262" y="172" class="s mut">not superseded</text>
+      <path class="ln" d="M364 153 H380" marker-end="url(#a25)"/>
+
+      <rect class="box-a" x="382" y="126" width="118" height="54" rx="7"/>
+      <text x="394" y="144" class="h">Hybrid search</text>
+      <text x="394" y="159" class="s mut">vector + BM25</text><text x="394" y="172" class="s mut">→ top 50</text>
+      <path class="ln" d="M502 153 H518" marker-end="url(#a25)"/>
+
+      <rect class="box-a" x="520" y="126" width="104" height="54" rx="7"/>
+      <text x="532" y="144" class="h">Re-rank</text>
+      <text x="532" y="159" class="s mut">cross-encoder</text><text x="532" y="172" class="s mut">50 → 5</text>
+      <path class="ln" d="M626 153 H642" marker-end="url(#a25)"/>
+
+      <rect class="box" x="644" y="132" width="82" height="42" rx="7"/>
+      <text x="656" y="150" class="h">Generate</text><text x="656" y="165" class="s mut">+ citations</text>
+
+      <path class="ln" d="M685 176 V206" marker-end="url(#a25)"/>
+      <rect class="box" x="560" y="208" width="166" height="42" rx="7"/>
+      <text x="572" y="226" class="h">Verify &amp; return</text><text x="572" y="241" class="s mut">quotes present in source?</text>
+
+      <rect class="box" x="14" y="208" width="520" height="42" rx="8"/>
+      <text x="26" y="226" class="h">Where the effort actually goes</text>
+      <text x="26" y="241" class="s mut">Chunking, filtering, hybrid search and re-ranking decide quality. The generation prompt is the easy part.</text>
+
+      <text x="14" y="286" class="h">The naive version skips the purple boxes.</text>
+      <text x="14" y="306" class="s mut">It works impressively on ten documents and falls apart on fifty thousand — which is exactly the POC-to-production gap.</text>
+      <text x="14" y="322" class="s mut">The red box is the one that's a security incident if you skip it.</text>
+    </svg>
+    <figcaption>Two halves: ingestion runs on a schedule, query runs per request. Most of the quality lives in the boxes before "Generate".</figcaption>
+  </figure>
+
+  <h2>Chunking — the decision that shapes everything</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 290" role="img" aria-label="Chunk size trade-off showing that too small loses context, too large dilutes the embedding, with a sweet spot in between">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.6px} .dgm .lb{font-size:9.8px;font-weight:650}</style>
+
+      <text x="14" y="20" class="h">Too small — 100 tokens</text>
+      <rect class="box" x="14" y="30" width="210" height="52" rx="6"/>
+      <text x="26" y="50" class="s mut">"…increase to 20mg daily if</text>
+      <text x="26" y="65" class="s mut">tolerated."</text>
+      <text x="26" y="102" class="s" fill="var(--bad)">✗ Increase WHAT? For WHOM?</text>
+      <text x="26" y="118" class="s mut">The chunk retrieves, and the model</text>
+      <text x="26" y="132" class="s mut">can't answer from it.</text>
+
+      <text x="256" y="20" class="h">Too large — 4,000 tokens</text>
+      <rect class="box" x="256" y="30" width="210" height="52" rx="6"/>
+      <text x="268" y="48" class="s mut">[an entire 12-page guideline</text>
+      <text x="268" y="63" class="s mut">covering six conditions]</text>
+      <text x="268" y="102" class="s" fill="var(--bad)">✗ The embedding is the average of</text>
+      <text x="268" y="116" class="s mut">six topics — it matches none of them</text>
+      <text x="268" y="130" class="s mut">well. Also expensive to pass in.</text>
+
+      <text x="498" y="20" class="h">Sweet spot — 400–800</text>
+      <rect class="box-a" x="498" y="30" width="228" height="52" rx="6"/>
+      <text x="510" y="48" class="s mut">[one complete section, with</text>
+      <text x="510" y="63" class="s mut">its heading and context]</text>
+      <text x="510" y="102" class="s" fill="var(--ok)">✓ One coherent topic per chunk</text>
+      <text x="510" y="116" class="s mut">✓ Self-contained enough to answer from</text>
+      <text x="510" y="130" class="s mut">✓ Cheap enough to send several</text>
+
+      <line class="ln" x1="70" y1="240" x2="680" y2="240"/>
+      <text x="330" y="266" class="s mut">chunk size  →</text>
+      <text x="20" y="200" class="s mut" transform="rotate(-90 30 200)">quality</text>
+      <path d="M90 232 C 200 150, 320 158, 400 164 C 500 172, 600 214, 670 230"
+            fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+      <circle cx="250" cy="160" r="5" fill="var(--accent)"/>
+      <text x="216" y="150" class="lb" fill="var(--accent)">400–800</text>
+      <text x="80" y="256" class="s mut">100</text>
+      <text x="392" y="256" class="s mut">1500</text>
+      <text x="650" y="256" class="s mut">4000</text>
+      <text x="46" y="186" class="s mut">Indicative — the real curve depends on your documents. Measure it on your own golden set.</text>
+    </svg>
+    <figcaption>Chunk by <em>structure</em> where you can — section headings, encounter boundaries, clause boundaries — and fall back to token counts only when structure is absent.</figcaption>
+  </figure>
+
+  <div class="codeblock"><div class="cb-head"><span>careassist/retrieval/chunker.py</span></div><pre><code>"""Structure-aware chunking with overlap and heading context."""
+import re
+from dataclasses import dataclass
+
+HEADING = re.compile(r"^(#{1,3})\s+(.+)$", re.M)
+
+
+@dataclass
+class Chunk:
+    text: str
+    heading_path: str        # "Diabetes > Insulin therapy > Dose adjustment"
+    doc_id: str
+    chunk_index: int
+    start_char: int
+
+
+def chunk_document(text: str, doc_id: str, *,
+                   target_tokens: int = 600,
+                   overlap_tokens: int = 80) -> list[Chunk]:
+    """Split on headings first; only split long sections by size."""
+    sections = split_on_headings(text)          # [(heading_path, body, offset)]
+    chunks: list[Chunk] = []
+
+    for path, body, offset in sections:
+        if count_tokens(body) <= target_tokens:
+            chunks.append(Chunk(body, path, doc_id, len(chunks), offset))
+            continue
+
+        # Long section: split on paragraph boundaries, never mid-sentence
+        for piece, piece_offset in split_by_size(
+                body, target_tokens, overlap_tokens, boundary="\n\n"):
+            chunks.append(Chunk(piece, path, doc_id, len(chunks),
+                                offset + piece_offset))
+
+    # Prepend the heading path so an orphaned chunk still has context.
+    # This one line fixes a surprising share of retrieval failures.
+    for c in chunks:
+        c.text = f"[{c.heading_path}]\n{c.text}"
+
+    return chunks</code></pre></div>
+
+  <div class="note key">
+    <span class="label">The heading prefix earns its place</span>
+    A chunk reading "increase to 20mg daily if tolerated" is useless alone. The same chunk prefixed with
+    <code>[Type 2 Diabetes &gt; Metformin &gt; Dose escalation]</code> is both retrievable and answerable.
+    It costs a handful of tokens per chunk and it fixes one of the most common causes of "the right chunk was
+    retrieved and the model still couldn't answer". <a href="s26.html">Stage 26</a> takes this further with
+    contextual retrieval.
+  </div>
+
+  <h2>Hybrid search — why vector-only underperforms</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 280" role="img" aria-label="Vector search and keyword BM25 search have complementary strengths, and fusing their rankings beats either alone">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.6px} .dgm .v{font-size:11px;font-weight:700}</style>
+
+      <rect class="box-a" x="14" y="30" width="220" height="146" rx="9"/>
+      <text x="28" y="52" class="h">Vector search</text>
+      <text x="28" y="76" class="s" fill="var(--ok)">✓ Synonyms and paraphrase</text>
+      <text x="28" y="92" class="s mut">   "heart attack" finds "MI"</text>
+      <text x="28" y="110" class="s" fill="var(--ok)">✓ Conceptual questions</text>
+      <text x="28" y="132" class="s" fill="var(--bad)">✗ Exact codes: "J45.9"</text>
+      <text x="28" y="148" class="s" fill="var(--bad)">✗ Rare drug and product names</text>
+      <text x="28" y="164" class="s" fill="var(--bad)">✗ Negation</text>
+
+      <rect class="box-a" x="256" y="30" width="220" height="146" rx="9"/>
+      <text x="270" y="52" class="h">Keyword (BM25)</text>
+      <text x="270" y="76" class="s" fill="var(--ok)">✓ Exact identifiers and codes</text>
+      <text x="270" y="92" class="s mut">   "J45.9" matches "J45.9"</text>
+      <text x="270" y="110" class="s" fill="var(--ok)">✓ Rare terms, names, acronyms</text>
+      <text x="270" y="132" class="s" fill="var(--bad)">✗ Synonyms — no word overlap,</text>
+      <text x="270" y="146" class="s mut">   no match</text>
+      <text x="270" y="164" class="s" fill="var(--bad)">✗ Paraphrased questions</text>
+
+      <rect class="box" x="498" y="30" width="228" height="146" rx="9" stroke="var(--ok)"/>
+      <text x="512" y="52" class="h">Hybrid = fuse both rankings</text>
+      <text x="512" y="78" class="s mut">Run both, merge with Reciprocal</text>
+      <text x="512" y="94" class="s mut">Rank Fusion, take the top 50.</text>
+      <text x="512" y="120" class="v" fill="var(--ok)">Reliably beats either alone</text>
+      <text x="512" y="142" class="s mut">RRF needs no score normalisation,</text>
+      <text x="512" y="158" class="s mut">which matters because the two</text>
+      <text x="512" y="172" class="s mut">scores aren't comparable.</text>
+
+      <rect class="box" x="14" y="196" width="712" height="70" rx="8"/>
+      <text x="28" y="216" class="h">The failure that convinces people</text>
+      <text x="28" y="234" class="s mut">A user searches for error code "J45.9" or drug "Rivaroxaban". Pure vector search returns semantically related</text>
+      <text x="28" y="250" class="s mut">chunks about asthma or anticoagulation — plausible, topical, and not the specific thing asked for. BM25 finds it instantly.</text>
+    </svg>
+    <figcaption>The two methods fail on opposite things, which is exactly why combining them works so well.</figcaption>
+  </figure>
+
+  <div class="codeblock"><div class="cb-head"><span>careassist/retrieval/hybrid.py</span></div><pre><code>"""Hybrid retrieval with Reciprocal Rank Fusion."""
+
+def reciprocal_rank_fusion(rankings: list[list[str]], k: int = 60) -> list[str]:
+    """Merge ranked ID lists. RRF needs no score normalisation — it uses
+    positions only, which is why it works across incomparable scorers."""
+    scores: dict[str, float] = {}
+    for ranking in rankings:
+        for rank, doc_id in enumerate(ranking, start=1):
+            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank)
+    return sorted(scores, key=scores.get, reverse=True)
+
+
+def hybrid_search(conn, query: str, *, user_groups, k: int = 50):
+    qvec = embed_cached([query], MODEL, conn)[0]
+
+    vector_hits  = vector_search(conn, qvec, user_groups=user_groups, k=k)
+    keyword_hits = bm25_search(conn, query, user_groups=user_groups, k=k)
+
+    fused_ids = reciprocal_rank_fusion(
+        [[h.id for h in vector_hits], [h.id for h in keyword_hits]]
+    )[:k]
+
+    by_id = {h.id: h for h in vector_hits + keyword_hits}
+    return [by_id[i] for i in fused_ids]</code></pre></div>
+  <pre data-lang="sql"><code>-- BM25-style keyword search in Postgres, same ACL filter as the vector path
+SELECT id, ts_rank_cd(to_tsvector('english', text),
+                      plainto_tsquery('english', %s)) AS score
+FROM chunks
+WHERE acl_groups && %s::text[]
+  AND superseded_by IS NULL
+  AND to_tsvector('english', text) @@ plainto_tsquery('english', %s)
+ORDER BY score DESC
+LIMIT %s;</code></pre>
+
+  <h2>Re-ranking — the cheapest big win</h2>
+  <p>
+    From <a href="s24.html">Stage 24</a>: recall@5 was 71% but recall@20 was 91%. The right chunk is usually
+    found — it's just ranked too low. A <strong>cross-encoder</strong> re-ranker fixes exactly that.
+  </p>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Bi-encoder embeds query and document separately while a cross-encoder reads them together, which is more accurate but too slow to run over the whole corpus">
+      <defs><marker id="a25b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.6px}</style>
+
+      <text x="14" y="20" class="h">Bi-encoder — what your vector search uses</text>
+      <rect class="box" x="14" y="30" width="80" height="30" rx="6"/><text x="28" y="50" class="s">query</text>
+      <rect class="box" x="14" y="66" width="80" height="30" rx="6"/><text x="28" y="86" class="s">document</text>
+      <path class="ln" d="M96 45 H128" marker-end="url(#a25b)"/>
+      <path class="ln" d="M96 81 H128" marker-end="url(#a25b)"/>
+      <text x="132" y="52" class="s mut">embedded</text>
+      <text x="132" y="88" class="s mut">SEPARATELY</text>
+      <path class="ln" d="M196 63 H228" marker-end="url(#a25b)"/>
+      <rect class="box" x="230" y="48" width="96" height="30" rx="6"/><text x="242" y="68" class="s">cosine</text>
+      <text x="336" y="56" class="s mut">✓ Documents pre-embedded — search is instant</text>
+      <text x="336" y="72" class="s mut">✗ The model never sees them together</text>
+
+      <text x="14" y="132" class="h">Cross-encoder — the re-ranker</text>
+      <rect class="box-a" x="14" y="142" width="180" height="42" rx="6"/>
+      <text x="28" y="160" class="s">query + document</text><text x="28" y="176" class="s mut">read TOGETHER, one pass</text>
+      <path class="ln" d="M196 163 H228" marker-end="url(#a25b)"/>
+      <rect class="box-a" x="230" y="148" width="96" height="30" rx="6"/><text x="242" y="168" class="s">relevance</text>
+      <text x="336" y="156" class="s mut">✓ Much more accurate — it can see how the</text>
+      <text x="336" y="172" class="s mut">   document actually answers this question</text>
+      <text x="336" y="188" class="s mut">✗ Far too slow to run over a whole corpus</text>
+
+      <rect class="box" x="14" y="204" width="712" height="38" rx="8" stroke="var(--ok)"/>
+      <text x="28" y="228" class="s mut">So: bi-encoder narrows millions → 50 fast. Cross-encoder ranks those 50 → 5 accurately. Best of both, and it's why the two-stage shape is standard.</text>
+    </svg>
+    <figcaption>Cross-encoders also handle negation noticeably better than bi-encoders, which matters for the safety issue from <a href="s24.html">Stage 24</a>.</figcaption>
+  </figure>
+
+  <pre data-lang="python"><code>from sentence_transformers import CrossEncoder
+
+# Small model — runs on CPU in milliseconds for 50 pairs
+reranker = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
+
+def retrieve(conn, query: str, *, user_groups, final_k: int = 5):
+    candidates = hybrid_search(conn, query, user_groups=user_groups, k=50)
+
+    pairs = [(query, c.text) for c in candidates]
+    scores = reranker.predict(pairs)
+
+    ranked = sorted(zip(candidates, scores), key=lambda x: x[1], reverse=True)
+    return [c for c, _ in ranked[:final_k]]</code></pre>
+  <div class="output">retrieval quality on the 30-question golden set
+
+                              recall@5   p95 latency   cost/query
+vector only                     71%         180ms        $0.0001
++ hybrid (BM25 fusion)          82%         210ms        $0.0001
++ cross-encoder re-rank         89%         390ms        $0.0001
+                                ────         ────
+                              +18pts       +210ms         ~free</div>
+  <div class="note key">
+    <span class="label">Eighteen points of recall for 210 milliseconds</span>
+    No extra API cost — the re-ranker is a small model running locally. This is the best quality-per-effort trade
+    in the whole RAG pipeline, and it's routinely skipped because the naive tutorial version doesn't include it.
+    <strong>If you add one thing to a RAG system, add a re-ranker.</strong>
+  </div>
+
+  <h2>Query rewriting</h2>
+  <p>Users don't ask retrieval-shaped questions. Three cheap transformations fix most of it:</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Problem</th><th>Technique</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>Follow-up questions with pronouns</td><td><strong>Contextualise</strong> against the conversation</td><td>"What about for children?" → "What is the metformin dose for children?"</td></tr>
+      <tr><td>Vague or short queries</td><td><strong>Multi-query</strong> — generate 3 variants, retrieve for each, fuse</td><td>"diabetes meds" → three specific phrasings</td></tr>
+      <tr><td>Question and answer phrased very differently</td><td><strong>HyDE</strong> — have the model write a hypothetical answer, embed <em>that</em>, and search with it</td><td>Answers look like documents; questions don't</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <pre data-lang="python"><code>CONTEXTUALISE = """Rewrite the user's latest question so it stands alone,
+resolving any pronouns or references using the conversation.
+
+Change nothing else. If it already stands alone, return it unchanged.
+
+CONVERSATION:
+{history}
+
+LATEST: {question}
+
+Rewritten question:"""</code></pre>
+  <div class="note warn">
+    <span class="label">Each of these costs a call — measure before adopting</span>
+    Contextualising follow-ups is almost always worth it in a chat interface: without it, "what about for children?"
+    retrieves nothing useful. Multi-query and HyDE add latency and cost for a gain that varies a lot by corpus.
+    Add them one at a time against your golden set, and be prepared to drop them.
+  </div>
+
+  <h2>The generation prompt</h2>
+  <div class="codeblock"><div class="cb-head"><span>prompts/rag_answer/v1.md</span></div><pre><code>Answer the question using ONLY the sources below.
+
+Rules:
+- Every factual claim must cite a source as [1], [2] etc.
+- Quote the exact supporting sentence for any clinical or numeric claim.
+- If the sources do not contain the answer, reply exactly:
+  NOT IN SOURCES — followed by what information would be needed.
+- If sources disagree, say so and cite both. Do not silently pick one.
+- Note the effective date of any guidance you cite.
+- Do not add recommendations that are not in the sources.
+
+SOURCES:
+{numbered_sources_with_dates}
+
+QUESTION: {question}</code></pre></div>
+  <div class="note key">
+    <span class="label">Three rules doing disproportionate work</span>
+    <strong>"NOT IN SOURCES"</strong> — the escape hatch from <a href="s13.html">Stage 13</a>. Without it the model
+    fills the gap from memory, which defeats the entire point of grounding.<br>
+    <strong>"If sources disagree, say so"</strong> — conflicting guideline versions are common, and silent
+    resolution is worse than surfacing the conflict.<br>
+    <strong>Quote the supporting sentence</strong> — makes verification a string check, and gives the reader the
+    "no evidence of" that a negation-blind retriever might otherwise have hidden.
+  </div>
+
+  <h2>Verify the answer against the sources</h2>
+  <pre data-lang="python"><code>def verify_citations(answer: str, sources: list[Chunk]) -> dict:
+    """Cheap, deterministic grounding check. No model call needed."""
+    quoted = extract_quoted_spans(answer)          # text inside quotation marks
+    corpus = " ".join(s.text for s in sources).lower()
+
+    unsupported = [q for q in quoted if normalise(q) not in normalise(corpus)]
+    cited_ids   = extract_citation_numbers(answer)  # [1], [2] ...
+
+    return {
+        "unsupported_quotes": unsupported,          # → hallucination signal
+        "uncited_claims": count_sentences_without_citation(answer),
+        "sources_used": len(set(cited_ids)),
+        "sources_retrieved": len(sources),
+    }</code></pre>
+  <div class="output">{'unsupported_quotes': [], 'uncited_claims': 1,
+ 'sources_used': 2, 'sources_retrieved': 5}</div>
+  <div class="note tip">
+    <span class="label">Two signals worth monitoring in production</span>
+    <strong>Unsupported quotes</strong> is your hallucination rate — a rising number means something changed
+    upstream. <strong>sources_used vs sources_retrieved</strong> tells you whether you're retrieving more than you
+    need: consistently using 2 of 5 suggests you could retrieve 3 and cut cost with no quality loss.
+    Both are free to compute and neither needs a model call.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Vector-only retrieval.</strong> Fails on codes, drug names and rare terms — exactly the queries users
+      type when they know what they want.</li>
+    <li><strong>No re-ranker.</strong> Leaving 15–20 points of recall on the table for 200ms.</li>
+    <li><strong>Fixed-size chunking that ignores document structure.</strong> Sentences split mid-thought;
+      headings orphaned from their content.</li>
+    <li><strong>Chunks with no heading context.</strong> Retrieved and unanswerable.</li>
+    <li><strong>Retrieving 20 chunks because more seems safer.</strong> More cost, more latency, more distraction,
+      and worse answers (<a href="s17.html">Stage 17</a>).</li>
+    <li><strong>No "NOT IN SOURCES" escape hatch.</strong> The model fills gaps from memory and grounding is defeated.</li>
+    <li><strong>Filtering after retrieval.</strong> Permission leakage and silently short result sets.</li>
+    <li><strong>Never re-checking stale content.</strong> RAG faithfully retrieves out-of-date answers with total
+      confidence — the failure mode from <a href="../usecases.html">use case 7</a>.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>RAG can't answer what isn't in the corpus.</strong> Obvious, and constantly forgotten — a large share
+      of "the RAG system is bad" turns out to be "the documentation doesn't cover this".</li>
+    <li><strong>It's poor at aggregation.</strong> "How many policies mention X?" is a database query, not a
+      retrieval question. Retrieval returns a handful of chunks, not a count.</li>
+    <li><strong>Multi-hop questions need more.</strong> "Which patients on drug A also have condition B?" requires
+      reasoning across sources — <a href="s26.html">Stage 26</a> and agentic retrieval.</li>
+    <li><strong>Content quality is the ceiling.</strong> No pipeline improvement compensates for a stale or
+      contradictory knowledge base, and discovering that early is often the project's most valuable output.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Complete the pipeline in <code>careassist/retrieval/</code>: structure-aware chunking with heading prefixes,
+    hybrid search with RRF, cross-encoder re-ranking, query contextualisation, the grounded answer prompt, and
+    <code>verify_citations</code>. Then produce the table from this page on your own golden set —
+    recall@5 and p95 latency for vector-only, +hybrid, and +re-rank.
+    <strong>That three-row table is one of the strongest artefacts in the whole capstone</strong>: it shows you
+    measured an architecture decision rather than copying a tutorial.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Find your chunk-size curve</summary>
+    <p>Index the same corpus at 200, 400, 800, 1500 and 3000 tokens. Measure recall@5 for each. Plot it.
+       Your curve will differ from the illustrative one on this page — that's the point.</p>
+  </details>
+  <details>
+    <summary>2. Prove hybrid search matters</summary>
+    <p>Write five queries containing exact codes, drug names or acronyms. Run each through vector-only and hybrid.
+       Count how many the vector-only path misses entirely. This is the experiment that ends the debate.</p>
+  </details>
+  <details>
+    <summary>3. Measure the re-ranker</summary>
+    <p>Run your golden set with and without re-ranking, recording recall@5 and p95 latency. Then decide whether the
+       latency is acceptable for your use case — and note that for a batch pipeline it obviously is.</p>
+  </details>
+  <details>
+    <summary>4. Test the escape hatch</summary>
+    <p>Ask ten questions your corpus definitely can't answer. Count how many produce "NOT IN SOURCES" versus a
+       confident fabrication. Then remove the escape-hatch line and repeat. The difference is the whole argument
+       for grounding prompts.</p>
+  </details>
+  <details>
+    <summary>5. Plant a conflict</summary>
+    <p>Add two chunks giving contradictory guidance, one superseded. Query it. Does the system surface the conflict,
+       silently pick one, or return the stale version? Then add the <code>superseded_by</code> filter and retry.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s25"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Walk me through a production RAG architecture."</summary>
+    <p>Two halves. Offline: parse documents and strip boilerplate, chunk by structure rather than fixed size —
+       section headings, encounter boundaries — with the heading path prefixed to each chunk so an orphaned chunk
+       still has context, then embed with caching by content hash and index both vectors and full text.
+       Online: contextualise the query against the conversation so follow-ups resolve, then filter by ACL, date and
+       supersession <em>in the query before ranking</em>, run hybrid vector plus BM25 search fused with reciprocal
+       rank fusion to about fifty candidates, re-rank those down to five with a cross-encoder, and generate with a
+       prompt that requires citations and has an explicit "not in sources" escape hatch. Then verify the quoted
+       spans actually appear in the retrieved text before returning. The parts people skip — hybrid, re-ranking and
+       filtering-before-search — are where most of the quality and all of the security live.</p>
+  </details>
+  <details>
+    <summary>"Why isn't vector search alone enough?"</summary>
+    <p>Because it fails on exactly the queries where users are most specific. Embeddings capture topic, so a search
+       for an ICD code or a rare drug name returns semantically related chunks rather than the exact thing asked
+       for — plausible, topical, wrong. BM25 finds those instantly because it matches the literal token. They fail
+       on opposite things, which is why fusing them works so well: I'd use reciprocal rank fusion because it uses
+       positions rather than scores, and the two scorers aren't comparable. Vector search also can't handle negation
+       or numeric and temporal comparisons, which is why you need metadata filters and a re-ranker on top.</p>
+  </details>
+  <details>
+    <summary>"What's the single highest-value improvement to a basic RAG system?"</summary>
+    <p>Adding a cross-encoder re-ranker. On my golden set it moved recall@5 from 82% to 89% for about 210
+       milliseconds and no extra API cost, because it's a small model running locally. The reason it works is that
+       a bi-encoder embeds the query and document separately, so it never sees them together, whereas a
+       cross-encoder reads the pair in one pass and can judge how the document actually answers this specific
+       question. It also handles negation noticeably better. The diagnostic that tells you it'll help is the gap
+       between recall@5 and recall@20 — if the right chunk is being found but ranked low, re-ranking recovers it.
+       It's routinely skipped because the tutorial version of RAG doesn't include it.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I chunk by structure and prefix the heading path</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I use hybrid search with RRF, not vector alone</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I re-rank 50 candidates down to ~5 with a cross-encoder</span></li>
+    <li><input type="checkbox" data-check="c4"><span>Filters run in the query, before ranking</span></li>
+    <li><input type="checkbox" data-check="c5"><span>My answer prompt requires citations and has an escape hatch</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I verify quoted spans appear in the retrieved sources</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I contextualise follow-up questions before retrieving</span></li>
+    <li><input type="checkbox" data-check="c8"><span>I have the three-row measured comparison table</span></li>
+    <li><input type="checkbox" data-check="c9"><span>Capstone: full pipeline built and measured</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s25.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ship it: Docker, CI/CD, observability</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s37">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t6.html">🌐 Track 6 · Building the End-to-End AI Web App</a></div>
+  <h1>Ship it: Docker, CI/CD, observability</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    This is the stage that turns a project into a URL — and the metric this whole job is measured on is how often
+    that actually happens.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <div class="note">
+    "Success will be measured… by the percentage of AI solutions that successfully progress from
+    <strong>proof-of-concept to production deployment</strong>." This stage is that sentence.
+  </div>
+  <p>
+    It's also the gap that most separates candidates. Almost everyone has built a RAG demo. Very few can say
+    "here's the URL, here's the cost dashboard, here's what happened when the provider had an outage".
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.docker.com/get-started/" target="_blank" rel="noopener">Docker — Get started</a> and <a href="https://docs.docker.com/compose/" target="_blank" rel="noopener">Compose</a></div>
+      <div class="w-why">Work through both. Multi-stage builds and Compose networking are the two things you'll actually use.</div>
+      <div class="w-meta">~60 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://langfuse.com/docs/observability/overview" target="_blank" rel="noopener">Langfuse — Tracing</a></div>
+      <div class="w-why">The LLM-specific half of observability. Self-hostable, which matters if traces contain PHI.</div>
+      <div class="w-meta">~25 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=GitHub%20Actions%20CI/CD%20tutorial" target="_blank" rel="noopener">Search: <em>"GitHub Actions CI/CD tutorial"</em> and <em>"observability three pillars"</em></a></div>
+      <div class="w-why">If CI/CD or the logs/metrics/traces distinction is new, an hour here saves several later.</div>
+      <div class="w-meta">~60 min · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The Dockerfile</h2>
+  <div class="codeblock"><div class="cb-head"><span>Dockerfile</span></div><pre><code># ---- build stage: compile deps, don't ship the toolchain ----
+FROM python:3.12-slim AS builder
+WORKDIR /app
+RUN pip install --no-cache-dir uv
+COPY pyproject.toml uv.lock ./
+RUN uv export --frozen --no-dev -o requirements.txt && \
+    pip install --no-cache-dir --prefix=/install -r requirements.txt
+
+# ---- runtime stage ----
+FROM python:3.12-slim
+WORKDIR /app
+
+# Never run as root
+RUN useradd --create-home --uid 10001 app
+
+COPY --from=builder /install /usr/local
+COPY --chown=app:app src/ ./src/
+COPY --chown=app:app migrations/ ./migrations/
+
+# Bake the commit in so /health can report exactly what's running
+ARG GIT_SHA=dev
+ENV GIT_SHA=${GIT_SHA} \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+USER app
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=20s \
+  CMD python -c "import urllib.request,sys; \
+      sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health').status==200 else 1)"
+
+CMD ["uvicorn", "careassist.api.main:app", "--host", "0.0.0.0", "--port", "8000"]</code></pre></div>
+  <div class="note key">
+    <span class="label">Four things in there worth copying</span>
+    <strong>Multi-stage build</strong> — the compiler toolchain stays out of the shipped image, which is smaller and
+    has less attack surface. <strong>Non-root user</strong> — the first thing a container scanner flags.
+    <strong><code>GIT_SHA</code> baked in</strong> — so <code>/health</code> tells you exactly which commit is
+    running, which turns "is the deploy live?" into a question with an answer.
+    <strong><code>PYTHONUNBUFFERED</code></strong> — without it, logs sit in a buffer and you see nothing until the
+    process exits, which is deeply confusing the first time.
+  </div>
+
+  <h2>The whole stack, one command</h2>
+  <div class="codeblock"><div class="cb-head"><span>docker-compose.yml</span></div><pre><code>services:
+  api:
+    build: { context: ., args: { GIT_SHA: "${GIT_SHA:-dev}" } }
+    ports: ["8000:8000"]
+    env_file: .env
+    depends_on:
+      db:    { condition: service_healthy }
+      redis: { condition: service_healthy }
+    develop:
+      watch:
+        - { action: sync, path: ./src, target: /app/src }   # hot reload
+
+  worker:
+    build: { context: . }
+    command: python -m careassist.workers.worker
+    env_file: .env
+    depends_on:
+      db:    { condition: service_healthy }
+      redis: { condition: service_healthy }
+    deploy: { replicas: 2 }
+
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes: ["redisdata:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  langfuse:
+    image: langfuse/langfuse:latest
+    ports: ["3001:3000"]
+    env_file: .env.langfuse
+    depends_on: { db: { condition: service_healthy } }
+
+volumes: { pgdata: , redisdata: }</code></pre></div>
+  <div class="output">$ docker compose up
+✔ db        healthy
+✔ redis     healthy
+✔ api       running   http://localhost:8000
+✔ worker×2  running
+✔ langfuse  running   http://localhost:3001</div>
+  <div class="note tip">
+    <span class="label">This is gate one from <a href="s05.html">Stage 5</a></span>
+    "Can I run it?" answered by one command. The <code>condition: service_healthy</code> dependencies matter —
+    without them the API starts before Postgres is ready, crashes, and someone concludes your project is broken
+    within their first two minutes.
+  </div>
+
+  <h2>The deployment pipeline</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 330" role="img" aria-label="CI/CD pipeline from push through fast checks, build, deploy to staging, smoke tests and production, with a nightly eval loop">
+      <defs><marker id="a37" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.3px;font-weight:645} .dgm .s{font-size:9.2px} .dgm .t{font-size:9px;font-weight:650}</style>
+
+      <rect class="box" x="14" y="34" width="86" height="46" rx="7"/>
+      <text x="26" y="52" class="h">git push</text><text x="26" y="68" class="s mut">any branch</text>
+      <path class="ln" d="M102 57 H118" marker-end="url(#a37)"/>
+
+      <rect class="box-a" x="120" y="28" width="130" height="58" rx="8"/>
+      <text x="132" y="46" class="h">Fast checks · ~90s</text>
+      <text x="132" y="61" class="s mut">lint · types · unit tests</text>
+      <text x="132" y="74" class="s mut">prompt structure · gitleaks</text>
+      <text x="132" y="98" class="t" fill="var(--ok)">no API calls · free</text>
+      <path class="ln" d="M252 57 H268" marker-end="url(#a37)"/>
+
+      <rect class="box-a" x="270" y="28" width="120" height="58" rx="8"/>
+      <text x="282" y="46" class="h">Build image</text>
+      <text x="282" y="61" class="s mut">tag = git sha</text>
+      <text x="282" y="74" class="s mut">scan for CVEs</text>
+      <path class="ln" d="M392 57 H408" marker-end="url(#a37)"/>
+
+      <rect class="box-a" x="410" y="28" width="120" height="58" rx="8"/>
+      <text x="422" y="46" class="h">Deploy staging</text>
+      <text x="422" y="61" class="s mut">migrations first</text>
+      <text x="422" y="74" class="s mut">then the new image</text>
+      <path class="ln" d="M532 57 H548" marker-end="url(#a37)"/>
+
+      <rect class="box-a" x="550" y="28" width="120" height="58" rx="8"/>
+      <text x="562" y="46" class="h">Smoke tests</text>
+      <text x="562" y="61" class="s mut">real request, real</text>
+      <text x="562" y="74" class="s mut">stream, real answer</text>
+
+      <path class="ln" d="M610 88 V112 H390 V112" marker-end="url(#a37)"/>
+      <rect class="box" x="270" y="114" width="240" height="46" rx="8"/>
+      <text x="282" y="132" class="h">Manual gate → production</text>
+      <text x="282" y="148" class="s mut">same image, promoted — never rebuilt</text>
+
+      <path class="ln" d="M390 162 V186" marker-end="url(#a37)"/>
+      <rect class="box" x="270" y="188" width="240" height="46" rx="8"/>
+      <text x="282" y="206" class="h">Canary 5% → watch → 100%</text>
+      <text x="282" y="222" class="s mut">error rate · p95 · cost per request</text>
+
+      <rect class="box" x="14" y="188" width="238" height="46" rx="8" stroke="var(--warn)"/>
+      <text x="26" y="206" class="h">Nightly, separately</text>
+      <text x="26" y="222" class="s mut">full eval suite · red team · costs money</text>
+
+      <rect class="box" x="14" y="256" width="712" height="60" rx="8"/>
+      <text x="26" y="276" class="h">The rule that keeps this honest</text>
+      <text x="26" y="294" class="s mut">Fast, free checks on every push. Paid evals nightly. Promote the SAME image from staging to production rather than</text>
+      <text x="26" y="310" class="s mut">rebuilding — a rebuild is a different artefact, and "it worked in staging" then means nothing.</text>
+    </svg>
+    <figcaption>Two pipelines, deliberately. Wiring paid API calls into every push is how CI gets disabled within a fortnight.</figcaption>
+  </figure>
+
+  <div class="codeblock"><div class="cb-head"><span>.github/workflows/deploy.yml</span></div><pre><code>name: deploy
+on:
+  push: { branches: [main] }
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e ".[dev]"
+      - run: ruff check . && ruff format --check .
+      - run: mypy src/
+      - run: pytest -q                          # model calls mocked
+      - run: pytest -q tests/test_isolation.py  # tenant isolation — never skip
+      - uses: gitleaks/gitleaks-action@v2
+
+  build:
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/build-push-action@v6
+        with:
+          push: true
+          build-args: GIT_SHA=${{ github.sha }}
+          tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
+      - uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ghcr.io/${{ github.repository }}:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+
+  staging:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - run: ./deploy.sh staging ${{ github.sha }}   # migrations, then image
+      - run: ./smoke.sh https://staging.careassist.example
+
+  production:
+    needs: staging
+    runs-on: ubuntu-latest
+    environment: production        # ← requires manual approval in GitHub
+    steps:
+      - run: ./deploy.sh production ${{ github.sha }}
+      - run: ./smoke.sh https://careassist.example</code></pre></div>
+
+  <h3>The smoke test</h3>
+  <div class="codeblock"><div class="cb-head"><span>smoke.sh</span></div><pre><code>#!/usr/bin/env bash
+set -euo pipefail
+BASE="$1"
+
+# 1 · Is the right commit actually running?
+DEPLOYED=$(curl -fsS "$BASE/health" | jq -r .version)
+[ "$DEPLOYED" = "$GIT_SHA" ] || { echo "wrong version: $DEPLOYED"; exit 1; }
+
+# 2 · Are dependencies reachable?
+curl -fsS "$BASE/ready" > /dev/null
+
+# 3 · Does a REAL question produce a REAL streamed answer?
+OUT=$(curl -fsS -N -X POST "$BASE/api/v1/chat/stream" \
+      -H "authorization: Bearer $SMOKE_TOKEN" \
+      -H "content-type: application/json" \
+      -d '{"question":"What is the first-line treatment for type 2 diabetes?"}' \
+      --max-time 30)
+
+grep -q "event: citations" <<< "$OUT" || { echo "no citations"; exit 1; }
+grep -q "event: token"     <<< "$OUT" || { echo "no tokens";    exit 1; }
+grep -q "event: done"      <<< "$OUT" || { echo "never finished"; exit 1; }
+
+echo "smoke passed on $BASE"</code></pre></div>
+  <div class="note key">
+    <span class="label">Why the smoke test streams a real answer</span>
+    A health check that only pings <code>/health</code> passes when retrieval is broken, when the provider key has
+    expired, and when streaming is silently buffered by a proxy. One real end-to-end request catches all three —
+    and those are exactly the failures that reach users while every dashboard stays green.
+  </div>
+
+  <h2>Migrations at deploy time</h2>
+  <div class="note warn">
+    <span class="label">The ordering rule</span>
+    Run migrations <strong>before</strong> the new image, and make every migration backwards-compatible with the
+    currently running version. During a rolling deploy both versions are live simultaneously — if the new migration
+    drops a column the old code still reads, you get errors for the duration of the rollout.<br><br>
+    That's why the safe pattern from <a href="s34.html">Stage 34</a> is add-nullable → backfill → constrain, spread
+    across <em>separate deploys</em>. Removals are the same in reverse: stop using it, deploy, then drop it in a
+    later release.
+  </div>
+
+  <h2>Observability: the three pillars, plus one</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 300" role="img" aria-label="Logs, metrics, traces and LLM-specific observability, with what each answers">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.5px} .dgm .q{font-size:9.5px;font-style:italic}</style>
+
+      <rect class="box" x="14" y="30" width="172" height="150" rx="9"/>
+      <text x="28" y="52" class="h">📝 Logs</text>
+      <text x="28" y="74" class="q mut">"What happened?"</text>
+      <text x="28" y="98" class="s mut">Structured JSON, one line</text>
+      <text x="28" y="112" class="s mut">per event, always carrying</text>
+      <text x="28" y="126" class="s mut">request_id and org_id.</text>
+      <text x="28" y="150" class="s mut">Never log prompt content</text>
+      <text x="28" y="164" class="s mut">in a healthcare system.</text>
+
+      <rect class="box" x="198" y="30" width="172" height="150" rx="9"/>
+      <text x="212" y="52" class="h">📊 Metrics</text>
+      <text x="212" y="74" class="q mut">"Is it healthy, now?"</text>
+      <text x="212" y="98" class="s mut">Request rate, error rate,</text>
+      <text x="212" y="112" class="s mut">p50/p95/p99 latency,</text>
+      <text x="212" y="126" class="s mut">queue depth, worker count.</text>
+      <text x="212" y="150" class="s mut">Cheap, aggregate, and what</text>
+      <text x="212" y="164" class="s mut">alerts fire on.</text>
+
+      <rect class="box" x="382" y="30" width="172" height="150" rx="9"/>
+      <text x="396" y="52" class="h">🔗 Traces</text>
+      <text x="396" y="74" class="q mut">"What happened on THIS request?"</text>
+      <text x="396" y="98" class="s mut">Spans per step: retrieve,</text>
+      <text x="396" y="112" class="s mut">rerank, generate, guardrail.</text>
+      <text x="396" y="126" class="s mut">Where time and cost went.</text>
+      <text x="396" y="150" class="s mut">The tool you use when a</text>
+      <text x="396" y="164" class="s mut">user reports a bad answer.</text>
+
+      <rect class="box-a" x="566" y="30" width="160" height="150" rx="9"/>
+      <text x="580" y="52" class="h">🤖 LLM-specific</text>
+      <text x="580" y="74" class="q mut">"Is the AI still good?"</text>
+      <text x="580" y="98" class="s mut">Cost per request</text>
+      <text x="580" y="112" class="s mut">tokens in/out</text>
+      <text x="580" y="126" class="s mut">unsupported-quote rate</text>
+      <text x="580" y="140" class="s mut">escalation rate</text>
+      <text x="580" y="154" class="s mut">guardrail firing rate</text>
+      <text x="580" y="168" class="s mut">override rate</text>
+
+      <rect class="box" x="14" y="204" width="712" height="82" rx="9"/>
+      <text x="26" y="224" class="h">The fourth column is the one ordinary web monitoring misses entirely</text>
+      <text x="26" y="244" class="s mut">A traditional dashboard shows 200 OK, 1.8s p95, zero errors — and the system can be confidently hallucinating on</text>
+      <text x="26" y="260" class="s mut">every request. Quality and cost degrade silently, with no HTTP status to signal it.</text>
+      <text x="26" y="280" class="s mut">That's why the LLM-specific metrics need their own dashboard and their own alerts.</text>
+    </svg>
+    <figcaption>Three pillars plus the AI-specific one. Only the fourth tells you the system has stopped being useful.</figcaption>
+  </figure>
+
+  <div class="codeblock"><div class="cb-head"><span>observability/setup.py</span></div><pre><code>import structlog, logging
+from opentelemetry import trace
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+
+
+def configure_logging() -> None:
+    """Structured JSON logs, with request context on every line."""
+    structlog.configure(processors=[
+        structlog.contextvars.merge_contextvars,   # request_id, org_id, user_id
+        structlog.processors.add_log_level,
+        structlog.processors.TimeStamper(fmt="iso"),
+        redact_sensitive,                          # ← see below
+        structlog.processors.JSONRenderer(),
+    ])
+
+
+SENSITIVE_KEYS = {"prompt", "question", "answer", "content",
+                  "chunk_text", "email", "authorization", "token"}
+
+
+def redact_sensitive(logger, method, event_dict):
+    """A healthcare log must not accumulate PHI. Log references, not content."""
+    for key in list(event_dict):
+        if key.lower() in SENSITIVE_KEYS:
+            value = event_dict[key]
+            event_dict[key] = f"&lt;redacted:{len(str(value))} chars>"
+    return event_dict</code></pre></div>
+  <div class="note danger">
+    <span class="label">The accidental PHI store</span>
+    Logging request bodies for debugging is a habit that quietly turns your log aggregator into an uncontrolled copy
+    of the most sensitive data you hold — usually with weaker access controls than the database, longer retention,
+    and shipped to a third party. The redaction processor above is a few lines and it's the difference between a
+    log system you can defend in a review and one you can't. <strong>The same applies to traces</strong>, which
+    contain full prompts by design.
+  </div>
+
+  <h2>The four alerts worth having</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Alert</th><th>Threshold</th><th>Why this one</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Error rate</strong></td><td>&gt;2% of requests over 5 min</td><td>The obvious one. Catches outages and bad deploys.</td></tr>
+      <tr><td><strong>p95 latency</strong></td><td>&gt;8s over 10 min</td><td>Usually a provider slowdown or a queue backing up. Users feel this before you do.</td></tr>
+      <tr><td><strong>Cost per hour</strong></td><td>&gt;2× the 7-day average</td><td>Catches a runaway loop, an abusive user, or a cascade whose escalation rate has drifted (<a href="s31.html">Stage 31</a>).</td></tr>
+      <tr><td><strong>Unsupported-quote rate</strong></td><td>&gt;5% over 1 hour</td><td><strong>The quality alert.</strong> A rising hallucination rate is the only signal that the AI has degraded — nothing else will tell you.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">Four alerts, not forty</span>
+    Alert fatigue applies to engineers exactly as it applies to clinicians (<a href="s11.html">Stage 11</a>).
+    Four alerts that always mean something get acted on. Forty that mostly don't get muted, and then the one that
+    mattered is muted too. Add a fifth only when you've had an incident the existing four missed.
+  </div>
+
+  <h2>Choosing where to deploy</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Option</th><th>Good for</th><th>Watch out</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Render / Fly / Railway</strong></td><td>The capstone. Deploy from a Dockerfile in minutes, managed Postgres and Redis available.</td><td>Data residency and whether they'll sign an appropriate agreement — check before using real data.</td></tr>
+      <tr><td><strong>Azure Container Apps</strong><br><small>or ECS / Cloud Run</small></td><td>The enterprise path. Runs inside your tenancy, integrates with your identity and networking, agreements already in place.</td><td>More setup; you own more of the configuration.</td></tr>
+      <tr><td><strong>A single VM with Compose</strong></td><td>Genuinely fine for an internal tool with modest load. Cheap and simple.</td><td>You own patching, backups and uptime. No autoscaling.</td></tr>
+      <tr><td><strong>Kubernetes</strong></td><td>Multiple services, a platform team, real scale.</td><td>Substantial operational overhead. For one service it signals inexperience, not sophistication.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note key">
+    <span class="label">For the capstone specifically</span>
+    Use the easiest managed option that will take a Dockerfile. <strong>The learning is in having deployed something
+    and operated it, not in the platform.</strong> Then be able to say what would change for an enterprise
+    deployment — which is the Azure/Bedrock answer, and is what the interview question is actually about.
+  </div>
+
+  <h2>The launch checklist</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Area</th><th>Before you call it deployed</th></tr></thead>
+    <tbody>
+      <tr><td>Secrets</td><td>None in the image or the repo. Injected at runtime. Rotation possible without a rebuild.</td></tr>
+      <tr><td>Backups</td><td>Automated, <strong>and you have restored one</strong> and timed it.</td></tr>
+      <tr><td>Health</td><td><code>/health</code> and <code>/ready</code> separate; <code>/health</code> reports the commit.</td></tr>
+      <tr><td>Rollback</td><td>You know the command and have run it once deliberately.</td></tr>
+      <tr><td>Limits</td><td>Per-user and per-org spend caps live; agent step caps live.</td></tr>
+      <tr><td>Alerts</td><td>All four firing to somewhere a human reads, and each tested by triggering it.</td></tr>
+      <tr><td>Logs</td><td>Structured, redacted, retained for a decided period.</td></tr>
+      <tr><td>Traces</td><td>Working, tagged with prompt and index version, access-controlled like the database.</td></tr>
+      <tr><td>Evals</td><td>Nightly, with a per-category regression gate.</td></tr>
+      <tr><td>Isolation</td><td>Tenant tests green in CI.</td></tr>
+      <tr><td>Load</td><td>Tested at 3× expected peak; you know what breaks first.</td></tr>
+      <tr><td>Degraded mode</td><td>You know what happens when the provider is down, and it isn't a stack trace.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Load testing, and what it teaches</h2>
+  <div class="codeblock"><div class="cb-head"><span>loadtest.py</span></div><pre><code>from locust import HttpUser, task, between
+
+class Clinician(HttpUser):
+    wait_time = between(5, 20)          # realistic think time, not a hammer
+
+    @task(8)
+    def ask_question(self):
+        with self.client.post("/api/v1/chat/stream",
+                              json={"question": random.choice(QUESTIONS)},
+                              headers=self.headers, stream=True,
+                              catch_response=True) as r:
+            saw_done = any(b"event: done" in chunk for chunk in r.iter_lines())
+            if not saw_done:
+                r.failure("stream never completed")
+
+    @task(2)
+    def list_conversations(self):
+        self.client.get("/api/v1/conversations", headers=self.headers)</code></pre></div>
+  <div class="output">users  p50     p95     errors  notes
+ 10    1.9s    3.4s    0%      comfortable
+ 50    2.1s    4.8s    0%      fine
+100    3.8s   14.2s    0%      provider 429s → backoff working, latency climbing
+150    9.1s   48.0s    7%      queue depth rising, some requests timing out
+
+→ ceiling is the provider rate limit, not our servers.
+  Mitigations: request a quota increase; route more traffic to the cheap
+  model; shed load with a clear "busy" message rather than timing out.</div>
+  <div class="note key">
+    <span class="label">The output that matters is the last two lines</span>
+    Not the numbers — the <strong>identified bottleneck and the mitigations</strong>. This is precisely
+    "proactively identifying scalability constraints" from the job description, and being able to say
+    "we tested to 150 concurrent users and the ceiling is the provider quota, here's the plan" is a substantially
+    stronger statement than any latency figure.
+  </div>
+
+  <h2>Degraded modes</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Failure</th><th>What should happen</th></tr></thead>
+    <tbody>
+      <tr><td>Provider returns 429</td><td>Backoff with jitter, then fall back to the smaller model. Tell the user only if both fail.</td></tr>
+      <tr><td>Provider is down entirely</td><td>Clear message with a request id. Not a stack trace, not an infinite spinner.</td></tr>
+      <tr><td>Re-ranker unavailable</td><td>Fall back to vector-ordering. Slightly worse results, still useful — log it.</td></tr>
+      <tr><td>Redis down</td><td>Cache misses are survivable. The queue isn't, so job endpoints should fail loudly and clearly.</td></tr>
+      <tr><td>Database down</td><td><code>/ready</code> fails, the load balancer stops routing, and you've been alerted.</td></tr>
+      <tr><td>Spend cap reached</td><td>A specific, honest message — "daily limit reached", not "something went wrong".</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>
+    Same principle as the streaming monitor in <a href="s28.html">Stage 28</a>: <strong>decide the degraded
+    behaviour deliberately, in advance</strong>, rather than discovering it during an incident.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Deploying at the end.</strong> Week-one problems cost an afternoon; week-six problems cost the demo.</li>
+    <li><strong>Rebuilding the image between staging and production.</strong> Different artefact, so staging proved nothing.</li>
+    <li><strong>Health checks that only ping <code>/health</code>.</strong> Green while retrieval is broken.</li>
+    <li><strong>Running paid evals on every push.</strong> CI gets disabled within a fortnight.</li>
+    <li><strong>Logging prompts and answers.</strong> Turns your log system into an uncontrolled PHI store.</li>
+    <li><strong>Migrations that break the running version.</strong> Both versions are live during a rolling deploy.</li>
+    <li><strong>No cost or quality alert.</strong> Ordinary monitoring shows 200 OK while the system hallucinates.</li>
+    <li><strong>Forty alerts.</strong> Fatigue, muting, and then missing the one that mattered.</li>
+    <li><strong>Never testing a restore or a rollback.</strong> Both are hypotheses until you've done them.</li>
+    <li><strong>Kubernetes for one service.</strong> Operational cost for no benefit.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Single-region, single-environment.</strong> Multi-region, disaster recovery and blue/green across
+      regions are substantially more work.</li>
+    <li><strong>No autoscaling detail.</strong> Managed platforms handle it; on your own infrastructure it's another
+      project.</li>
+    <li><strong>Cost dashboards here are basic.</strong> Real FinOps means attribution by team, feature and
+      customer.</li>
+    <li><strong>Compliance-grade logging is more than redaction.</strong> Immutability, retention enforcement and
+      access review are <a href="s38.html">Stage 38</a>.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this — the deliverable of the whole track</span>
+    Dockerfile and docker-compose so <code>docker compose up</code> runs everything. The CI pipeline with fast
+    checks on push and evals nightly. Deploy to any managed platform. A smoke test that streams a real answer.
+    Structured redacted logging, Langfuse tracing tagged with prompt and index version, the four alerts, and a load
+    test.<br><br>
+    Then write <code>docs/RUNBOOK.md</code>: how to deploy, how to roll back, what each alert means and what to do
+    about it, and the degraded-mode table. <strong>A runbook is the artefact that most convinces an engineering team
+    you've thought about operating this and not just building it</strong> — and it takes an hour.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Break the health check on purpose</summary>
+    <p>Point the app at a dead vector store. Confirm <code>/health</code> still returns 200 while <code>/ready</code>
+       fails and the smoke test catches it. This is why the smoke test streams a real answer.</p>
+  </details>
+  <details>
+    <summary>2. Roll back for real</summary>
+    <p>Deploy a deliberately broken version, notice it via an alert, and roll back. Time the whole thing. That
+       number is your recovery time, and knowing it is worth more than hoping.</p>
+  </details>
+  <details>
+    <summary>3. Find your ceiling</summary>
+    <p>Run the load test at increasing concurrency until something breaks. Write down what broke first and the
+       three mitigations. That paragraph goes straight into your architecture document.</p>
+  </details>
+  <details>
+    <summary>4. Trigger every alert</summary>
+    <p>Deliberately cause each of the four. Confirm each fires, reaches you, and that the message tells you what to
+       do. An alert nobody can act on is noise with extra steps.</p>
+  </details>
+  <details>
+    <summary>5. Audit your own logs</summary>
+    <p>Use the app for ten minutes, then grep your logs for anything resembling a name, an identifier or a clinical
+       detail. Fix whatever you find. Then do the same for your traces — that's the one people forget.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s37"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How do you monitor an LLM application in production?"</summary>
+    <p>The three usual pillars plus a fourth that ordinary web monitoring misses entirely. Structured logs with a
+       request id on every line, but redacted — logging prompts and answers turns your log aggregator into an
+       uncontrolled copy of your most sensitive data, usually with weaker controls than the database. Metrics for
+       rate, errors and p95 latency. Traces per request showing where time and cost went across retrieval,
+       re-ranking and generation, which is what you actually use when a user reports a bad answer. And then the
+       LLM-specific layer: cost per request, unsupported-quote rate as a live hallucination signal, cascade
+       escalation rate, guardrail firing rate and user override rate. That fourth column matters because a
+       traditional dashboard will show 200 OK and 1.8 second p95 while the system confidently hallucinates on every
+       request — quality degrades with no HTTP status to signal it. I'd keep it to about four alerts, because alert
+       fatigue applies to engineers too.</p>
+  </details>
+  <details>
+    <summary>"Walk me through your deployment pipeline."</summary>
+    <p>Two pipelines deliberately. On every push: lint, types, unit tests with model calls mocked, the tenant
+       isolation tests, prompt structural checks and secret scanning — all fast and free, about ninety seconds.
+       Then build a Docker image tagged with the commit sha, scan it for vulnerabilities, deploy to staging running
+       migrations first, and run a smoke test that sends a real question and asserts it gets citations, tokens and
+       a done event, because a health check that only pings an endpoint passes while retrieval is broken. Production
+       is a manual gate promoting the same image — never a rebuild, because a rebuild is a different artefact and
+       staging then proved nothing. Canary at 5% watching error rate, p95 and cost per request before going to
+       100%. Separately, the full eval suite and red-team run nightly, because they cost money and take minutes,
+       and wiring paid API calls into every push is how CI gets disabled.</p>
+  </details>
+  <details>
+    <summary>"What breaks first under load, and what do you do about it?"</summary>
+    <p>In my load testing it was the provider rate limit, not our infrastructure — around 100 concurrent users we
+       started getting 429s, backoff kicked in and worked, and latency climbed while error rate stayed at zero.
+       Past 150 the queue backed up and some requests timed out. So the ceiling is the quota, which is useful
+       because it's a conversation rather than an architecture problem. The mitigations in order: request a quota
+       increase, route more traffic to the cheap model in the cascade, and shed load with an honest "busy, try
+       again shortly" message rather than letting requests time out. What I'd emphasise is that the value of the
+       load test wasn't the latency numbers, it was identifying the bottleneck and having a plan — and knowing our
+       degraded behaviour is deliberate rather than a stack trace.</p>
+  </details>
+  <details>
+    <summary>"How do you handle database migrations without downtime?"</summary>
+    <p>The key constraint is that during a rolling deploy both the old and new versions are live at once, so every
+       migration has to be backwards-compatible with the code currently running. Concretely that means additive
+       changes only in a single deploy: add a nullable column, backfill in batches so a failure part-way is
+       resumable and you're not holding a long transaction, then add any constraint in a later deploy once
+       everything is populated. Removals are the same in reverse — stop writing to it, deploy, then drop it in a
+       subsequent release. Migrations run before the new image goes out. And for an AI system there's one that
+       isn't a schema migration at all: changing the embedding model means re-embedding the entire corpus, which is
+       hours and real money, so I'd add a second vector column rather than replacing in place, and keep the ability
+       to switch back.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span><code>docker compose up</code> runs the whole stack</span></li>
+    <li><input type="checkbox" data-check="c2"><span>Non-root container, multi-stage build, commit sha reported by <code>/health</code></span></li>
+    <li><input type="checkbox" data-check="c3"><span>Fast checks on push, paid evals nightly</span></li>
+    <li><input type="checkbox" data-check="c4"><span>The same image is promoted from staging, never rebuilt</span></li>
+    <li><input type="checkbox" data-check="c5"><span>The smoke test streams a real answer end to end</span></li>
+    <li><input type="checkbox" data-check="c6"><span>Logs and traces are redacted; retention is decided</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Four alerts including cost and hallucination rate, all tested</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Load tested; I know what breaks first and the mitigations</span></li>
+    <li><input type="checkbox" data-check="c9"><span>I have rolled back once, and restored a backup once</span></li>
+    <li><input type="checkbox" data-check="c10"><span>Capstone: <strong>it's deployed</strong>, and <code>RUNBOOK.md</code> is written</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s37.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solutions Architect / Forward-Deployed Engineer — role kit — AI-ready</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root="..">
+<div class="page wide">
+  <div class="kicker">Role kit</div>
+  <h1>🏛 Solutions Architect / Forward-Deployed Engineer</h1>
+  <p class="lede">You turn a customer's business problem into an architecture — and then build it while they watch. The technical half is learnable from the tracks; the harder half is discovery, scoping and live credibility, and most engineers are worse at it than they think. This kit covers both halves.</p>
+
+  <h2>Your route</h2>
+  <p>Your ordered track flow lives on the <a href="../index.html#role=solutions-architect">home page</a> and follows you in the progress dashboard. This kit adds the material the tracks don't carry: curated external learning, practical scenarios, and interview preparation.</p>
+  <div id="flowMini"></div>
+
+  <h2>Best learning materials</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/watch?v=zjkBMFhNj_g" target="_blank" rel="noopener">Andrej Karpathy — Intro to Large Language Models</a></div>
+      <div class="w-why">The explanation layer of this job. You will re-teach this material to customers weekly; watch how he sequences it for a mixed audience.</div>
+      <div class="w-meta">~60 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📗</span><div class="w-body">
+      <div class="w-title"><a href="https://en.wikipedia.org/wiki/The_Mom_Test" target="_blank" rel="noopener">The Mom Test</a> (Rob Fitzpatrick)</div>
+      <div class="w-why">The discovery-call book. Customers will tell you they want a chatbot; this teaches you to find the problem behind the request without leading the witness. Short, and directly reusable in every scoping conversation.</div>
+      <div class="w-meta">~3 h · book</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html" target="_blank" rel="noopener">AWS Well-Architected Framework</a></div>
+      <div class="w-why">The vocabulary enterprise architects on the customer side already speak — pillars, trade-offs, review questions. You don't need AWS specifics; you need the shape of a defensible architecture conversation.</div>
+      <div class="w-meta">~3 h skim · official docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.anthropic.com/" target="_blank" rel="noopener">Anthropic docs</a> + <a href="https://platform.openai.com/docs" target="_blank" rel="noopener">OpenAI docs</a> — tool use, structured outputs, context</div>
+      <div class="w-why">Forward-deployed means questions get answered live, from primary sources you already know. Fluency in both providers' docs lets you scope honestly regardless of the customer's vendor.</div>
+      <div class="w-meta">~2 h · official docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://adr.github.io/" target="_blank" rel="noopener">Architecture Decision Records</a></div>
+      <div class="w-why">The artefact that survives your engagement. Customers judge architects on whether decisions were written down with their trade-offs — ADRs are ten minutes to learn and permanently useful.</div>
+      <div class="w-meta">~10 min · adr.github.io</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.deeplearning.ai/short-courses/" target="_blank" rel="noopener">DeepLearning.AI short courses</a> — RAG and agents tracks</div>
+      <div class="w-why">Fast reps on the two architectures you'll sell most. Doing them in unfamiliar tooling is good practice for customer environments, which are never your environment.</div>
+      <div class="w-meta">~1–2 h each · deeplearning.ai</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=forward+deployed+engineer+palantir+what+it%27s+like" target="_blank" rel="noopener">Search: what forward-deployed engineers actually do</a></div>
+      <div class="w-why">The role varies a lot by company (Palantir-style embedded vs vendor pre-sales SA). Watch two or three first-person accounts to calibrate which flavour you're interviewing for.</div>
+      <div class="w-meta">~30 min · YouTube search</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=live+demo+fails+lessons+technical+presales" target="_blank" rel="noopener">Search: live demo technique and failure recovery</a></div>
+      <div class="w-why">Demos fail live; careers are made by recovery. Learn the standard hygiene — cached fallbacks, scripted paths, narrating through errors — before your first customer teaches it to you the hard way.</div>
+      <div class="w-meta">~30 min · YouTube search</div>
+    </div></li>
+  </ul>
+
+  <h2>Practical scenarios</h2>
+  <details>
+    <summary>First discovery call: the customer's CTO opens with "we want an AI agent platform across the whole company."</summary>
+    <div>
+      <p><strong>How to approach it.</strong> Don't scope the platform — scope the pain. Use Track 1 discipline out loud: "what's the process that hurts most today, who does it, how often, and what does an error cost?" Get them to walk you through one concrete workflow end to end; big abstract asks almost always decompose into two or three specific, valuable problems, of which one is a good first project. Reflect back a narrow, measurable candidate ("invoice-matching exceptions, 400/week, 2 FTEs") and propose a short proof phase with a named success metric before any platform talk. You lose nothing by narrowing — the platform conversation goes better in three months, standing on a working system. Write up the call the same day; the written scope is what protects both sides later.</p>
+    </div>
+  </details>
+  <details>
+    <summary>Your live demo breaks in front of twelve customer stakeholders — the model starts returning malformed output halfway through.</summary>
+    <div>
+      <p><strong>How to approach it.</strong> Narrate, don't apologise into silence: "this is a live system and that's a malformed response — let me show you how the system handles exactly this," and switch to your prepared fallback (a cached run, a recorded path, or a second environment — you prepared one, because demos fail). Then use the failure as teaching material: this is why production systems need output validation and retries, which is in the architecture you're proposing. Debug after the meeting, not during it, and send a short follow-up explaining what happened and what the design does about it — customers remember composed recovery longer than smooth demos. The preparation rule this scenario enforces: every live demo has a scripted happy path, a cached fallback, and a known list of what you will not attempt live.</p>
+    </div>
+  </details>
+  <details>
+    <summary>The customer insists on fine-tuning ("we want our own model") when their problem is document Q&amp;A over changing content.</summary>
+    <div>
+      <p><strong>How to approach it.</strong> First understand what "our own model" is actually protecting — usually data control, differentiation, or a board-level narrative, not a technical requirement. Address the real concern directly: RAG keeps their documents in their store with per-user access control, and nothing is trained into anyone's weights. Then make the technical case concretely, not abstractly: their content changes quarterly, and a fine-tuned model can't unlearn the old policy — RAG updates by re-ingesting a document, fine-tuning updates by retraining and re-evaluating. Offer a decision record with both options costed (RAG: weeks, updatable, citable; fine-tune: training pipeline, eval infrastructure, staleness) so the choice is theirs, on paper, with your recommendation clear. If they still insist, scope a small fine-tuning experiment alongside the RAG build — evidence beats debate, and you preserve the relationship either way.</p>
+    </div>
+  </details>
+  <details>
+    <summary>Week 3 on site: the "clean, well-documented API" you scoped against turns out to be an undocumented SOAP service owned by a team that isn't returning emails.</summary>
+    <div>
+      <p><strong>How to approach it.</strong> This is the actual job — customer environments are always messier than the scoping call claimed. First, timebox your own investigation (Track 0.5 skills: inspect the WSDL, capture real traffic, find whoever last integrated with it). In parallel, escalate through your sponsor, not around them: "we need two hours with the team that owns X, or the timeline moves" — access problems are the sponsor's to solve, and surfacing them early is a service, not a complaint. Meanwhile, keep building against a mocked interface matching what you've learned, so integration is a swap rather than a restart. Log the discrepancy in writing against the original scope; not to assign blame, but because scope-versus-reality gaps decide whether the timeline conversation later is collaborative or adversarial.</p>
+    </div>
+  </details>
+
+  <h2>Use cases to study</h2>
+  <ul>
+    <li>All twelve entries in the <a href="../usecases.html">use-case gallery</a> — for this role the gallery isn't background reading, it's your discovery-call pattern library. Customers describe problems; you match patterns live.</li>
+    <li>Document / knowledge-base Q&amp;A — the architecture you will scope most often; be able to whiteboard it, with the access-control and freshness trade-offs, in five minutes.</li>
+    <li>Support-ticket triage — the classic first engagement: fast ROI, measurable, low risk. Know why it's the right <em>first</em> project to propose.</li>
+    <li>Structured extraction — the pattern that lets you say "you may not need a chatbot" credibly, which is a trust-building move in itself.</li>
+    <li>For each, rehearse the one-minute version out loud: problem → architecture → metric → cost → risk. That's the unit of speech this job runs on.</li>
+  </ul>
+
+  <h2>Interview preparation</h2>
+  <details>
+    <summary>Why solutions architecture / forward-deployed rather than a pure engineering role?</summary>
+    <div><p><strong>Model answer:</strong> Because the part of AI delivery that's actually scarce isn't writing the code — it's the translation layer: sitting with a customer who says "we want AI", finding the real problem, and turning it into an architecture with a metric attached, then proving it in their environment rather than a slide. I like that the feedback loop is human and fast: you find out in the room whether your explanation landed and whether your demo survived. The honest trade-off I've accepted: less depth on any single system, more breadth and more repetition — and travel and context-switching are real costs. But I'd rather own the moment where a business problem becomes a buildable design than optimise one service for two years.</p></div>
+  </details>
+  <details>
+    <summary>Walk me through how you'd run a first discovery call with a customer who "wants AI".</summary>
+    <div><p><strong>Model answer:</strong> My goal for the call is one concrete workflow, not a solution. I ask about the past, not the future — "walk me through the last time this process hurt" gets facts, while "would you use an AI tool that…" gets polite fiction. I'm listening for: who does the task, how often, with what inputs, what an error costs in each direction, and what they've already tried. I deliberately don't propose architecture in the first call; premature solutioning anchors everyone on the wrong thing. I close by reflecting back a candidate problem in numbers — "so: 400 exceptions a week, 20 minutes each, mostly document lookup" — and agree what a successful outcome would measurably look like. Then I write it up the same day and send it back for correction; the corrections are where the real requirements surface.</p></div>
+  </details>
+  <details>
+    <summary>Customer asks: "Should we fine-tune a model or use RAG?" How do you answer, live?</summary>
+    <div><p><strong>Model answer:</strong> I answer with the deciding question rather than a lecture: "does the knowledge change, and do you need to show sources?" If the content updates and answers must be traceable and access-controlled, RAG — knowledge stays in their store, updates by re-ingestion, and every answer cites its document. Fine-tuning earns its place for consistent style or format at scale, narrow-domain behaviour prompting can't reach, or making a small cheap model match a big one on one task — and it costs a training pipeline, eval infrastructure and re-work on every base-model release. Most enterprise document problems are RAG problems, and I say so, but I also say what would change my mind — thousands of labelled examples, a frozen domain, a latency budget that demands a small model. Live, I'd sketch both on the whiteboard and write the decision up as an ADR afterwards, because "we chose X and here's why" on paper is worth more to the customer than the choice itself.</p></div>
+  </details>
+  <details>
+    <summary>How do you scope a POC so it doesn't become a never-ending pilot?</summary>
+    <div><p><strong>Model answer:</strong> Three things fixed in writing before starting: the question the POC answers, the number that answers it, and the date we stop. "Can the system resolve 60% of tier-1 tickets with 95% factual accuracy on our eval set — answered by March 15" is a POC; "let's see how well it works" is a subscription to ambiguity. I scope the thinnest slice that tests the riskiest assumption — usually data quality or retrieval quality, almost never the model — and I build the evaluation set in week one, with the customer labelling alongside us, because shared ground truth prevents the end-of-POC argument about whether it worked. I also pre-agree what happens at each outcome: success means these production phases, failure means we stop and this is what we learned. The trade-off I name upfront: a tight POC will ignore many good ideas that surface mid-way; we log them for phase two rather than absorbing them, or the date dies.</p></div>
+  </details>
+  <details>
+    <summary>Whiteboard: a customer wants their 10,000-document technical manual searchable by field engineers. Design it.</summary>
+    <div><p><strong>Model answer:</strong> I'd start with questions, because they change the design: how current must answers be, do manuals conflict across product versions, and are field engineers online? Then the shape: ingestion parsing PDFs with structure preserved — tables and diagrams matter in technical manuals and naive text extraction destroys them; chunking on section boundaries with product/version metadata; hybrid retrieval (vector + keyword) since part numbers and error codes are exact-match terms embeddings handle badly; version filtering at query time so an engineer on product v3 never gets a v2 answer. Generation with mandatory citations to manual sections — field engineers need to verify against the source, so the citation <em>is</em> the product as much as the answer. Evaluation from real historical support questions, measuring retrieval hit-rate separately from answer quality. Risks I'd raise myself: scanned/image-heavy pages needing OCR or vision models (cost driver), offline access possibly forcing an on-device or degraded mode, and the update pipeline — manuals revise constantly, and a one-off ingestion is how this system quietly dies in month four.</p></div>
+  </details>
+  <details>
+    <summary>Tell me about a demo or presentation that went wrong. What did you do?</summary>
+    <div><p><strong>Model answer:</strong> (Use your own; the structure interviewers want:) Mid-demo to a customer's leadership, the API started timing out — a provider incident, nothing I could fix from the room. I said so plainly, switched to the cached run I'd prepared, and used the incident as material: "this is why the architecture has retries, fallback models and graceful degradation — you just watched the failure mode it's designed for." The meeting recovered; the follow-up email with the incident timeline and the design's mitigation actually strengthened trust. Two lessons I now treat as rules: never run a customer demo without a fallback path that needs no network, and never let silence follow a failure — the narration is the recovery. And honestly: the demo that fails gracefully often sells better than the one that goes perfectly, because customers are really evaluating what you're like when things break.</p></div>
+  </details>
+  <details>
+    <summary>How do you handle the customer's own engineers being hostile to the solution you're proposing?</summary>
+    <div><p><strong>Model answer:</strong> First assumption: the hostility is usually rational — I'm an outsider proposing work they'll have to run after I leave, possibly implying their previous approach was wrong. So I move them from audience to co-authors early: technical deep-dives without their management present, real answers to hard questions, and visible credit when their objections improve the design — because some will. I'm honest about limitations before they find them; the fastest way to lose an engineering room is to be caught overselling once. Where there's a genuine disagreement, I put both options in an ADR with trade-offs and let the evidence or the customer decide, rather than winning the meeting and losing the deployment. The measure of success I hold myself to: their engineers defending the design to their own management without me in the room. If after all that one person still blocks, that's a sponsor conversation about ownership — but escalation is the last tool, because I leave and they stay.</p></div>
+  </details>
+  <details>
+    <summary>How do you make a promise about system quality to a customer without overcommitting?</summary>
+    <div><p><strong>Model answer:</strong> I only promise what an evaluation can measure, and I attach every number to a dataset. Not "it's about 90% accurate" but "on the 200-question eval set we built from your tickets, 91% factual accuracy, 96% on billing, 78% on the technical category — which we're targeting next". I put ranges on anything unmeasured and label them as estimates, and I explicitly name what the system will <em>not</em> do — refusal scope written into the statement of work reads as engineering discipline, not weakness. The trade-off is real: honest numbers are less impressive in the sales meeting than a competitor's uncaveated 98%. But forward-deployed means I'm still in the building when reality arrives, so my only sustainable strategy is that the number in the deck is the number in production. Under-promising slightly and beating it is worth more across a multi-phase engagement than any single wowed meeting.</p></div>
+  </details>
+  <details>
+    <summary>A customer's security team blocks sending any data to an external LLM API. What are their options?</summary>
+    <div><p><strong>Model answer:</strong> First, understand the actual constraint, because "no external APIs" often decomposes: sometimes it's no <em>training</em> on their data (solved by enterprise API terms — zero retention, no training, which many security teams haven't seen written down); sometimes it's data residency (solved by region-pinned cloud deployments — Bedrock, Azure OpenAI, Vertex within their tenancy); sometimes it's genuinely air-gapped. The options ladder, in rising cost and falling capability: enterprise API with contractual controls; cloud-provider-hosted models inside their VPC; self-hosted open-weight models (Llama-class) on their infrastructure — real capability now, but they inherit serving, scaling and upgrades; and PII redaction/tokenisation before any external call as a complement. I'd present the ladder with honest quality-and-cost deltas at each rung rather than fighting the policy — security teams respond to being given a decision framework far better than to being told their constraint is inconvenient. Then prototype on the chosen rung early, because self-hosted capability claims deserve verification against their actual workload.</p></div>
+  </details>
+  <details>
+    <summary>How do you measure success for yourself in this role — what does a good quarter look like?</summary>
+    <div><p><strong>Model answer:</strong> Three layers. Delivery: engagements that hit their written success metric — systems in production, not POCs in purgatory; I'd track my personal POC-to-production rate the way a salesperson tracks close rate. Durability: what's still running and being extended six months after I left — including whether the customer's own team can operate it, because a system that needs me forever is a failure dressed as success. Leverage: what the engagement produced beyond itself — reference architectures, ADRs, reusable assets, and whether the customer expanded the relationship. A good quarter is two engagements shipped with their metrics met, one honest "we recommended not building this" (those build the trust that wins the next three deals), and at least one asset the next engagement starts from instead of starting from zero. What I deliberately don't count: demos delivered or meetings held — activity metrics that this role can generate infinitely without creating anything.</p></div>
+  </details>
+  <details>
+    <summary>Scenario: two stakeholders at the customer want contradictory things from the same system. What do you do?</summary>
+    <div><p><strong>Model answer:</strong> First, make the contradiction explicit and written, because half the time the stakeholders haven't actually heard each other's requirement stated plainly — support wants maximum automation, compliance wants human review of every customer-facing answer, and each thinks the other will bend. I don't pick a winner in the hallway; I map both requirements to consequences: full automation means this risk profile and this compliance exposure, full review means this cost and this latency, and here's the middle — confidence-based routing where high-confidence answers ship and low-confidence ones queue for review, with the threshold as an explicit, tunable business decision rather than my opinion. Then I get the decision made by whoever owns the outcome, in a meeting with both present, and record it as an ADR. The failure mode I actively avoid is quietly optimising for whichever stakeholder I talk to most — it feels like progress and it guarantees a blow-up at launch. If genuinely deadlocked, that's my sponsor's problem to arbitrate, and giving it to them cleanly, with options costed, is the job.</p></div>
+  </details>
+  <details>
+    <summary>What would make you tell a customer not to use an LLM at all?</summary>
+    <div><p><strong>Model answer:</strong> Several honest disqualifiers. The task is deterministic — validation, calculation, exact lookup — where rules or a database query are cheaper, faster and don't hallucinate; putting an LLM in front of arithmetic is malpractice. The error tolerance is effectively zero with no human in the loop — autonomous decisions with legal, medical or financial finality need a redesign of the workflow, not a better prompt. The data isn't there — no documents worth retrieving, no examples worth learning from; the AI project is actually a data project and I say so. The economics fail — cost per request exceeds the value of the decision at their volume. Or classic ML fits better: tabular prediction, forecasting, anomaly detection are usually better served by gradient boosting than by generation. Saying this costs me a project sometimes, and it's still the right call — "you don't need an LLM for this, here's the cheaper thing" is the sentence that wins the customer's next real AI problem, and this role's asset is credibility, compounding across engagements.</p></div>
+  </details>
+
+  <div class="note key"><span class="label">Also</span> The <a href="../usecases.html">use-case gallery</a> is your discovery pattern library — know all twelve. The <a href="../final-exam.html">final assessment</a>'s system-design scenarios are the closest thing here to a customer whiteboard session, and <a href="../ai-lifecycle.html">the AI lifecycle</a> gives you the phase language enterprise customers expect.</div>
+</div>
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/roles.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script>
+(() => {
+  const r = ROLES.byId("solutions-architect");
+  document.getElementById("flowMini").innerHTML = r.flow.map((s, i) => {
+    if (s.track) {
+      const t = CURRICULUM.tracks.find(x => x.id === s.track);
+      const st = Progress.trackStats(t.id);
+      return `<div class="trackrow">
+        <div class="tname"><a href="../tracks/${t.id}.html">${i + 1}. ${t.emoji} ${t.name}</a>${s.optional ? ' <span class="meta">(optional)</span>' : ""}</div>
+        <div class="tnum">${st.done}/${st.total}</div>
+        <div class="tbar bar ${st.pct === 100 ? "ok" : ""}"><i style="width:${st.pct}%"></i></div>
+      </div>`;
+    }
+    const href = s.href.startsWith("roles/") ? s.href.replace("roles/", "") : "../" + s.href;
+    return `<div class="trackrow">
+      <div class="tname"><a href="${href}">${i + 1}. ${s.emoji} ${s.title}</a></div>
+      <div class="tnum"></div><div class="tbar meta">${s.meta || ""}</div>
+    </div>`;
+  }).join("");
+})();
+</script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

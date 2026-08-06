@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MLOps / AI Platform Engineer — role kit — AI-ready</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root="..">
+<div class="page wide">
+  <div class="kicker">Role kit</div>
+  <h1>⚙️ MLOps / AI Platform Engineer</h1>
+  <p class="lede">The person who turns one team's working POC into something the whole company can run: deployment, monitoring, cost control, guardrails, and CI that treats prompts and models as the release artefacts they are. This kit is for DevOps and platform engineers adding the AI layer — most of your existing craft transfers, and the parts that don't are learnable in weeks, not years.</p>
+
+  <h2>Your route</h2>
+  <p>Your ordered track flow lives on the <a href="../index.html#role=mlops-engineer">home page</a> and follows you in the progress dashboard. This kit adds the material the tracks don't carry: curated external learning, practical scenarios, and interview preparation.</p>
+  <div id="flowMini"></div>
+
+  <h2>Best learning materials</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://huyenchip.com/2023/04/11/llm-engineering.html" target="_blank" rel="noopener">Building LLM Applications for Production</a> (Chip Huyen)</div>
+      <div class="w-why">The canonical essay on why productionising LLM apps is different from productionising software: ambiguity, evaluation, cost/latency, prompt versioning. Reads like your next job description.</div>
+      <div class="w-meta">~40 min · huyenchip.com</div>
+    </div></li>
+    <li><span class="w-ico">📕</span><div class="w-body">
+      <div class="w-title"><a href="https://www.oreilly.com/library/view/designing-machine-learning/9781098107956/" target="_blank" rel="noopener">Designing Machine Learning Systems</a> (Chip Huyen, O'Reilly)</div>
+      <div class="w-why">The book most MLOps interviewers have on their shelf. Data distribution shifts, feature/training/serving skew, monitoring — the traditional-ML operational half of your role.</div>
+      <div class="w-meta">~15 hrs · O'Reilly</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://sre.google/sre-book/table-of-contents/" target="_blank" rel="noopener">Google SRE Book</a> — SLOs, error budgets, monitoring chapters</div>
+      <div class="w-why">AI platforms are still platforms. SLOs, error budgets and alerting philosophy transfer directly — you'll just be adding quality and cost as first-class signals alongside latency and availability.</div>
+      <div class="w-meta">free online · sre.google</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://martinfowler.com/articles/cd4ml.html" target="_blank" rel="noopener">Continuous Delivery for Machine Learning</a> (martinfowler.com)</div>
+      <div class="w-why">The article that defined CD4ML: why a model release is code + data + config, and what a pipeline that versions all three looks like. Swap "model" for "prompt + model + retrieval config" and it's the 2026 job.</div>
+      <div class="w-meta">~45 min · martinfowler.com</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=llm+observability+production+monitoring+talk" target="_blank" rel="noopener">Search: <em>"LLM observability production monitoring"</em></a></div>
+      <div class="w-why">Conference talks on tracing, token accounting and quality monitoring for LLM apps. The tooling churns fast — watch two or three recent talks rather than committing to one vendor's docs.</div>
+      <div class="w-meta">~2 hrs · YouTube search</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.github.com/en/actions" target="_blank" rel="noopener">GitHub Actions docs</a> — build an eval-gated pipeline</div>
+      <div class="w-why">Whatever CI you run at work, being able to sketch "PR → run eval suite → block merge if quality regresses → canary deploy" in Actions is the fastest way to demonstrate the whole discipline in an interview.</div>
+      <div class="w-meta">reference · docs.github.com</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://openai.com/api/pricing/" target="_blank" rel="noopener">OpenAI pricing</a> and <a href="https://www.anthropic.com/pricing" target="_blank" rel="noopener">Anthropic pricing</a></div>
+      <div class="w-why">You should be able to estimate a workload's monthly cost on a whiteboard: tokens per request × requests per day × price per million. Cost fluency is a differentiator; memorise the shape, not the numbers.</div>
+      <div class="w-meta">~20 min · official pricing pages</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=canary+deployment+progressive+delivery+explained" target="_blank" rel="noopener">Search: <em>"canary deployment progressive delivery"</em></a></div>
+      <div class="w-why">Canary and progressive delivery are how you ship model and prompt changes safely — the AI twist is that "healthy" includes quality metrics from sampled evals, not just error rates.</div>
+      <div class="w-meta">~1 hr · YouTube search</div>
+    </div></li>
+  </ul>
+
+  <h2>Practical scenarios</h2>
+  <details>
+    <summary>Month one: the team edits prompts directly in the production dashboard, and nobody can say what changed last Tuesday</summary>
+    <div><p><strong>How to approach it.</strong> This is the classic first win. Move prompts into the repo as versioned files with a registry (Track 3 / Stage 16 pattern), so every change is a PR with a diff and an author. Then make the eval harness (Track 5) run on every prompt PR — even a small suite of deterministic checks plus a handful of judge-scored cases beats nothing. Don't moralise about the old workflow; make the new one faster than the dashboard by giving the team a one-command "test my prompt change" script. Within a month you can show a changelog, a rollback path, and a before/after story for the interview: "prompt changes went from untracked edits to gated releases."</p></div>
+  </details>
+  <details>
+    <summary>A model provider deprecates the model version your main app runs on, with 90 days' notice</summary>
+    <div><p><strong>How to approach it.</strong> Treat it as a migration project, not a config change. First, freeze a baseline: run the full evaluation suite against the current model so you have numbers to compare against — if there is no eval suite, building one is now the critical path (Track 5). Then run the same suite against the candidate model, compare per-category, and expect surprises: newer models are usually better on average and worse on something specific to you. Ship via canary — 5% of traffic, watch quality samples, cost per request and latency percentiles, then ramp. Budget prompt adjustments into the plan; prompts tuned for one model rarely transfer untouched. The honest framing for stakeholders: "same or better on our eval set, with these two known regressions and their mitigations."</p></div>
+  </details>
+  <details>
+    <summary>Finance flags that the AI API bill tripled last month and asks you to explain and fix it</summary>
+    <div><p><strong>How to approach it.</strong> Start with attribution, not optimisation: you cannot fix what you can't segment. Get cost broken down by feature, team and request type — if the platform doesn't tag requests with a caller identity, adding that is step one. The usual culprits: a retry loop without backoff amplifying failures, a context window silently growing (RAG stuffing more chunks), a new feature defaulting to the largest model, or an internal user running batch jobs against the interactive endpoint. Then apply the Track 5 cost levers in order of effort: cache repeated calls, cap max output tokens, route easy requests to a cheaper model (cascade), trim retrieval context. Report back with a per-feature cost dashboard and budget alerts — the recurrence prevention matters more to finance than this month's fix.</p></div>
+  </details>
+  <details>
+    <summary>A product team wants to ship an agent that can write to the CRM, and asks you to "just expose the API to it"</summary>
+    <div><p><strong>How to approach it.</strong> Your job is to make it safe to say yes, not to say no. Apply the guardrail-gate thinking from Track 5: separate read tools from write tools, and put write actions behind allowlists, per-run caps (max actions per session), and — for destructive or high-value operations — human confirmation. Give the agent a scoped service account, not a shared admin credential, so the blast radius is bounded and every action is attributable in the audit log. Insist on tracing from day one: when the agent does something odd, "what did it see and decide?" must be answerable from logs (Track 4's agent-loop pattern). Then agree an incident path with the product team before launch — who gets paged, and what the kill switch is. That conversation is cheap now and very expensive after the first bad write.</p></div>
+  </details>
+
+  <h2>Use cases to study</h2>
+  <p>From the <a href="../usecases.html">use-case gallery</a>, prioritise these for interviews:</p>
+  <ul>
+    <li><strong>Support / helpdesk assistant</strong> — the highest-volume pattern; interviewers probe cost-per-ticket, caching, and what you monitor after launch.</li>
+    <li><strong>Document / knowledge RAG</strong> — the operational questions (index refresh, retrieval drift, permission filtering) are platform questions, and they're yours.</li>
+    <li><strong>Agent with tool access</strong> — the guardrail and audit-trail design is where MLOps candidates get to shine over pure app developers.</li>
+    <li><strong>Batch document processing</strong> — throughput, rate limits, retry design and cost forecasting; the least glamorous case and the one most like real platform work.</li>
+  </ul>
+
+  <h2>Interview preparation</h2>
+  <details>
+    <summary>Why MLOps / AI platform work rather than staying in general DevOps?</summary>
+    <div><p><strong>Model answer:</strong> Because it's the same discipline applied to a harder and more valuable problem. In classic DevOps the artefact is deterministic — same build, same behaviour. AI systems break that assumption: a prompt tweak, a model version bump or a drifting data distribution changes behaviour without any code change, so versioning, testing and rollout all need rethinking. I've done the work to add that layer — evaluation harnesses, prompt versioning, cost and quality monitoring — on top of infrastructure skills I already have. And honestly, it's where the leverage is: most companies have one team that got a POC working and no path to running it reliably. That path is the job I want.</p></div>
+  </details>
+  <details>
+    <summary>How is deploying an LLM-backed application different from deploying a normal web service?</summary>
+    <div><p><strong>Model answer:</strong> Three big differences. First, correctness isn't binary — you can't assert the output, so tests become evaluations: scored suites, statistical thresholds, and "no regression versus baseline" gates instead of pass/fail. Second, the release artefact is bigger than the code: a deploy that changes nothing in the repo can still change behaviour if the model version, prompt, or retrieval config changed, so all of those need versioning and a joint rollback story. Third, the cost and latency profile is volatile — output length varies, providers change performance, and a bad prompt can triple your bill — so cost-per-request and latency percentiles are release health signals, not just finance reports. What stays the same: canaries, observability, incident response. The mechanics transfer; the definition of "healthy" expands.</p></div>
+  </details>
+  <details>
+    <summary>How would you version prompts, and why isn't a database table enough?</summary>
+    <div><p><strong>Model answer:</strong> Prompts in the repo, as files, deployed through the same pipeline as code. A database table gives you storage but not the things that matter: diffs in review, an author and reason on every change, CI gates before the change reaches users, and atomic rollback together with the code that depends on the prompt's output format. The failure mode of dashboard-edited prompts is that a "small wording tweak" silently breaks a downstream parser or drops quality, and nobody can bisect when it happened. My working setup: prompt files with IDs and semantic versions, a registry the app loads from, structural tests (does the output parse, are required fields present) plus a scored eval subset on every prompt PR, and the prompt version logged on every production request so incidents are attributable. The trade-off is a slower iteration loop than live-editing — you buy that back with a fast local test command.</p></div>
+  </details>
+  <details>
+    <summary>Walk me through a canary deployment for a model version change.</summary>
+    <div><p><strong>Model answer:</strong> Before touching traffic: run the offline eval suite on the new version and compare per-category against the current baseline — if it fails offline, no canary. Then route a small slice, say 5%, ideally sticky per user so nobody flip-flops between models mid-session. What I watch is broader than a normal canary: error rates and latency percentiles as usual, but also cost per request (output length differs across model versions), guardrail trigger rates, and quality — which is the hard one, because you can't eval every live request. In practice I sample: score a fraction of canary responses with the offline harness or a judge model, and compare against control. Ramp 5 → 25 → 50 → 100 with a soak at each step, automatic rollback on hard signals, human judgment on soft ones. The honest caveat: quality regressions can be subtle and slow to surface, so I keep the old version warm and the rollback path tested for days after 100%, not hours.</p></div>
+  </details>
+  <details>
+    <summary>How do you put guardrails into CI rather than only into runtime?</summary>
+    <div><p><strong>Model answer:</strong> Runtime guardrails catch bad outputs; CI guardrails catch bad changes — you need both, and CI is the cheaper place to fail. In the pipeline I gate on: the evaluation suite with a no-regression threshold against the stored baseline; structural checks that outputs still parse and respect schemas; a red-team subset — known jailbreak and prompt-injection cases that must keep failing safely; and a cost budget check, estimating tokens per request on the eval set so a change that doubles context size gets flagged before finance does. The judge-scored parts are noisy, so I use statistical thresholds with a small tolerance rather than exact-match gates — otherwise the team learns to ignore a flaky pipeline, which is worse than no gate. Runtime keeps the input/output filters and rate caps; CI's job is that no PR can silently degrade quality, safety posture, or unit cost.</p></div>
+  </details>
+  <details>
+    <summary>Production latency for your LLM feature has doubled. Walk me through your investigation.</summary>
+    <div><p><strong>Model answer:</strong> First, localise it: is it the provider or us? Traces split time into queueing, retrieval, model call, and post-processing — without that instrumentation I'm guessing, which is why tracing is a launch requirement, not a nice-to-have. If it's the model call: check whether it's time-to-first-token (provider load, region) or total generation time — the latter usually means output length grew, which points at a prompt or retrieval change stuffing more context in, so I check what shipped recently across code, prompts and config, not just code. If it's our side: retries are the classic silent killer — a raised error rate with exponential backoff can double p95 while every individual call looks fine. Mitigations depend on the cause: cap output tokens, trim context, stream responses so perceived latency drops, add a regional fallback, or route to a faster model for latency-sensitive paths. And whatever the fix, the incident's real output is an alert on the leading signal so it pages us next time before users notice.</p></div>
+  </details>
+  <details>
+    <summary>How do you monitor quality in production when you can't label live traffic?</summary>
+    <div><p><strong>Model answer:</strong> In layers, cheapest first. Deterministic signals on every request: parse failures, schema violations, guardrail triggers, refusal rates, empty-retrieval rates — these catch a surprising share of degradation and cost nothing. Behavioural proxies next: user thumbs-down, regeneration and retry rates, "human handoff" rates in a support flow; noisy individually but reliable as trends. Then sampled judgment: score a small percentage of production traffic with the offline eval rubric or a judge model, enough for a daily quality trend without a meaningful cost bump. Finally, drift detection on inputs — if the distribution of incoming queries shifts, quality often follows, and input drift is measurable even when quality isn't. The honest limitation: this stack detects degradation well and measures absolute quality poorly. For absolute numbers you still need periodic human review of samples, so I keep that as a scheduled routine, not something we do only after incidents.</p></div>
+  </details>
+  <details>
+    <summary>A team wants the biggest available model for everything "to be safe". What do you tell them?</summary>
+    <div><p><strong>Model answer:</strong> I'd make the trade-off concrete rather than argue in the abstract. Take their actual workload, run the eval suite against the big model and one or two cheaper ones, and put the results next to the cost and latency numbers — often the cheaper model is within a point or two on their categories at a fifth of the price and half the latency, and sometimes it genuinely isn't, in which case the big model is the right call and I'll say so. Where the pattern really pays is cascading: route requests to the small model by default and escalate to the big one on low confidence or failed validation, which typically preserves quality within noise while cutting cost substantially. The other point I'd land: "safe" cuts both ways — the biggest model also means the biggest latency, and slow features get abandoned. My job is to make this a measured decision with a re-check when models change, not a one-time vibe call.</p></div>
+  </details>
+  <details>
+    <summary>Tell me about a time you had to push back on shipping something. (Scenario)</summary>
+    <div><p><strong>Model answer:</strong> The strong answer has a specific shape regardless of the story you use: the risk was concrete, the pushback was constructive, and you offered a path rather than a wall. For an AI-platform version: a team wanted to launch an assistant with no evaluation baseline and no rollback plan — nobody could say what "it got worse" would even mean. Rather than blocking, I scoped the minimum viable gate: a 100-case eval set built in two days from real historical tickets, a canary config, and prompt versioning, adding four days to the timeline. I put the trade-off to the product owner honestly — ship Friday with no way to detect regressions, or Thursday next week with one — and they chose the delay. The general principle I'd state: platform teams that only say no get routed around; the job is making the safe path the fast path.</p></div>
+  </details>
+  <details>
+    <summary>What does "cost budget" mean for an AI feature, and how do you enforce one?</summary>
+    <div><p><strong>Model answer:</strong> A cost budget is a designed-in unit economic — cost per request or per user per month — agreed with the product owner before launch, the same way a latency budget would be. Enforcement happens at three points. Design time: estimate tokens in and out per request, multiply by price and expected volume, and if the number doesn't work against the feature's value, change the architecture now — smaller model, tighter context, caching — not after launch. CI time: the eval run doubles as a cost check; a PR that doubles average context size fails the budget gate. Runtime: per-feature cost attribution via request tagging, dashboards, and alerts at 80% of budget with a defined response — degrade gracefully to a cheaper model or cap usage, decided in advance rather than mid-incident. The trap I've learned to avoid is average-cost thinking: one power user or one retry loop can be 10× the mean, so budgets need caps on the tail, not just targets on the middle.</p></div>
+  </details>
+  <details>
+    <summary>How would you design the platform so the next team's AI feature ships in weeks, not months?</summary>
+    <div><p><strong>Model answer:</strong> By turning everything the first team built into paved road. Concretely, the platform offering is: a gateway that wraps model providers with retries, caching, cost attribution and audit logging, so teams never call providers raw; a prompt registry with versioning and CI eval gates built in; an evaluation harness with pluggable, domain-specific checks — the single highest-leverage asset, because every team needs one and almost nobody builds one; guardrail middleware with sane defaults; and a template repo — clone, configure, deploy — with tracing and dashboards pre-wired. The discipline that makes this work is treating internal teams as customers: docs, examples, versioned interfaces, and an intake conversation instead of a ticket queue. The honest trade-off: paved roads constrain choice, and some team will need something off-road; the platform should make the default path 10× easier, not the only path — mandate the gateway (for cost and audit) and keep the rest opt-in but irresistible.</p></div>
+  </details>
+  <details>
+    <summary>What's the first thing you'd build in your first month here?</summary>
+    <div><p><strong>Model answer:</strong> First two weeks: look before building. Map what AI workloads exist, how they're deployed, what breaks, and where the money goes — the answer changes if you have five prototype-stage teams versus one high-traffic production app. But in most organisations the first build is the same: cost and usage visibility, then an evaluation baseline for the most important workload. Visibility because it's fast, non-threatening, and every later decision — model choice, caching, budgets — depends on it; you usually find a quick win in the first week of data, which buys credibility. The eval baseline because it unlocks everything else: without it you can't gate CI, can't canary model changes, can't answer "did the upgrade make things worse". What I'd deliberately not do in month one is mandate process changes or introduce heavy tooling — platform teams earn adoption by making one team's life visibly better, then packaging what worked.</p></div>
+  </details>
+
+  <div class="note key"><span class="label">Also</span> The deploy and monitor stages of <a href="../tracks/t6.html">Track 6</a> are your portfolio — do the capstone deployment for real. Keep <a href="../ai-lifecycle.html">the AI lifecycle</a> open when preparing system-design answers, and finish with the <a href="../final-exam.html">final assessment</a>.</div>
+</div>
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/roles.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script>
+(() => {
+  const r = ROLES.byId("mlops-engineer");
+  document.getElementById("flowMini").innerHTML = r.flow.map((s, i) => {
+    if (s.track) {
+      const t = CURRICULUM.tracks.find(x => x.id === s.track);
+      const st = Progress.trackStats(t.id);
+      return `<div class="trackrow">
+        <div class="tname"><a href="../tracks/${t.id}.html">${i + 1}. ${t.emoji} ${t.name}</a>${s.optional ? ' <span class="meta">(optional)</span>' : ""}</div>
+        <div class="tnum">${st.done}/${st.total}</div>
+        <div class="tbar bar ${st.pct === 100 ? "ok" : ""}"><i style="width:${st.pct}%"></i></div>
+      </div>`;
+    }
+    const href = s.href.startsWith("roles/") ? s.href.replace("roles/", "") : "../" + s.href;
+    return `<div class="trackrow">
+      <div class="tname"><a href="${href}">${i + 1}. ${s.emoji} ${s.title}</a></div>
+      <div class="tnum"></div><div class="tbar meta">${s.meta || ""}</div>
+    </div>`;
+  }).join("");
+})();
+</script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

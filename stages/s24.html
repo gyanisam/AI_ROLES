@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embeddings &amp; vector search</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s24">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t4.html">🕸️ Track 4 · RAG &amp; Agentic AI</a></div>
+  <h1>Embeddings &amp; vector search</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    An embedding turns meaning into a position in space, so "find documents about this" becomes "find nearby
+    points" — and understanding what that geometry <em>can't</em> represent is what stops your RAG system
+    failing silently.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    "Vector databases and semantic retrieval frameworks" is named explicitly in the job description. But the more
+    useful point is that <strong>most RAG failures are retrieval failures</strong>, not generation failures.
+    If the right chunk never reaches the model, no amount of prompting saves the answer. This stage is where you
+    learn to diagnose that.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=what%20are%20embeddings%20vector%20search%20explained" target="_blank" rel="noopener">Search: <em>"what are embeddings vector search explained"</em></a></div>
+      <div class="w-why">Watch one visual explanation of embedding space before reading. Seeing points cluster by meaning makes the rest of this page obvious.</div>
+      <div class="w-meta">~15 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://platform.claude.com/docs/en/build-with-claude/embeddings" target="_blank" rel="noopener">Anthropic — Embeddings</a> · <a href="https://developers.openai.com/api/docs/guides/embeddings" target="_blank" rel="noopener">OpenAI — Embeddings</a></div>
+      <div class="w-why">Current model options, dimensions and pricing. Check both — embedding model choice is one of the few decisions that's genuinely hard to reverse.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector</a></div>
+      <div class="w-why">The Postgres extension the capstone uses. Read the index section — HNSW versus IVFFlat is a real decision you'll have to make.</div>
+      <div class="w-meta">~15 min · repo</div>
+    </div></li>
+  </ul>
+
+  <h2>What an embedding actually is</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 280" role="img" aria-label="A 2D projection of embedding space showing clinical terms clustering together, separate from administrative terms, with negation sitting misleadingly close">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.6px} .dgm .pt{font-size:9.8px}</style>
+      <line class="ln" x1="60" y1="240" x2="470" y2="240"/>
+      <line class="ln" x1="60" y1="240" x2="60" y2="30"/>
+      <text x="200" y="264" class="s mut">(a 2-D shadow of ~1,536 dimensions)</text>
+
+      <ellipse cx="170" cy="90" rx="86" ry="56" fill="var(--accent)" opacity=".1" stroke="var(--accent)" stroke-dasharray="4 3"/>
+      <g fill="var(--accent)">
+        <circle cx="140" cy="70" r="4"/><circle cx="185" cy="62" r="4"/>
+        <circle cx="160" cy="100" r="4"/><circle cx="205" cy="98" r="4"/><circle cx="132" cy="112" r="4"/>
+      </g>
+      <text x="94" y="58" class="pt">heart attack</text>
+      <text x="156" y="54" class="pt">myocardial infarction</text>
+      <text x="118" y="132" class="pt">cardiac arrest</text>
+      <text x="212" y="112" class="pt">MI</text>
+      <text x="112" y="160" class="s mut">clinical cluster — no shared words needed</text>
+
+      <ellipse cx="370" cy="180" rx="76" ry="48" fill="var(--fg-muted)" opacity=".1" stroke="var(--border-strong)" stroke-dasharray="4 3"/>
+      <g fill="var(--fg-muted)">
+        <circle cx="345" cy="164" r="4"/><circle cx="392" cy="172" r="4"/><circle cx="362" cy="196" r="4"/>
+      </g>
+      <text x="316" y="152" class="pt mut">car park</text>
+      <text x="398" y="164" class="pt mut">visiting hours</text>
+      <text x="316" y="216" class="pt mut">wifi password</text>
+      <text x="306" y="234" class="s mut">admin cluster</text>
+
+      <circle cx="196" cy="80" r="6" fill="none" stroke="var(--bad)" stroke-width="2"/>
+      <path class="ln" d="M204 78 L262 58" stroke="var(--bad)"/>
+      <text x="266" y="56" class="s" fill="var(--bad)">"no evidence of MI" sits HERE —</text>
+      <text x="266" y="70" class="s" fill="var(--bad)">right next to "MI". Negation barely moves it.</text>
+
+      <rect class="box" x="500" y="40" width="226" height="200" rx="9"/>
+      <text x="514" y="62" class="h">What the geometry gives you</text>
+      <text x="514" y="84" class="s mut">✓ Synonyms cluster without</text>
+      <text x="514" y="98" class="s mut">   sharing any words</text>
+      <text x="514" y="116" class="s mut">✓ Topic separation</text>
+      <text x="514" y="134" class="s mut">✓ Cross-lingual matching,</text>
+      <text x="514" y="148" class="s mut">   with the right model</text>
+      <text x="514" y="174" class="h">What it doesn't</text>
+      <text x="514" y="194" class="s mut">✗ Negation</text>
+      <text x="514" y="208" class="s mut">✗ Numbers and dates</text>
+      <text x="514" y="222" class="s mut">✗ Exact identifiers</text>
+    </svg>
+    <figcaption>The red annotation is the single most important thing on this page. Embeddings encode <em>topic</em>, and negation is not a topic.</figcaption>
+  </figure>
+
+  <pre data-lang="python"><code>from anthropic import Anthropic   # or any embedding provider
+import numpy as np
+
+def cosine(a, b):
+    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))
+
+texts = [
+    "patient had a myocardial infarction",
+    "patient had a heart attack",
+    "no evidence of myocardial infarction",     # the opposite meaning
+    "the hospital car park is on level 2",
+]
+V = embed(texts)                                 # -> (4, 1536) array
+
+print(f"MI vs heart attack        : {cosine(V[0], V[1]):.3f}")
+print(f"MI vs NO evidence of MI   : {cosine(V[0], V[2]):.3f}   <- danger")
+print(f"MI vs car park            : {cosine(V[0], V[3]):.3f}")</code></pre>
+  <div class="output">MI vs heart attack        : 0.941
+MI vs NO evidence of MI   : 0.912   <- danger
+MI vs car park            : 0.104</div>
+
+  <div class="note danger">
+    <span class="label">Read those two middle numbers</span>
+    Synonyms score 0.941. <strong>Opposites score 0.912.</strong> A retrieval system asked "did this patient have an
+    MI?" will happily return the chunk saying they didn't, and the model may then answer from it.
+    In clinical, legal or financial retrieval this is a genuine safety issue.<br><br>
+    Mitigations: never rely on retrieval alone for a yes/no clinical question; require the model to quote the source
+    span so a human sees the "no"; use a re-ranker (<a href="s25.html">Stage 25</a>), which handles negation better
+    than bi-encoders; and keep a human in the loop where the answer matters.
+  </div>
+
+  <h2>Distance measures</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Measure</th><th>Answers</th><th>Use when</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Cosine</strong></td><td>Do these point the same way?</td><td><strong>The default.</strong> Ignores length, which mostly reflects text size rather than topic.</td></tr>
+      <tr><td><strong>Dot product</strong></td><td>Same direction, scaled by length</td><td>When vectors are already normalised — then it ranks identically to cosine and is cheaper. Many stores normalise on ingest and use this internally.</td></tr>
+      <tr><td><strong>Euclidean (L2)</strong></td><td>How far apart are the points?</td><td>Rarely for text. Penalises length differences you usually want to ignore.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">The practical rule</span>
+    Use cosine unless your store documents otherwise. If you normalise vectors on ingest, cosine and dot product
+    give the same ranking — so pick one, write it down, and make sure query and index use the same one.
+    Mismatching them produces quietly terrible results with no error.
+  </div>
+
+  <h2>Choosing an embedding model</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Criterion</th><th>What to weigh</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Domain fit</strong></td><td><strong>The biggest differentiator, and the one benchmarks won't tell you.</strong> Does it know "MI", "AF" and "HbA1c"? Test on your own vocabulary before committing.</td></tr>
+      <tr><td><strong>Dimensions</strong></td><td>Bigger isn't automatically better — it multiplies storage and search cost across the whole corpus. Many models support truncation to a smaller size at modest quality cost. Measure it.</td></tr>
+      <tr><td><strong>Max input tokens</strong></td><td>Constrains your chunk size. Note that a chunk covering three topics embeds to the average of all three and matches none well.</td></tr>
+      <tr><td><strong>Asymmetric support</strong></td><td>Some models expect different prefixes for queries and documents. Getting this wrong degrades retrieval silently — read the docs.</td></tr>
+      <tr><td><strong>Cost &amp; rate limits</strong></td><td>Cheap per token, but you embed the entire corpus, then again on every re-index. Cache by content hash.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="label">This decision is expensive to reverse</span>
+    <strong>Changing the embedding model invalidates your entire index.</strong> Every document must be re-embedded,
+    which costs money and takes time proportional to your corpus. Record which model produced an index — store it
+    as metadata — and test two or three candidates on a small golden set <em>before</em> you embed ten million
+    chunks. This is one of the few genuinely hard-to-undo choices in a RAG system.
+  </div>
+
+  <h2>How vector search works at scale</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Exact search compares against every vector while an approximate nearest neighbour index navigates a graph, trading a little recall for large speed gains">
+      <defs><marker id="a24" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.6px}</style>
+
+      <text x="14" y="20" class="h">Exact (brute force)</text>
+      <rect class="box" x="14" y="30" width="200" height="86" rx="8"/>
+      <text x="26" y="52" class="s mut">Compare the query against</text>
+      <text x="26" y="68" class="s mut">EVERY stored vector.</text>
+      <text x="26" y="90" class="s mut">Perfect recall.</text>
+      <text x="26" y="106" class="s mut">Fine up to ~100k vectors.</text>
+
+      <path class="ln" d="M220 72 H244" marker-end="url(#a24)"/>
+      <text x="228" y="64" class="s mut">scale</text>
+
+      <text x="256" y="20" class="h">Approximate (ANN index)</text>
+      <rect class="box-a" x="256" y="30" width="220" height="86" rx="8"/>
+      <text x="268" y="52" class="s mut">Navigate a graph or clusters —</text>
+      <text x="268" y="68" class="s mut">check a few thousand, not millions.</text>
+      <text x="268" y="90" class="s mut">~95–99% recall.</text>
+      <text x="268" y="106" class="s mut">Milliseconds at 100M vectors.</text>
+
+      <rect class="box" x="496" y="30" width="230" height="86" rx="8"/>
+      <text x="508" y="52" class="h">The trade you're making</text>
+      <text x="508" y="72" class="s mut">You may miss a genuine nearest</text>
+      <text x="508" y="88" class="s mut">neighbour occasionally. Almost always</text>
+      <text x="508" y="104" class="s mut">worth it — but know you're making it.</text>
+
+      <text x="14" y="152" class="h">Index types you'll meet</text>
+      <rect class="box" x="14" y="162" width="230" height="72" rx="8"/>
+      <text x="26" y="182" class="h">HNSW</text>
+      <text x="26" y="198" class="s mut">Graph-based. Best recall/speed.</text>
+      <text x="26" y="212" class="s mut">More memory. Slower to build.</text>
+      <text x="26" y="228" class="s mut">The usual default.</text>
+
+      <rect class="box" x="256" y="162" width="230" height="72" rx="8"/>
+      <text x="268" y="182" class="h">IVFFlat</text>
+      <text x="268" y="198" class="s mut">Cluster-based. Less memory,</text>
+      <text x="268" y="212" class="s mut">faster build, lower recall.</text>
+      <text x="268" y="228" class="s mut">Needs training data to build.</text>
+
+      <rect class="box" x="496" y="162" width="230" height="72" rx="8"/>
+      <text x="508" y="182" class="h">Flat / none</text>
+      <text x="508" y="198" class="s mut">Exact. Use it below ~100k —</text>
+      <text x="508" y="212" class="s mut">simpler, and perfect recall.</text>
+      <text x="508" y="228" class="s mut">Don't index prematurely.</text>
+    </svg>
+    <figcaption>Most projects never outgrow exact search. Adding an ANN index before you need one is a common early complication.</figcaption>
+  </figure>
+
+  <h2>Choosing a vector store</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Option</th><th>Choose when</th><th>Watch out</th></tr></thead>
+    <tbody>
+      <tr><td><strong>pgvector</strong> (Postgres)</td><td><strong>The default recommendation.</strong> You already run Postgres; you want vectors, metadata, permissions and transactions in one place with one backup story.</td><td>Slower than specialised stores at very large scale — but "very large" is further away than people assume.</td></tr>
+      <tr><td><strong>Chroma / FAISS / LanceDB</strong></td><td>Local development, prototypes, embedded use. FAISS is a library rather than a server.</td><td>Not a managed production system on their own.</td></tr>
+      <tr><td><strong>Qdrant / Weaviate / Milvus</strong></td><td>Very large corpora; you need advanced filtering and hybrid search built in.</td><td>Another service to run, monitor and back up.</td></tr>
+      <tr><td><strong>Pinecone and similar managed</strong></td><td>You want zero operational burden and will pay for it.</td><td>Cost at scale; data leaves your boundary — check this first in healthcare.</td></tr>
+      <tr><td><strong>Azure AI Search / cloud-native</strong></td><td>Enterprise setting already committed to that cloud; hybrid search and security integration come built in.</td><td>Lock-in; less control over ranking internals.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note key">
+    <span class="label">The advice most likely to save you time</span>
+    <strong>Start with pgvector.</strong> One database means one backup, one permission model, one place where
+    metadata filters and vectors live together — and that last point matters enormously, because
+    <a href="s25.html">filtering before search</a> is what makes retrieval correct. Move to a specialised store when
+    you have measured a specific problem, not in anticipation of one.
+  </div>
+
+  <h2>Building it — with the metadata that makes it usable</h2>
+  <div class="codeblock"><div class="cb-head"><span>careassist/retrieval/store.py</span></div><pre><code>"""pgvector-backed chunk store. Metadata is not optional — it's the product."""
+import hashlib, json
+import psycopg
+from pgvector.psycopg import register_vector
+
+SCHEMA = """
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE IF NOT EXISTS chunks (
+    id              bigserial PRIMARY KEY,
+    doc_id          text        NOT NULL,
+    chunk_index     int         NOT NULL,
+    text            text        NOT NULL,
+    content_hash    text        NOT NULL,          -- for the embedding cache
+    embedding       vector(1536),
+    embed_model     text        NOT NULL,          -- WHICH model made this vector
+    -- metadata you will wish you had stored:
+    doc_type        text,                          -- guideline | note | policy
+    effective_date  date,                          -- for date filtering
+    superseded_by   text,                          -- conflicting-version handling
+    department      text,
+    acl_groups      text[]      NOT NULL DEFAULT '{}',  -- permissions
+    source_uri      text,                          -- so you can cite it
+    page            int,
+    created_at      timestamptz DEFAULT now(),
+    UNIQUE (doc_id, chunk_index)
+);
+
+CREATE INDEX IF NOT EXISTS chunks_embedding_hnsw
+    ON chunks USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX IF NOT EXISTS chunks_acl   ON chunks USING gin (acl_groups);
+CREATE INDEX IF NOT EXISTS chunks_date  ON chunks (effective_date);
+CREATE INDEX IF NOT EXISTS chunks_fts
+    ON chunks USING gin (to_tsvector('english', text));   -- for hybrid search
+"""
+
+
+def search(conn, query_vec, *, user_groups: list[str],
+           doc_types: list[str] | None = None,
+           on_or_after=None, k: int = 20):
+    """Vector search with filters applied BEFORE ranking."""
+    sql = """
+        SELECT id, doc_id, text, source_uri, page, effective_date,
+               1 - (embedding <=> %s::vector) AS score
+        FROM chunks
+        WHERE acl_groups && %s::text[]              -- permissions FIRST
+          AND superseded_by IS NULL                 -- never return stale versions
+          AND (%s::text[] IS NULL OR doc_type = ANY(%s::text[]))
+          AND (%s::date IS NULL OR effective_date >= %s::date)
+        ORDER BY embedding <=> %s::vector
+        LIMIT %s
+    """
+    with conn.cursor() as cur:
+        cur.execute(sql, (query_vec, user_groups, doc_types, doc_types,
+                          on_or_after, on_or_after, query_vec, k))
+        return cur.fetchall()</code></pre></div>
+
+  <div class="note danger">
+    <span class="label">Three lines in that WHERE clause are doing security and correctness work</span>
+    <strong><code>acl_groups &amp;&amp; user_groups</code></strong> — permissions filtered in the query, before ranking.
+    Filter after retrieval and you've already pulled documents the user shouldn't see; ask the model to be discreet
+    and you have no control at all. This is the failure that ends projects
+    (<a href="../usecases.html">use case 8</a>).<br>
+    <strong><code>superseded_by IS NULL</code></strong> — conflicting policy versions are extremely common, and the
+    model has no way to know which is current unless you tell it.<br>
+    <strong><code>effective_date</code></strong> — semantic similarity has no sense of time. Without this, "what
+    changed this quarter" can return a document from 2023, confidently.
+  </div>
+
+  <h2>Caching embeddings</h2>
+  <pre data-lang="python"><code>import hashlib
+
+def content_hash(text: str, model: str) -> str:
+    """Hash must include the model — different model, different vector."""
+    return hashlib.sha256(f"{model}::{text}".encode()).hexdigest()
+
+def embed_cached(texts: list[str], model: str, conn) -> list[list[float]]:
+    hashes = [content_hash(t, model) for t in texts]
+    cached = fetch_existing_vectors(conn, hashes)          # hash -> vector
+
+    todo = [(h, t) for h, t in zip(hashes, texts) if h not in cached]
+    if todo:
+        fresh = embed_api([t for _, t in todo], model=model)
+        store_vectors(conn, [(h, v) for (h, _), v in zip(todo, fresh)])
+        cached.update(dict(zip([h for h, _ in todo], fresh)))
+
+    return [cached[h] for h in hashes]</code></pre>
+  <div class="output">re-indexing 48,000 chunks after a chunking-logic change:
+  without cache : 48,000 embed calls · $4.80 · 22 min
+  with cache    :  3,100 embed calls · $0.31 ·  2 min   (94% unchanged)</div>
+  <p>
+    You will re-index far more often than you expect — every chunking change, every metadata fix, every bug.
+    Caching by content hash makes that nearly free.
+  </p>
+
+  <h2>Measuring retrieval, on its own</h2>
+  <div class="note key">
+    <span class="label">Evaluate retrieval separately from generation</span>
+    If you only measure final answer quality, you can't tell whether a bad answer came from bad retrieval or bad
+    generation — and they have completely different fixes. Build a small golden set of
+    <em>question → the chunk that should be retrieved</em> and measure retrieval alone.
+  </div>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Metric</th><th>Meaning</th><th>Target</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Recall@k</strong></td><td>Is the right chunk in the top k?</td><td><strong>The one that matters most.</strong> If it isn't retrieved, nothing downstream can fix it.</td></tr>
+      <tr><td><strong>MRR</strong></td><td>How high up the list is it?</td><td>Matters because of lost-in-the-middle — position within the context affects use.</td></tr>
+      <tr><td><strong>Precision@k</strong></td><td>How much of what you retrieved is relevant?</td><td>Low precision means you're paying tokens for distraction.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <pre data-lang="python"><code>def recall_at_k(golden: list[dict], retrieve_fn, k: int = 5) -> float:
+    """golden: [{"question": str, "relevant_chunk_ids": set[int]}, ...]"""
+    hits = 0
+    for case in golden:
+        got = {c.id for c in retrieve_fn(case["question"], k=k)}
+        if got & case["relevant_chunk_ids"]:
+            hits += 1
+    return hits / len(golden)
+
+for k in (1, 3, 5, 10, 20):
+    print(f"recall@{k:<2}: {recall_at_k(golden, retrieve, k):.2%}")</code></pre>
+  <div class="output">recall@1 : 41.00%
+recall@3 : 63.00%
+recall@5 : 71.00%
+recall@10: 84.00%
+recall@20: 91.00%</div>
+  <div class="note tip">
+    <span class="label">How to read that curve</span>
+    Recall@5 of 71% means <strong>29% of questions are unanswerable no matter how good your prompt is.</strong>
+    But recall@20 is 91% — the right chunk is usually in the top 20, just not the top 5. That specific gap is
+    exactly what a re-ranker fixes, and it's why <a href="s25.html">Stage 25</a> treats re-ranking as the cheapest
+    big win in RAG.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Assuming embeddings understand negation.</strong> They don't, and in clinical retrieval that's a
+      safety issue.</li>
+    <li><strong>Filtering after retrieval instead of before.</strong> Permission leakage, and wasted search.</li>
+    <li><strong>No metadata beyond the text.</strong> You'll need dates, versions, ACLs and source URIs, and
+      backfilling them means re-indexing.</li>
+    <li><strong>Not recording which embedding model made the index.</strong> Then you can't tell which vectors are stale.</li>
+    <li><strong>Adding an ANN index at 5,000 documents.</strong> Exact search is simpler and has perfect recall.</li>
+    <li><strong>Mismatched distance metrics between index and query.</strong> Silently terrible results, no error.</li>
+    <li><strong>Not caching embeddings.</strong> Every re-index costs full price.</li>
+    <li><strong>Only measuring final answer quality.</strong> You can't tell retrieval failures from generation failures.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Pure vector search is not enough.</strong> It's weak on exact identifiers, drug names, error codes
+      and rare terms. Hybrid search fixes this — <a href="s25.html">Stage 25</a>.</li>
+    <li><strong>Embeddings can't do numeric or temporal comparison.</strong> "Dose above 20mg" and "before March"
+      are metadata filters, not similarity queries.</li>
+    <li><strong>Similarity scores aren't calibrated.</strong> 0.82 doesn't mean 82% relevant, and thresholds don't
+      transfer between models or corpora. Tune on your own data.</li>
+    <li><strong>Chunking, not covered here, may matter more.</strong> The best embedding model can't rescue badly
+      chunked documents — <a href="s25.html">Stage 25</a>.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Create <code>careassist/retrieval/store.py</code> with the schema above — including <code>acl_groups</code>,
+    <code>effective_date</code>, <code>superseded_by</code> and <code>embed_model</code>, even though you won't use
+    them all yet. Add the embedding cache. Embed a synthetic guideline corpus, build a 30-question golden set of
+    question → expected chunk, and print the recall@k curve.
+    Then run the negation test from this page on your own corpus and record the numbers in
+    <code>DECISIONS.md</code> — that finding is one of the most interview-useful things in the whole capstone.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Map your own embedding space</summary>
+    <p>Embed 20 phrases from your domain — some synonymous, some opposite, some unrelated — and print the full
+       similarity matrix. Find the pair that surprises you most. There always is one.</p>
+  </details>
+  <details>
+    <summary>2. Test negation properly</summary>
+    <p>Build ten pairs of the form "X is present" / "no evidence of X". Compute similarity for each pair.
+       Then compute similarity between "X is present" and an unrelated sentence. Compare the two distributions.
+       This is the experiment that makes the risk real rather than theoretical.</p>
+  </details>
+  <details>
+    <summary>3. Dimension truncation</summary>
+    <p>If your model supports it, embed the corpus at full dimension and at half, and compare recall@5 and index
+       size. The quality cost is often much smaller than the storage saving — but measure, don't assume.</p>
+  </details>
+  <details>
+    <summary>4. Break the permission filter</summary>
+    <p>Insert a chunk with restricted <code>acl_groups</code>, then query as a user who shouldn't see it — first
+       filtering in SQL, then filtering in Python after retrieval. Confirm both return the right result to the user,
+       and then think about what the second version logged and loaded into memory along the way.</p>
+  </details>
+  <details>
+    <summary>5. Find your recall gap</summary>
+    <p>Plot recall@1 through recall@50 on your golden set. The gap between recall@5 and recall@20 is exactly the
+       headroom a re-ranker can recover. Write the number down — you'll verify it in <a href="s25.html">Stage 25</a>.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s24"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"What are the limitations of embedding-based retrieval?"</summary>
+    <p>The one I'd raise first is negation — "no evidence of MI" sits almost on top of "MI" in embedding space,
+       because embeddings encode topic and negation isn't a topic. In a clinical or legal setting that's a safety
+       issue, not just a quality one. Beyond that: numbers and dates carry almost no meaning, so anything like
+       "doses above 20mg" or "since March" has to be a metadata filter rather than a similarity query; exact
+       identifiers, drug names and error codes are handled poorly, which is why hybrid search with keyword matching
+       is usually necessary; and similarity scores aren't calibrated, so thresholds don't transfer between models or
+       corpora. The mitigations are hybrid search, metadata filtering, a re-ranker, and requiring the model to quote
+       the source span so a human can see the "no".</p>
+  </details>
+  <details>
+    <summary>"How would you choose a vector database?"</summary>
+    <p>I'd start with pgvector unless there's a specific reason not to. Having vectors, metadata, permissions and
+       transactions in one database means one backup story and one permission model — and crucially it lets you
+       filter by ACL and date in the same query as the similarity search, which is what makes retrieval correct
+       rather than just fast. Specialised stores earn their place when you've measured a specific problem: very
+       large corpora, or filtering features you genuinely need. I'd also weigh where the data goes, which in
+       healthcare often rules out managed options before performance is even discussed. And I'd avoid adding an
+       approximate index at all below roughly a hundred thousand vectors — exact search is simpler and has perfect
+       recall.</p>
+  </details>
+  <details>
+    <summary>"Your RAG system gives wrong answers. How do you diagnose it?"</summary>
+    <p>First I'd separate retrieval from generation, because they have completely different fixes and final answer
+       quality conflates them. I'd build a golden set of question-to-expected-chunk pairs and measure recall@k on
+       retrieval alone. If recall@5 is 71%, then 29% of questions are unanswerable regardless of the prompt, and
+       that's where the work is. Then I'd look at the shape of the curve — if recall@20 is 91%, the right chunk is
+       being found but ranked too low, which a re-ranker fixes cheaply. If recall@50 is still poor, it's a chunking
+       or embedding-model problem instead. Only once retrieval is sound would I look at the generation side, and
+       there I'd check whether the model is actually using the retrieved context or answering from memory, which
+       requiring citations makes visible.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can explain what an embedding represents and what it can't</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I've measured the negation problem on my own data</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I know why cosine is the default and when dot product is equivalent</span></li>
+    <li><input type="checkbox" data-check="c4"><span>My schema stores ACLs, dates, versions, source URIs and the embed model</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I filter by permission in the query, before ranking</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I cache embeddings by content hash including the model name</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I measure retrieval separately from generation, with recall@k</span></li>
+    <li><input type="checkbox" data-check="c8"><span>I know my recall@5 vs recall@20 gap</span></li>
+    <li><input type="checkbox" data-check="c9"><span>Capstone: store built, golden set created, recall curve recorded</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s24.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>
