@@ -95,6 +95,62 @@
     <li>Study all twelve in the <a href="../usecases.html">gallery</a> at the level of: problem → architecture → evaluation → cost → risks. That five-part shape is the interview answer format.</li>
   </ul>
 
+  <h2>Skills map</h2>
+  <p class="meta">What the role actually rewards, what "good" looks like, and where this course builds each skill.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Skill</th><th>What good looks like</th><th>Build it</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Problem framing</strong></td><td>Turns "add AI to this" into a metric, a baseline and the cheapest experiment that tests the riskiest assumption — and says "you don't need an LLM" when it's true.</td><td><a href="../tracks/t1.html">T1</a>, <a href="../usecases.html">Use-case gallery</a></td></tr>
+      <tr><td><strong>Eval-driven development</strong></td><td>Builds the eval set before the feature; never reports a bare "95% accurate" — always per-category numbers on a set someone else could re-run, with every production failure fed back in.</td><td><a href="../tracks/t5.html">T5</a>, <a href="../stages/s61.html">Stage 61</a></td></tr>
+      <tr><td><strong>RAG architecture</strong></td><td>Debugs retrieval before blaming the model: traces a failing query through parsing, chunking, embedding and ranking, and knows access control belongs in the retrieval layer, not the prompt.</td><td><a href="../tracks/t4.html">T4</a>, <a href="../ml-reference.html">ML reference</a></td></tr>
+      <tr><td><strong>Agent design restraint</strong></td><td>Defaults to a fixed pipeline; when an agent is justified, ships it with capped steps, a whitelisted toolset, budgets and full tracing — and can say why 90% per step compounds to ~59% over five.</td><td><a href="../tracks/t4.html">T4</a>, <a href="../tracks/t5.html">T5</a></td></tr>
+      <tr><td><strong>Cost per request</strong></td><td>Estimates tokens-in/tokens-out cost within 2× before building, tracks cost per successful outcome not per call, and has a budget alarm wired in from day one.</td><td><a href="../stages/s45.html">Stage 45</a>, <a href="../stages/s55.html">Stage 55</a></td></tr>
+      <tr><td><strong>Guardrails</strong></td><td>Four gates as reflex — input screening, data-layer access control, output validation, operational kill switch — each tuned against a measured false-positive rate, not stacked until unusable.</td><td><a href="../tracks/t5.html">T5</a>, <a href="../stages/s46.html">Stage 46</a></td></tr>
+      <tr><td><strong>POC→production</strong></td><td>Treats the POC as 20% of the work and says so early; names the remaining 80% — error handling, freshness pipeline, monitoring, security review — with owners and dates attached.</td><td><a href="../ai-lifecycle.html">AI lifecycle</a>, <a href="../tracks/t6.html">T6</a></td></tr>
+      <tr><td><strong>Stakeholder translation</strong></td><td>Converts model metrics into money and risk without hype: "each resolved ticket costs $0.14 against $6 of agent time saved", not "quality improved".</td><td><a href="../tracks/t1.html">T1</a>, <a href="../stages/s46.html">Stage 46</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Worked examples</h2>
+  <p class="meta">Concrete artefacts of the kind you'd produce in month one — use them as templates.</p>
+  <details>
+    <summary>Example — eval harness results for an inherited support chatbot, with the honest per-slice breakdown</summary>
+    <div>
+      <p>Run of 8 July against a 120-question eval set sampled from real tickets (frozen set v3, graded on a 4-point rubric, two human graders + calibrated LLM judge):</p>
+      <ul>
+        <li>Overall acceptance: <strong>81%</strong> (contractor's claimed "95%" was 20 hand-picked demo questions)</li>
+        <li>Billing FAQs (n=38): 94% ☑ — ship-ready</li>
+        <li>Order status (n=27): 89% ☑ — ship-ready with citation links</li>
+        <li>Returns policy (n=31): 74% — failures cluster on the policy revised 1 June; old version still ranked first in retrieval. <em>Fix: versioned ingestion + date filter, owner: me, due 18 July</em></li>
+        <li><strong>Account-specific questions (n=24): 46% — FAILED slice.</strong> Needs a CRM integration nobody scoped. Escalated to sponsor 9 July: v1 routes these to a human, integration is a phase-2 decision with its own budget</li>
+        <li>Decision: pilot to internal agents only, re-run eval weekly, customer-facing gate = 85% overall with no slice below 70%</li>
+      </ul>
+    </div>
+  </details>
+  <details>
+    <summary>Example — ADR-007: RAG over fine-tuning for the policy assistant</summary>
+    <div>
+      <p><strong>Status:</strong> Accepted, 21 July · <strong>Deciders:</strong> me, eng lead, product owner</p>
+      <p><strong>Context:</strong> Policy corpus (~2,400 documents) revises quarterly; answers must cite sources; ~15% of documents are entitlement-restricted. Sponsor initially requested fine-tuning ("we want our own model").</p>
+      <p><strong>Decision:</strong> RAG on pgvector with hybrid retrieval. No fine-tuning in v1.</p>
+      <p><strong>Rationale:</strong> Fine-tuning cannot unlearn last quarter's policy — updates require retraining and full re-evaluation (est. 2–3 weeks per cycle vs hours for re-ingestion). RAG gives citations and per-user access control in the retrieval layer; fine-tuning gives neither. Spike result: prompting + retrieval hit 83% on the 90-question eval set; no evidence prompting has plateaued, which is the fine-tuning precondition.</p>
+      <p><strong>Consequences:</strong> We own retrieval quality (chunking, freshness pipeline) as an ongoing workstream. Revisit if: style consistency becomes a measured failure category, or we accumulate 2,000+ graded examples. <strong>Rejected alternative honestly costed:</strong> fine-tune = training pipeline + eval re-run on every base-model release + staleness risk, for no measured quality gain on our slices.</p>
+    </div>
+  </details>
+  <details>
+    <summary>Example — cost-per-request worksheet for the assistant at 10k requests/day</summary>
+    <div><ul>
+      <li>Prompt tokens: system 400 + retrieved context 2,100 + history 600 = ~3,100 in; completion ~450 out</li>
+      <li>Mid-tier model list price → <strong>~$0.016/request</strong> → $160/day → <strong>~$4.8k/month</strong> at 10k/day, before retries</li>
+      <li>Measured retry rate 7% (malformed JSON) → +$340/month — <em>fix is schema-constrained output, owner: me, done 25 July</em></li>
+      <li>Cost per <em>successful outcome</em>: 71% resolution rate → $0.023 per resolved query vs ~$4.10 human handle cost — unit economics hold</li>
+      <li>Levers ranked: cascade (cheap model first, escalate on low confidence, est. −45%); tighter retrieval (2,100→1,200 context tokens, est. −20%, eval re-run required first); prompt caching on the static system block (est. −12%)</li>
+      <li><strong>Blocked:</strong> per-user budget caps — needs the gateway team's rate-limit API, ticket PLAT-291 open since 11 July, chased weekly. Interim: global daily spend alarm at $250, pages on-call</li>
+    </ul></div>
+  </details>
+
   <h2>Interview preparation</h2>
   <details>
     <summary>Why do you want to be an AI Solution Engineer rather than an ML engineer or a pure software engineer?</summary>
@@ -164,6 +220,22 @@
       <div class="w-title"><a href="https://dataintensive.net/" target="_blank" rel="noopener">Kleppmann — Designing Data-Intensive Applications</a></div>
       <div class="w-why">When your AI app meets real load, this is the systems depth T6 points toward.</div>
       <div class="w-meta">book · the classic</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.promptingguide.ai/" target="_blank" rel="noopener">Prompt Engineering Guide (DAIR.AI)</a></div>
+      <div class="w-why">The community reference for techniques beyond the provider docs — few-shot, chain-of-thought, self-consistency — with the papers behind each. Your prompting depth chart.</div>
+      <div class="w-meta">reference · free</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://owasp.org/www-project-top-10-for-large-language-model-applications/" target="_blank" rel="noopener">OWASP Top 10 for LLM applications</a></div>
+      <div class="w-why">The checklist your guardrail designs will be reviewed against — prompt injection, insecure output handling, data leakage. Knowing it by number is how you pass a security review first time.</div>
+      <div class="w-meta">reference</div></div></li>
+    <li><span class="w-ico">📗</span><div class="w-body">
+      <div class="w-title"><a href="https://huyenchip.com/blog/" target="_blank" rel="noopener">Chip Huyen — blog archive</a></div>
+      <div class="w-why">Beyond the agents essay: the pieces on evaluation, inference optimisation and platform design are the closest public writing to this role's daily trade-offs.</div>
+      <div class="w-meta">essays · free</div></div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=llm+evaluation+harness+production+case+study" target="_blank" rel="noopener">Search: LLM eval harness case studies</a></div>
+      <div class="w-why">Watching teams walk through real eval harnesses fills the gap between knowing you need one and knowing what yours should look like. Steal their rubric and slicing designs.</div>
+      <div class="w-meta">pick 2–3 talks · YouTube search</div></div></li>
   </ul>
 
   <div class="note key"><span class="label">Also</span> The <a href="../final-exam.html">final assessment</a> is scored line by line against the job description — do it before real interviews. Keep the <a href="../ml-reference.html">ML reference</a> open for metric questions, and the <a href="../usecases.html">use-case gallery</a> is your system-design answer bank.</div>

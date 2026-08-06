@@ -95,6 +95,67 @@
     <li>For each, rehearse the one-minute version out loud: problem → architecture → metric → cost → risk. That's the unit of speech this job runs on.</li>
   </ul>
 
+  <h2>Skills map</h2>
+  <p class="meta">What the role actually rewards, what "good" looks like, and where this course builds each skill.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Skill</th><th>What good looks like</th><th>Build it</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Discovery</strong></td><td>Never scopes the ask; scopes the pain. Leaves a first call with one concrete workflow in numbers — "400 exceptions/week, 20 min each" — not a platform vision.</td><td><a href="../tracks/t1.html">T1</a>, <a href="../usecases.html">Use-case gallery</a></td></tr>
+      <tr><td><strong>Trade-off narration</strong></td><td>Presents every architecture as a choice with costs on both sides, live, on a whiteboard — and writes it up as an ADR the same week so the decision survives the meeting.</td><td><a href="../tracks/t4.html">T4</a>, <a href="../ai-lifecycle.html">AI lifecycle</a></td></tr>
+      <tr><td><strong>Pattern matching</strong></td><td>Hears a customer problem and maps it to one of the twelve use-case shapes in real time, including the "you may not need an LLM" match.</td><td><a href="../usecases.html">Use-case gallery</a>, <a href="../tracks/t1.html">T1</a></td></tr>
+      <tr><td><strong>Live demo craft</strong></td><td>Never demos without a scripted happy path, a cached fallback and a written list of what won't be attempted live; narrates through failures instead of apologising into silence.</td><td><a href="../tracks/t3.html">T3</a>, <a href="../tracks/t4.html">T4</a></td></tr>
+      <tr><td><strong>Security-constrained design</strong></td><td>Answers "no data leaves our network" with the options ladder — enterprise API terms, VPC-hosted models, self-hosted open weights — each rung costed for quality and ops burden, not a fight about the policy.</td><td><a href="../stages/s46.html">Stage 46</a>, <a href="../tracks/t5.html">T5</a></td></tr>
+      <tr><td><strong>POC scoping</strong></td><td>Every POC has the question it answers, the number that answers it, and the date it stops — fixed in writing before work starts, with both outcomes pre-agreed.</td><td><a href="../ai-lifecycle.html">AI lifecycle</a>, <a href="../tracks/t5.html">T5</a></td></tr>
+      <tr><td><strong>Eval literacy</strong></td><td>Only promises what an evaluation can measure, and attaches every quality number to a named dataset the customer helped label.</td><td><a href="../tracks/t5.html">T5</a>, <a href="../stages/s61.html">Stage 61</a></td></tr>
+      <tr><td><strong>Hostile-room credibility</strong></td><td>Turns the customer's sceptical engineers into co-authors — deep-dives without their management, credit for objections that improve the design, honesty about limits before they're discovered.</td><td><a href="../tracks/t0.html">T0</a>, <a href="../ml-reference.html">ML reference</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Worked examples</h2>
+  <p class="meta">Concrete artefacts of the kind you'd produce in month one — use them as templates.</p>
+  <details>
+    <summary>Example — discovery-call notes turned into an architecture one-pager, same day</summary>
+    <div>
+      <p><strong>Call notes (14 July, customer CTO + ops lead):</strong> Opening ask was "an AI agent platform". Walked one workflow: invoice-matching exceptions — ~400/week, 2 FTEs, ~20 min each, error cost asymmetric (wrong auto-approve ≫ wrong flag). Data: invoices in SAP, contracts as scanned PDFs in SharePoint. Already tried: an RPA bot, abandoned over PDF variability. Ops lead sceptical — burned before.</p>
+      <p><strong>One-pager sent 17:40 same day:</strong></p>
+      <ul>
+        <li><strong>Candidate problem:</strong> exception triage assist (human approves; system drafts match + evidence). Not the platform — that conversation is better in Q4, standing on this.</li>
+        <li><strong>Metric:</strong> minutes per exception, baseline 20, target ≤8. Secondary: % auto-drafted correctly, measured on a customer-labelled eval set.</li>
+        <li><strong>Shape:</strong> extraction (vision model on scanned PDFs) → structured match against SAP → confidence-routed queue. No chatbot, no agent.</li>
+        <li><strong>Proof phase:</strong> 4 weeks, 200 historical exceptions, go/no-go 15 Aug at 70% correct-draft rate.</li>
+        <li><strong>Open risk (honest):</strong> SharePoint access request pending with their security team since the call — <em>blocks week 1; escalated to sponsor 15 July</em>. Corrections invited: ops lead corrected volume to 460/week — which is the point of sending it.</li>
+      </ul>
+    </div>
+  </details>
+  <details>
+    <summary>Example — demo failure-recovery runbook (prepared before every customer session)</summary>
+    <div><ul>
+      <li>☑ Scripted happy path rehearsed twice on the demo environment that morning — <em>owner: me</em></li>
+      <li>☑ Cached fallback: full recorded run of the same script, needs no network, tested on the presentation laptop</li>
+      <li>☑ Second environment on a different API key/region, warm</li>
+      <li>☑ Will-not-attempt-live list agreed with account exec: free-form Q&amp;A from audience, documents we haven't ingested, the CRM integration (mockup only)</li>
+      <li>☑ Failure narration lines ready: malformed output → "live system — let me show you how production handles exactly this" → switch to validation-and-retry slide; provider outage → cached run + incident-as-teaching-material</li>
+      <li>☑ Follow-up template drafted: what happened, what the proposed design does about it, next step</li>
+      <li><strong>Post-mortem, 22 July session:</strong> retrieval returned a stale pricing doc live. Recovery worked, but the will-not-attempt list had a gap — audience-supplied queries were allowed by the AE mid-meeting. <em>Rule added: AE agrees the list in writing, and I hold it in the room.</em></li>
+    </ul></div>
+  </details>
+  <details>
+    <summary>Example — scoping matrix from a "we want AI everywhere" engagement, presented at week 2</summary>
+    <div>
+      <p>Five candidate use cases surfaced in discovery, scored 1–5 with the sponsor in the room:</p>
+      <ul>
+        <li><strong>Invoice exception triage</strong> — value 4, feasibility 4, data readiness 4, time-to-proof 5 → <strong>17, do first</strong></li>
+        <li><strong>Support-ticket drafting</strong> — value 4, feasibility 4, data readiness 3 (ticket history export pending), time-to-proof 4 → 15, phase 2</li>
+        <li><strong>Contract-clause search</strong> — value 3, feasibility 4, data readiness 2 (scanned corpus, OCR cost unknown), time-to-proof 3 → 12, spike OCR cost first</li>
+        <li><strong>Sales-call summarisation</strong> — value 2, feasibility 5, data readiness 2 (recording consent unresolved with legal) → 11, parked pending legal</li>
+        <li><strong>Demand forecasting "with GenAI"</strong> — value 4, but wrong tool: tabular prediction, classic ML. <strong>Recommended against an LLM in writing</strong> — routed to their BI team with a gradient-boosting starting point. Sponsor pushed back; the written rationale held.</li>
+      </ul>
+      <p>Rule the matrix enforces: nothing enters build without a named metric, a data-access owner and a stop date.</p>
+    </div>
+  </details>
+
   <h2>Interview preparation</h2>
   <details>
     <summary>Why solutions architecture / forward-deployed rather than a pure engineering role?</summary>
@@ -164,6 +225,22 @@
       <div class="w-title"><a href="https://www.youtube.com/results?search_query=AI+solution+architecture+case+study+enterprise" target="_blank" rel="noopener">Enterprise AI architecture case studies</a></div>
       <div class="w-why">Watch how architects narrate constraints, not features.</div>
       <div class="w-meta">search · YouTube</div></div></li>
+    <li><span class="w-ico">🧭</span><div class="w-body">
+      <div class="w-title"><a href="https://pair.withgoogle.com/guidebook/" target="_blank" rel="noopener">Google PAIR — People + AI Guidebook</a></div>
+      <div class="w-why">Expectation-setting, feedback and graceful-failure patterns — the material for the half of your demos and designs that faces the customer's end users, not their engineers.</div>
+      <div class="w-meta">guidebook · free</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://learn.microsoft.com/en-us/azure/well-architected/" target="_blank" rel="noopener">Azure Well-Architected Framework</a></div>
+      <div class="w-why">The second cloud vocabulary to hold alongside AWS's — enterprise customers are usually on one of the two, and speaking theirs is instant credibility in the architecture review.</div>
+      <div class="w-meta">docs · skim the pillars</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://owasp.org/www-project-top-10-for-large-language-model-applications/" target="_blank" rel="noopener">OWASP Top 10 for LLM applications</a></div>
+      <div class="w-why">Customer security teams increasingly review AI proposals against this list. Walking in already speaking it converts the security review from a blocker into an ally.</div>
+      <div class="w-meta">reference</div></div></li>
+    <li><span class="w-ico">📗</span><div class="w-body">
+      <div class="w-title"><a href="https://en.wikipedia.org/wiki/Crossing_the_Chasm" target="_blank" rel="noopener">Crossing the Chasm (Moore)</a></div>
+      <div class="w-why">Explains why your early-adopter champion and the pragmatist buying committee want different evidence — the gap most failed enterprise AI engagements fall into, and yours to bridge.</div>
+      <div class="w-meta">book · summary suffices</div></div></li>
   </ul>
 
   <div class="note key"><span class="label">Also</span> The <a href="../usecases.html">use-case gallery</a> is your discovery pattern library — know all twelve. The <a href="../final-exam.html">final assessment</a>'s system-design scenarios are the closest thing here to a customer whiteboard session, and <a href="../ai-lifecycle.html">the AI lifecycle</a> gives you the phase language enterprise customers expect.</div>

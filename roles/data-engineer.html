@@ -95,6 +95,68 @@
     <li>Across all twelve in the <a href="../usecases.html">gallery</a>, practise answering one question: "what data does this need, and what breaks when that data is late, wrong, or stale?" That question is your interview in miniature.</li>
   </ul>
 
+  <h2>Skills map</h2>
+  <p class="meta">What the role actually rewards, what "good" looks like, and where this course builds each skill.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Skill</th><th>What good looks like</th><th>Build it</th></tr></thead>
+    <tbody>
+      <tr><td><strong>SQL &amp; data modelling</strong></td><td>Window functions and query plans are automatic under pressure; can explain why a query is slow from EXPLAIN output, not guesswork.</td><td><a href="../stages/s03.html">Stage 3</a>, <a href="../tracks/t05.html">T0.5</a></td></tr>
+      <tr><td><strong>Pipeline idempotency</strong></td><td>Runs every pipeline twice back to back as a test and asserts identical state; content-hash ids and batch ids on every record so rollback is a query, not archaeology.</td><td><a href="../tracks/t2.html">T2</a>, <a href="../tracks/t4.html">T4</a></td></tr>
+      <tr><td><strong>Quality gates</strong></td><td>Never lets a violation pass silently — schema, distribution, freshness and ACL-presence checks that halt the load and page a named owner; treats every incident as a missing gate.</td><td><a href="../tracks/t5.html">T5</a>, <a href="../stages/s61.html">Stage 61</a></td></tr>
+      <tr><td><strong>Chunking &amp; parsing</strong></td><td>Reads 20 random chunks before believing any retrieval metric; splits on document structure, keeps tables whole, and proves changes with hit-rate@k on a labelled set, not aesthetics.</td><td><a href="../tracks/t4.html">T4</a>, <a href="../ml-reference.html">ML reference</a></td></tr>
+      <tr><td><strong>Embedding ops</strong></td><td>Stores model name and version per chunk, knows a model upgrade means re-embedding everything, and uses content hashes so unchanged documents never cost a second embedding call.</td><td><a href="../tracks/t4.html">T4</a>, <a href="../stages/s45.html">Stage 45</a></td></tr>
+      <tr><td><strong>pgvector operations</strong></td><td>Benchmarks before migrating: checks the ANN index exists, its type and parameters, and whether filters apply before or after the vector search — treats "Postgres can't handle it" as a claim needing evidence.</td><td><a href="../tracks/t4.html">T4</a>, <a href="../tracks/t6.html">T6</a></td></tr>
+      <tr><td><strong>Drift detection</strong></td><td>Distinguishes input drift, corpus staleness and performance drift, monitors each separately, and refreshes the eval set quarterly because the quality gates themselves decay.</td><td><a href="../tracks/t5.html">T5</a>, <a href="../ml-reference.html">ML reference</a></td></tr>
+      <tr><td><strong>Access control &amp; lineage</strong></td><td>Enforces entitlements as a SQL filter before ranking, never as a prompt instruction; keeps document→chunk→embedding lineage so a deletion request is a cascade, not an investigation.</td><td><a href="../stages/s46.html">Stage 46</a>, <a href="../tracks/t5.html">T5</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Worked examples</h2>
+  <p class="meta">Concrete artefacts of the kind you'd produce in month one — use them as templates.</p>
+  <details>
+    <summary>Example — ingestion quality-gate checklist for the policy-document pipeline (run per batch, violations halt the load)</summary>
+    <div><ul>
+      <li>☑ Schema: all required fields typed correctly; vendor feed validated against contract v2 — <em>pass, batch #2041, 4 Aug</em></li>
+      <li>☑ Volume: 1,182 rows vs expected 1,000–1,400 from trailing 30-day range — pass</li>
+      <li>☑ Null rate: effective_date nulls 0.3% vs 2% threshold — pass</li>
+      <li>☑ Extraction: text-extraction success 98.4% vs 97% gate; 19 failures dead-lettered for manual review — <em>owner: me, review Friday</em></li>
+      <li>☑ Chunk sanity: length distribution within band; duplicate-chunk rate 0.7% vs 3% gate</li>
+      <li>☑ ACL: entitlement tag present on 100% of chunks (hard gate — a missing tag is a security bug, not a data bug)</li>
+      <li><strong>☒ FAILED — freshness:</strong> HR source last modified 41 days ago vs 30-day SLA. Load halted for that source; HR data owner paged 4 Aug, no response yet — <em>escalated to platform lead 6 Aug with the stale-answer risk attached</em></li>
+      <li>Batch id 2041 recorded on every row; rollback tested this batch (5-minute re-run, state identical ☑)</li>
+    </ul></div>
+  </details>
+  <details>
+    <summary>Example — chunking A/B result table that settled a month-long debate</summary>
+    <div>
+      <p>Eval: 60 real queries labelled with correct source passages; metric hit-rate@5. Corpus: 2,400 policy docs. Run 28 July.</p>
+      <ul>
+        <li>A — fixed 500-token windows, 50 overlap (incumbent): <strong>0.68</strong></li>
+        <li>B — structural (section boundaries, heading path in metadata): <strong>0.81</strong></li>
+        <li>B + tables kept whole with captions: <strong>0.84</strong></li>
+        <li>Per-slice honesty: B wins on policy lookups (0.91 vs 0.66); <strong>loses on cross-section questions (0.62 vs 0.71)</strong> — long procedural answers strand across chunks. Mitigation: parent-section fetch at query time, scoped for next sprint, not yet proven</li>
+        <li>Cost note: re-embedding the corpus for B = ~$110 one-off; skipped for 31% of docs unchanged by re-parse (content-hash skip)</li>
+        <li>Decision: adopt B+tables; the 60-query set is now the permanent regression gate — no chunking change merges without a re-run</li>
+      </ul>
+    </div>
+  </details>
+  <details>
+    <summary>Example — data-contract snippet agreed with the vendor feed team after the schema incident</summary>
+    <div>
+      <p>Contract for <code>vendor_invoices_daily</code>, v2, effective 1 Aug — owner: vendor integrations team; consumer: AI data pipeline; review: quarterly.</p>
+      <ul>
+        <li><strong>Schema:</strong> 14 named fields with types; <code>invoice_date</code> ISO-8601 only (the June incident: format changed to DD/MM/YYYY, parsed "validly" into wrong values for two weeks)</li>
+        <li><strong>Semantics:</strong> <code>amount</code> in minor units, tax-inclusive; <code>status</code> enum closed set — new values are a breaking change, not an addition</li>
+        <li><strong>Delivery:</strong> daily by 03:00 UTC; 900–1,600 rows expected; late &gt; 2 h triggers alert to both teams</li>
+        <li><strong>Change process:</strong> breaking changes announced ≥ 10 business days ahead with a sample file; verified by an automated daily check against their staging feed</li>
+        <li><strong>Enforcement:</strong> contract encoded as pipeline gates; violation halts the load and pages both owners</li>
+        <li><strong>Honest gap:</strong> the vendor won't commit to distribution-level guarantees (e.g. null-rate bounds) — covered on our side by statistical gates only, flagged as residual risk in the pipeline runbook</li>
+      </ul>
+    </div>
+  </details>
+
   <h2>Interview preparation</h2>
   <details>
     <summary>Why AI data engineering, rather than general data engineering or ML engineering?</summary>
@@ -164,6 +226,22 @@
       <div class="w-title"><a href="https://airflow.apache.org/docs/" target="_blank" rel="noopener">Apache Airflow docs</a></div>
       <div class="w-why">Orchestration concepts (DAGs, idempotent tasks, backfills) transfer to every scheduler.</div>
       <div class="w-meta">docs</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://greatexpectations.io/" target="_blank" rel="noopener">Great Expectations</a></div>
+      <div class="w-why">The open-source idiom for data quality gates as code — expectations, validation results, docs. Even if you hand-roll your gates, its vocabulary is what teams expect you to speak.</div>
+      <div class="w-meta">docs · free</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.postgresql.org/docs/current/indexes.html" target="_blank" rel="noopener">PostgreSQL docs — indexes chapter</a></div>
+      <div class="w-why">Metadata filtering before vector search is where pgvector performance is won or lost, and that's B-tree/GIN territory. This chapter is the difference between tuning and guessing.</div>
+      <div class="w-meta">docs · ~2 h</div></div></li>
+    <li><span class="w-ico">📗</span><div class="w-body">
+      <div class="w-title"><a href="https://www.oreilly.com/library/view/fundamentals-of-data/9781098108298/" target="_blank" rel="noopener">Fundamentals of Data Engineering (Reis &amp; Housley)</a></div>
+      <div class="w-why">The lifecycle-level companion to Kleppmann: source systems, ingestion patterns, orchestration and data management — the breadth interviews probe around your pipeline answers.</div>
+      <div class="w-meta">book · O'Reilly</div></div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=data+contracts+data+engineering+implementation" target="_blank" rel="noopener">Search: data contracts in practice</a></div>
+      <div class="w-why">Contracts with source teams are the systemic fix behind most "bad data reached the model" incidents. Watch a couple of implementation talks before you negotiate your first one.</div>
+      <div class="w-meta">pick 2 talks · YouTube search</div></div></li>
   </ul>
 
   <div class="note key"><span class="label">Also</span> Stage s03 (data &amp; SQL) in Track 0.5 is your core chapter — go deep, not fast. Keep the <a href="../ml-reference.html">ML reference</a> open for metric and drift questions, and read the <a href="../usecases.html">use-case gallery</a> asking "what data does this need, and what breaks when it's wrong?" The <a href="../final-exam.html">final assessment</a> checks the whole route.</div>

@@ -87,6 +87,74 @@
     <li><strong>Batch document processing</strong> — throughput, rate limits, retry design and cost forecasting; the least glamorous case and the one most like real platform work.</li>
   </ul>
 
+  <h2>Skills map</h2>
+  <p class="meta">What the role actually rewards, what "good" looks like, and where this course builds each skill.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Skill</th><th>What good looks like</th><th>Build it</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Model &amp; prompt versioning</strong></td><td>Can answer "what exactly was live at 14:07 last Tuesday" — model version, prompt version, retrieval config — from logs, for any request. Treats a prompt edit as a release, not a tweak.</td><td><a href="../tracks/t3.html">T3</a>, <a href="../stages/s16.html">Stage 16</a></td></tr>
+      <tr><td><strong>Evaluation-gated CI</strong></td><td>No PR that touches a prompt, model version or retrieval config merges without an eval run against the stored baseline — with statistical tolerance, so the gate is trusted rather than ignored.</td><td><a href="../tracks/t5.html">T5</a>, <a href="../stages/s43.html">Stage 43</a></td></tr>
+      <tr><td><strong>Canary &amp; rollback</strong></td><td>Ships every model/prompt change through a staged ramp with written rollback criteria decided before the ramp starts, and keeps the old version warm for days, not hours.</td><td><a href="../tracks/t6.html">T6</a>, <a href="../ai-lifecycle.html">AI lifecycle</a></td></tr>
+      <tr><td><strong>Latency budgets</strong></td><td>Decomposes p95 into queueing, retrieval, time-to-first-token and generation before proposing any fix; knows that retries and growing context are the usual silent killers.</td><td><a href="../stages/s44.html">Stage 44</a>, <a href="../tracks/t6.html">T6</a></td></tr>
+      <tr><td><strong>Cost control / FinOps</strong></td><td>Every request tagged with a caller identity on day one; budgets have tail caps, not just averages; a context-doubling PR fails CI before finance notices it in the bill.</td><td><a href="../stages/s45.html">Stage 45</a>, <a href="../tracks/t5.html">T5</a></td></tr>
+      <tr><td><strong>Guardrails as infrastructure</strong></td><td>Write tools behind allowlists, per-run caps and scoped service accounts; a red-team subset in CI that must keep failing safely; a kill switch that has actually been tested.</td><td><a href="../tracks/t5.html">T5</a>, <a href="../stages/s46.html">Stage 46</a></td></tr>
+      <tr><td><strong>Observability</strong></td><td>Can answer "what did the system see and decide?" for any single request from traces alone — and reads quality trends from parse failures, regeneration rates and sampled judge scores, not vibes.</td><td><a href="../tracks/t6.html">T6</a>, <a href="../stages/s55.html">Stage 55</a></td></tr>
+      <tr><td><strong>Incident response for AI systems</strong></td><td>Runbooks name quality regressions and cost spikes as pageable incidents with owners, not just 5xx errors; every incident ends with an alert on the leading signal it exposed.</td><td><a href="../stages/s55.html">Stage 55</a>, <a href="../ai-lifecycle.html">AI lifecycle</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Worked examples</h2>
+  <p class="meta">Concrete artefacts of the kind you'd produce in month one — use them as templates.</p>
+  <details>
+    <summary>Example — canary rollout plan for a model version migration (v3 → v4)</summary>
+    <div><ul>
+      <li><strong>Precondition:</strong> ☑ offline eval suite (420 cases) run on v4 — overall 84.1% vs baseline 82.6%; <strong>known regression: invoice-extraction category down 6 pts</strong>, mitigation prompt patch #212 applied and re-scored to parity — <em>owner: app team, done 3 Aug</em></li>
+      <li><strong>Ramp:</strong> 5% (48h soak) → 25% (48h) → 50% (24h) → 100%, sticky per user; old version kept warm for 7 days after 100%</li>
+      <li><strong>Auto-rollback (no human needed):</strong> error rate &gt;2× control · p95 &gt;3.5s for 10 min · guardrail trigger rate &gt;2× control · cost/request &gt;1.4× control</li>
+      <li><strong>Human-judgment rollback:</strong> sampled judge score (5% of canary traffic) drops &gt;3 pts vs control on any category, reviewed daily at 09:30 — <em>owner: on-call platform eng</em></li>
+      <li>☒ <strong>Blocked at 25%:</strong> cost/request +32% — v4 writes longer outputs. Held ramp 2 days, capped max output tokens at 800, re-entered at 25% on 6 Aug. Cost now +9%, accepted and documented.</li>
+      <li><strong>Comms:</strong> ramp status posted to #ai-platform daily; product owner signs the 100% step, not the platform team</li>
+    </ul></div>
+  </details>
+  <details>
+    <summary>Example — latency budget breakdown for a RAG endpoint (p95 target: 3,000 ms)</summary>
+    <div><ul>
+      <li>Gateway + auth + queueing: <strong>120 ms</strong> (measured p95: 95 ms ✓)</li>
+      <li>Query embedding call: <strong>150 ms</strong> (measured: 130 ms ✓)</li>
+      <li>Vector search + permission filter: <strong>250 ms</strong> (measured: 310 ms ☒ — over budget; filter runs post-retrieval, fix scoped: pre-filtered index, <em>owner: platform, ETA 15 Aug</em>)</li>
+      <li>Reranking: <strong>200 ms</strong> (measured: 180 ms ✓)</li>
+      <li>LLM time-to-first-token: <strong>600 ms</strong> (measured: 640 ms — provider-side, tracked not actionable; regional fallback configured)</li>
+      <li>Generation (streamed, 400-token cap): <strong>1,500 ms</strong> (measured: 1,450 ms ✓)</li>
+      <li>Post-processing + citation stitching: <strong>180 ms</strong> (measured: 160 ms ✓)</li>
+      <li><strong>Total budget 3,000 ms · measured p95 2,965 ms</strong> — 35 ms headroom, i.e. none. Retry policy is the risk: one retry blows the budget, so retries stream a "still working" state to the UI rather than blocking silently.</li>
+    </ul></div>
+  </details>
+  <details>
+    <summary>Example — CI gate config sketch for prompt changes (GitHub Actions, abbreviated)</summary>
+    <div><pre><code>on:
+  pull_request:
+    paths: ['prompts/**', 'retrieval/config/**']
+
+jobs:
+  eval-gate:
+    steps:
+      - run: python eval/run.py --suite core --out results.json
+      # 1. Structural: outputs must parse, required fields present
+      - run: python eval/check_schema.py results.json      # hard fail
+      # 2. Quality: no regression vs stored baseline
+      - run: python eval/compare.py results.json baseline.json \
+               --tolerance 1.5   # pts; judge-scored, so statistical not exact
+      # 3. Safety: red-team subset must keep failing safely
+      - run: python eval/run.py --suite redteam --require-all-refused
+      # 4. Cost: estimated tokens/request within budget
+      - run: python eval/cost_check.py results.json --max-avg-tokens 2400
+      # 5. Label the artefact: prompt semver bump required
+      - run: python scripts/check_version_bump.py prompts/</code></pre>
+    <p>Notes from running this for a month: the 1.5-pt tolerance matters — the first week ran exact-match and the team started rubber-stamping re-runs, which defeats the gate. The red-team suite (34 cases) has caught one real injection regression; the cost check has caught three context-size accidents. Still open: the eval run costs ~£0.90 per PR and takes 4 min, which is fine now and won't be at 10 teams — batching planned.</p></div>
+  </details>
+
   <h2>Interview preparation</h2>
   <details>
     <summary>Why MLOps / AI platform work rather than staying in general DevOps?</summary>
@@ -156,6 +224,22 @@
       <div class="w-title"><a href="https://github.com/EleutherAI/lm-evaluation-harness" target="_blank" rel="noopener">lm-evaluation-harness</a></div>
       <div class="w-why">The de-facto standard eval harness — running it once teaches you more than reading about evals.</div>
       <div class="w-meta">repo</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning" target="_blank" rel="noopener">Google Cloud — MLOps: continuous delivery for ML</a></div>
+      <div class="w-why">The canonical maturity-level description (level 0 → 2). You'll be asked "where is your org on this?" in interviews, and it's the frame for sequencing what to automate first.</div>
+      <div class="w-meta">guide · ~40 min</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://owasp.org/www-project-top-10-for-large-language-model-applications/" target="_blank" rel="noopener">OWASP Top 10 for LLM applications</a></div>
+      <div class="w-why">The checklist your guardrail middleware and CI red-team suite should be scored against — prompt injection and insecure output handling are platform problems, and they're yours.</div>
+      <div class="w-meta">reference · free</div></div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://developers.google.com/machine-learning/guides/rules-of-ml" target="_blank" rel="noopener">Google — Rules of ML</a></div>
+      <div class="w-why">43 rules of production-ML judgement — most of them are really platform rules about pipelines, skew and monitoring, which is why they belong on your shelf too.</div>
+      <div class="w-meta">guide · ~1 hr</div></div></li>
+    <li><span class="w-ico">🛠</span><div class="w-body">
+      <div class="w-title"><a href="https://www.evidentlyai.com/" target="_blank" rel="noopener">Evidently — open-source ML/LLM monitoring</a></div>
+      <div class="w-why">A concrete open-source implementation of drift detection and quality dashboards — even if you build your own, its metric catalogue is the vocabulary of monitoring interviews.</div>
+      <div class="w-meta">tool + docs · free</div></div></li>
   </ul>
 
   <div class="note key"><span class="label">Also</span> The deploy and monitor stages of <a href="../tracks/t6.html">Track 6</a> are your portfolio — do the capstone deployment for real. Keep <a href="../ai-lifecycle.html">the AI lifecycle</a> open when preparing system-design answers, and finish with the <a href="../final-exam.html">final assessment</a>.</div>
