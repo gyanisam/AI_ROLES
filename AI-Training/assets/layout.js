@@ -22,21 +22,35 @@
   }
 
   /* ---------- header ---------- */
+  /* Grouped nav: top-level links plus two dropdown menus. */
   const nav = [
     ["index.html", "Home"],
     ["progress.html", "Progress"],
-    ["usecases.html", "Use cases"],
-    ["model-atlas.html", "Model atlas"],
-    ["ml-reference.html", "ML reference"],
-    ["ai-lifecycle.html", "AI lifecycle"],
-    ["ai-pm-playbook.html", "AI PM playbook"],
-    ["glossary.html", "Glossary"],
     ["resources.html", "Resources"],
-    ["spec-driven.html", "Spec-driven"],
-    ["switching-in.html", "Switching in"],
-    ["final-exam.html", "Final exam"]
+    { label: "Reference", items: [
+      ["model-atlas.html", "Model atlas"],
+      ["ml-reference.html", "ML reference"],
+      ["ai-lifecycle.html", "AI lifecycle"],
+      ["glossary.html", "Glossary"],
+      ["spec-driven.html", "Spec-driven"]
+    ]},
+    { label: "Career", items: [
+      ["usecases.html", "Use cases"],
+      ["ai-pm-playbook.html", "AI PM playbook"],
+      ["switching-in.html", "Switching in"],
+      ["final-exam.html", "Final exam"]
+    ]}
   ];
   const here = location.pathname.split("/").pop();
+  const navLink = ([h, t]) => `<a href="${r(h)}" class="${here === h ? "current" : ""}">${t}</a>`;
+  const navHTML = nav.map(item => {
+    if (Array.isArray(item)) return navLink(item);
+    const open = item.items.some(([h]) => h === here);
+    return `<div class="nav-group ${open ? "current-group" : ""}">
+      <button type="button" class="nav-group-btn ${open ? "current" : ""}" aria-haspopup="true" aria-expanded="false">${item.label} <span class="chev">▾</span></button>
+      <div class="nav-menu">${item.items.map(navLink).join("")}</div>
+    </div>`;
+  }).join("");
 
   const header = document.createElement("header");
   header.className = "site-header";
@@ -49,7 +63,7 @@
       })()}
       <div class="header-spacer"></div>
       <nav class="header-links">
-        ${nav.map(([h, t]) => `<a href="${r(h)}" class="${here === h ? "current" : ""}">${t}</a>`).join("")}
+        ${navHTML}
       </nav>
       <button class="icon-btn" id="menuBtn" title="Menu" aria-label="Menu">☰</button>
       <button class="icon-btn" id="themeBtn" title="Light / dark" aria-label="Toggle theme">◐</button>
@@ -59,6 +73,19 @@
   header.querySelector("#themeBtn").addEventListener("click", toggleTheme);
   header.querySelector("#menuBtn").addEventListener("click", () =>
     header.querySelector(".header-links").classList.toggle("open"));
+  /* dropdowns: click toggles (touch), outside click closes; hover handled in CSS */
+  header.querySelectorAll(".nav-group-btn").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const g = btn.parentElement;
+      const was = g.classList.contains("open");
+      header.querySelectorAll(".nav-group.open").forEach(x => x.classList.remove("open"));
+      g.classList.toggle("open", !was);
+      btn.setAttribute("aria-expanded", String(!was));
+    });
+  });
+  document.addEventListener("click", () =>
+    header.querySelectorAll(".nav-group.open").forEach(x => x.classList.remove("open")));
 
   function paintHeaderBar() {
     const o = Progress.overall();
