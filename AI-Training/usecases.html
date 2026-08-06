@@ -12,7 +12,7 @@
   <div class="kicker">Reference</div>
   <h1>Use-case gallery</h1>
   <p class="lede">
-    Twelve worked solution designs. Each is a compressed <a href="stages/s08.html">solution brief</a>:
+    Sixteen worked solution designs. Each is a compressed <a href="stages/s08.html">solution brief</a>:
     the problem, why AI, the architecture, the model choice, how you'd evaluate it, what it costs, and how it fails.
     Read them as worked examples of judgement — the reasoning matters far more than the specific numbers.
   </p>
@@ -20,7 +20,7 @@
   <div class="note">
     <span class="label">How to use this page</span>
     Don't read it end to end. Pick one, cover the answer, write your own version first, then compare.
-    Three done that way are worth more than twelve skimmed.
+    Three done that way are worth more than sixteen skimmed.
     Costs are illustrative order-of-magnitude figures at mid-2026 prices — the <em>shape</em> of the reasoning is what transfers.
   </div>
 
@@ -296,6 +296,113 @@
        Transcription errors on names and technical terms — a domain vocabulary list helps a lot. And the chilling
        effect: people speak differently when recorded, a real cost that never appears in the business case.</p>
     <p><strong>Autonomy ceiling.</strong> Level 2 — draft actions created, owner confirms.</p>
+  </details>
+
+  <h2>💾 Storage &amp; data protection</h2>
+
+  <p>
+    These four are grounded in enterprise backup and storage estates — Veritas NetBackup, Dell PowerProtect
+    Data Manager (PPDM), Commvault, Veeam, Rubrik. It's an unusually good domain for AI work: every job, every
+    byte and every failure is already logged, so the telemetry is rich — and because this is the system of last
+    resort for the whole company, the trust requirements are unusually strict. Both facts shape every design below.
+  </p>
+
+  <details>
+    <summary>13 · Backup job failure prediction &amp; proactive remediation</summary>
+    <p><strong>Problem.</strong> A large estate runs tens of thousands of NetBackup/PPDM jobs a night. A few percent
+       fail — expired credentials, saturated storage pools, clients that dropped off the network — and each failure
+       discovered at 8am is a missed backup window, a rerun that collides with production hours, and a client now
+       outside its RPO.</p>
+    <p><strong>Why AI — and why not GenAI.</strong> Job history is structured, labelled (jobs succeed or fail, every
+       night) and plentiful. This is classic supervised ML — gradient boosting on features like recent failure streaks
+       per client, agent/client version pairs, storage pool utilisation trend, network window contention, job size
+       growth. No language model anywhere near the hot path.</p>
+    <p><strong>Architecture.</strong> Nightly feature build from the job database → gradient-boosted classifier scores
+       tonight's schedule before it runs → ranked risk list → route by predicted cause: auto-remediable (rerun on a
+       different media server, pre-expand a pool) vs ticket vs page a human.</p>
+    <p><strong>The hard part.</strong> Class imbalance and the autonomy question. At 97% success, a model that says
+       "will succeed" is 97% accurate and worthless — you care about ranking the failures. And "proactive remediation"
+       hides the real design decision: which fixes is the system allowed to apply on its own at 2am? Auto-rerunning a
+       job is cheap and reversible; touching a storage lifecycle policy is neither.</p>
+    <p><strong>Evaluation.</strong> Precision at a fixed alert budget — the ops team can act on maybe 50 predictions a
+       night, so measure precision@50, not AUC. The business metric: SLA breaches avoided versus the existing baseline
+       policy of "rerun everything that failed, in the morning". If you can't beat that dumb policy, say so.</p>
+    <p><strong>Autonomy ceiling.</strong> Level 3 for reruns and other cheap, reversible actions with a full audit
+       trail. Level 1 for anything that changes policy, retention or storage configuration.</p>
+  </details>
+
+  <details>
+    <summary>14 · Ransomware / anomaly detection in backup telemetry</summary>
+    <p><strong>Problem.</strong> Ransomware encrypting a file server shows up in the backup stream before anyone
+       notices it in production: incremental backup sizes spike (everything changed), dedupe ratios collapse
+       (encrypted data doesn't deduplicate), and file entropy jumps. The backup estate sees the whole company's data
+       change rate every night — it's a natural early-warning sensor.</p>
+    <p><strong>Build vs buy — be honest first.</strong> NetBackup, PPDM, Rubrik and the rest all ship native anomaly
+       detection now. The build case is narrow: cross-vendor estates where no single product sees everything, or
+       correlating backup anomalies with signals the vendor can't see (EDR alerts, auth logs). If neither applies,
+       recommending "configure the feature you already pay for" is the right answer, and saying so is the skill.</p>
+    <p><strong>Architecture.</strong> Per-client baseline of change rate, incremental size, dedupe ratio and entropy →
+       statistical anomaly score per backup run → correlate across clients (one weird server is a log rotation;
+       thirty in one subnet is an incident) → alert with context into the security queue.</p>
+    <p><strong>The thing nobody plans for.</strong> The false-positive cost is a 2am page to a security on-call for a
+       log rotation, a database reindex, or a mass software rollout — all of which look exactly like "everything
+       changed at once". A few of those and the alert channel gets muted, and then the real event is missed too.
+       Cross-client correlation and known-change suppression matter more than detector sophistication.</p>
+    <p><strong>Evaluation.</strong> Red-team replay: take known ransomware incidents (your own, or simulated
+       encryption runs in a lab) and replay the telemetry through the detector — detection rate and time-to-detect,
+       plus alerts-per-week on clean months as the false-positive measure.</p>
+    <p><strong>Autonomy ceiling.</strong> Level 1 for containment, permanently. Never auto-quarantine a client,
+       suspend backups or fail over to the immutable/air-gapped copy without a human — an automated wrong call here
+       can itself break the RPO it exists to protect. Alerting and evidence-gathering can be fully automatic.</p>
+  </details>
+
+  <details>
+    <summary>15 · Backup estate assistant (RAG over vendor docs, KBs and runbooks)</summary>
+    <p><strong>Problem.</strong> "Why did policy X miss its window last night?" Today that answer lives across vendor
+       documentation, a KB article from 2021, an internal runbook, and the job logs — and in the head of the one
+       senior admin who's on leave. Median time to answer: an hour of searching or a week of waiting.</p>
+    <p><strong>Architecture.</strong> Hybrid retrieval over three corpora — vendor docs and KBs, internal runbooks,
+       and recent job logs for the estate — with source type and product version as metadata → answer with citations
+       and, where the question is about a specific failure, the relevant log lines quoted → honest "I don't know"
+       below threshold.</p>
+    <p><strong>The hard part is version pinning.</strong> The correct answer for NetBackup 8.x and 10.x can differ
+       — commands, defaults, whole subsystems. Retrieval that surfaces an 8.x KB article for a 10.x estate produces
+       an answer that is wrong <em>and</em> plausible, which is the worst kind. The estate's actual versions must be
+       a hard retrieval filter, not a hint in the prompt. Same for permissions: junior operators shouldn't get
+       runbook steps they're not authorised to execute.</p>
+    <p><strong>Evaluation.</strong> Answer acceptance rate by senior admins reviewing a sample of real questions, plus
+       faithfulness — every claim traceable to the cited KB or runbook. A dedicated wrong-version test set: questions
+       whose answer differs across versions, scored on whether the version-correct answer came back.</p>
+    <p><strong>Risks.</strong> Stale runbooks retrieved faithfully (see use case 7 — same disease, worse consequences,
+       because here the wrong procedure gets typed into a production media server). Keep it advisory: it explains and
+       cites; a human runs the commands.</p>
+    <p><strong>Autonomy ceiling.</strong> Level 1. It drafts the diagnosis and the fix; an operator executes.</p>
+  </details>
+
+  <details>
+    <summary>16 · Capacity &amp; cost forecasting for backup storage</summary>
+    <p><strong>Problem.</strong> Dedupe pools fill up, and the failure mode is ugly: when a pool hits capacity,
+       backups start failing estate-wide, and the procurement lead time for new shelves is measured in months.
+       Meanwhile cloud-tier egress and API costs surprise finance every quarter. The question is simple: when does
+       each pool fill, and what will the cloud tier cost next year?</p>
+    <p><strong>Why an LLM is the wrong tool.</strong> This is numeric time-series forecasting with strong, known
+       seasonality — weekly fulls versus daily incrementals, month-end and year-end processing spikes, and step
+       changes when a new workload is onboarded. The right first model is a seasonal baseline (seasonal naive, or
+       something like Holt-Winters/Prophet) per pool. An LLM adds cost and noise and nothing else. Passing on GenAI
+       here, out loud, is the point of the exercise.</p>
+    <p><strong>Architecture.</strong> Daily capacity and job-volume history per pool and per storage lifecycle tier →
+       seasonal forecast with prediction intervals → overlay known step events (planned onboardings, retention policy
+       changes — dedupe ratio shifts when the data mix shifts) → forecast dashboard plus a "pool full by" date with
+       confidence bands → cloud-tier cost projection from the same volume forecast and the provider's price sheet.</p>
+    <p><strong>Evaluation.</strong> MAPE against the naive baseline ("next month = last month") on held-out history.
+       If your model doesn't beat naive, ship naive. The real test is the decision it feeds: did procurement order
+       shelves early enough, and was buy-shelves vs expand-cloud-tier decided on the forecast's numbers?</p>
+    <p><strong>The thing nobody plans for.</strong> Retention policy changes break every historical pattern at once —
+       a legal hold or a new compliance retention rule can double a pool's trajectory overnight, and no model trained
+       on history sees it coming. The fix is process, not modelling: policy changes flow into the forecast as declared
+       events before they take effect.</p>
+    <p><strong>Autonomy ceiling.</strong> Level 2 — forecasts and recommendations published automatically; every
+       purchasing and tiering decision is human.</p>
   </details>
 
   <h2>The exercise that makes this page worth reading</h2>

@@ -44,7 +44,7 @@ const CURRICULUM = {
       outcome: "Turn a vague business ask into a scoped, scored, metric-defined solution brief.",
       stages: [
         { id: "s08", title: "Business problem → AI solution", mins: 120 },
-        { id: "s09", title: "Use-case gallery: 12 worked solution designs", mins: 180 }
+        { id: "s09", title: "Use-case gallery: 16 worked solution designs", mins: 180 }
       ]
     },
     {
