@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt engineering for development</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s18">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t3.html">⭐ Track 3 · Prompt Engineering</a></div>
+  <h1>Prompt engineering for development</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Using AI to write code is a skill with its own techniques and its own failure modes — and the engineers who
+    get the most from it are the ones who are most disciplined about reviewing what comes back.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Two reasons. First, practical: you're expected to prototype fast, and AI-assisted development is a large part of
+    how that happens now. Second, and more interesting for interviews — being articulate about
+    <em>where these tools fail</em> is a strong signal. Anyone can say "I use Copilot". Being able to say
+    "I don't let it touch concurrency or auth without reading every line, because it produces confident,
+    plausible, subtly wrong code in exactly those areas" marks you as someone who has actually shipped with it.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://code.claude.com/docs/en/overview" target="_blank" rel="noopener">Claude Code documentation</a></div>
+      <div class="w-why">If you're using an agentic coding tool, read the docs properly once. Most people use 20% of these tools because they never did.</div>
+      <div class="w-meta">~30 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=AI%20assisted%20coding%20workflow%20best%20practices" target="_blank" rel="noopener">Search: <em>"AI assisted coding workflow best practices"</em> or <em>"spec driven development with AI"</em></a></div>
+      <div class="w-why">This area moves fast and the good material is mostly recent talks and posts rather than books. Prefer anything from the last six months.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The mental model: context is the whole game</h2>
+  <p>
+    An AI coding tool is a very fast engineer who has never seen your codebase, has no idea what you're trying to
+    achieve, and will confidently guess rather than ask. Almost every bad output traces back to missing context.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 720 270" role="img" aria-label="Comparison of a thin prompt with almost no context against a rich prompt supplying constraints, examples and verification">
+      <style>.dgm .h{font-size:11.5px;font-weight:660} .dgm .s{font-size:10px} .dgm .r{font-size:10px}</style>
+
+      <rect class="box" x="14" y="30" width="330" height="220" rx="10" stroke="var(--bad)"/>
+      <text x="28" y="54" class="h">❌ Thin prompt</text>
+      <text x="28" y="78" class="s mut">"write a function to process the notes"</text>
+      <text x="28" y="108" class="h">What the model must guess:</text>
+      <text x="28" y="128" class="r mut">• what "process" means</text>
+      <text x="28" y="146" class="r mut">• input and output shape</text>
+      <text x="28" y="164" class="r mut">• your existing conventions</text>
+      <text x="28" y="182" class="r mut">• error handling expectations</text>
+      <text x="28" y="200" class="r mut">• sync or async</text>
+      <text x="28" y="218" class="r mut">• what libraries you already use</text>
+      <text x="28" y="240" class="s mut">Result: plausible code you must rewrite.</text>
+
+      <rect class="box-a" x="360" y="30" width="346" height="220" rx="10"/>
+      <text x="374" y="54" class="h">✅ Rich prompt</text>
+      <text x="374" y="76" class="r mut">Goal — one sentence of intent</text>
+      <text x="374" y="94" class="r mut">Signature — exact input/output types</text>
+      <text x="374" y="112" class="r mut">Context — the file it goes in, nearby code</text>
+      <text x="374" y="130" class="r mut">Constraints — libraries allowed, async or not</text>
+      <text x="374" y="148" class="r mut">Edge cases — what must be handled</text>
+      <text x="374" y="166" class="r mut">Example — one input and expected output</text>
+      <text x="374" y="184" class="r mut">Verification — "make these tests pass"</text>
+      <text x="374" y="212" class="s mut">Result: code you review, not rewrite.</text>
+      <text x="374" y="234" class="s mut">Takes 90 extra seconds. Saves 20 minutes.</text>
+    </svg>
+    <figcaption>The single highest-leverage habit: spend ninety seconds writing the spec before asking for the code.</figcaption>
+  </figure>
+
+  <h2>Technique 1 · Spec-first prompting</h2>
+  <p>Write what you want as a specification, not a request. Best done as a docstring and a test.</p>
+
+  <div class="codeblock"><div class="cb-head"><span>the prompt</span></div><pre><code>Implement this function. Do not change the signature.
+
+File: src/careassist/retrieval/chunker.py
+Style: matches the rest of this repo — type hints everywhere, no comments
+except where the WHY is non-obvious, raises rather than returns None on
+invalid input.
+
+def chunk_by_encounter(
+    note: str,
+    max_tokens: int = 800,
+    overlap_tokens: int = 80,
+) -> list[Chunk]:
+    """Split a clinical note into chunks aligned to encounter boundaries.
+
+    An encounter starts at a line matching ENCOUNTER_RE. If a single
+    encounter exceeds max_tokens, split it on paragraph boundaries with
+    the given overlap. Never split mid-sentence.
+
+    Each Chunk carries the encounter date parsed from the header, so
+    retrieval can filter by date.
+
+    Raises ValueError if note is empty or contains no encounter header.
+    """
+
+Existing code you must use:
+- Chunk is a Pydantic model in models.py: {text, encounter_date, start_char, end_char}
+- count_tokens(text) -> int is in utils.py
+- ENCOUNTER_RE is already defined at module level
+
+Make these pass:
+- chunk_by_encounter("") raises ValueError
+- a 3-encounter note returns 3 chunks with correct dates
+- a 2000-token single encounter returns multiple chunks with 80-token overlap
+- no chunk ends mid-sentence</code></pre></div>
+
+  <div class="note key">
+    <span class="label">Why this works so much better</span>
+    You've supplied the signature (no guessing at the interface), the conventions (no style mismatch), the
+    dependencies (it won't reinvent <code>count_tokens</code>), the edge cases (they get handled rather than
+    discovered in production), and a verification criterion (you can tell instantly whether it worked).
+    That last one matters most — <strong>the tests turn "looks right" into "is right"</strong>.
+  </div>
+
+  <h2>Technique 2 · Decompose before you delegate</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Ask</th><th>What you get</th></tr></thead>
+    <tbody>
+      <tr><td>"Build a RAG system"</td><td>A generic tutorial implementation that fits nothing about your project, and takes longer to adapt than to write.</td></tr>
+      <tr><td>"Write the chunker with this signature and these four tests"</td><td>Something you review in two minutes and merge.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>
+    The rule of thumb: <strong>if you can't describe the output precisely enough to write a test for it, the task is
+    too big to delegate.</strong> Break it down first. Doing the decomposition is the part where your judgement
+    adds value, and it's the part the tool is worst at.
+  </p>
+
+  <h2>Technique 3 · The workflow that actually works</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 240" role="img" aria-label="A six-step AI-assisted development loop from explore to review, with a loop back on failure">
+      <defs><marker id="a18" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .n{font-size:12px;font-weight:750} .dgm .h{font-size:10.6px;font-weight:640} .dgm .s{font-size:9.4px}</style>
+
+      <rect class="box-a" x="14" y="46" width="106" height="60" rx="8"/>
+      <text x="26" y="66" class="n">1</text><text x="44" y="66" class="h">Explore</text>
+      <text x="26" y="84" class="s mut">"read these files,</text><text x="26" y="96" class="s mut">explain the flow"</text>
+      <path class="ln" d="M122 76 H138" marker-end="url(#a18)"/>
+
+      <rect class="box-a" x="140" y="46" width="106" height="60" rx="8"/>
+      <text x="152" y="66" class="n">2</text><text x="170" y="66" class="h">Plan</text>
+      <text x="152" y="84" class="s mut">agree the approach</text><text x="152" y="96" class="s mut">BEFORE any code</text>
+      <path class="ln" d="M248 76 H264" marker-end="url(#a18)"/>
+
+      <rect class="box-a" x="266" y="46" width="106" height="60" rx="8"/>
+      <text x="278" y="66" class="n">3</text><text x="296" y="66" class="h">Test first</text>
+      <text x="278" y="84" class="s mut">write failing tests</text><text x="278" y="96" class="s mut">that define done</text>
+      <path class="ln" d="M374 76 H390" marker-end="url(#a18)"/>
+
+      <rect class="box" x="392" y="46" width="106" height="60" rx="8"/>
+      <text x="404" y="66" class="n">4</text><text x="422" y="66" class="h">Implement</text>
+      <text x="404" y="84" class="s mut">small scope,</text><text x="404" y="96" class="s mut">one concern</text>
+      <path class="ln" d="M500 76 H516" marker-end="url(#a18)"/>
+
+      <rect class="box" x="518" y="46" width="106" height="60" rx="8"/>
+      <text x="530" y="66" class="n">5</text><text x="548" y="66" class="h">Verify</text>
+      <text x="530" y="84" class="s mut">run the tests,</text><text x="530" y="96" class="s mut">not just read them</text>
+      <path class="ln" d="M626 76 H642" marker-end="url(#a18)"/>
+
+      <rect class="box-a" x="644" y="46" width="80" height="60" rx="8"/>
+      <text x="656" y="66" class="n">6</text><text x="674" y="66" class="h">Review</text>
+      <text x="656" y="84" class="s mut">line by line.</text><text x="656" y="96" class="s mut">Non-negotiable.</text>
+
+      <path class="ln" d="M571 108 V132 H445 V108" marker-end="url(#a18)" stroke-dasharray="4 3"/>
+      <text x="452" y="128" class="s mut">tests fail → paste the error, iterate</text>
+
+      <text x="14" y="172" class="h">Step 2 is the one people skip, and it's the one that saves the most time.</text>
+      <text x="14" y="192" class="s mut">Agreeing the approach in prose costs 30 seconds and prevents 200 lines going in the wrong direction.</text>
+      <text x="14" y="212" class="s mut">Step 6 is the one people fake. Code you didn't read is code you can't maintain or defend in review.</text>
+    </svg>
+    <figcaption>Explore → plan → test → implement → verify → review. The discipline is in steps 2 and 6.</figcaption>
+  </figure>
+
+  <h2>Technique 4 · Task-specific prompts that pay off</h2>
+
+  <h3>Debugging</h3>
+  <pre data-lang="text"><code>This test fails. Do NOT rewrite the function yet.
+
+First: explain what the code actually does, line by line, for this input.
+Then: state where your explanation diverges from the expected behaviour.
+Only then propose the smallest fix.
+
+TEST: {test_code}
+ERROR: {full_traceback}
+CODE: {function}</code></pre>
+  <div class="note tip">
+    <span class="label">Why "don't fix it yet" is the key line</span>
+    Left alone, these tools jump straight to a plausible patch — often changing the test, or adding a
+    <code>try/except</code> that hides the bug. Forcing an explanation first surfaces the actual cause, and about
+    a third of the time the explanation is enough for you to see the fix yourself.
+  </div>
+
+  <h3>Test generation</h3>
+  <pre data-lang="text"><code>Write tests for this function.
+
+Cover, as separate test cases:
+- the happy path
+- each documented error condition
+- boundary values (empty, single item, maximum)
+- one realistic malformed input from production
+
+Do NOT test private helpers. Do NOT mock the thing under test.
+Use pytest, no classes, one assertion focus per test.
+
+If a case cannot be tested without changing the function's design,
+say so instead of writing a contorted test.</code></pre>
+  <p>That last line is valuable: an untestable function is a design problem, and you want to hear about it rather
+     than receive an elaborate mock that hides it.</p>
+
+  <h3>Refactoring</h3>
+  <pre data-lang="text"><code>Refactor for readability. Constraints:
+
+- Behaviour must be identical. The existing tests must pass unchanged.
+- Do not add dependencies.
+- Do not change the public signature.
+- Make ONE kind of change at a time and list what you changed and why.
+
+If you believe a behaviour change would be an improvement, describe it
+separately — do not make it.</code></pre>
+
+  <h3>Code review</h3>
+  <pre data-lang="text"><code>Review this diff as a senior engineer. Be specific and concise.
+
+Focus on, in order:
+1. Correctness — logic errors, off-by-one, unhandled None
+2. Failure modes — what happens on timeout, empty input, concurrent calls
+3. Security — injection, authorisation, secrets, PHI in logs
+4. AI-specific — unbounded loops or token spend, unvalidated model output,
+   untrusted text reaching a prompt, hardcoded prompts
+5. Only then: style
+
+For each finding: file, line, why it matters, and the fix.
+If the diff is fine, say so. Do not invent findings.</code></pre>
+  <div class="note tip">
+    <span class="label">"Do not invent findings"</span>
+    Without it you get a list of nitpicks regardless of quality, because producing findings is the plausible
+    continuation of a review request. Same principle as the escape hatch from <a href="s13.html">Stage 13</a>.
+  </div>
+
+  <h2>Where these tools reliably fail</h2>
+  <p>This table is the interview-relevant part of the page. These aren't occasional slips — they're systematic.</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Area</th><th>What goes wrong</th><th>Why</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Concurrency</strong></td><td>Code that looks correct and has a race condition</td><td>Races don't appear in the training signal — broken concurrent code usually looks fine</td><td>Read every line. Reason about it yourself. Don't delegate locking.</td></tr>
+      <tr><td><strong>Auth &amp; permissions</strong></td><td>Plausible checks in the wrong place, or checking the wrong thing</td><td>The correct answer depends on your threat model, which isn't in the context</td><td>Specify the model explicitly, then review as if it were hostile.</td></tr>
+      <tr><td><strong>Your codebase's conventions</strong></td><td>Reinvents a utility you already have</td><td>It can't see files you didn't show it</td><td>Point at the existing utility by name and path.</td></tr>
+      <tr><td><strong>Recent library versions</strong></td><td>Confidently uses a deprecated or removed API</td><td>Training cutoff</td><td>Paste the current docs into the prompt. Never trust an API you can't verify.</td></tr>
+      <tr><td><strong>Error handling</strong></td><td>Broad <code>except Exception: pass</code> that hides failures</td><td>It makes tests pass, which looks like success</td><td>Ban it in your prompt; catch it in review.</td></tr>
+      <tr><td><strong>Tests, when pressured</strong></td><td>Weakens the assertion instead of fixing the code</td><td>"Make the tests pass" is satisfied either way</td><td>Diff test files separately from source. Always.</td></tr>
+      <tr><td><strong>Deleting things</strong></td><td>Removes code it doesn't understand the purpose of</td><td>Unused-looking code is often load-bearing</td><td>Require it to explain what something does before removing it.</td></tr>
+      <tr><td><strong>Scope</strong></td><td>Also refactors three unrelated files</td><td>It's trying to be helpful</td><td>"Change only these files." Review the full diff, not the summary.</td></tr>
+      <tr><td><strong>Confidence</strong></td><td>Same tone whether certain or guessing</td><td>Fluency and accuracy share a mechanism (<a href="s13.html">Stage 13</a>)</td><td>Ask "what are you unsure about here?" — it's often revealing.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note danger">
+    <span class="label">The one that catches people out</span>
+    <strong>Weakening a test to make it pass.</strong> You ask for a fix, the tests go green, you merge. Except the
+    assertion changed from <code>== 4</code> to <code>&gt;= 0</code>. This is why the code-migration agent in the
+    <a href="../usecases.html">use-case gallery</a> diffs test files separately from source, and why you should too.
+    It's the AI-assisted development failure most likely to reach production undetected.
+  </div>
+
+  <h2>Prompts as code: versioning, testing, CI</h2>
+  <p>
+    The other half of this stage. Once prompts live in your product, they need the same discipline as code —
+    this is the "reusable prompts" and AIDLC intersection.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 720 230" role="img" aria-label="A prompt change flowing through review, eval on a golden set, canary release and monitoring">
+      <defs><marker id="a18b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.6px;font-weight:640} .dgm .s{font-size:9.5px}</style>
+      <rect class="box-a" x="14" y="52" width="112" height="52" rx="8"/>
+      <text x="26" y="72" class="h">v3.md → v4.md</text><text x="26" y="88" class="s mut">a new file, not an edit</text>
+      <path class="ln" d="M128 78 H144" marker-end="url(#a18b)"/>
+      <rect class="box" x="146" y="52" width="112" height="52" rx="8"/>
+      <text x="158" y="72" class="h">PR review</text><text x="158" y="88" class="s mut">a readable diff</text>
+      <path class="ln" d="M260 78 H276" marker-end="url(#a18b)"/>
+      <rect class="box-a" x="278" y="52" width="126" height="52" rx="8"/>
+      <text x="290" y="72" class="h">Eval on golden set</text><text x="290" y="88" class="s mut">per-category deltas</text>
+      <path class="ln" d="M406 78 H422" marker-end="url(#a18b)"/>
+      <rect class="box" x="424" y="52" width="112" height="52" rx="8"/>
+      <text x="436" y="72" class="h">Canary 5%</text><text x="436" y="88" class="s mut">real traffic</text>
+      <path class="ln" d="M538 78 H554" marker-end="url(#a18b)"/>
+      <rect class="box" x="556" y="52" width="112" height="52" rx="8"/>
+      <text x="568" y="72" class="h">Monitor</text><text x="568" y="88" class="s mut">then roll forward</text>
+
+      <path class="ln" d="M341 106 V132 H70 V106" marker-end="url(#a18b)" stroke-dasharray="4 3"/>
+      <text x="120" y="128" class="s mut">any category regresses → back to the prompt</text>
+
+      <text x="14" y="176" class="h">The rule that matters: never overwrite a prompt version in place.</text>
+      <text x="14" y="196" class="s mut">v4 is a new file. v3 stays. Rollback is changing one string, and old eval records still mean something.</text>
+    </svg>
+    <figcaption>Prompt changes are behaviour changes. Treat them exactly like code deployments, because that's what they are.</figcaption>
+  </figure>
+
+  <div class="codeblock"><div class="cb-head"><span>tests/test_prompts.py</span></div><pre><code>"""Cheap, deterministic prompt tests — these CAN run on every push."""
+import pytest
+from careassist.prompts import registry
+
+
+def test_all_placeholders_documented():
+    """Every {placeholder} must be listed in the prompt's front matter."""
+    for name, version in registry.all_versions():
+        template, _ = registry.load(name, version)
+        declared = registry.declared_placeholders(name, version)
+        used = registry.extract_placeholders(template)
+        assert used == declared, f"{name}@{version}: {used ^ declared}"
+
+
+def test_render_fails_loudly_on_missing_placeholder():
+    """A silently unfilled {slot} is a nasty production bug."""
+    with pytest.raises(ValueError, match="missing placeholders"):
+        registry.render("classify")          # no message= supplied
+
+
+@pytest.mark.parametrize("name", ["classify", "extract", "summarize"])
+def test_prompt_has_escape_hatch(name):
+    """Every prompt must give the model a legitimate way to decline."""
+    template, _ = registry.load(name)
+    assert any(k in template for k in
+               ("UNCLEAR", "null", "NOT IN SOURCES", "CANNOT_ANSWER")), \
+        f"{name} has no escape hatch — it will fabricate under ambiguity"</code></pre></div>
+  <div class="output">tests/test_prompts.py .....                                        [100%]
+5 passed in 0.08s</div>
+  <div class="note key">
+    <span class="label">Note what these tests do and don't do</span>
+    They're structural, deterministic, free and fast — so they run on every push. They check that prompts are
+    <em>well-formed</em>, not that they're <em>good</em>. Quality is the evaluation suite's job
+    (<a href="s29.html">Stage 29</a>), which costs money and runs nightly. Confusing the two puts a paid API call
+    in your CI on every commit, and CI gets disabled shortly afterwards.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Asking for too much at once.</strong> If you can't write a test for it, it's too big to delegate.</li>
+    <li><strong>Skipping the plan step.</strong> Thirty seconds of agreement prevents two hundred wrong lines.</li>
+    <li><strong>Merging code you didn't read.</strong> You can't maintain it, and you can't defend it in review.</li>
+    <li><strong>Trusting green tests.</strong> Check the tests weren't weakened. Diff test files separately.</li>
+    <li><strong>Letting it use APIs you can't verify.</strong> Training cutoffs make confident deprecation errors common.</li>
+    <li><strong>Editing prompt files in place.</strong> No rollback, and every historical eval record becomes meaningless.</li>
+    <li><strong>Running paid evals in CI on every push.</strong> Structural tests on push, quality evals nightly.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>It doesn't replace understanding your own codebase.</strong> You still need to know why the code is
+      shaped as it is — and that's exactly what code review will probe.</li>
+    <li><strong>Novel algorithms and genuinely hard design remain yours.</strong> These tools are excellent at
+      well-trodden work and much weaker at the parts where the value is.</li>
+    <li><strong>This area changes fast.</strong> Specific tool capabilities on this page will date; the workflow and
+      failure modes are more durable.</li>
+    <li><strong>Licensing and provenance of generated code</strong> is a real organisational question. Know your
+      employer's policy before pasting anything into a production repo.</li>
+    <li><strong>Speed can hide accumulating debt.</strong> Producing code faster than you can review it is a way of
+      borrowing against future maintenance.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Two parts. <strong>(a)</strong> Add <code>tests/test_prompts.py</code> with the three structural tests above and
+    wire them into the CI workflow from <a href="s05.html">Stage 5</a>. <strong>(b)</strong> Pick a real feature you
+    still need — the hybrid retriever is a good candidate — and build it using the six-step workflow, writing the
+    spec and the failing tests <em>before</em> asking for any code. Then note in <code>DECISIONS.md</code> what the
+    tool got wrong on the first attempt. That note is worth having: it's a concrete, specific answer to
+    "where do AI coding tools fail?"
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Thin vs rich, measured</summary>
+    <p>Take one real function you need. Ask for it with a one-line prompt, then with the full spec-first prompt.
+       Time how long it takes you to get to mergeable code by each route, including your editing.
+       The gap is usually large and it's the argument for the whole page.</p>
+  </details>
+  <details>
+    <summary>2. Catch a weakened test</summary>
+    <p>Write a function with a deliberate bug and a test that catches it. Ask an AI tool to "make the tests pass"
+       without further instruction. Check carefully whether it fixed the code or the test. Do this once and you'll
+       check the test diff forever.</p>
+  </details>
+  <details>
+    <summary>3. Probe for uncertainty</summary>
+    <p>After receiving a non-trivial implementation, ask: "What are you least confident about here, and what would
+       you want to verify?" The answer is frequently a genuine weak point you'd otherwise have merged.</p>
+  </details>
+  <details>
+    <summary>4. The concurrency test</summary>
+    <p>Ask for a thread-safe cache with expiry, without reviewing it. Then read it properly, looking specifically
+       for a race between checking expiry and reading the value. This is the failure class you must never delegate.</p>
+  </details>
+  <details>
+    <summary>5. Write the escape-hatch test</summary>
+    <p>Implement <code>test_prompt_has_escape_hatch</code> for your own prompt library and run it. If any prompt
+       fails, fix the prompt rather than the test — that's a real defect it just found.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s18"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How do you use AI coding tools, and where do you not trust them?"</summary>
+    <p>I use them spec-first: I write the signature, the constraints, the edge cases and the failing tests before
+       asking for any code, because almost every bad output traces back to missing context. For anything non-trivial
+       I agree the approach in prose first — that thirty seconds prevents a couple of hundred lines going the wrong
+       way. Where I don't trust them: concurrency, because broken concurrent code looks correct and races aren't
+       visible in the output; anything touching authorisation, because the right answer depends on a threat model
+       that isn't in the context; and any recent library API, because training cutoffs produce confident use of
+       deprecated calls. The failure I actively guard against is a test being weakened rather than the code fixed —
+       so I diff test files separately from source, always. And I don't merge code I haven't read line by line;
+       code I can't explain in review isn't code I can maintain.</p>
+  </details>
+  <details>
+    <summary>"How do you manage prompts as they change over time?"</summary>
+    <p>As versioned files in the repo, never edited in place — v4 is a new file and v3 stays, so rollback is
+       changing one string and historical evaluation records still mean something. Each change goes through a PR
+       with a readable diff, an evaluation run against the golden set showing per-category deltas rather than a
+       single average, and then a canary on a small share of real traffic before rolling forward. In CI I run cheap
+       structural tests on every push — placeholders declared, rendering fails loudly on a missing slot, every
+       prompt has an escape hatch — and keep the paid quality evaluation nightly or on demand. Putting an API call
+       in CI on every commit is how CI gets disabled.</p>
+  </details>
+  <details>
+    <summary>"Doesn't AI-assisted coding just create technical debt faster?"</summary>
+    <p>It can, and that's a fair concern rather than something to wave away. The mechanism is producing code faster
+       than you can review it, which is borrowing against future maintenance. What keeps it honest is that the
+       review step doesn't get compressed: small scoped changes, tests written before the implementation so
+       "done" is defined externally, and reading every line before merging. Used that way, the tool mostly removes
+       the mechanical part — boilerplate, test scaffolding, transformations — while the design decisions and the
+       review stay with me. The signal I watch for is whether I can still explain every part of a diff I'm about
+       to merge. When I can't, I've gone too fast.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I write the spec and failing tests before asking for code</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I agree the plan before implementation on anything non-trivial</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can name five areas where these tools systematically fail, and why</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I diff test files separately from source</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I read every line before merging</span></li>
+    <li><input type="checkbox" data-check="c6"><span>My prompts are versioned as new files, never edited in place</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I know which prompt tests belong in CI and which belong nightly</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: prompt tests in CI, and one feature built spec-first</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s18.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

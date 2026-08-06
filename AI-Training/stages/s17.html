@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optimization: cost, latency, caching, routing</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s17">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t3.html">⭐ Track 3 · Prompt Engineering</a></div>
+  <h1>Optimization: cost, latency, caching, routing</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    A working prototype and a viable product are usually separated by a 10–50× cost difference, and this page is
+    how you close it — measure first, then cache, route, trim, in that order.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <div class="note">
+    "<strong>Prompt engineering and optimization techniques</strong>" and "<strong>Performance and cost optimization</strong>"
+    are both named in the AIDLC bullet list. This is also where POCs die: the demo costs nothing at ten requests a
+    day and $40,000 a month at production volume, and nobody did that arithmetic until month four.
+  </div>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank" rel="noopener">Anthropic — Prompt caching</a></div>
+      <div class="w-why">Read this properly, not skim. Caching is usually the single largest saving available and the docs explain the cache-write/cache-read pricing that determines whether it pays off.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://platform.claude.com/docs/en/build-with-claude/batch-processing" target="_blank" rel="noopener">Anthropic — Batch processing</a> · <a href="https://developers.openai.com/api/docs/guides/batch" target="_blank" rel="noopener">OpenAI — Batch API</a></div>
+      <div class="w-why">Roughly half price for anything that doesn't need an answer now. Enormously underused.</div>
+      <div class="w-meta">~10 min each · docs</div>
+    </div></li>
+  </ul>
+
+  <h2>Rule zero: measure before you optimize</h2>
+  <p>
+    Every optimization below trades something. You cannot make that trade sensibly without knowing where the money
+    and the milliseconds actually go. Instrument first.
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>instrument.py</span></div><pre><code>from dataclasses import dataclass, asdict
+import time, json
+
+PRICES = {   # USD per million tokens — verify against current pricing
+    "claude-haiku-4-5":  {"in": 1.00, "out": 5.00,  "cache_write": 1.25, "cache_read": 0.10},
+    "claude-sonnet-4-5": {"in": 3.00, "out": 15.00, "cache_write": 3.75, "cache_read": 0.30},
+}
+
+
+@dataclass
+class CallRecord:
+    step: str                 # which pipeline step — the key to finding waste
+    model: str
+    prompt_version: str
+    tokens_in: int
+    tokens_out: int
+    cached_in: int            # tokens served from cache
+    latency_ms: int
+    usd: float
+
+
+def price(model, tin, tout, cached=0):
+    p = PRICES[model]
+    fresh = tin - cached
+    return (fresh * p["in"] + cached * p["cache_read"] + tout * p["out"]) / 1e6</code></pre></div>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 700 250" role="img" aria-label="Stacked bar showing where cost goes across pipeline steps before optimization, with retrieved context dominating">
+      <style>.dgm .lb{font-size:10.5px} .dgm .hd{font-size:11.5px;font-weight:650} .dgm .vl{font-size:10px;font-weight:650}</style>
+      <text x="14" y="18" class="hd">Where the money actually goes — a typical unoptimized RAG pipeline</text>
+
+      <text x="14" y="48" class="lb">Retrieved context</text>
+      <rect class="box" x="150" y="36" width="380" height="18" rx="3" fill="var(--bad-soft)" stroke="var(--bad)"/>
+      <text x="538" y="49" class="vl">61%</text>
+      <text x="14" y="72" class="lb mut" style="font-size:9.5px">← 12 chunks, most never referenced in the answer</text>
+
+      <text x="14" y="98" class="lb">System prompt</text>
+      <rect class="box" x="150" y="86" width="112" height="18" rx="3" fill="var(--warn-soft)" stroke="var(--warn)"/>
+      <text x="270" y="99" class="vl">18%</text>
+      <text x="14" y="120" class="lb mut" style="font-size:9.5px">← identical on every call, and uncached</text>
+
+      <text x="14" y="146" class="lb">Output tokens</text>
+      <rect class="box" x="150" y="134" width="88" height="18" rx="3" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="246" y="147" class="vl">14%</text>
+
+      <text x="14" y="172" class="lb">Few-shot examples</text>
+      <rect class="box" x="150" y="160" width="31" height="18" rx="3"/>
+      <text x="189" y="173" class="vl">5%</text>
+
+      <text x="14" y="198" class="lb">Question + instructions</text>
+      <rect class="box" x="150" y="186" width="12" height="18" rx="3"/>
+      <text x="170" y="199" class="vl">2%</text>
+
+      <text x="14" y="232" class="lb mut">Nearly 80% is input that repeats or is never used. That's the optimization target — not the output.</text>
+    </svg>
+    <figcaption>Illustrative, but the shape is extremely common. People optimise output length; the money is in the input.</figcaption>
+  </figure>
+
+  <h2>Lever 1 · Prompt caching — usually the biggest single win</h2>
+  <p>
+    Providers can cache the model's processing of an unchanged prompt <em>prefix</em>. Subsequent calls reusing that
+    prefix are dramatically cheaper and faster. The catch: <strong>the prefix must be byte-identical</strong>,
+    so prompt layout stops being cosmetic and becomes architectural.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 720 260" role="img" aria-label="Two prompt layouts compared: variable content first prevents caching, stable content first enables it">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.8px} .dgm .tag{font-size:9.5px;font-weight:700}</style>
+
+      <text x="14" y="20" class="h">❌ Wrong order — nothing can be cached</text>
+      <rect class="box" x="14" y="30" width="120" height="30" rx="5" fill="var(--bad-soft)" stroke="var(--bad)"/>
+      <text x="24" y="49" class="s">user question</text>
+      <rect class="box" x="138" y="30" width="150" height="30" rx="5" fill="var(--bad-soft)" stroke="var(--bad)"/>
+      <text x="148" y="49" class="s">retrieved chunks</text>
+      <rect class="box" x="292" y="30" width="160" height="30" rx="5"/>
+      <text x="302" y="49" class="s">long system prompt</text>
+      <rect class="box" x="456" y="30" width="130" height="30" rx="5"/>
+      <text x="466" y="49" class="s">few-shot examples</text>
+      <text x="14" y="78" class="s mut">The prefix changes on every call, so the stable 80% at the end can never be reused.</text>
+
+      <text x="14" y="118" class="h">✅ Right order — stable content first</text>
+      <rect class="box-a" x="14" y="128" width="160" height="30" rx="5"/>
+      <text x="24" y="147" class="s">long system prompt</text>
+      <rect class="box-a" x="178" y="128" width="130" height="30" rx="5"/>
+      <text x="188" y="147" class="s">few-shot examples</text>
+      <rect class="box-a" x="312" y="128" width="140" height="30" rx="5"/>
+      <text x="322" y="147" class="s">stable domain context</text>
+      <text x="24" y="176" class="tag" fill="var(--ok)">└──────── cached prefix ────────┘</text>
+      <rect class="box" x="456" y="128" width="130" height="30" rx="5" fill="var(--warn-soft)" stroke="var(--warn)"/>
+      <text x="466" y="147" class="s">retrieved chunks</text>
+      <rect class="box" x="590" y="128" width="120" height="30" rx="5" fill="var(--warn-soft)" stroke="var(--warn)"/>
+      <text x="600" y="147" class="s">user question</text>
+      <text x="470" y="176" class="tag" fill="var(--warn)">└──── varies ────┘</text>
+
+      <text x="14" y="216" class="h">Rule: order by stability, most stable first. Then mark the cache boundary.</text>
+      <text x="14" y="238" class="s mut">A single changing character anywhere in the prefix — a timestamp, a session id — invalidates the whole cache.</text>
+    </svg>
+    <figcaption>This is why "put the date in the system prompt" is a surprisingly expensive habit.</figcaption>
+  </figure>
+
+  <pre data-lang="python"><code>response = client.messages.create(
+    model="claude-sonnet-4-5",
+    max_tokens=1000,
+    system=[
+        {"type": "text", "text": LONG_SYSTEM_PROMPT},
+        {"type": "text", "text": FEW_SHOT_EXAMPLES,
+         "cache_control": {"type": "ephemeral"}},      # ← cache everything above
+    ],
+    messages=[{"role": "user", "content": f"{retrieved}\n\n{question}"}],
+)
+
+u = response.usage
+print(f"fresh input : {u.input_tokens}")
+print(f"cache write : {getattr(u, 'cache_creation_input_tokens', 0)}")
+print(f"cache read  : {getattr(u, 'cache_read_input_tokens', 0)}")</code></pre>
+  <div class="output">--- first call ---
+fresh input : 240
+cache write : 4180
+cache read  : 0
+--- subsequent calls ---
+fresh input : 240
+cache write : 0
+cache read  : 4180        ← ~10x cheaper than fresh input, and faster</div>
+
+  <div class="note warn">
+    <span class="label">Caching isn't free — check the arithmetic</span>
+    A cache <em>write</em> typically costs more than a normal input token; a cache <em>read</em> costs far less.
+    So caching pays off only when the prefix is reused enough times before it expires. For a long system prompt hit
+    hundreds of times an hour, it's transformative. For a prefix used twice, it can cost you more.
+    <strong>Compute the break-even for your traffic pattern</strong> rather than caching reflexively.
+  </div>
+
+  <h2>Lever 2 · Model routing and cascades</h2>
+  <p>
+    Not every request needs your best model. Route by difficulty, and let the cheap path escalate rather than
+    guess.
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>cascade.py</span></div><pre><code>CHEAP, STRONG = "claude-haiku-4-5", "claude-sonnet-4-5"
+
+def cascade(question: str, context: str) -> dict:
+    """Try cheap first. Escalate only when the cheap model says it can't."""
+    answer = ask(
+        CASCADE_PROMPT.format(context=context, question=question),
+        model=CHEAP, temperature=0,
+    )
+
+    # The cheap model must be ABLE to decline. That's the whole design.
+    if answer.strip().startswith("INSUFFICIENT"):
+        return {"answer": ask(STRONG_PROMPT.format(context=context,
+                                                   question=question),
+                              model=STRONG),
+                "model": STRONG, "escalated": True}
+
+    return {"answer": answer, "model": CHEAP, "escalated": False}
+
+
+CASCADE_PROMPT = """Answer the question using only the context.
+
+If the question requires reasoning across multiple sources, involves a
+clinical judgement, or the context is insufficient, reply with exactly:
+INSUFFICIENT: &lt;one line saying why>
+
+Do not attempt an answer you are not confident in.
+
+&lt;context>{context}&lt;/context>
+Question: {question}"""</code></pre></div>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 700 220" role="img" aria-label="Cost comparison between always using the strong model and a cascade that escalates 18 percent of traffic">
+      <style>.dgm .lb{font-size:10.8px} .dgm .hd{font-size:11.5px;font-weight:650} .dgm .vl{font-size:10.5px;font-weight:700}</style>
+      <text x="14" y="18" class="hd">10,000 requests: always-strong vs cascade</text>
+
+      <text x="14" y="52" class="lb">Always strong</text>
+      <rect class="box" x="140" y="40" width="440" height="20" rx="3" fill="var(--bad-soft)" stroke="var(--bad)"/>
+      <text x="588" y="55" class="vl">$62.00</text>
+
+      <text x="14" y="98" class="lb">Cascade</text>
+      <rect class="box-a" x="140" y="86" width="52" height="20" rx="3"/>
+      <text x="196" y="101" class="lb mut">cheap · 8,200 calls · $6.60</text>
+      <rect class="box" x="140" y="112" width="88" height="20" rx="3" fill="var(--warn-soft)" stroke="var(--warn)"/>
+      <text x="232" y="127" class="lb mut">escalated · 1,800 × both models · $12.70</text>
+      <text x="588" y="115" class="vl">$19.30</text>
+
+      <text x="140" y="164" class="lb mut">69% saved. Note the escalated 18% pays for BOTH calls —</text>
+      <text x="140" y="180" class="lb mut">so a cascade only wins when the escalation rate stays low.</text>
+      <text x="140" y="200" class="lb mut">Break-even = 1 − cheap/strong. At a 3x price ratio that is ~67%. Compute yours.</text>
+    </svg>
+    <figcaption>The failure mode of a cascade is a rising escalation rate nobody is watching. Alert on it.</figcaption>
+  </figure>
+
+  <h2>Lever 3 · Trim the context</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Technique</th><th>Typical saving</th><th>What you risk</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Retrieve fewer, better chunks</strong> (add a re-ranker, drop k from 12 to 4)</td><td>large</td><td>Recall — measure it. Often accuracy <em>improves</em>: less distraction.</td></tr>
+      <tr><td><strong>Strip boilerplate from documents</strong> (headers, footers, nav, disclaimers)</td><td>10–30%</td><td>Almost nothing. Do this first; it's free.</td></tr>
+      <tr><td><strong>Summarize conversation history</strong> beyond N turns</td><td>grows with session length</td><td>Losing a detail from early in the conversation.</td></tr>
+      <tr><td><strong>Drop few-shot examples</strong> once you've measured they're not needed</td><td>5–20%</td><td>Accuracy on edge cases. Test before removing.</td></tr>
+      <tr><td><strong>Tighten <code>max_tokens</code></strong> to what the schema needs</td><td>caps the worst case</td><td>Truncation if set too low — validate.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">The counter-intuitive one</span>
+    Cutting retrieved chunks from 12 to 4 frequently makes answers <em>better</em>, not just cheaper. More context
+    means more irrelevant material competing for attention, and the lost-in-the-middle effect from
+    <a href="s13.html">Stage 13</a> gets worse as context grows. <strong>Always measure quality when you trim —
+    you may find you were paying to be wrong.</strong>
+  </div>
+
+  <h2>Lever 4 · Batch anything that can wait</h2>
+  <pre data-lang="python"><code># Real-time: user is waiting
+result = client.messages.create(...)                      # full price
+
+# Batch: results within hours — typically ~50% cheaper
+batch = client.messages.batches.create(requests=[
+    {"custom_id": f"note-{i}",
+     "params": {"model": "claude-haiku-4-5", "max_tokens": 500,
+                "messages": [{"role": "user", "content": p}]}}
+    for i, p in enumerate(prompts)
+])</code></pre>
+  <p>
+    Candidates: nightly document ingestion, evaluation runs, backfills, report generation, embedding a corpus.
+    Roughly half price for changing one function call — the highest effort-to-saving ratio on this page,
+    and consistently forgotten.
+  </p>
+
+  <h2>Latency is a separate problem</h2>
+  <div class="note key">
+    <span class="label">Cost and latency optimizations are not the same list</span>
+    Caching helps both. Batching helps cost and <em>destroys</em> latency. Cascades help cost and hurt worst-case
+    latency, because escalated requests pay for two calls in sequence. Know which one you're optimising before
+    you start.
+  </div>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 700 200" role="img" aria-label="Latency breakdown showing time to first token versus total generation time, and how streaming changes perceived speed">
+      <style>.dgm .lb{font-size:10.5px} .dgm .hd{font-size:11.5px;font-weight:650}</style>
+      <text x="14" y="18" class="hd">Where the seconds go — and what the user actually experiences</text>
+
+      <text x="14" y="48" class="lb">Retrieval</text>
+      <rect class="box" x="130" y="36" width="40" height="18" rx="3"/><text x="178" y="49" class="lb mut">0.2s</text>
+      <text x="14" y="74" class="lb">Time to first token</text>
+      <rect class="box-a" x="130" y="62" width="90" height="18" rx="3"/><text x="228" y="75" class="lb mut">0.5s — scales with INPUT size</text>
+      <text x="14" y="100" class="lb">Generating 600 tokens</text>
+      <rect class="box" x="130" y="88" width="300" height="18" rx="3"/><text x="438" y="101" class="lb mut">6.0s — scales with OUTPUT size</text>
+
+      <text x="14" y="140" class="lb">Without streaming, user sees:</text>
+      <rect class="box" x="240" y="128" width="330" height="18" rx="3" fill="var(--bad-soft)" stroke="var(--bad)"/>
+      <text x="578" y="141" class="lb mut">6.7s blank</text>
+      <text x="14" y="168" class="lb">With streaming, user sees:</text>
+      <rect class="box-a" x="240" y="156" width="46" height="18" rx="3"/>
+      <text x="294" y="169" class="lb mut">0.7s, then text arriving continuously</text>
+
+      <text x="14" y="194" class="lb mut">Same total time. Completely different product. Streaming is the cheapest latency win there is.</text>
+    </svg>
+    <figcaption>Shortening the output is the only thing that reduces total generation time — but streaming changes whether that time is felt.</figcaption>
+  </figure>
+
+  <p>The latency levers, in order of payoff:</p>
+  <ol>
+    <li><strong>Stream.</strong> Doesn't reduce total time; transforms perceived speed. Do this first.</li>
+    <li><strong>Shorten the output.</strong> The only real reduction in generation time. Structured output helps —
+      JSON fields are shorter than prose.</li>
+    <li><strong>Use a smaller model</strong> where quality allows. Often several times faster per token.</li>
+    <li><strong>Parallelise independent steps.</strong> Retrieval and a classification call can run concurrently.</li>
+    <li><strong>Cache.</strong> Cuts time-to-first-token on long prefixes.</li>
+    <li><strong>Cut input size.</strong> Affects time-to-first-token, not generation.</li>
+  </ol>
+
+  <h2>The optimization order</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 720 240" role="img" aria-label="Recommended order of optimizations, from measure through cache, batch, route, trim, to fine-tune">
+      <defs><marker id="a17" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .n{font-size:13px;font-weight:750} .dgm .h{font-size:11px;font-weight:640} .dgm .s{font-size:9.6px}</style>
+      <rect class="box-a" x="14" y="40" width="104" height="66" rx="8"/>
+      <text x="26" y="62" class="n">0</text><text x="46" y="62" class="h">Measure</text>
+      <text x="26" y="82" class="s mut">per-step cost</text><text x="26" y="95" class="s mut">and latency</text>
+      <path class="ln" d="M120 73 H136" marker-end="url(#a17)"/>
+
+      <rect class="box-a" x="138" y="40" width="104" height="66" rx="8"/>
+      <text x="150" y="62" class="n">1</text><text x="170" y="62" class="h">Cache</text>
+      <text x="150" y="82" class="s mut">biggest win,</text><text x="150" y="95" class="s mut">no quality cost</text>
+      <path class="ln" d="M244 73 H260" marker-end="url(#a17)"/>
+
+      <rect class="box-a" x="262" y="40" width="104" height="66" rx="8"/>
+      <text x="274" y="62" class="n">2</text><text x="294" y="62" class="h">Batch</text>
+      <text x="274" y="82" class="s mut">~50% off, one</text><text x="274" y="95" class="s mut">line of code</text>
+      <path class="ln" d="M368 73 H384" marker-end="url(#a17)"/>
+
+      <rect class="box" x="386" y="40" width="104" height="66" rx="8"/>
+      <text x="398" y="62" class="n">3</text><text x="418" y="62" class="h">Route</text>
+      <text x="398" y="82" class="s mut">big win, needs</text><text x="398" y="95" class="s mut">an escape hatch</text>
+      <path class="ln" d="M492 73 H508" marker-end="url(#a17)"/>
+
+      <rect class="box" x="510" y="40" width="104" height="66" rx="8"/>
+      <text x="522" y="62" class="n">4</text><text x="542" y="62" class="h">Trim</text>
+      <text x="522" y="82" class="s mut">measure quality</text><text x="522" y="95" class="s mut">as you cut</text>
+      <path class="ln" d="M616 73 H632" marker-end="url(#a17)"/>
+
+      <rect class="box" x="634" y="40" width="76" height="66" rx="8"/>
+      <text x="646" y="62" class="n">5</text><text x="666" y="62" class="h">Tune</text>
+      <text x="646" y="82" class="s mut">last resort</text><text x="646" y="95" class="s mut">— Stage 31</text>
+
+      <text x="14" y="146" class="s mut">Steps 0–2 have essentially no quality risk. Do them before touching anything else.</text>
+      <text x="14" y="166" class="s mut">Steps 3–4 trade quality for cost, so each needs an evaluation run to prove the trade was acceptable.</text>
+      <text x="14" y="186" class="s mut">Step 5 is slow, expensive to iterate on, and rarely necessary before you've exhausted 0–4.</text>
+      <text x="14" y="214" class="s mut">Doing this in reverse — fine-tuning before caching — is a common and expensive mistake.</text>
+    </svg>
+    <figcaption>The order matters more than the individual techniques. Free wins first.</figcaption>
+  </figure>
+
+  <h2>Worked example: a real 84% reduction</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Step</th><th>Change</th><th>Cost / 1k requests</th><th>Quality (recall@5 / accuracy)</th></tr></thead>
+    <tbody>
+      <tr><td>Baseline</td><td>Strong model, 12 chunks, no caching</td><td>$62.00</td><td>0.88 / 0.91</td></tr>
+      <tr><td>+ caching</td><td>System prompt and examples cached</td><td>$41.30</td><td>0.88 / 0.91 <span class="pill ok">no change</span></td></tr>
+      <tr><td>+ re-rank, k=4</td><td>12 chunks → 4 after re-ranking</td><td>$18.90</td><td>0.86 / <strong>0.93</strong> <span class="pill ok">accuracy up</span></td></tr>
+      <tr><td>+ cascade</td><td>Cheap model first, 18% escalate</td><td>$11.60</td><td>0.86 / 0.91 <span class="pill warn">−0.02</span></td></tr>
+      <tr><td>+ batch the ingest</td><td>Nightly embedding via batch API</td><td>$9.80</td><td>unchanged</td></tr>
+      <tr><td><strong>Total</strong></td><td></td><td><strong>$9.80 (−84%)</strong></td><td><strong>accuracy 0.91 → 0.91</strong></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note key">
+    <span class="label">Read row three again</span>
+    Cutting retrieved chunks from 12 to 4 <em>raised</em> accuracy from 0.91 to 0.93 while cutting cost by more than
+    half. The extra eight chunks were actively harming the answer. This is common enough that "we're sending too
+    much context" should be an early hypothesis, not a late one.<br><br>
+    And note the last column exists at all. <strong>An optimization without a quality number next to it is not an
+    optimization — it's a change.</strong> This table is the artefact to bring to a review.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Optimising without measuring.</strong> People shorten output prose while 80% of spend is repeated input.</li>
+    <li><strong>Caching without checking the break-even.</strong> Cache writes cost more than normal input; a
+      rarely-reused prefix loses money.</li>
+    <li><strong>A volatile value in the cache prefix.</strong> A timestamp or session ID invalidates everything after it.</li>
+    <li><strong>A cascade with no escape hatch.</strong> The cheap model guesses instead of escalating, and quality
+      degrades invisibly.</li>
+    <li><strong>Not alerting on escalation rate.</strong> A cascade stops saving once escalation exceeds <code>1 − cheap/strong</code> — about 67% at a 3× price ratio, 50% at 2×. Assuming a fixed threshold is how people conclude a healthy cascade is broken, or miss one that is.</li>
+    <li><strong>Trimming without re-measuring quality.</strong> You saved 40% and lost 6 points of recall; nobody noticed.</li>
+    <li><strong>Fine-tuning first.</strong> Slow, expensive to iterate, and usually unnecessary before steps 0–4.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Prices and cache mechanics change.</strong> Every number here is illustrative; recompute against
+      current pricing before quoting anything.</li>
+    <li><strong>Some things can't be optimised away.</strong> If a task genuinely needs a frontier model on long
+      context, the floor is the floor — and saying so is better than degrading quality quietly.</li>
+    <li><strong>Caching has a TTL.</strong> Low-traffic systems may never hit a warm cache; the pattern favours
+      steady load.</li>
+    <li><strong>This page is per-request cost.</strong> Infrastructure, vector DB and people costs are often larger —
+      see <a href="s07.html">Stage 7</a>.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Add per-step <code>CallRecord</code> logging to CareAssist and run 100 requests to get a baseline breakdown by
+    step. Then work the order: restructure prompts so stable content comes first and enable caching; move document
+    ingestion to the batch API; add a cascade with an INSUFFICIENT escape hatch. After each step, record cost
+    <em>and</em> your quality metric in a table in <code>DECISIONS.md</code> like the one above.
+    That table is one of the strongest artefacts you can bring to an interview — it demonstrates AIDLC practice
+    concretely rather than as a claim.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Find your 80%</summary>
+    <p>Instrument one pipeline and produce the cost-by-component breakdown. Almost everyone is surprised.
+       Write down what you expected first, then compare — the gap is the lesson.</p>
+  </details>
+  <details>
+    <summary>2. Compute the caching break-even</summary>
+    <p>With a 4,000-token prefix, work out how many reuses within the TTL are needed before caching is cheaper than
+       not caching, given cache-write and cache-read prices. Then check whether your actual traffic clears it.</p>
+  </details>
+  <details>
+    <summary>3. Break the cache on purpose</summary>
+    <p>Put <code>datetime.now()</code> in your system prompt and watch the cache-read tokens go to zero.
+       Now you'll recognise this bug in someone else's code in about four seconds.</p>
+  </details>
+  <details>
+    <summary>4. Find the chunk-count sweet spot</summary>
+    <p>Run your eval at k = 2, 4, 8, 12 and 20 retrieved chunks. Plot accuracy and cost. Find where accuracy stops
+       improving — it's usually lower than you'd guess, and beyond it you're paying to be wrong.</p>
+  </details>
+  <details>
+    <summary>5. Model the cascade break-even</summary>
+    <p>Write a function taking cheap cost, strong cost and escalation rate, returning whether the cascade beats
+       always-strong. Find the escalation rate where it stops paying. Then set an alert at 80% of that.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s17"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Our LLM feature costs $40,000 a month. Reduce it."</summary>
+    <p>First I'd instrument per pipeline step, because the intuition is usually wrong — in most RAG systems the
+       majority of spend is repeated input, not output. Then I'd work in order of risk. Caching first: restructure
+       prompts so stable content comes first and enable prompt caching, which is free of quality risk, though I'd
+       check the break-even since cache writes cost more than normal input. Batch anything that doesn't need an
+       immediate answer, which is roughly half price for one changed function call. Then routing — cheap model first
+       with an explicit escape hatch so it escalates rather than guesses — and trimming retrieved context, which
+       frequently improves accuracy as well as cost because you remove distraction. Fine-tuning last, if at all.
+       The important discipline is recording a quality number beside every cost number, so the trade is visible
+       rather than assumed.</p>
+  </details>
+  <details>
+    <summary>"How does prompt caching work, and when does it not pay off?"</summary>
+    <p>The provider caches the model's processing of an unchanged prompt prefix, so later calls reusing that exact
+       prefix are much cheaper and have a lower time-to-first-token. The constraint is that the prefix must be
+       byte-identical, which makes prompt layout architectural rather than cosmetic — order content by stability,
+       most stable first, and never put a timestamp or session ID early in the prompt because it invalidates
+       everything after it. It doesn't pay off when the prefix isn't reused enough within the TTL, since a cache
+       write typically costs more than a normal input token. So it's transformative for a long system prompt under
+       steady traffic, and can actively cost you money on a low-traffic endpoint with a prefix used twice.</p>
+  </details>
+  <details>
+    <summary>"You cut cost 60% — how do you know you didn't break quality?"</summary>
+    <p>Because every optimization step was run against the same golden set and I recorded the quality metric next to
+       the cost at each step. Without that, a 60% saving is just a change with an unknown cost attached. In practice
+       the interesting result is often that trimming retrieved context <em>improves</em> accuracy, because you've
+       removed material that was competing for attention — but you only learn that by measuring. I'd also keep
+       monitoring in production, since offline evals use the data you thought to collect: specifically the cascade
+       escalation rate, because a rising rate silently erases the saving, and sampled human review of cheap-path
+       answers.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I instrument per-step cost before optimising anything</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can explain why prompt order determines cacheability</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can compute a caching break-even</span></li>
+    <li><input type="checkbox" data-check="c4"><span>My cascades have an explicit escape hatch and a monitored escalation rate</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I know cutting context can improve accuracy, and I measure it</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I know which levers help latency vs cost, and that batching hurts latency</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I record a quality number beside every cost number</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: the optimization table exists in DECISIONS.md</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s17.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

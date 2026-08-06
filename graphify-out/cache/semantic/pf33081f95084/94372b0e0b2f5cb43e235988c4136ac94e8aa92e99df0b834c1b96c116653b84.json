@@ -1,0 +1,1 @@
+{"nodes": [{"id": "s41_interview_prep", "label": "Interview Preparation", "file_type": "document", "source_file": "AI-Training/stages/s41.html"}], "edges": [{"source": "s41_interview_prep", "target": "s40_capstone_finalization", "relation": "references", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "AI-Training/stages/s41.html"}], "hyperedges": []}

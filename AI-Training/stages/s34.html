@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data layer: Postgres, pgvector, Redis</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s34">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t6.html">🌐 Track 6 · Building the End-to-End AI Web App</a></div>
+  <h1>Data layer: Postgres, pgvector, Redis</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    One database holding vectors, metadata, permissions and conversation history — because retrieval is only
+    correct when you can filter and search in the same query.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    The schema is where correctness and security become structural rather than aspirational. An ACL column that
+    exists means permission filtering can happen in the query; one that doesn't means it happens in application
+    code, inconsistently, or not at all. <strong>Most of the security properties of an AI system are decided in
+    the schema</strong>, months before anyone writes the endpoint that could leak.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector README</a></div>
+      <div class="w-why">Read the indexing section properly — HNSW vs IVFFlat, and the parameters that control the recall/speed trade-off. Short and directly applicable.</div>
+      <div class="w-meta">~20 min · repo</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://alembic.sqlalchemy.org/en/latest/tutorial.html" target="_blank" rel="noopener">Alembic tutorial</a></div>
+      <div class="w-why">Migrations. Unglamorous and the thing that determines whether your schema can evolve safely once there's real data in it.</div>
+      <div class="w-meta">~25 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://use-the-index-luke.com/" target="_blank" rel="noopener">Search: <em>"postgres indexing explained"</em> and <em>"database normalization basics"</em></a></div>
+      <div class="w-why">If SQL schema design is new, an hour here prevents the mistakes that are expensive to undo later.</div>
+      <div class="w-meta">~60 min · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The schema</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 400" role="img" aria-label="Entity relationship diagram showing users, conversations, messages, citations, documents, chunks, runs, approvals and audit log">
+      <defs><marker id="a34" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .t{font-size:10.4px;font-weight:660} .dgm .f{font-size:8.9px} .dgm .k{font-size:8.9px;font-weight:650}</style>
+
+      <rect class="box-a" x="14" y="30" width="128" height="70" rx="8"/>
+      <text x="26" y="48" class="t">orgs</text>
+      <text x="26" y="64" class="k">id</text>
+      <text x="26" y="78" class="f mut">name</text>
+      <text x="26" y="92" class="f mut">daily_cap_usd</text>
+
+      <rect class="box-a" x="14" y="116" width="128" height="84" rx="8"/>
+      <text x="26" y="134" class="t">users</text>
+      <text x="26" y="150" class="k">id · org_id →</text>
+      <text x="26" y="164" class="f mut">email</text>
+      <text x="26" y="178" class="f mut">groups[]</text>
+      <text x="26" y="192" class="f mut">may_see_phi</text>
+      <path class="ln" d="M78 102 V114" marker-end="url(#a34)"/>
+
+      <rect class="box" x="170" y="30" width="140" height="70" rx="8"/>
+      <text x="182" y="48" class="t">conversations</text>
+      <text x="182" y="64" class="k">id · user_id →</text>
+      <text x="182" y="78" class="f mut">title · created_at</text>
+      <text x="182" y="92" class="f mut">archived_at</text>
+      <path class="ln" d="M144 140 H160 V64 H168" marker-end="url(#a34)"/>
+
+      <rect class="box" x="170" y="116" width="140" height="98" rx="8"/>
+      <text x="182" y="134" class="t">messages</text>
+      <text x="182" y="150" class="k">id · conversation_id →</text>
+      <text x="182" y="164" class="f mut">role · content</text>
+      <text x="182" y="178" class="f mut">prompt_version</text>
+      <text x="182" y="192" class="f mut">model · cost_usd</text>
+      <text x="182" y="206" class="f mut">latency_ms</text>
+      <path class="ln" d="M240 102 V114" marker-end="url(#a34)"/>
+
+      <rect class="box-a" x="338" y="116" width="132" height="70" rx="8"/>
+      <text x="350" y="134" class="t">citations</text>
+      <text x="350" y="150" class="k">message_id → chunk_id →</text>
+      <text x="350" y="164" class="f mut">rank · score</text>
+      <text x="350" y="178" class="f mut">quoted_span</text>
+      <path class="ln" d="M312 150 H336" marker-end="url(#a34)"/>
+
+      <rect class="box" x="338" y="202" width="132" height="56" rx="8"/>
+      <text x="350" y="220" class="t">feedback</text>
+      <text x="350" y="236" class="k">message_id →</text>
+      <text x="350" y="250" class="f mut">rating · reason · edit</text>
+      <path class="ln" d="M240 216 V228 H336" marker-end="url(#a34)"/>
+
+      <rect class="box-a" x="498" y="30" width="228" height="156" rx="8"/>
+      <text x="510" y="48" class="t">chunks</text>
+      <text x="510" y="64" class="k">id · doc_id →</text>
+      <text x="510" y="78" class="f mut">text · content_hash</text>
+      <text x="510" y="94" class="k">embedding vector(1536)</text>
+      <text x="510" y="108" class="f mut">embed_model</text>
+      <text x="510" y="124" class="k" fill="var(--bad)">acl_groups[]  ← security</text>
+      <text x="510" y="138" class="k" fill="var(--bad)">effective_date · superseded_by</text>
+      <text x="510" y="152" class="f mut">source_uri · page · heading_path</text>
+      <text x="510" y="170" class="f mut">tsv (generated, for BM25)</text>
+      <path class="ln" d="M472 148 H496 V150"/>
+
+      <rect class="box" x="498" y="202" width="228" height="58" rx="8"/>
+      <text x="510" y="220" class="t">documents</text>
+      <text x="510" y="236" class="k">id · org_id →</text>
+      <text x="510" y="250" class="f mut">title · uri · ingested_at · version</text>
+      <path class="ln" d="M612 200 V190" marker-end="url(#a34)"/>
+
+      <rect class="box" x="14" y="216" width="290" height="70" rx="8"/>
+      <text x="26" y="234" class="t">runs <tspan class="f mut">(agent runs — Stage 27)</tspan></text>
+      <text x="26" y="250" class="k">id · user_id → · org_id →</text>
+      <text x="26" y="264" class="f mut">goal · status · steps(jsonb) · cost_usd</text>
+      <text x="26" y="278" class="f mut">stopped_because · state(jsonb, for resume)</text>
+
+      <rect class="box" x="14" y="298" width="290" height="56" rx="8"/>
+      <text x="26" y="316" class="t">approvals</text>
+      <text x="26" y="332" class="k">run_id → · decided_by →</text>
+      <text x="26" y="346" class="f mut">tool · args · approved · reason · decided_at</text>
+      <path class="ln" d="M159 288 V296" marker-end="url(#a34)"/>
+
+      <rect class="box" x="338" y="274" width="388" height="60" rx="8" stroke="var(--bad)"/>
+      <text x="350" y="292" class="t">audit_log <tspan class="f mut">— append-only, non-negotiable in healthcare</tspan></text>
+      <text x="350" y="308" class="k">actor_id · action · resource_type · resource_id</text>
+      <text x="350" y="322" class="f mut">at · request_id · ip · details(jsonb)</text>
+
+      <text x="14" y="376" class="f mut">Every table with tenant data carries org_id. Every query filters on it. That redundancy is deliberate — see below.</text>
+      <text x="14" y="392" class="f mut">Red fields are the ones that make retrieval correct and auditable rather than merely functional.</text>
+    </svg>
+    <figcaption>Nine tables. The three most often omitted — citations, runs and audit_log — are the three you cannot backfill.</figcaption>
+  </figure>
+
+  <div class="codeblock"><div class="cb-head"><span>migrations/001_initial.sql</span></div><pre><code>CREATE EXTENSION IF NOT EXISTS vector;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;          -- fuzzy text matching
+
+CREATE TABLE chunks (
+    id              bigserial PRIMARY KEY,
+    org_id          uuid        NOT NULL REFERENCES orgs(id),
+    doc_id          uuid        NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+    chunk_index     int         NOT NULL,
+    text            text        NOT NULL,
+    content_hash    text        NOT NULL,
+    heading_path    text,
+
+    embedding       vector(1536),
+    embed_model     text        NOT NULL,
+
+    acl_groups      text[]      NOT NULL DEFAULT '{}',
+    effective_date  date,
+    superseded_by   uuid        REFERENCES documents(id),
+
+    source_uri      text,
+    page            int,
+    created_at      timestamptz NOT NULL DEFAULT now(),
+
+    -- Generated column: keeps the full-text index in sync automatically
+    tsv tsvector GENERATED ALWAYS AS (
+        to_tsvector('english', coalesce(heading_path,'') || ' ' || text)
+    ) STORED,
+
+    UNIQUE (doc_id, chunk_index)
+);
+
+-- Vector index. Build AFTER bulk load — it's much faster that way.
+CREATE INDEX chunks_embedding_hnsw ON chunks
+    USING hnsw (embedding vector_cosine_ops)
+    WITH (m = 16, ef_construction = 64);
+
+CREATE INDEX chunks_tsv       ON chunks USING gin (tsv);
+CREATE INDEX chunks_acl       ON chunks USING gin (acl_groups);
+CREATE INDEX chunks_org_date  ON chunks (org_id, effective_date)
+                               WHERE superseded_by IS NULL;   -- partial index</code></pre></div>
+
+  <div class="note key">
+    <span class="label">Three schema decisions worth understanding</span>
+    <strong>The generated <code>tsv</code> column.</strong> Full-text index stays in sync with no trigger and no
+    application code. Hybrid search (<a href="s25.html">Stage 25</a>) needs this, and doing it by hand is a
+    reliable source of stale indexes.<br>
+    <strong>The partial index</strong> on <code>WHERE superseded_by IS NULL</code>. Since every query excludes
+    superseded chunks, the index only needs the live ones — smaller and faster.<br>
+    <strong><code>org_id</code> on the chunks table</strong> even though it's reachable via <code>documents</code>.
+    Denormalised deliberately so the tenant filter never requires a join. That redundancy is the difference between
+    a filter you always apply and one you sometimes forget.
+  </div>
+
+  <h2>The retrieval query</h2>
+  <div class="codeblock"><div class="cb-head"><span>retrieval/store.py</span></div><pre><code>HYBRID_SQL = """
+WITH scoped AS (                          -- filter FIRST, always
+    SELECT id, text, source_uri, page, heading_path, effective_date, embedding, tsv
+    FROM chunks
+    WHERE org_id = $1
+      AND acl_groups && $2::text[]        -- permission
+      AND superseded_by IS NULL           -- currency
+      AND ($3::date IS NULL OR effective_date >= $3::date)
+),
+vec AS (
+    SELECT id, row_number() OVER (ORDER BY embedding <=> $4::vector) AS rank
+    FROM scoped ORDER BY embedding <=> $4::vector LIMIT $6
+),
+kw AS (
+    SELECT id, row_number() OVER (
+               ORDER BY ts_rank_cd(tsv, plainto_tsquery('english', $5)) DESC) AS rank
+    FROM scoped WHERE tsv @@ plainto_tsquery('english', $5) LIMIT $6
+)
+SELECT s.id, s.text, s.source_uri, s.page, s.heading_path, s.effective_date,
+       COALESCE(1.0/(60 + v.rank), 0) + COALESCE(1.0/(60 + k.rank), 0) AS rrf
+FROM scoped s
+LEFT JOIN vec v ON v.id = s.id
+LEFT JOIN kw  k ON k.id = s.id
+WHERE v.id IS NOT NULL OR k.id IS NOT NULL
+ORDER BY rrf DESC
+LIMIT $6;
+"""
+
+
+async def hybrid_search(conn, *, org_id, groups, query, qvec,
+                        on_or_after=None, k=50):
+    """Reciprocal rank fusion (Stage 25), executed entirely in the database."""
+    return await conn.fetch(HYBRID_SQL, org_id, groups, on_or_after,
+                            qvec, query, k)</code></pre></div>
+  <div class="note tip">
+    <span class="label">Why the CTE ordering matters</span>
+    <code>scoped</code> applies the tenant, permission, currency and date filters <em>before</em> either search runs.
+    Both the vector and keyword searches then operate only on rows the user is allowed to see. Filtering afterwards
+    would mean the database has already read restricted rows, and your result count would silently shrink.
+    RRF happens in SQL too, so one round trip returns the fused ranking.
+  </div>
+
+  <h2>Defence in depth: row-level security</h2>
+  <div class="codeblock"><div class="cb-head"><span>migrations/002_rls.sql</span></div><pre><code>-- Belt and braces: even a query that FORGETS the org filter returns nothing.
+ALTER TABLE chunks        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE conversations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE messages      ENABLE ROW LEVEL SECURITY;
+ALTER TABLE runs          ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY tenant_isolation ON chunks
+    USING (org_id = current_setting('app.org_id', true)::uuid);
+-- ... same for the others</code></pre></div>
+  <pre data-lang="python"><code>@asynccontextmanager
+async def tenant_connection(pool, org_id: str):
+    """Set the tenant for the connection's lifetime. RLS does the rest."""
+    async with pool.acquire() as conn:
+        await conn.execute("SELECT set_config('app.org_id', $1, true)", org_id)
+        yield conn
+        # 'true' scopes it to the transaction, so a pooled connection can't leak it</code></pre>
+  <div class="note key">
+    <span class="label">Why bother, given the query already filters?</span>
+    Because someone will eventually write a query that forgets. RLS makes tenant isolation a property of the
+    database rather than a property of every developer remembering — and in a multi-tenant healthcare system,
+    "we always remember" is not a control a security reviewer will accept. The
+    <code>true</code> in <code>set_config</code> matters: it scopes the setting to the transaction so a pooled
+    connection can't carry one tenant's context into another's request.
+  </div>
+
+  <h2>Choosing and tuning the vector index</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Corpus size</th><th>Index</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Under ~50k chunks</td><td><strong>None</strong> — sequential scan</td><td>Fast enough, perfect recall, no build time. Don't index prematurely.</td></tr>
+      <tr><td>50k – a few million</td><td><strong>HNSW</strong></td><td>Best recall/speed. More memory, slower to build. The usual choice.</td></tr>
+      <tr><td>Very large, memory-constrained</td><td><strong>IVFFlat</strong></td><td>Less memory, faster build, lower recall. Needs data present to build well.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <pre data-lang="sql"><code>-- HNSW recall/speed dial at QUERY time
+SET hnsw.ef_search = 40;    -- default 40; higher = better recall, slower
+
+-- Measure it rather than guessing:
+EXPLAIN ANALYZE
+SELECT id FROM chunks
+WHERE org_id = '…' AND acl_groups && ARRAY['clinical']
+ORDER BY embedding <=> '[…]'::vector LIMIT 20;</code></pre>
+  <div class="note warn">
+    <span class="label">The filter/index interaction that surprises people</span>
+    A highly selective filter — one org out of hundreds, one narrow ACL group — can make the ANN index
+    <em>counterproductive</em>: the planner walks the index and discards most candidates, sometimes several times
+    over. If <code>EXPLAIN ANALYZE</code> shows this, a partial index per common filter, or letting Postgres
+    sequential-scan the small filtered set, can be substantially faster. <strong>Measure with your real filters,
+    not with an unfiltered benchmark.</strong>
+  </div>
+
+  <h2>Migrations</h2>
+  <div class="codeblock"><div class="cb-head"><span>migrations/versions/003_add_heading_path.py</span></div><pre><code>def upgrade() -> None:
+    # 1. Add nullable — no table rewrite, no lock on a large table
+    op.add_column("chunks", sa.Column("heading_path", sa.Text(), nullable=True))
+
+    # 2. Backfill in batches so we don't hold a long transaction
+    conn = op.get_bind()
+    while True:
+        rows = conn.execute(sa.text(
+            "UPDATE chunks SET heading_path = derive_heading(text) "
+            "WHERE heading_path IS NULL AND id IN ("
+            "  SELECT id FROM chunks WHERE heading_path IS NULL LIMIT 5000"
+            ") RETURNING id")).rowcount
+        if rows == 0:
+            break
+
+    # 3. Only now add the constraint, in a later migration if the table is huge
+
+
+def downgrade() -> None:
+    op.drop_column("chunks", "heading_path")</code></pre></div>
+  <div class="note tip">
+    <span class="label">The three-step pattern for changing a live table</span>
+    Add nullable, backfill in batches, then constrain. Adding a <code>NOT NULL</code> column with a default to a
+    large table can lock it long enough to take the service down. The batched backfill also means a failure
+    mid-way is resumable rather than a full rollback.<br><br>
+    <strong>And note what an embedding-model change means:</strong> re-embedding every chunk. That's a data
+    migration measured in hours and money, not a schema change — which is why <a href="s24.html">Stage 24</a>
+    insists you test candidates before committing.
+  </div>
+
+  <h2>Redis: three jobs, one dependency</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 220" role="img" aria-label="Redis serving three roles: cache with TTLs, session and quota counters, and the job queue">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.5px} .dgm .m{font-size:9.3px;font-family:ui-monospace,monospace}</style>
+
+      <rect class="box-a" x="14" y="30" width="228" height="160" rx="9"/>
+      <text x="28" y="52" class="h">1 · Cache</text>
+      <text x="28" y="74" class="m mut">llm:{hash(prompt+model+</text>
+      <text x="28" y="88" class="m mut">    temp+PROMPT_VERSION)}</text>
+      <text x="28" y="104" class="s mut">ttl 24h</text>
+      <text x="28" y="126" class="m mut">emb:{hash(text+model)}</text>
+      <text x="28" y="140" class="s mut">ttl 30d — re-index is free</text>
+      <text x="28" y="164" class="s mut">Version in the key or you</text>
+      <text x="28" y="178" class="s mut">serve stale answers (Stage 4)</text>
+
+      <rect class="box-a" x="256" y="30" width="228" height="160" rx="9"/>
+      <text x="270" y="52" class="h">2 · Counters &amp; sessions</text>
+      <text x="270" y="74" class="m mut">spend:{user}:{date}</text>
+      <text x="270" y="88" class="s mut">daily cap → 429</text>
+      <text x="270" y="110" class="m mut">rate:{user}:{minute}</text>
+      <text x="270" y="124" class="s mut">request rate limiting</text>
+      <text x="270" y="146" class="m mut">sess:{token}</text>
+      <text x="270" y="160" class="s mut">revocable sessions</text>
+      <text x="270" y="180" class="s mut">All with TTLs — no cleanup job</text>
+
+      <rect class="box-a" x="498" y="30" width="228" height="160" rx="9"/>
+      <text x="512" y="52" class="h">3 · Job queue (RQ)</text>
+      <text x="512" y="74" class="s mut">agent runs</text>
+      <text x="512" y="90" class="s mut">document ingestion</text>
+      <text x="512" y="106" class="s mut">nightly evals</text>
+      <text x="512" y="130" class="s mut">Results in Postgres, not</text>
+      <text x="512" y="144" class="s mut">Redis — Redis is a transport,</text>
+      <text x="512" y="158" class="s mut">not a system of record.</text>
+      <text x="512" y="180" class="s mut">Assume it can lose data.</text>
+    </svg>
+    <figcaption>One dependency doing three jobs. The rule that keeps it safe: nothing lives only in Redis.</figcaption>
+  </figure>
+
+  <div class="codeblock"><div class="cb-head"><span>data/cache.py</span></div><pre><code>import hashlib, json
+
+def llm_cache_key(prompt: str, *, model: str, temperature: float,
+                  prompt_version: str) -> str:
+    """EVERY input that changes the answer belongs in the key.
+    Omitting prompt_version means shipping a new prompt and serving old answers
+    for 24 hours with no error anywhere (Stage 4)."""
+    payload = json.dumps({"p": prompt, "m": model, "t": temperature,
+                          "v": prompt_version}, sort_keys=True)
+    return "llm:" + hashlib.sha256(payload.encode()).hexdigest()
+
+
+async def cached_call(redis, key: str, ttl: int, fn):
+    """Single-flight: one caller refreshes, others wait briefly rather than
+    all missing at once and stampeding the provider."""
+    if (hit := await redis.get(key)) is not None:
+        return json.loads(hit)
+
+    lock = await redis.set(f"lock:{key}", "1", nx=True, ex=30)
+    if not lock:
+        await asyncio.sleep(0.15)
+        if (hit := await redis.get(key)) is not None:
+            return json.loads(hit)
+
+    value = await fn()
+    await redis.setex(key, ttl, json.dumps(value))
+    await redis.delete(f"lock:{key}")
+    return value</code></pre></div>
+
+  <h2>Conversation memory that doesn't grow forever</h2>
+  <pre data-lang="python"><code>async def build_context(db, conversation_id: str, *,
+                        max_tokens: int = 3000) -> list[dict]:
+    """Recent turns verbatim; older turns as a rolling summary."""
+    recent = await fetch_messages(db, conversation_id, limit=10)
+
+    if count_tokens(recent) <= max_tokens:
+        return to_messages(recent)
+
+    # Summarise everything older, store it so we only pay once
+    summary = await get_or_create_summary(db, conversation_id,
+                                          before=recent[0].created_at)
+    return [{"role": "user", "content": f"[Earlier in this conversation: {summary}]"}
+            ] + to_messages(recent[-6:])</code></pre>
+  <div class="note warn">
+    <span class="label">Two things people get wrong here</span>
+    <strong>Sending the whole history every turn.</strong> Cost and latency grow linearly with conversation length,
+    and quality degrades as the context fills (<a href="s13.html">Stage 13</a>).<br>
+    <strong>Regenerating the summary every turn.</strong> Store it and extend it incrementally, or you pay for the
+    same summarisation repeatedly.
+  </div>
+
+  <h2>Backups, retention and deletion</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Concern</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Backups</strong></td><td>Automated daily plus point-in-time recovery. <strong>And test a restore</strong> — an untested backup is a hypothesis.</td></tr>
+      <tr><td><strong>Retention</strong></td><td>Decide per table, in advance. Conversations 12 months, traces 90 days, audit log 7 years (or whatever your regulator says). Write it down.</td></tr>
+      <tr><td><strong>Deletion requests</strong></td><td>Deleting a user must cascade to conversations, messages, feedback — but generally <em>not</em> the audit log, which is often required to be retained. Know which is which before someone asks.</td></tr>
+      <tr><td><strong>PHI in backups</strong></td><td>Backups inherit the sensitivity of the data. Encrypted at rest, access-controlled, and included in your data-flow documentation.</td></tr>
+      <tr><td><strong>Traces</strong></td><td>Traces contain prompts, which may contain PHI. They need the same retention and access controls as the database — this is routinely overlooked.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>ACLs and dates in application code rather than the schema.</strong> Then filtering happens after
+      retrieval, or inconsistently, or not at all.</li>
+    <li><strong>No <code>org_id</code> denormalised onto child tables.</strong> Tenant filtering needs a join, so
+      eventually someone omits it.</li>
+    <li><strong>Skipping row-level security.</strong> "We always remember the filter" isn't a control.</li>
+    <li><strong>Indexing before you need to.</strong> Under ~50k chunks, sequential scan is fine and has perfect recall.</li>
+    <li><strong>Benchmarking vector search without your real filters.</strong> Selective filters change the picture entirely.</li>
+    <li><strong>Adding a NOT NULL column to a large live table.</strong> Add nullable, backfill in batches, then constrain.</li>
+    <li><strong>Treating Redis as a system of record.</strong> It can lose data. Results go in Postgres.</li>
+    <li><strong>Cache keys missing the prompt version.</strong> Silent staleness with no error.</li>
+    <li><strong>Never testing a restore.</strong> The backup you've never restored may not work.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Single-instance Postgres.</strong> Read replicas, connection pooling at scale, partitioning and HA
+      are real work not covered here.</li>
+    <li><strong>pgvector has a ceiling.</strong> At tens of millions of vectors with demanding latency targets, a
+      dedicated store starts to win. Measure before assuming you're there.</li>
+    <li><strong>RLS has a small performance cost</strong> and can complicate query plans. Usually worth it; measure
+      on your workload.</li>
+    <li><strong>Retention and deletion here are engineering, not legal advice.</strong> The actual periods and
+      obligations come from your regulator and your DPO.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Create <code>migrations/</code> with the full schema including <code>citations</code>, <code>runs</code> and
+    <code>audit_log</code>, the generated <code>tsv</code> column, the partial index, and row-level security with
+    the tenant-connection helper. Implement <code>hybrid_search</code> as the single SQL query above.<br><br>
+    Then write the test that matters most: <strong>seed two organisations, query as org A, and assert that no org B
+    row is ever returned — once through the normal path, and once through a deliberately buggy query that omits
+    the <code>org_id</code> filter.</strong> The second test is what proves RLS is doing its job, and it's a
+    genuinely impressive thing to show.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Prove RLS works</summary>
+    <p>Write a query that deliberately forgets the <code>org_id</code> filter. Confirm it returns nothing when the
+       tenant context is set. Then unset the context and confirm it errors or returns nothing rather than
+       everything. This is the test a security reviewer will ask for.</p>
+  </details>
+  <details>
+    <summary>2. Measure the index with real filters</summary>
+    <p><code>EXPLAIN ANALYZE</code> your retrieval query with and without the HNSW index, and with a highly
+       selective ACL filter. You may find the index makes it slower. Now you know why benchmarking unfiltered is
+       misleading.</p>
+  </details>
+  <details>
+    <summary>3. Tune ef_search</summary>
+    <p>Run your recall@5 golden set at <code>hnsw.ef_search</code> of 10, 40 and 100, recording recall and p95
+       latency for each. Pick a point deliberately rather than accepting the default.</p>
+  </details>
+  <details>
+    <summary>4. Do a zero-downtime migration</summary>
+    <p>Add a column to a table with 100k rows using the three-step pattern while the app is running. Then try it the
+       naive way on a copy and observe the lock. Time both.</p>
+  </details>
+  <details>
+    <summary>5. Restore from backup</summary>
+    <p>Take a backup, drop the database, restore it, and confirm the app starts and retrieval still works.
+       Time the whole thing. That number is your recovery time objective, and most people have never measured it.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s34"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How do you guarantee tenant isolation in a multi-tenant AI system?"</summary>
+    <p>Three layers, because relying on one means relying on every developer remembering. First, <code>org_id</code>
+       denormalised onto every table with tenant data — including chunks, even though it's reachable through
+       documents — so the filter never requires a join and is therefore never skipped for convenience. Second,
+       every query filters on it explicitly, and in retrieval that filter runs in a CTE before either the vector or
+       keyword search, so restricted rows are never read at all rather than being discarded afterwards. Third,
+       Postgres row-level security with the tenant set per transaction, so a query that forgets the filter returns
+       nothing rather than everything. I'd also write the test both ways — the normal path and a deliberately buggy
+       query — because that's what proves the third layer is actually working rather than just enabled.</p>
+  </details>
+  <details>
+    <summary>"Why pgvector rather than a dedicated vector database?"</summary>
+    <p>Because the filters are the point. Retrieval is only correct if I can apply permissions, effective dates and
+       supersession in the same query as the similarity search — filtering afterwards means restricted rows have
+       already been read, and it silently shrinks the result count. With one database I get that, plus transactional
+       consistency between a message and its citations, one backup, one permission model and row-level security
+       covering everything. The trade-off is real: at tens of millions of vectors with demanding latency targets,
+       a dedicated store wins, and I'd move when I'd measured that rather than in anticipation. I'd also note the
+       filter-index interaction — with a highly selective filter the ANN index can actually be slower than a
+       sequential scan over the filtered set, which is why I benchmark with real filters rather than unfiltered.</p>
+  </details>
+  <details>
+    <summary>"How would you change the embedding model on a live system?"</summary>
+    <p>Carefully, because it invalidates the entire index — every chunk has to be re-embedded, which is hours and
+       real money proportional to corpus size, not a schema change. The approach I'd take is to add a second
+       embedding column rather than replacing in place, backfill it in batches with caching by content hash so a
+       failure mid-way is resumable, then evaluate both against the same golden set before switching. Because every
+       chunk records which model produced its vector, I can tell what's migrated and what isn't, and I can roll
+       back by switching which column the query uses. The wider point is that this is exactly why I'd test two or
+       three embedding models on a small golden set before the initial ingest — it's one of the few genuinely
+       hard-to-reverse decisions in a RAG system.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>My schema has citations, runs and audit_log from the start</span></li>
+    <li><input type="checkbox" data-check="c2"><span>ACLs, effective dates and supersession are columns, not application logic</span></li>
+    <li><input type="checkbox" data-check="c3"><span>Filters run in a CTE before both searches</span></li>
+    <li><input type="checkbox" data-check="c4"><span>Row-level security is enabled and I've tested a query that forgets the filter</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I've measured the vector index with my real filters, not unfiltered</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I use add-nullable → backfill-in-batches → constrain for live migrations</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Nothing lives only in Redis; cache keys include the prompt version</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Conversation context is summarised rather than growing forever</span></li>
+    <li><input type="checkbox" data-check="c9"><span>I have tested a restore and know my recovery time</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s34.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

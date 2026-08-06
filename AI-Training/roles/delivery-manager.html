@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Program / Delivery Manager — role kit — AI-ready</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root="..">
+<div class="page wide">
+  <div class="kicker">Role kit</div>
+  <h1>🧭 AI Program / Delivery Manager</h1>
+  <p class="lede">This is your existing delivery job with AI-specific literacy added, not a new career. The hard parts are the ones nobody writes on the job description: knowing when a "94% accurate" claim is meaningless, running stage gates on work that is inherently probabilistic, and getting a POC through the organisational friction that kills most of them. This kit is for experienced program and project managers making that move.</p>
+
+  <h2>Your route</h2>
+  <p>Your ordered track flow lives on the <a href="../index.html#role=delivery-manager">home page</a> and follows you in the progress dashboard. This kit adds the material the tracks don't carry: curated external learning, practical scenarios, and interview preparation.</p>
+  <div id="flowMini"></div>
+
+  <h2>Best learning materials</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/watch?v=zjkBMFhNj_g" target="_blank" rel="noopener">Intro to Large Language Models — Andrej Karpathy</a></div>
+      <div class="w-why">The single best hour for a non-engineer who needs to manage LLM projects. After this you know what the technology actually does, which is the floor for being un-bluffable in a status meeting.</div>
+      <div class="w-meta">~60 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.oreilly.com/library/view/ai-engineering/9781098166298/" target="_blank" rel="noopener">AI Engineering — Chip Huyen</a></div>
+      <div class="w-why">Read the evaluation and deployment chapters even if you skim the rest. This is the vocabulary your engineers use, and the book is honest about how often things fail and why.</div>
+      <div class="w-meta">book · O'Reilly</div>
+    </div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://hbr.org/topic/subject/ai-and-machine-learning" target="_blank" rel="noopener">HBR — AI and Machine Learning collection</a></div>
+      <div class="w-why">Case studies of AI programmes failing for organisational, not technical, reasons — data access politics, unclear ownership, pilots that never had a production budget. Your job is the subject of most of them.</div>
+      <div class="w-meta">ongoing · Harvard Business Review</div>
+    </div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning" target="_blank" rel="noopener">Google Cloud — MLOps: continuous delivery for ML</a></div>
+      <div class="w-why">The canonical description of ML maturity levels. You won't build any of it, but you need to know which level your teams are at, because it predicts how long everything takes.</div>
+      <div class="w-meta">~40 min · Google Cloud docs</div>
+    </div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://www.nist.gov/itl/ai-risk-management-framework" target="_blank" rel="noopener">NIST AI Risk Management Framework</a></div>
+      <div class="w-why">The governance framework your risk and compliance colleagues will reference. Knowing its structure lets you translate between them and the build team, which is a large part of the role.</div>
+      <div class="w-meta">~90 min to skim usefully · NIST</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=why+ai+projects+fail+to+reach+production" target="_blank" rel="noopener">Search: why AI projects fail to reach production</a></div>
+      <div class="w-why">Watch two or three of these talks and note how consistently the causes are yours to manage: data access, unclear success criteria, no production owner. Almost never "the model wasn't good enough".</div>
+      <div class="w-meta">pick 2–3 talks · YouTube search</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/scenarios/ai/" target="_blank" rel="noopener">Microsoft Cloud Adoption Framework — AI scenarios</a></div>
+      <div class="w-why">A worked example of an enterprise AI adoption playbook: stage gates, responsible AI checkpoints, operating model. Useful as a template to react against, not to copy wholesale.</div>
+      <div class="w-meta">~60 min · Microsoft docs</div>
+    </div></li>
+  </ul>
+
+  <h2>Practical scenarios</h2>
+  <details>
+    <summary>Month one: you inherit three "successful POCs", none in production, and an exec asking why</summary>
+    <div>
+      <p>Each POC demoed well six months ago. Two have no assigned production owner; one depends on a data feed the owning team has refused to expose. The exec who sponsored them wants a date.</p>
+      <p><strong>How to approach it.</strong> Resist giving a date first. Run each POC through a POC-to-production gap assessment: does it have defined success metrics measured on real data (not the demo set), a production owner, a data access agreement, an evaluation harness, and a run-cost estimate? Most "successful POCs" fail three of those five, and the demo said nothing about them. Present the exec with the gap list per POC and a recommendation to kill, fix, or promote each — killing one visibly is often the fastest way to build credibility that your dates mean something. For the data-feed blocker, treat it as an organisational dependency to escalate with a cost-of-delay attached, not a technical task to wait on. The course's lifecycle material (Track 8, and the AI lifecycle reference) gives you the gate checklist to run this against.</p>
+    </div>
+  </details>
+  <details>
+    <summary>An engineering lead reports the model is "94% accurate" and wants to ship</summary>
+    <div>
+      <p>The steering committee is inclined to take the number at face value. You're not.</p>
+      <p><strong>How to approach it.</strong> Ask four questions, in this order: measured on what data (a held-out set that resembles production, or the data it was tuned on)? 94% of what (accuracy on a class-imbalanced problem can be worse than doing nothing — precision and recall per class is the real answer)? what do the 6% look like (random noise, or concentrated in one customer segment or one document type)? and what happens operationally when it's wrong (silent bad output, or a human catches it)? You don't need to compute anything yourself — you need the questions and the judgement to know whether the answers are evasive. Track 5 exists so these questions are natural rather than memorised. A lead with a real evaluation harness answers all four in two minutes; one without will discover the gaps in front of you, which is the point.</p>
+    </div>
+  </details>
+  <details>
+    <summary>Two workstreams are blocked on the same platform team, and the platform team reports to neither of you</summary>
+    <div>
+      <p>Both AI workstreams need the platform team to provision vector database infrastructure and approve an LLM provider through security review. The platform team has its own roadmap and your requests are in a queue.</p>
+      <p><strong>How to approach it.</strong> This is a classic dependency-management problem and your existing skills carry it — what's new is the content. First, consolidate: two teams filing separate requests for the same infrastructure is how you end up last in the queue twice; one joint request with a shared design is more fundable and easier to approve. Second, quantify the block in the platform team's language: security review scope, run-cost envelope, operational ownership after handover — the things that make their approval risky for them. Third, check whether the workstreams actually need the blocked path now: a POC can often proceed on an interim approved service while production infrastructure lands, if you make the migration cost explicit rather than pretending it's zero. Escalate with a date-cost, not a complaint.</p>
+    </div>
+  </details>
+  <details>
+    <summary>Legal halts a deployment two weeks before launch over data going to an external model provider</summary>
+    <div>
+      <p>The system sends customer support tickets to a third-party LLM API. Legal was consulted "at a high level" months ago; nobody walked them through the actual data flow.</p>
+      <p><strong>How to approach it.</strong> The failure was a missing stage gate, not legal being difficult — so fix both the instance and the process. For the instance: get the engineers to produce a concrete data-flow diagram (what fields, to which endpoint, retained how long, under which data processing agreement), because legal objections usually shrink dramatically when confronted with specifics instead of "we send data to an AI". Common resolutions are PII redaction before the API call, switching to a provider tier with zero-retention terms, or region-pinned endpoints — all cheaper than the in-house model someone will propose in the panic. For the process: add a data-flow review as an explicit exit criterion of the design phase, so this happens at week two of the project, not two weeks before launch. Expect the launch to slip; say so early and with a revised date rather than trying to absorb it silently.</p>
+    </div>
+  </details>
+
+  <h2>Use cases to study</h2>
+  <p>From the <a href="../usecases.html">use-case gallery</a>, prioritise these — in interviews you'll be asked to talk through delivering one, not designing one:</p>
+  <ul>
+    <li><strong>Document/knowledge-base RAG assistant</strong> — the most commonly delivered enterprise AI project; know its typical timeline, its data-access dependencies, and where it stalls (ingestion permissions, evaluation sign-off).</li>
+    <li><strong>Customer support triage/deflection</strong> — the classic "94% accurate" trap lives here: class imbalance, cost of a wrong deflection, and a human-handoff design that is a delivery workstream in itself.</li>
+    <li><strong>Document extraction / processing automation</strong> — the clearest unit economics of any use case, which makes it the best one to practise building a stage-gated business case around.</li>
+    <li><strong>An agent-based workflow use case</strong> — because execs will ask for "agents" in 2026 and you need a grounded view of the extra evaluation and guardrail burden they carry before you commit a date to one.</li>
+  </ul>
+
+  <h2>Interview preparation</h2>
+  <div class="note key"><span class="label">Start here</span> The <a href="../ai-pm-playbook.html">AI PM playbook</a> is the main interview-prep asset for this role — 28 Q&amp;A and 10 in-tray scenarios written for exactly this interview. The six below are additional, and lean on the delivery-specific angles.</div>
+  <details>
+    <summary>How is delivering an AI project different from delivering a software project?</summary>
+    <div><p><strong>Model answer:</strong> Three differences matter and the rest is familiar. First, requirements can't be fully specified up front because system behaviour is discovered, not designed — so "done" must be defined as measured performance against an agreed evaluation set, and that eval set is a deliverable with an owner and a date, as real as any code. Second, feasibility risk lives at the start: a software feature is almost always buildable, but an AI use case may simply not reach the accuracy the business case needs, so I run cheap feasibility spikes early and I'm explicit that a kill decision at gate one is a success of the process, not a failure of the team. Third, delivery doesn't end at deployment — models and prompts degrade as data and usage drift, so the plan has to include monitoring, evaluation re-runs, and a named operational owner, or you've delivered a demo with a launch party. What's unchanged is most of the job: dependencies, stakeholders, budget, and the fact that the hardest blockers are organisational.</p></div>
+  </details>
+  <details>
+    <summary>Walk me through the stage gates you'd run an AI initiative through.</summary>
+    <div><p><strong>Model answer:</strong> Four gates, each with exit criteria that are artefacts, not opinions. Gate one, framing: a solution brief with the business metric, the baseline, target performance, and an honest "what happens if we do nothing" — if nobody can state the baseline, we stop here, which is where most bad AI projects should die. Gate two, feasibility: a time-boxed spike against a real sample of production data, scored on a first-cut evaluation set — exit requires evidence the target is reachable and a run-cost estimate within an order of magnitude. Gate three, POC-to-production: the one most organisations skip — evaluation harness in place, data access agreements signed rather than promised, security and legal review of the actual data flow, a named production owner, and error-handling designed for the failure modes we measured. Gate four, operate: monitoring live, drift detection, and a scheduled re-evaluation cadence. The discipline is refusing to let demo quality substitute for gate-three evidence, because that substitution is precisely how organisations accumulate POC graveyards.</p></div>
+  </details>
+  <details>
+    <summary>A team reports their POC is 94% accurate and ready for production. What do you do?</summary>
+    <div><p><strong>Model answer:</strong> I challenge the number before I schedule anything, with four questions. Measured on what — a held-out set resembling production traffic, or the examples they developed against? 94% of what — on an imbalanced problem, accuracy is often the wrong metric entirely, and I want precision and recall for the classes that matter to the business. Where do the 6% concentrate — errors spread randomly are a different risk from errors concentrated in one customer segment or document type, which is a fairness and reputational problem wearing an accuracy costume. And what's the cost of a wrong answer operationally — is there a human in the loop, or does the error reach a customer silently? Then the readiness question, which is separate from the accuracy question: eval harness, data agreements, security review, production owner, run cost. A strong team answers all of this quickly because they built the evaluation properly; if the answers are vague, the number is decoration and the POC isn't ready regardless of what it says.</p></div>
+  </details>
+  <details>
+    <summary>Why do most AI POCs never reach production, and what do you actually do about it?</summary>
+    <div><p><strong>Model answer:</strong> Mostly for organisational reasons that were visible on day one and nobody owned. The recurring ones: success criteria were never quantified, so "promising" could never become "approved"; data access was assumed rather than agreed, and the owning team's security review takes months; there was no production owner, because the POC was funded as innovation and production is someone else's budget line; run costs were never estimated, and the scaled-up number kills the business case; and legal/security were consulted late, converting a two-week review into a two-month standoff. What I do about it is structural, not heroic: those five items are gate criteria before a POC is even started, so the organisational work runs in parallel with the technical work instead of after it. I'd also rather kill weak POCs at gate one than let them accumulate — a smaller portfolio with a real production rate builds more organisational trust than a large one that produces demos.</p></div>
+  </details>
+  <details>
+    <summary>How do you report status on an AI programme to executives without either hype or panic?</summary>
+    <div><p><strong>Model answer:</strong> I report against the gates and the business metric, never against model metrics or vibes. Each initiative gets its gate position, the evidence behind it, the next decision point with a date, and the top risk with its owner — an exec can absorb that for ten initiatives in five minutes. Two disciplines make it honest. First, I translate: "retrieval quality improved" is not status; "resolution rate on the pilot queue went from 22% to 31% against a 40% target, next checkpoint March" is. Second, I normalise kill decisions by reporting them as outcomes with money attached — "we stopped X at feasibility for £30k instead of discovering the same thing in production for £400k" — because if the portfolio never kills anything, either the gates aren't real or the ideas aren't ambitious, and execs should be told which. The failure mode I actively avoid is letting demo enthusiasm into a status report; demos create commitments that evaluation hasn't earned yet.</p></div>
+  </details>
+  <details>
+    <summary>You don't code. How are you credible with an AI engineering team?</summary>
+    <div><p><strong>Model answer:</strong> Credibility for this role isn't writing the code, it's never being bluffable about it — and those are different bars. I've done enough hands-on work to have called an LLM API myself, built small prompt-based tools, and run an evaluation notebook end to end, which means when an engineer explains why retrieval quality is hard or why the eval set needs rebuilding, I understand the actual mechanics and can tell a real blocker from a padded estimate. Just as importantly, I know what I don't do: I don't overrule technical design decisions, I make the team defend them in terms of the metrics we agreed. In my experience engineers don't need a manager who codes; they need one who protects them from unscoped asks, gets the data access unblocked, and represents their trade-offs accurately upward — and who knows enough that they can't be waved off with "it's an AI thing, hard to explain". That last part is what this course was for.</p></div>
+  </details>
+
+  <div class="note key"><span class="label">Also</span> The <a href="../ai-pm-playbook.html">AI PM playbook</a> (28 Q&amp;A, 10 in-tray scenarios) is the core interview asset for this role; the <a href="../ai-lifecycle.html">AI lifecycle</a> page is the stage-gate reference you'll govern against; and <a href="../stages/s59.html">Stage 59</a> scores your eight gaps and turns them into a study plan.</div>
+</div>
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/roles.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script>
+(() => {
+  const r = ROLES.byId("delivery-manager");
+  document.getElementById("flowMini").innerHTML = r.flow.map((s, i) => {
+    if (s.track) {
+      const t = CURRICULUM.tracks.find(x => x.id === s.track);
+      const st = Progress.trackStats(t.id);
+      return `<div class="trackrow">
+        <div class="tname"><a href="../tracks/${t.id}.html">${i + 1}. ${t.emoji} ${t.name}</a>${s.optional ? ' <span class="meta">(optional)</span>' : ""}</div>
+        <div class="tnum">${st.done}/${st.total}</div>
+        <div class="tbar bar ${st.pct === 100 ? "ok" : ""}"><i style="width:${st.pct}%"></i></div>
+      </div>`;
+    }
+    const href = s.href.startsWith("roles/") ? s.href.replace("roles/", "") : "../" + s.href;
+    return `<div class="trackrow">
+      <div class="tname"><a href="${href}">${i + 1}. ${s.emoji} ${s.title}</a></div>
+      <div class="tnum"></div><div class="tbar meta">${s.meta || ""}</div>
+    </div>`;
+  }).join("");
+})();
+</script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

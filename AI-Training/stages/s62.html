@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running AI programmes day to day</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s62">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t8.html">🧑‍💼 Track 8 · AI Leadership &amp; Program Management</a></div>
+  <h1>Running AI programmes day to day</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    The practical half: the eight artefacts you actually maintain, the meetings you actually run, how to estimate
+    work whose outcome is unknown, and how to report on a system that is 87% right — all as templates you can copy
+    on Monday.
+  </div>
+
+  <div class="note">
+    <span class="label">Where this sits</span>
+    <a href="s59.html">Stage 59</a> is the transition, <a href="s60.html">60</a> the lifecycle and gates,
+    <a href="s61.html">61</a> the two assessments. This stage is the operating routine that carries them —
+    the part that looks like your current job and differs in specific, learnable ways.
+    <a href="../ai-lifecycle.html">The lifecycle reference</a> is the lookup page, and <a href="../ai-pm-playbook.html">the playbook</a> turns all of it into interview answers and in-tray scenarios.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Governance that exists only as a gate model is theatre. What makes it real is a small set of living documents
+    and a weekly rhythm — and this is the part of the job you are most likely to already be good at, executed
+    against unfamiliar content.
+  </p>
+  <p>
+    The specific risk to manage: <strong>your existing templates will mostly work, and the places they quietly
+    don't are the expensive ones.</strong> A RAID log with no drift row, a status report with a percentage and no
+    baseline, an estimate with a fixed date on a discovery phase. Each is a small omission that produces a large
+    surprise a quarter later.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=AI%20use%20case%20intake%20template" target="_blank" rel="noopener">Search: <em>"AI use case intake template"</em> and <em>"AI project business case"</em></a></div>
+      <div class="w-why">Read three real ones and notice what they all omit — a baseline, and who owns the data. That omission is where your version adds value.</div>
+      <div class="w-meta">~30 min · reading</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://en.wikipedia.org/wiki/Reference_class_forecasting" target="_blank" rel="noopener">Search: <em>"reference class forecasting"</em></a></div>
+      <div class="w-why">The estimating technique that works when you can't decompose the work: forecast from how similar past projects actually went, not from the plan. Almost purpose-built for AI initiatives.</div>
+      <div class="w-meta">~25 min · reading</div>
+    </div></li>
+    <li><span class="w-ico">📕</span><div class="w-body">
+      <div class="w-title"><a href="https://www.google.com/search?q=Douglas%20Hubbard%20%E2%80%94%20How%20to%20Measure%20Anything" target="_blank" rel="noopener">Douglas Hubbard — <em>How to Measure Anything</em></a></div>
+      <div class="w-why">Chapters on calibrated estimation and on the value of information. Directly applicable to "how long will the POC take" and to deciding whether a spike is worth funding.</div>
+      <div class="w-meta">~2 hrs · book (selective)</div>
+    </div></li>
+    <li><span class="w-ico">💻</span><div class="w-body">
+      <div class="w-title">This course: <a href="s43.html">Stage 43</a>, <a href="s45.html">45</a>, <a href="s46.html">46</a></div>
+      <div class="w-why">Portfolio and stage gates, budget and FinOps, governance at scale. This stage is the weekly execution of those three.</div>
+      <div class="w-meta">~7 hrs · this site</div>
+    </div></li>
+  </ul>
+
+  <h2>The eight artefacts you maintain</h2>
+  <p>
+    Deliberately few. Each one exists because a specific thing goes wrong without it, and each should be small
+    enough that keeping it current is not a project of its own.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 330" role="img" aria-label="Eight living artefacts an AI program manager maintains — intake register, one-page business case, data readiness assessment, model inventory, AI RAID log, evaluation and gate record, cost ledger, and decision log — each mapped to the failure it prevents and its update cadence">
+      <style>
+        .dgm .h{font-size:10.6px;font-weight:665} .dgm .s{font-size:9.4px}
+        .dgm .tag{font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="18" class="tag mut">artefact</text>
+      <text x="256" y="18" class="tag mut">what goes wrong without it</text>
+      <text x="646" y="18" class="tag mut">cadence</text>
+
+      <rect class="box" x="16" y="28" width="226" height="32" rx="6"/>
+      <text x="28" y="48" class="h">1 · Intake register</text>
+      <text x="256" y="47" class="s">Shadow AI projects nobody is governing</text>
+      <text x="646" y="47" class="s mut">on arrival</text>
+
+      <rect class="box-a" x="16" y="66" width="226" height="32" rx="6"/>
+      <text x="28" y="86" class="h">2 · One-page business case</text>
+      <text x="256" y="85" class="s">"Improve efficiency" as a success criterion</text>
+      <text x="646" y="85" class="s mut">per initiative</text>
+
+      <rect class="box" x="16" y="104" width="226" height="32" rx="6"/>
+      <text x="28" y="124" class="h">3 · Data readiness assessment</text>
+      <text x="256" y="123" class="s">Two quarters spent on unusable data</text>
+      <text x="646" y="123" class="s mut">at gate 2</text>
+
+      <rect class="box-a" x="16" y="142" width="226" height="32" rx="6" stroke="var(--ok)"/>
+      <text x="28" y="162" class="h">4 · Model inventory</text>
+      <text x="256" y="161" class="s" fill="var(--ok)">Orphan models nobody can switch off</text>
+      <text x="646" y="161" class="s mut">monthly</text>
+
+      <rect class="box" x="16" y="180" width="226" height="32" rx="6"/>
+      <text x="28" y="200" class="h">5 · AI RAID log</text>
+      <text x="256" y="199" class="s">Drift, injection and PHI risks unowned</text>
+      <text x="646" y="199" class="s mut">weekly</text>
+
+      <rect class="box-a" x="16" y="218" width="226" height="32" rx="6"/>
+      <text x="28" y="238" class="h">6 · Evaluation &amp; gate record</text>
+      <text x="256" y="237" class="s">Nobody can say what evidence passed a gate</text>
+      <text x="646" y="237" class="s mut">per gate</text>
+
+      <rect class="box" x="16" y="256" width="226" height="32" rx="6"/>
+      <text x="28" y="276" class="h">7 · Cost ledger</text>
+      <text x="256" y="275" class="s">A bill that surprises finance in month four</text>
+      <text x="646" y="275" class="s mut">monthly</text>
+
+      <rect class="box-a" x="16" y="294" width="226" height="32" rx="6"/>
+      <text x="28" y="314" class="h">8 · Decision log</text>
+      <text x="256" y="313" class="s">The same argument re-run every quarter</text>
+      <text x="646" y="313" class="s mut">as decided</text>
+    </svg>
+    <figcaption>
+      Four of these you already keep in some form — 1, 2, 5 and 8. The genuinely new ones are the
+      <strong>model inventory</strong>, the <strong>readiness assessment</strong>, the <strong>gate record</strong>
+      and the <strong>cost ledger</strong>, and the model inventory is the one that most reliably makes you look
+      indispensable in month one.
+    </figcaption>
+  </figure>
+
+  <h2>Template 1 · Intake form</h2>
+  <p>
+    The gate before the gate. Six questions, and the second and fourth do almost all the filtering — most requests
+    that can't answer them shouldn't proceed to an assessment at all.
+  </p>
+
+<pre><code>AI INITIATIVE INTAKE                      requester / date / sponsor
+
+1 · THE ASK, in the requester's words. One paragraph, verbatim.
+    Do not tidy it. The wording tells you whether they want a
+    solution or have a problem.
+
+2 · WHICH DECISION CHANGES?  ← the filter
+    Who makes it today, how often, and what would they do
+    differently? If nothing changes, stop here and say why.
+
+3 · CURRENT PROCESS AND ITS NUMBER
+    How is this done now, and how well? "We don't measure it" is
+    an acceptable answer and becomes the first piece of work.
+
+4 · WHERE IS THE DATA, AND WHO OWNS IT?  ← the filter
+    Name a system and a person. "Somewhere in the warehouse" is
+    a no. An unnamed owner is a four-week delay you can predict.
+
+5 · WHAT HAPPENS WHEN IT IS WRONG?
+    Who is affected, how would anyone notice, and is there a
+    human in the path? This sets the governance weight.
+
+6 · WHY NOW?
+    A deadline, a regulation, a competitor, or enthusiasm.
+    All four are legitimate; they need different handling.
+
+ROUTING
+  □ Reject — no decision changes. Reply with the reason.
+  □ Not AI — a rule, a report or a process fix. Route it there.
+  □ Assess — proceed to data readiness (gate 2).
+  □ Fast-track — small, low-risk, reversible. Three gates only.
+</code></pre>
+
+  <div class="note tip">
+    <span class="label">The "not AI" routing option is the valuable one</span>
+    A meaningful share of AI requests are a missing report, an unfixed process, or a rule three people could agree
+    in a meeting. Routing those away cheaply is a large part of your value, and it buys credibility for the times
+    you say yes. Keep a count — "we routed nine of twenty-two requests to simpler solutions this quarter" is an
+    excellent thing to be able to say to a steering committee.
+  </div>
+
+  <h2>Template 2 · The one-page business case</h2>
+  <p>
+    Two things AI business cases get wrong, and the second is the one that survives review because it looks rigorous.
+    The obvious error is a benefit that assumes the system is always right. The subtler one is
+    <strong>computing benefit against zero when a baseline exists</strong> — stating the baseline at the top and then
+    never subtracting it. Force both out of the arithmetic.
+  </p>
+
+<pre><code>BUSINESS CASE · one page, no exceptions
+
+DECISION      Reviewers currently order the prior-auth queue FIFO.
+              22% of urgent cases are handled late.
+BASELINE      A three-rule heuristic catches 71% of them, at 80%
+              precision.                          ← state it AND subtract it
+PROPOSAL      A model that ranks the queue by urgency.
+
+BENEFIT — INCREMENTAL, AND WITH BEING WRONG PRICED IN
+  Cases per month                                  12,000
+  Urgent-but-late today (22%)                       2,640
+
+                              caught      false alarms
+    baseline  71% / 80% prec    1,874             469
+    model     84% / 75% prec    2,218             739
+                              -------      ------------
+    INCREMENTAL                  +343            +271   ← the only real benefit
+
+  Value per case caught earlier                    £  ...  ← sponsor owns this
+  Gross monthly benefit         343 × £...         £  ...
+  LESS 271 extra false alarms × 2 min = 9 reviewer-hours/mo
+  LESS the 422 still missed — no benefit claimed
+  LESS nothing for the 1,874 the heuristic already caught  ← the subtle one
+
+  Note what this does to the case. The headline "84% of urgent cases
+  caught" is true and nearly irrelevant; the number the business case
+  turns on is 343, because 1,874 of them were already being caught for
+  free. A case built on 2,218 would be overstated by roughly 6×.
+
+COST
+  Build (one-off)                     ... person-weeks
+  Inference at 12,000/mo              £ ... /mo   ← Stage 45
+  Operate, monitor, re-evaluate       ... days/quarter, ongoing  ← usually omitted
+  Data remediation from gate 2        ... person-weeks
+
+DECISION RULE
+  Proceed if benefit exceeds cost at the LOW end of the eval range,
+  not the midpoint. If it only works at the optimistic end, it
+  doesn't work.
+
+WHAT WOULD MAKE US STOP        ← copied from the kill criteria, verbatim
+</code></pre>
+
+  <div class="note key">
+    <span class="label">Four lines that are almost always missing</span>
+    The cost of false positives, the explicit refusal to claim benefit for the cases still missed, the ongoing
+    operate-and-re-evaluate cost — and the one that does the most damage, <strong>no benefit claimed for what the
+    baseline already delivers</strong>. That last one is easy to miss precisely because the baseline <em>is</em> stated
+    at the top of the document, which makes the case look rigorous while the arithmetic underneath measures against
+    zero. Adding those four turns a business case that will embarrass someone in a year
+    into one you can defend — and they're the lines a sceptical CFO looks for.
+  </div>
+
+  <h2>Template 3 · The AI rows in your RAID log</h2>
+  <p>
+    Your existing log format is fine. These are the rows a normal programme doesn't have, and every one of them has
+    ended a real initiative somewhere.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Risk</th><th>Why it's specific to AI</th><th>Mitigation that actually works</th></tr></thead>
+    <tbody>
+      <tr class="hl">
+        <td><strong>Data access takes longer than the build</strong></td>
+        <td>DUAs, PHI approvals and access reviews are serial and slow, and nobody's plan owns them.</td>
+        <td>Start it in week one, before design. Put the legal owner in the plan as a named dependency with a date.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>Label unavailable at decision time</strong></td>
+        <td>Invalidates the initiative rather than delaying it.</td>
+        <td>Checked at gate 2. This is a risk only until the assessment closes it — then it's a fact.</td>
+      </tr>
+      <tr>
+        <td><strong>Silent quality decay after launch</strong></td>
+        <td>No error is raised. The system stays confident while becoming wrong.</td>
+        <td>Funded monitoring with a named owner and a review cadence. Not a dashboard nobody reads.</td>
+      </tr>
+      <tr>
+        <td><strong>Vendor deprecates or changes the model</strong></td>
+        <td>Your system's behaviour changes with no commit of yours.</td>
+        <td>Prompt regression suite in CI; pin versions where possible; a costed migration assumption in the plan.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>Prompt injection via retrieved content</strong></td>
+        <td>Untrusted document text reaching a model that can call tools.</td>
+        <td>Treat retrieved text as data, never instructions; authorise on the session, never on a tool argument.</td>
+      </tr>
+      <tr>
+        <td><strong>PHI or PII in prompts and logs</strong></td>
+        <td>Prompts and traces are a new data path your existing controls don't cover.</td>
+        <td>Redaction before the call, retention policy on traces, and the vendor's data-use terms read rather than assumed.</td>
+      </tr>
+      <tr>
+        <td><strong>Cost scales with usage, not with build</strong></td>
+        <td>Success increases the bill. Unlike software, where success is nearly free.</td>
+        <td>Spend caps per user and per run, cost per request tracked from day one, caching before launch.</td>
+      </tr>
+      <tr>
+        <td><strong>Adoption failure with good metrics</strong></td>
+        <td>Every number is healthy and nobody uses it.</td>
+        <td>An adoption target as a gate criterion, and a qualitative channel — metrics alone will not tell you.</td>
+      </tr>
+      <tr>
+        <td><strong>Explainability demanded late</strong></td>
+        <td>A regulator or clinician asks "why did it say that?" after a model was chosen for accuracy alone.</td>
+        <td>Establish the explainability requirement at gate 1. It constrains model choice, so late is expensive.</td>
+      </tr>
+      <tr>
+        <td><strong>Key-person dependency</strong></td>
+        <td>One person understands the pipeline, the prompts and the eval.</td>
+        <td>Owner recorded in the model inventory; the runbook is a gate 7 deliverable, not a nice-to-have.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Template 4 · Status reporting on a probabilistic system</h2>
+  <p>
+    The hardest practical skill in this job, and the one that most exposes a shallow understanding. A RAG status is
+    not a percentage.
+  </p>
+
+<pre><code>WEEKLY STATUS · CareAssist retrieval assistant        RAG · gate 6
+
+WHERE WE ARE      In evaluation. Not yet cleared for production.
+CONFIDENCE        Medium — and here is exactly why.
+
+THE NUMBER, WITH ITS COMPARISON
+  Answer quality  84% acceptable on the 200-case golden set
+                  (baseline: keyword search + manual, 61%)
+  Weakest area    Medication-interaction questions, 62%.
+                  Cause identified: those answers span two
+                  documents and retrieval returns one.
+  Not measured    Questions outside the golden set. We know the
+                  set under-represents paediatrics.    ← say this
+
+MOVEMENT SINCE LAST WEEK
+  +5 points, from re-ranking. NOT from a change in the test set —
+  same 200 cases.                                      ← always state this
+
+DECISIONS I NEED
+  1 · Threshold on refusal: we can refuse more and be more often
+      right, or answer more and be more often wrong. This is a
+      clinical-risk call, not a technical one. Owner: <em>clinical lead</em>.
+  2 · Paediatric cases: fund 40 more golden cases (1 week of a
+      clinician's time) or ship with the gap documented?
+
+RISKS CHANGED
+  Vendor model update announced for next month → regression suite
+  now a gate 7 blocker rather than a nice-to-have.
+
+WHAT WOULD CHANGE MY CONFIDENCE
+  Two weeks of shadow-mode data. Scheduled to start on the 14th.
+</code></pre>
+
+  <div class="note key">
+    <span class="label">Four habits that make this report credible</span>
+    Always pair a number with its baseline. Always say whether movement came from the system or from the test set
+    changing. Always name what you did <em>not</em> measure. And escalate the decisions that are genuinely
+    someone else's — a threshold on clinical risk is not a technical choice, and handing it to the engineer by
+    silence is the most common governance failure in this job.
+  </div>
+
+  <h2>Estimating work whose outcome is unknown</h2>
+  <p>
+    You cannot estimate a phase whose possible output is "the signal isn't there". So don't — change the funding
+    instrument instead. This is the single most useful practical move in the whole stage.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Phase</th><th>Fund it as</th><th>What you commit to</th><th>What you don't</th></tr></thead>
+    <tbody>
+      <tr class="hl">
+        <td><strong>01–02</strong> Frame, feasibility</td>
+        <td>A time-boxed <strong>option</strong> — e.g. four weeks, two people</td>
+        <td>An answer by a date, and a recommendation</td>
+        <td>That the answer will be yes. Explicitly.</td>
+      </tr>
+      <tr>
+        <td><strong>03–06</strong> Prep, build, evaluate</td>
+        <td>A <strong>range</strong> with a re-forecast at gate 4</td>
+        <td>A gate 4 checkpoint on a date, and a range that narrows</td>
+        <td>A single date at the start. The baseline changes the plan.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>07</strong> Transition</td>
+        <td>A conventional <strong>estimate</strong> — this part is normal engineering</td>
+        <td>A date, as you would for any integration work</td>
+        <td>Nothing. Estimate this properly; it's the biggest phase.</td>
+      </tr>
+      <tr>
+        <td><strong>08</strong> Monitor</td>
+        <td>A standing <strong>run rate</strong> — days per quarter</td>
+        <td>An ongoing allocation with an owner</td>
+        <td>That it ever ends.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>
+    Two supporting techniques worth having by name. <strong>Reference-class forecasting</strong>: estimate from how
+    comparable past initiatives actually went rather than from a decomposition of this one — for AI work the
+    reference class is usually more honest than the plan. And <strong>the value of information</strong>: when you
+    can't tell whether to fund a phase, the question is what the answer would be worth. A two-week spike that
+    prevents a two-quarter mistake is obviously worth funding, and framing it that way is how you get it approved.
+  </p>
+
+  <h2>The weekly and monthly rhythm</h2>
+
+<pre><code>WEEKLY
+  Delivery stand-up (30 min, with engineering)
+    · Blockers, and specifically: any blocked on data access or
+      an approval? Those are yours to unblock, not theirs.
+  RAID review (15 min, alone)
+    · Anything moved? Anything gone stale? Any risk that is now a fact?
+  One 1:1 with the technical lead (30 min)
+    · The channel where you hear what the stand-up doesn't say.
+    · Bring one genuine question about the system. Every week.
+
+MONTHLY
+  Portfolio review (60 min, with sponsors)
+    · Per live system: drift, cost vs forecast, date of last real
+      re-evaluation, adoption. In that order.
+    · Portfolio: inventory complete? orphans? decommission candidates?
+    · Did every incident become a golden-set case?
+  Cost review (30 min, with finance)
+    · Actual vs forecast, cache hit rate, cost per resolved case.
+      A rising cost per resolved case is an early quality signal.
+
+QUARTERLY
+  Gate calibration (90 min)
+    · Which gates fired? Did any pass on weak evidence?
+    · What did we stop, and could we have stopped it sooner?
+      "Nothing" is a finding about the gates, not about the work.
+  Re-evaluation sweep
+    · Every production system re-evaluated on fresh data, or an
+      explicit written decision not to.
+</code></pre>
+
+  <h2>Stakeholders you don't currently have</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Who</th><th>What they need from you</th><th>How this goes wrong</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Data owners</strong></td>
+        <td>A specific ask: these fields, this range, this purpose, this retention.</td>
+        <td>A vague "we need the claims data" request that sits in a queue for two months.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>Security &amp; privacy</strong></td>
+        <td>To be engaged before the vendor is chosen, not after. Prompts and traces are a new data path.</td>
+        <td>Discovering at gate 7 that the vendor's data-use terms are unacceptable, after the build.</td>
+      </tr>
+      <tr>
+        <td><strong>Clinical / domain experts</strong></td>
+        <td>A defined, bounded contribution — usually building and owning the golden set.</td>
+        <td>Asked for "input" open-endedly, so they give opinions instead of the labelled cases you actually need.</td>
+      </tr>
+      <tr>
+        <td><strong>Model risk / audit</strong></td>
+        <td>Documentation in their format, and evidence a human is accountable for outputs.</td>
+        <td>Treated as a launch-day formality. They can stop a launch, and they will.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>End users</strong></td>
+        <td>Honesty about what it gets wrong, and a way to report it that goes somewhere.</td>
+        <td>Oversold as intelligent, then distrusted permanently after the first visible error.</td>
+      </tr>
+      <tr>
+        <td><strong>Finance</strong></td>
+        <td>A cost that scales with usage, explained before the first bill.</td>
+        <td>A month-four invoice nobody forecast, which costs you the benefit of the doubt on everything else.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note tip">
+    <span class="label">The expectation-setting sentence that pays for itself</span>
+    Say this to users, sponsors and executives, early and repeatedly: <em>"This will be wrong sometimes. Here is how
+    often, here is the kind of wrong, and here is what to do when it happens."</em> Systems that are oversold get
+    abandoned after the first visible error; systems whose failure mode was described in advance survive it. That is
+    an adoption intervention, and it is entirely yours to make.
+  </div>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Reporting a percentage with no baseline.</strong> The characteristic new-AI-PM report. It gives a
+      false impression of progress and destroys your credibility retroactively when someone asks.</li>
+    <li><strong>Not saying whether movement came from the system or the test set.</strong> A number that improved
+      because the cases changed is not an improvement, and the distinction is invisible unless you state it.</li>
+    <li><strong>Letting the engineer choose the threshold.</strong> It encodes a business or clinical risk trade-off.
+      Handing it over by silence is the most common governance failure in the role.</li>
+    <li><strong>A single fixed date on a discovery phase.</strong> Fund phases 1–2 as an option. Committing to a
+      date on "find out whether this is possible" guarantees either a lie or a bad decision.</li>
+    <li><strong>Omitting the ongoing cost from the business case.</strong> Inference and monitoring are a run rate,
+      not a one-off, and success increases the bill.</li>
+    <li><strong>Engaging security after the vendor is chosen.</strong> Prompts and traces are a new data path. Late
+      engagement is a rebuild.</li>
+    <li><strong>Asking domain experts for "input".</strong> Give them a bounded job — own the golden set — or you'll
+      get opinions where you needed labelled cases.</li>
+    <li><strong>Overselling to users.</strong> Describe the failure mode in advance. Adoption survives a predicted
+      error and rarely survives a surprising one.</li>
+    <li><strong>Maintaining artefacts nobody reads.</strong> Eight is the limit. If the inventory takes a day a
+      month to keep, it will stop being kept.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Templates are not judgement.</strong> A perfectly filled intake form for a bad idea is a bad idea
+      with better documentation. These reduce the cost of thinking; they don't replace it.</li>
+    <li><strong>This is one plausible operating model, not the operating model.</strong> Cadence and artefact set
+      should follow your organisation's existing rhythm — a team already running fortnightly reviews should not get
+      a new weekly meeting because a course said so.</li>
+    <li><strong>Eight artefacts is too many for one initiative.</strong> This set assumes a portfolio. For a single
+      POC, keep the intake form, the readiness assessment and the decision log, and skip the rest.</li>
+    <li><strong>The business case numbers are illustrative but internally derived.</strong> The 22% rate and the 71%
+      heuristic come from <a href="s60.html">Stage 60</a>'s worked example and the 84% from its gate 5; the counts are
+      computed from 12,000 cases a month, which is a different scale from <a href="s61.html">Stage 61</a>'s
+      40,000-case evaluation set. The precision figures are assumed in order to make the false-alarm line
+      computable. None of them are benchmarks for your domain — but they do reconcile, and yours should too.</li>
+    <li><strong>None of this works without the literacy.</strong> The reason a governing role can add value here is
+      that the questions in these templates are informed ones. Filled in by someone who can't read an evaluation,
+      the same forms produce documented ignorance.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Fill in the intake form for the CareAssist capstone as if it had just been requested. Answer question 2 and
+      question 4 honestly, and note what you'd need to find out.</li>
+    <li>Write the one-page business case, including the three lines that are usually missing — false-positive cost,
+      no benefit claimed for the cases still missed, and the ongoing operate cost.</li>
+    <li>Build the AI RAID log from the table above, keeping only the rows that genuinely apply, each with an owner
+      and a mitigation.</li>
+    <li>Write one weekly status report in the format above for a system you can actually observe. Include the
+      "what would change my confidence" line — it is the hardest and most valuable one.</li>
+    <li>Draft the model inventory with its columns — system, owner, purpose, last evaluated, cost per month,
+      decommission candidate. Then try to fill it in for your organisation and note what you couldn't find out.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      A sponsor asks for a fixed date and cost for "the AI queue prioritisation project". What do you commit to?
+      <details><summary>Answer</summary>
+        <p>I'd split it by funding instrument rather than refuse. Phases 1 and 2 — framing and data feasibility — I'd
+        fund as a time-boxed option: four weeks, two people, and I commit to an answer and a recommendation by a
+        date, explicitly not to the answer being yes. Then the build and evaluation get a range with a mandatory
+        re-forecast at the baseline gate, because if the existing heuristic already catches 71% the plan changes
+        shape. Production transition I'd estimate conventionally, because that part is normal engineering and it's
+        the biggest phase. And monitoring is a standing run rate — days per quarter, with no end date. What I'd
+        avoid is a single date across all of it, which is either a fiction or a commitment to proceed regardless of
+        what feasibility finds.</p>
+      </details>
+    </li>
+    <li>
+      Your weekly report says "answer quality is now 84%, up from 79%." What three things are missing?
+      <details><summary>Answer</summary>
+        <p>The baseline — 84% against what? If keyword search plus manual review gets 61%, the number means something;
+        without a comparison it doesn't. Whether the movement came from the system or from the test set changing —
+        five points on the same 200 cases is progress, five points on a different set is nothing, and only I know
+        which. And what wasn't measured: which category is weakest, and what the golden set under-represents.
+        A single improving number with no comparison, no provenance and no stated blind spot is the report that
+        gets accepted for months and then collapses in one meeting when someone finally asks.</p>
+      </details>
+    </li>
+    <li>
+      Why is "which decision changes?" the most valuable question on the intake form?
+      <details><summary>Answer</summary>
+        <p>Because it's the cheapest possible kill, and it filters the largest category of bad requests. If nobody
+        does anything differently as a result, then there's nothing to measure, no baseline to beat, and no benefit
+        to realise — the initiative can't succeed even if the model is excellent. It also reframes the conversation
+        productively: a requester who arrives asking for a chatbot has to describe a decision and a person, and
+        surprisingly often the answer turns out to be a missing report or a rule three people could agree in a
+        meeting. Routing those away cheaply is a large part of the value of the role, and it earns the credibility
+        you need for the times you say yes.</p>
+      </details>
+    </li>
+    <li>
+      The engineering lead asks you to pick the refusal threshold: refuse more and be right more often, or answer more and be wrong more often. Why is that your call rather than theirs?
+      <details><summary>Answer</summary>
+        <p>Because it isn't a technical question — it's a trade between two harms whose relative cost only the
+        business or clinical owner can price. An unhelpful refusal wastes a clinician's time; a confident wrong
+        answer in a clinical context can affect a patient. An engineer can tell me the shape of the trade-off at
+        every operating point, and they genuinely cannot tell me what those two harms are worth relative to each
+        other, and shouldn't be asked to carry that. My actual job here is to make sure it's decided by the right
+        person — which in this case is probably the clinical lead, not me either. What I own is refusing to let it be
+        settled by a library default while nobody is looking.</p>
+      </details>
+    </li>
+    <li>
+      Which of the eight artefacts would you start on in your first week, and why that one?
+      <details><summary>Answer</summary>
+        <p>The model inventory, closely followed by the intake register. The inventory because it's the fastest route
+        to being obviously useful: in most organisations nobody can currently list what AI is running, who owns each
+        system, and when it was last evaluated — and the blank "last evaluated" column is the finding that justifies
+        everything else I'll propose later. It's also the artefact nobody else's job description covers, so it isn't
+        stepping on anyone. The intake register second, because until I can see the whole demand I'm governing a
+        subset and there will be shadow initiatives I don't know about. Both are inventories rather than processes,
+        which matters in week one — they're gathering evidence, not imposing structure I haven't earned the standing
+        to impose.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s62"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How would you report status on an AI initiative to a steering committee?"</summary>
+    <p>Never a bare percentage. Four habits. Every number gets its baseline next to it — 84% against a 61% manual
+    baseline is a result; 84% alone isn't. I always say whether movement came from the system or from the test set
+    changing, because five points on a different set of cases is not an improvement and I'm the only person in the
+    room who knows which it was. I name what we did <em>not</em> measure — if the golden set under-represents
+    paediatric cases, that goes in the report, because the alternative is that it surfaces later as a surprise
+    rather than as a known gap. And I explicitly escalate decisions that aren't mine: a refusal threshold is a trade
+    between an unhelpful refusal and a confident wrong answer, which is a clinical risk call, and letting it be
+    settled by a library default because nobody asked is the most common governance failure in this job. I also
+    include a line on what would change my confidence, with a date — usually shadow-mode data.</p>
+  </details>
+  <details>
+    <summary>"How do you estimate an AI project when nobody knows if it will work?"</summary>
+    <p>By changing the funding instrument per phase rather than pretending I can estimate discovery. Framing and data
+    feasibility get funded as a time-boxed option — four weeks, two people, and I commit to an answer and a
+    recommendation by a date, explicitly not to the answer being yes. Build and evaluation get a range with a
+    mandatory re-forecast at the baseline gate, because discovering that the existing heuristic already catches most
+    of the cases changes the plan's shape entirely. Production transition I estimate conventionally, since that part
+    is ordinary integration work — and I scope it as the largest phase, because it usually is and it's the one people
+    routinely put at 20%. Monitoring is a standing run rate with no end date. Where it helps I'll use reference-class
+    forecasting — how did our last three comparable initiatives actually go, rather than what does the decomposition
+    of this one say — because for AI work the reference class is usually more honest than the plan.</p>
+  </details>
+  <details>
+    <summary>"What would you do in your first month?"</summary>
+    <p>Two inventories and no new process. First, the model inventory: what's running, who owns it, what it's for,
+    when it was last evaluated, what it costs. In most organisations nobody can currently produce that, the
+    "last evaluated" column comes back blank, and that single artefact both makes me useful immediately and becomes
+    the evidence for every governance change I'll propose in month three. Second, the intake register, because until
+    I can see the whole demand I'm governing a subset — and there are almost always initiatives in flight that
+    nobody official knows about. Deliberately not: a gate model. I'd have the skill and not the standing, and a
+    correct process imposed in week two gets complied with rather than adopted. "Two of our six initiatives can't
+    state a baseline" is an argument for a gate model; "best practice recommends" isn't.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name the eight artefacts and which four are new to me</span></li>
+    <li><input type="checkbox" data-check="c2"><span>My intake form filters on "which decision changes" and "who owns the data"</span></li>
+    <li><input type="checkbox" data-check="c3"><span>My business cases price false positives and the ongoing operate cost</span></li>
+    <li><input type="checkbox" data-check="c4"><span>My RAID log has the AI-specific rows, each with an owner</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I never report a number without its baseline and its provenance</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I escalate threshold and risk trade-offs instead of absorbing them</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I fund discovery as an option and transition as an estimate</span></li>
+    <li><input type="checkbox" data-check="c8"><span>I say "this will be wrong sometimes, here's how often" before launch</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s62.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

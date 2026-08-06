@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git, collaboration &amp; engineering hygiene</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s05">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t05.html">🧱 Track 0.5 · Surrounding Engineering Foundations</a></div>
+  <h1>Git, collaboration &amp; engineering hygiene</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    The job is measured on whether engineering teams adopt your work — and they adopt code that's structured,
+    reviewed, documented and reproducible, not code that only runs on your laptop.
+  </div>
+
+  <details style="margin-bottom:1.6rem">
+    <summary>Skip-check — can you answer these five? If yes, skim and move on.</summary>
+    <ol>
+      <li>What does <code>git rebase</code> do differently from <code>git merge</code>, and when is each appropriate?</li>
+      <li>You committed a secret three commits ago. What's your first action?</li>
+      <li>What belongs in a pull request description that isn't in the diff?</li>
+      <li>Why pin dependency versions, and what does a lockfile add over <code>requirements.txt</code>?</li>
+      <li>What makes an AI experiment reproducible, beyond pinning the code?</li>
+    </ol>
+  </details>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Re-read the job description: <em>"Drive successful transition of validated POCs into production by partnering
+    closely with engineering teams"</em> and <em>"Create reusable prompts, workflows, evaluation frameworks…
+    for broader organizational adoption."</em> Both are hygiene requirements dressed as strategy. A prototype an
+    engineer can clone, run and understand in twenty minutes gets adopted. One that needs you in the room doesn't.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/watch?v=RGOj5yH7evk" target="_blank" rel="noopener">Search: <em>"Git and GitHub for beginners crash course freeCodeCamp"</em></a></div>
+      <div class="w-why">If Git is new, watch a full crash course before this page. This page assumes you can commit and push.</div>
+      <div class="w-meta">~1 hr · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.conventionalcommits.org/" target="_blank" rel="noopener">Conventional Commits</a></div>
+      <div class="w-why">A five-minute read that permanently improves your commit messages and makes changelogs automatic.</div>
+      <div class="w-meta">~5 min · spec</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://git-scm.com/book/en/v2" target="_blank" rel="noopener">Pro Git</a> (free book)</div>
+      <div class="w-why">Chapters 2 and 3 are the reference for everything on this page. Free, official, excellent.</div>
+      <div class="w-meta">reference</div>
+    </div></li>
+  </ul>
+
+  <h2>The Git you'll use every day</h2>
+  <pre data-lang="bash"><code>git switch -c feat/hybrid-retrieval     # branch off for a piece of work
+# ... edit ...
+git add -p                              # stage hunks, reviewing as you go
+git commit -m "feat(retrieval): add BM25 + dense hybrid search"
+git push -u origin feat/hybrid-retrieval
+# open a pull request, get review, merge
+
+git switch main && git pull             # come back and update</code></pre>
+
+  <div class="note tip">
+    <span class="label"><code>git add -p</code> is the underrated one</span>
+    It walks you through each change and asks whether to stage it. You review your own diff before anyone else
+    does, which catches debug prints, commented-out code and accidental secrets. It takes an extra thirty seconds
+    and it's the cheapest quality control that exists.
+  </div>
+
+  <h3>Merge vs rebase, without the religion</h3>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th></th><th>merge</th><th>rebase</th></tr></thead>
+    <tbody>
+      <tr><td>What it does</td><td>Ties two histories together with a merge commit</td><td>Replays your commits on top of the latest main</td></tr>
+      <tr><td>History</td><td>Truthful, sometimes tangled</td><td>Linear and readable</td></tr>
+      <tr><td>Use for</td><td>Merging a finished branch into main</td><td>Tidying <em>your own unpushed</em> branch before review</td></tr>
+      <tr><td>Never</td><td>—</td><td><strong>Rebase a branch others have pulled.</strong> It rewrites history and breaks their copies.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Commit messages that earn their keep</h3>
+  <pre data-lang="text"><code>❌ "fixes"
+❌ "updated stuff"
+❌ "asdf"
+
+✅ feat(rag): add cross-encoder re-ranking after vector search
+✅ fix(eval): exclude current row from rolling window (look-ahead bias)
+✅ perf(llm): enable prompt caching on the system prompt — 71% cost cut
+✅ docs(decisions): record why we chose pgvector over Pinecone</code></pre>
+  <p>
+    Format: <code>type(scope): what changed</code>. Types: <code>feat</code>, <code>fix</code>, <code>docs</code>,
+    <code>refactor</code>, <code>test</code>, <code>perf</code>, <code>chore</code>. When the <em>why</em> isn't obvious,
+    put it in the commit body. In six months, <code>git log</code> becomes the only surviving record of your reasoning.
+  </p>
+
+  <h2>The AI-specific .gitignore</h2>
+  <div class="codeblock"><div class="cb-head"><span>.gitignore</span></div><pre><code># secrets
+.env
+.env.*
+!.env.example              # DO commit an example with dummy values
+
+# environments
+.venv/
+__pycache__/
+*.pyc
+
+# notebooks — strip outputs, they're huge and full of data
+.ipynb_checkpoints/
+
+# data: never commit patient data, even synthetic-looking data
+data/raw/
+data/interim/
+*.parquet
+*.db
+
+# AI artefacts that are large or regenerable
+models/*.bin
+models/*.safetensors
+embeddings/
+.chroma/
+index.faiss
+
+# outputs
+outputs/
+*.mp4
+*.png
+!docs/**/*.png             # except diagrams you actually want tracked</code></pre></div>
+
+  <div class="note danger">
+    <span class="label">Two AI-specific landmines</span>
+    <strong>Notebook outputs</strong> can contain patient records, API responses and keys — and they're committed by
+    default. Install <a href="https://github.com/kynan/nbstripout" target="_blank" rel="noopener">nbstripout</a>
+    (<code>nbstripout --install</code>) so they're removed automatically on commit.<br><br>
+    <strong>Embedding indexes</strong> are hundreds of megabytes of binary. Committing one bloats the repo forever —
+    Git keeps every version. Regenerate them from source instead.
+  </div>
+
+  <h3>If a secret gets committed</h3>
+  <ol>
+    <li><strong>Revoke the key.</strong> Immediately, before anything else. This is the only step that actually protects you.</li>
+    <li>Issue a new one and update your <code>.env</code>.</li>
+    <li>Only then clean history (<code>git filter-repo</code> or BFG) — and understand that it does <em>not</em> undo
+      the exposure. Anything public was scraped within minutes.</li>
+    <li>Add secret scanning to CI so the next one is caught before it merges.</li>
+  </ol>
+
+  <h2>What an engineering team checks in the first twenty minutes</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Three gates an engineering team applies to a prototype: can I run it, can I test it, can I tell if I broke it — each with the artefact that satisfies it">
+      <defs><marker id="a05" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:11.5px;font-weight:660} .dgm .s{font-size:9.8px} .dgm .v{font-size:11px;font-weight:700}</style>
+
+      <rect class="box" x="14" y="34" width="104" height="46" rx="8"/>
+      <text x="26" y="54" class="h">Your prototype</text><text x="26" y="70" class="s mut">works on your laptop</text>
+      <path class="ln" d="M120 57 H144" marker-end="url(#a05)"/>
+
+      <rect class="box-a" x="146" y="26" width="164" height="62" rx="9"/>
+      <text x="158" y="46" class="h">1 · Can I run it?</text>
+      <text x="158" y="63" class="s mut">README that works cold</text>
+      <text x="158" y="78" class="s mut">docker-compose · .env.example</text>
+      <path class="ln" d="M312 57 H336" marker-end="url(#a05)"/>
+
+      <rect class="box-a" x="338" y="26" width="164" height="62" rx="9"/>
+      <text x="350" y="46" class="h">2 · Can I test it?</text>
+      <text x="350" y="63" class="s mut">tests/ that passes</text>
+      <text x="350" y="78" class="s mut">model calls mocked</text>
+      <path class="ln" d="M504 57 H528" marker-end="url(#a05)"/>
+
+      <rect class="box-a" x="530" y="26" width="196" height="62" rx="9"/>
+      <text x="542" y="46" class="h">3 · Can I tell if I broke it?</text>
+      <text x="542" y="63" class="s mut">evals/ with a golden set</text>
+      <text x="542" y="78" class="s mut">— the one nobody has</text>
+
+      <path class="ln" d="M228 90 V124" marker-end="url(#a05)"/>
+      <path class="ln" d="M420 90 V124" marker-end="url(#a05)"/>
+      <path class="ln" d="M628 90 V124" marker-end="url(#a05)"/>
+
+      <rect class="box" x="146" y="126" width="580" height="34" rx="8" fill="var(--ok-soft)" stroke="var(--ok)"/>
+      <text x="158" y="148" class="v" fill="var(--ok)">All three pass → ADOPTED. Your prototype becomes their codebase.</text>
+
+      <rect class="box" x="146" y="170" width="580" height="34" rx="8" fill="var(--bad-soft)" stroke="var(--bad)"/>
+      <text x="158" y="192" class="v" fill="var(--bad)">Any one fails → REWRITTEN. Rewriting feels safer than owning what they can't verify.</text>
+
+      <text x="14" y="234" class="s mut">This is the whole POC-to-production metric, decided in twenty minutes by three questions that have nothing to do with your model.</text>
+    </svg>
+    <figcaption>Gate 3 is the differentiator. Almost every prototype can be run; almost none can be changed safely.</figcaption>
+  </figure>
+
+  <h2>Project structure that gets adopted</h2>
+  <pre data-lang="text"><code>careassist/
+├── README.md              ← how to run it, in under 5 minutes
+├── DECISIONS.md           ← why it's built this way (your interview script)
+├── .env.example           ← every variable, with dummy values
+├── pyproject.toml         ← dependencies, pinned
+├── docker-compose.yml
+├── src/careassist/
+│   ├── llm.py             ← the model wrapper
+│   ├── retrieval/         ← chunking, embedding, search
+│   ├── agents/            ← tools and orchestration
+│   ├── prompts/           ← versioned prompt templates, NOT inline strings
+│   └── api/               ← FastAPI app
+├── evals/
+│   ├── golden/            ← the hand-checked dataset
+│   └── run_eval.py
+├── notebooks/             ← exploration only; nothing depends on these
+├── tests/
+└── docs/architecture.md</code></pre>
+
+  <div class="note key">
+    <span class="label">The three things engineers look for first</span>
+    <strong>Can I run it?</strong> (README, docker-compose, <code>.env.example</code>)
+    <strong>Can I test it?</strong> (a <code>tests/</code> folder that passes)
+    <strong>Can I tell if I broke it?</strong> (an <code>evals/</code> folder).
+    Miss any of the three and your prototype gets rewritten instead of adopted — which is, precisely, the metric
+    this job is measured on.
+  </div>
+
+  <h3>Prompts belong in files, not in strings</h3>
+  <pre data-lang="text"><code>src/careassist/prompts/
+├── extract_findings/
+│   ├── v1.md
+│   ├── v2.md          ← added the "quote the source" requirement
+│   └── v3.md          ← current
+└── registry.py        ← loads by name + version, exposes PROMPT_VERSION</code></pre>
+  <p>
+    Why: prompts change constantly, and you need to know which version produced which result. Files give you
+    diffs in review, git blame, and a version string for your cache key and your evaluation records.
+    Inline f-strings scattered across modules give you none of that. This is what the job description means by
+    <em>"reusable prompts"</em>.
+  </p>
+
+  <h2>Dependencies and reproducibility</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th></th><th>What it gives you</th></tr></thead>
+    <tbody>
+      <tr><td><code>requirements.txt</code> unpinned</td><td>Nothing. <code>pip install anthropic</code> installs a different version next month and your code breaks with no change on your side.</td></tr>
+      <tr><td><code>requirements.txt</code> pinned</td><td>Direct dependencies fixed. Transitive ones still float.</td></tr>
+      <tr><td><code>pyproject.toml</code> + lockfile</td><td>Every package in the tree fixed to an exact version and hash. Truly reproducible. Use uv or Poetry.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note warn">
+    <span class="label">Reproducibility in AI is harder than pinning code</span>
+    Even with identical code and dependencies, results move because <strong>the model version changed</strong>,
+    <strong>your prompt changed</strong>, <strong>the retrieved documents changed</strong>, or the model is simply
+    non-deterministic. To reproduce an AI experiment you must record: code commit, dependency lock, model identifier,
+    prompt version, temperature and seed, the retrieval index version, and the evaluation dataset version.
+    <a href="s31.html">Stage 31</a> makes this systematic — but start recording it now, in a run log.
+  </div>
+
+  <h2>Pull requests and review</h2>
+  <p>A PR description should answer what the diff can't:</p>
+  <pre data-lang="markdown"><code>## What
+Adds cross-encoder re-ranking after vector retrieval.
+
+## Why
+Vector-only retrieval was putting the right chunk outside the top 5 on
+31% of golden-set queries. Re-ranking the top 50 down to 5 fixes most of it.
+
+## Evidence
+Recall@5 on the golden set: 0.69 → 0.88
+Added latency: +180ms p95
+Added cost: +$0.0002/query
+Eval run: evals/runs/2026-07-24-rerank.json
+
+## Risks
+Re-ranker is a second network dependency. Falls back to vector-only
+ordering if it errors — see retrieval/rerank.py:44.
+
+## Not doing yet
+Not caching re-rank results; will revisit if latency becomes an issue.</code></pre>
+  <div class="note tip">
+    <span class="label">The <em>Evidence</em> section is the differentiator</span>
+    Anyone can claim a change is an improvement. Attaching the before-and-after numbers from your evaluation set
+    is what turns "trust me" into "here's the measurement". This single habit is most of what "AIDLC practices"
+    means in day-to-day work.
+  </div>
+
+  <h3>Reviewing AI code — what to actually look for</h3>
+  <ul>
+    <li><strong>Is the prompt versioned</strong>, or hardcoded inline?</li>
+    <li><strong>Is model output validated</strong>, or trusted?</li>
+    <li><strong>Is there a timeout and a retry policy?</strong></li>
+    <li><strong>Is cost bounded?</strong> Max tokens, max agent steps, max retrieved chunks.</li>
+    <li><strong>Is there evaluation evidence</strong> for a behaviour change?</li>
+    <li><strong>Could untrusted text reach the prompt?</strong> If so, where's the injection defence?</li>
+    <li><strong>Would a PHI value end up in a log?</strong></li>
+  </ul>
+
+  <h2>CI: the minimum worth having</h2>
+  <div class="codeblock"><div class="cb-head"><span>.github/workflows/ci.yml</span></div><pre><code>name: ci
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+
+      - run: pip install -e ".[dev]"
+      - run: ruff check .            # lint
+      - run: ruff format --check .   # formatting
+      - run: pytest -q               # unit tests (model calls mocked)
+
+      # Secret scanning — catches the mistake before it merges
+      - uses: gitleaks/gitleaks-action@v2</code></pre></div>
+  <p>
+    Note what's <em>not</em> here: the evaluation suite. Evals cost money and take minutes, so they run on demand or
+    nightly rather than on every push. <a href="s29.html">Stage 29</a> covers wiring that up properly.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Committing notebook outputs.</strong> Huge diffs, and potentially real data in the repo.</li>
+    <li><strong>Committing embedding indexes or model weights.</strong> The repo is permanently bloated; Git keeps every version.</li>
+    <li><strong>Prompts as inline strings.</strong> No diffs, no versions, no way to link a result to the prompt that produced it.</li>
+    <li><strong>Unpinned dependencies.</strong> "It worked last week" with no code change.</li>
+    <li><strong>A README that says <code>pip install -r requirements.txt</code> and nothing else.</strong> An engineer
+      needs environment variables, services, and how to verify it's working.</li>
+    <li><strong>Rebasing a shared branch.</strong> Rewrites history that others have already pulled.</li>
+  </ul>
+
+  <h2>Limits — what this page doesn't cover</h2>
+  <ul>
+    <li><strong>No advanced Git.</strong> <code>bisect</code>, <code>reflog</code>, submodules, worktrees — learn them when
+      you hit the problem they solve.</li>
+    <li><strong>No branching-strategy debate.</strong> Trunk-based with short-lived branches suits AI work; the
+      arguments over GitFlow aren't worth your time.</li>
+    <li><strong>No data or model versioning tools.</strong> DVC, LakeFS and model registries matter at scale;
+      <a href="s31.html">Stage 31</a> covers the tracking side.</li>
+    <li><strong>Team process is out of scope.</strong> Estimation, planning and stakeholder rhythm are
+      <a href="s07.html">Stage 7</a> and <a href="s39.html">Stage 39</a>.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Turn <code>careassist/</code> into a real repository: <code>git init</code>, the <code>.gitignore</code> above,
+    <code>nbstripout --install</code>, the folder structure, a <code>README.md</code> someone could follow cold,
+    <code>.env.example</code>, and the CI workflow. Move your prompt strings into
+    <code>src/careassist/prompts/</code> as versioned files with a loader. Push it to GitHub — public, because it's
+    your portfolio, and the discipline of knowing it's visible improves everything you commit.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. The five-minute README test</summary>
+    <p>Hand your README to someone who has never seen the project (or reread it after a week away). Can they get it
+       running in five minutes without asking you anything? Every question they ask is a missing line. This is the
+       single highest-return exercise on this page.</p>
+  </details>
+  <details>
+    <summary>2. Build the prompt registry</summary>
+    <p>Write <code>registry.py</code> with <code>load_prompt(name, version="latest") -> tuple[str, str]</code> returning
+       the template and its version string. Use that version in your cache key and in every evaluation record.
+       You now have traceability from a result back to the exact prompt that produced it.</p>
+  </details>
+  <details>
+    <summary>3. Write a real PR description</summary>
+    <p>Take any change you've made and write the full What / Why / Evidence / Risks / Not doing yet.
+       If you can't fill in Evidence, that's the finding — you have no way to tell whether your change helped.</p>
+  </details>
+  <details>
+    <summary>4. Simulate the secret leak</summary>
+    <p>In a throwaway repo, commit a fake key, then practise the full recovery: revoke (pretend), rotate,
+       clean history with <code>git filter-repo</code>, add gitleaks to CI. Doing it once calmly means you'll
+       do it correctly under pressure.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s05"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How do you make an AI prototype something an engineering team will actually adopt?"</summary>
+    <p>I aim at three questions an engineer asks in the first twenty minutes: can I run it, can I test it, and can I
+       tell if I broke it. So: a README that works cold, docker-compose and a <code>.env.example</code> so there's no
+       tribal setup knowledge, unit tests with the model mocked, and an evaluation suite with a golden dataset so any
+       change can be measured rather than argued about. Beyond that, prompts live in versioned files rather than
+       inline strings, and there's a DECISIONS file explaining why it's built this way — that's usually the document
+       people thank me for six months later. And I try to involve the adopting team from the prototype stage, because
+       handing over a finished repo at the end is how POCs die.</p>
+  </details>
+  <details>
+    <summary>"How do you make an AI experiment reproducible?"</summary>
+    <p>Pinning code and dependencies is necessary and nowhere near sufficient. You also need the model identifier
+       including version, the prompt version, temperature and any seed, the retrieval index version, and the
+       evaluation dataset version — change any one and the numbers move. I log all of that with every run, so a
+       result can be traced back to exactly what produced it. It's worth being honest that perfect determinism
+       usually isn't achievable with hosted models; the realistic goal is that you can explain any difference
+       rather than being mystified by it.</p>
+  </details>
+  <details>
+    <summary>"What do you look for when reviewing someone's AI code?"</summary>
+    <p>Beyond normal review: whether model output is validated rather than trusted, whether the prompt is versioned,
+       whether there's a timeout and a sane retry policy, and whether cost is bounded — max tokens, max agent steps,
+       max chunks retrieved, because unbounded loops are the expensive failure. If the change alters behaviour I want
+       evaluation evidence attached, not an assurance. And two security-shaped questions: could untrusted text reach
+       the prompt, and could a sensitive value end up in a log. Those two catch most of what goes wrong in production.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can branch, stage selectively, commit clearly and open a PR</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I know when to rebase and when never to</span></li>
+    <li><input type="checkbox" data-check="c3"><span>My <code>.gitignore</code> covers notebooks, data, embeddings and secrets</span></li>
+    <li><input type="checkbox" data-check="c4"><span><code>nbstripout</code> installed</span></li>
+    <li><input type="checkbox" data-check="c5"><span>Prompts live in versioned files with a loader</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can list what must be recorded for an AI run to be reproducible</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone repo pushed, with README, CI and structure</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s05.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

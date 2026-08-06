@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backend: FastAPI, streaming &amp; jobs</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s33">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t6.html">🌐 Track 6 · Building the End-to-End AI Web App</a></div>
+  <h1>Backend: FastAPI, streaming &amp; jobs</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    The backend is where the three request paths from <a href="s32.html">Stage 32</a> become code — and where
+    getting streaming and background jobs right determines whether the app survives more than one user.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    This is the stage that most directly produces the "production-oriented POC". Everything here — async handlers,
+    proper streaming, a real job queue, cancellation, error handling — is what separates a demo script from a
+    service an engineering team would agree to run.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://fastapi.tiangolo.com/tutorial/" target="_blank" rel="noopener">FastAPI tutorial</a></div>
+      <div class="w-why">Work through path parameters, request bodies, dependencies and background tasks. The dependency-injection section matters most — it's how auth and DB sessions stay clean.</div>
+      <div class="w-meta">~90 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events" target="_blank" rel="noopener">MDN — Server-Sent Events</a></div>
+      <div class="w-why">The wire format is trivially simple and worth seeing once. Knowing it means you can debug streaming with curl instead of guessing.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://python-rq.org/" target="_blank" rel="noopener">RQ</a> or <a href="https://docs.celeryq.dev/en/stable/" target="_blank" rel="noopener">Celery</a></div>
+      <div class="w-why">RQ is simpler and Redis-backed, which suits this stack. Celery is more capable and more to run. Read RQ's docs; it's about twenty minutes.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+  </ul>
+
+  <h2>Project layout</h2>
+  <pre data-lang="text"><code>src/careassist/api/
+├── main.py            ← app factory, middleware, lifespan
+├── deps.py            ← dependency injection: db, session, rate limit
+├── routers/
+│   ├── chat.py        ← path B: streaming answers
+│   ├── jobs.py        ← path C: agent runs, ingestion
+│   ├── documents.py   ← upload, list
+│   └── feedback.py    ← path A: thumbs, citations
+├── schemas.py         ← Pydantic request/response models
+└── errors.py          ← one exception handler, consistent shape
+
+src/careassist/workers/
+├── worker.py          ← RQ worker entrypoint
+└── tasks.py           ← the actual long-running jobs</code></pre>
+
+  <h2>The app factory and lifespan</h2>
+  <div class="codeblock"><div class="cb-head"><span>api/main.py</span></div><pre><code>from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+import logging, os
+
+log = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Open shared resources once at startup, not per request."""
+    app.state.db = await create_pool(os.environ["DATABASE_URL"])
+    app.state.redis = await create_redis(os.environ["REDIS_URL"])
+    app.state.llm = AsyncAnthropic()               # connection pooling matters
+    app.state.reranker = load_reranker()           # ~80MB model, load ONCE
+    log.info("startup complete")
+    yield
+    await app.state.db.close()
+    await app.state.redis.aclose()
+    log.info("shutdown complete")
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="CareAssist API", version=os.getenv("GIT_SHA", "dev"),
+                  lifespan=lifespan)
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=os.environ["ALLOWED_ORIGINS"].split(","),  # never "*"
+        allow_credentials=True,
+        allow_methods=["GET", "POST"],
+        allow_headers=["authorization", "content-type"],
+    )
+    app.add_middleware(RequestIdMiddleware)        # correlate logs to requests
+
+    for r in (chat.router, jobs.router, documents.router, feedback.router):
+        app.include_router(r, prefix="/api/v1")
+
+    @app.get("/health")
+    async def health():
+        return {"status": "ok", "version": app.version}
+
+    @app.get("/ready")
+    async def ready(db=Depends(get_db)):
+        await db.execute("SELECT 1")               # actually check dependencies
+        return {"status": "ready"}
+
+    return app</code></pre></div>
+
+  <div class="note key">
+    <span class="label">Three details that matter operationally</span>
+    <strong>Load the re-ranker once in lifespan.</strong> An 80MB model loaded per request will destroy your latency
+    and memory. This is the single most common mistake with local models in a web app.<br>
+    <strong>Separate <code>/health</code> and <code>/ready</code>.</strong> Health says the process is alive; ready
+    says its dependencies work. Load balancers and orchestrators need both, and conflating them causes traffic to
+    be routed to an instance that can't reach the database.<br>
+    <strong>Never <code>allow_origins=["*"]</code> with credentials.</strong> It's the CORS misconfiguration a
+    security review will find first.
+  </div>
+
+  <h2>Dependency injection</h2>
+  <div class="codeblock"><div class="cb-head"><span>api/deps.py</span></div><pre><code>from fastapi import Depends, HTTPException, Request, status
+from dataclasses import dataclass
+
+
+@dataclass
+class Session:
+    """Everything downstream needs to know about WHO is asking.
+    Passed to every tool executor — authorisation lives here, not in prompts."""
+    user_id: str
+    org_id: str
+    groups: list[str]           # → ACL filter in retrieval (Stage 24)
+    may_see_phi: bool
+    autonomy_level: int         # → write-tool gating (Stage 27)
+    request_id: str
+
+
+async def get_session(request: Request,
+                      token: str = Depends(bearer_scheme)) -> Session:
+    claims = verify_jwt(token)                      # Stage 36
+    return Session(
+        user_id=claims["sub"], org_id=claims["org"],
+        groups=claims.get("groups", []),
+        may_see_phi=claims.get("phi", False),
+        autonomy_level=claims.get("autonomy", 1),
+        request_id=request.state.request_id,
+    )
+
+
+async def enforce_quota(session: Session = Depends(get_session),
+                        redis=Depends(get_redis)) -> Session:
+    """Per-user daily spend cap. The last line of defence against a runaway."""
+    key = f"spend:{session.user_id}:{today()}"
+    spent = float(await redis.get(key) or 0)
+    if spent >= DAILY_CAP_USD:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
+                            detail="Daily usage limit reached")
+    return session</code></pre></div>
+  <div class="note tip">
+    <span class="label">Why the Session object is worth building properly</span>
+    It's the single carrier of identity and entitlement through the whole request. Retrieval filters on
+    <code>groups</code>, the output guardrail checks <code>may_see_phi</code>, the agent gates writes on
+    <code>autonomy_level</code>, and every log line carries <code>request_id</code>. Without it, those checks get
+    reimplemented inconsistently in five places — which is how permission bugs happen.
+  </div>
+
+  <h2>Path B: streaming the answer</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 280" role="img" aria-label="SSE streaming sequence showing event types sent to the browser as retrieval and generation progress">
+      <defs><marker id="a33" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.6px;font-weight:645} .dgm .s{font-size:9.4px} .dgm .m{font-size:9.6px;font-family:ui-monospace,monospace}</style>
+
+      <rect class="box-a" x="14" y="30" width="110" height="220" rx="9"/>
+      <text x="26" y="50" class="h">BROWSER</text>
+      <rect class="box-a" x="600" y="30" width="126" height="220" rx="9"/>
+      <text x="612" y="50" class="h">API</text>
+
+      <path class="ln" d="M126 74 H598" marker-end="url(#a33)"/>
+      <text x="150" y="68" class="m mut">POST /chat/stream {question}</text>
+
+      <path class="ln" d="M598 104 H128" marker-end="url(#a33)"/>
+      <text x="150" y="98" class="m mut">event: status  · "retrieving"</text>
+      <text x="150" y="116" class="s mut">↑ user sees something in ~200ms</text>
+
+      <path class="ln" d="M598 142 H128" marker-end="url(#a33)"/>
+      <text x="150" y="136" class="m mut">event: citations · [chunk ids + titles]</text>
+      <text x="150" y="154" class="s mut">↑ sources render BEFORE the answer — builds trust</text>
+
+      <path class="ln" d="M598 180 H128" marker-end="url(#a33)"/>
+      <text x="150" y="174" class="m mut">event: token · "Metformin" … × hundreds</text>
+
+      <path class="ln" d="M598 218 H128" marker-end="url(#a33)"/>
+      <text x="150" y="212" class="m mut">event: done · {message_id, cost, latency}</text>
+      <text x="150" y="230" class="s mut">↑ the id lets the client attach feedback later</text>
+
+      <rect class="box" x="14" y="258" width="712" height="0" rx="0"/>
+    </svg>
+    <figcaption>Four event types, not one. Sending citations before tokens is a small change with a large effect on perceived trustworthiness.</figcaption>
+  </figure>
+
+  <div class="codeblock"><div class="cb-head"><span>api/routers/chat.py</span></div><pre><code>import json, asyncio, time
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import StreamingResponse
+
+router = APIRouter(tags=["chat"])
+
+
+def sse(event: str, data: dict) -> str:
+    """SSE wire format: event line, data line, blank line."""
+    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+
+
+@router.post("/chat/stream")
+async def chat_stream(body: ChatRequest, request: Request,
+                      session: Session = Depends(enforce_quota),
+                      db=Depends(get_db)):
+
+    async def generate():
+        t0 = time.perf_counter()
+        try:
+            yield sse("status", {"stage": "retrieving"})
+
+            # 1 · Contextualise follow-ups (Stage 25)
+            question = await contextualise(body.question, body.history)
+
+            # 2 · Guardrail: input (Stage 30)
+            redacted = redact(question)
+            if injection_suspected(redacted.text):
+                log_guardrail(session.request_id, ["input_injection"], "BLOCK")
+                yield sse("error", {"message": "Request could not be processed."})
+                return
+
+            # 3 · Retrieve — ACL filtered in the query, not after
+            chunks = await retrieve(redacted.text, user_groups=session.groups)
+            yield sse("citations", {"sources": [c.as_citation() for c in chunks]})
+
+            # 4 · Stream generation
+            buffer = []
+            async with llm.messages.stream(
+                model=MODEL, max_tokens=1500,
+                system=SYSTEM_PROMPT,                        # cached prefix
+                messages=build_messages(question, chunks),
+            ) as stream:
+                async for text in stream.text_stream:
+                    if await request.is_disconnected():      # user closed the tab
+                        log.info("client disconnected, aborting generation")
+                        return                               # stop paying
+                    buffer.append(text)
+                    yield sse("token", {"text": text})
+                final = await stream.get_final_message()
+
+            answer = "".join(buffer)
+
+            # 5 · Guardrail: output (Stage 30)
+            guard = check_output(answer, chunks, session=session)
+            if guard.action is Action.BLOCK:
+                yield sse("error", {"message": "Answer withheld for review."})
+                return
+
+            # 6 · Persist, with citations as rows not JSON
+            msg_id = await save_message(db, session, question, guard.text,
+                                        chunks, cost=price(final.usage))
+            yield sse("done", {
+                "message_id": msg_id,
+                "cost_usd": round(price(final.usage), 5),
+                "latency_ms": int((time.perf_counter() - t0) * 1000),
+            })
+
+        except Exception:
+            log.exception("stream failed", extra={"rid": session.request_id})
+            yield sse("error", {"message": "Something went wrong.",
+                                "request_id": session.request_id})
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache",
+                 "X-Accel-Buffering": "no"},      # stop nginx buffering the stream
+    )</code></pre></div>
+
+  <div class="note danger">
+    <span class="label">Two lines that cause hours of confusion if missing</span>
+    <strong><code>X-Accel-Buffering: no</code></strong> — without it, nginx buffers the entire response and streaming
+    silently becomes non-streaming in production while working perfectly in development. This is a genuinely common
+    and baffling bug.<br>
+    <strong><code>await request.is_disconnected()</code></strong> — when a user closes the tab, generation continues
+    and you keep paying for tokens nobody will read. Checking each chunk stops it.
+  </div>
+
+  <div class="note warn">
+    <span class="label">Error handling inside a stream is awkward — plan for it</span>
+    Once you've sent the first byte you cannot change the HTTP status code. So errors must be sent as an
+    <code>error</code> event and handled by the client. Always include the <code>request_id</code> so a user report
+    maps to a trace.
+  </div>
+
+  <h2>Path C: background jobs</h2>
+  <div class="codeblock"><div class="cb-head"><span>api/routers/jobs.py</span></div><pre><code>@router.post("/jobs/agent", status_code=202)
+async def start_agent_run(body: AgentRequest,
+                          session: Session = Depends(enforce_quota),
+                          db=Depends(get_db), queue=Depends(get_queue)):
+    """Returns immediately with a job id. The work happens in a worker."""
+    run_id = await create_run(db, session, goal=body.goal, status="queued")
+
+    queue.enqueue(
+        "careassist.workers.tasks.run_agent_task",
+        run_id=run_id, session=asdict(session),
+        job_timeout=600, result_ttl=86400,
+        retry=Retry(max=2, interval=[10, 60]),
+    )
+    return {"run_id": run_id, "status": "queued",
+            "poll_url": f"/api/v1/jobs/{run_id}"}
+
+
+@router.get("/jobs/{run_id}")
+async def get_run(run_id: str, session: Session = Depends(get_session),
+                  db=Depends(get_db)):
+    run = await fetch_run(db, run_id)
+    if run is None or run.org_id != session.org_id:
+        raise HTTPException(404)                  # 404 not 403 — don't confirm existence
+    return {
+        "run_id": run.id, "status": run.status,       # queued|running|awaiting_approval
+        "steps": run.steps, "cost_usd": run.cost_usd,   #        |completed|failed
+        "stopped_because": run.stopped_because,
+        "result": run.result if run.status == "completed" else None,
+        "pending_approval": run.pending_approval,       # Stage 28
+    }
+
+
+@router.post("/jobs/{run_id}/approve")
+async def approve(run_id: str, body: ApprovalBody,
+                  session: Session = Depends(get_session),
+                  db=Depends(get_db), queue=Depends(get_queue)):
+    """Resume a paused run. State was persisted, so this survives a restart."""
+    run = await fetch_run(db, run_id)
+    if run.status != "awaiting_approval":
+        raise HTTPException(409, "Run is not awaiting approval")
+
+    await record_decision(db, run_id, session.user_id,
+                          approved=body.approved, reason=body.reason)
+    if body.approved:
+        queue.enqueue("careassist.workers.tasks.resume_agent_task", run_id=run_id)
+    else:
+        await finish_run(db, run_id, status="rejected")
+    return {"run_id": run_id, "status": "resumed" if body.approved else "rejected"}</code></pre></div>
+
+  <div class="note key">
+    <span class="label">Why 404 rather than 403 on the ownership check</span>
+    Returning 403 confirms the resource exists, which leaks information to someone probing IDs. Returning 404 for
+    both "doesn't exist" and "not yours" gives away nothing. It's a one-word change that a security reviewer will
+    specifically look for.
+  </div>
+
+  <h3>The worker</h3>
+  <div class="codeblock"><div class="cb-head"><span>workers/tasks.py</span></div><pre><code>def run_agent_task(run_id: str, session: dict) -> None:
+    """Runs in a worker process. Must be idempotent — RQ may retry it."""
+    db = sync_db()
+    run = fetch_run_sync(db, run_id)
+
+    if run.status in ("completed", "rejected"):
+        log.info("run %s already finished, skipping retry", run_id)
+        return                                     # idempotency guard
+
+    update_run(db, run_id, status="running", started_at=now())
+    try:
+        result = run_agent(
+            goal=run.goal, tools=TOOLS,
+            session=Session(**session),
+            budget=Budget(max_usd=0.50, max_steps=12),   # Stage 27
+            on_step=lambda s: append_step(db, run_id, s),  # live progress
+            on_approval_needed=lambda a: pause_run(db, run_id, a),
+        )
+        if result.stopped_because == "awaiting_approval":
+            return                                 # paused; resumed by the API
+        finish_run(db, run_id, status="completed", result=result)
+    except Exception as e:
+        log.exception("agent run %s failed", run_id)
+        finish_run(db, run_id, status="failed", error=str(e))
+        raise                                      # let RQ record the failure</code></pre></div>
+  <div class="note warn">
+    <span class="label">Workers must be idempotent</span>
+    A queue can deliver a job twice — a worker dies mid-run, the job is requeued. Without the guard at the top,
+    a retried agent run costs twice and may perform its write action twice. Check state before doing work.
+  </div>
+
+  <h2>Errors, consistently</h2>
+  <div class="codeblock"><div class="cb-head"><span>api/errors.py</span></div><pre><code>@app.exception_handler(Exception)
+async def unhandled(request: Request, exc: Exception):
+    rid = getattr(request.state, "request_id", "unknown")
+    log.exception("unhandled", extra={"request_id": rid, "path": request.url.path})
+    return JSONResponse(
+        status_code=500,
+        content={"error": {"code": "internal_error",
+                           "message": "Something went wrong.",   # never leak internals
+                           "request_id": rid}},
+    )
+
+
+@app.exception_handler(ProviderRateLimited)
+async def rate_limited(request: Request, exc: ProviderRateLimited):
+    return JSONResponse(
+        status_code=503,
+        content={"error": {"code": "capacity",
+                           "message": "Busy right now — please retry shortly.",
+                           "request_id": request.state.request_id}},
+        headers={"Retry-After": str(exc.retry_after or 10)},
+    )</code></pre></div>
+  <div class="note tip">
+    <span class="label">The request ID is the whole point</span>
+    A user says "it broke". They give you the request ID from the error message. You pull the trace
+    (<a href="s31.html">Stage 31</a>) and see the exact chunks retrieved, the prompt version, and where it failed.
+    Without it you're searching logs by timestamp and hoping.
+  </div>
+
+  <h2>Testing the backend</h2>
+  <div class="codeblock"><div class="cb-head"><span>tests/test_chat.py</span></div><pre><code>import pytest
+from httpx import AsyncClient, ASGITransport
+
+
+@pytest.mark.anyio
+async def test_stream_emits_citations_before_tokens(app, fake_llm, auth_headers):
+    """Ordering is a product decision — lock it with a test."""
+    async with AsyncClient(transport=ASGITransport(app), base_url="http://t") as c:
+        async with c.stream("POST", "/api/v1/chat/stream",
+                            json={"question": "metformin dosing"},
+                            headers=auth_headers) as r:
+            events = [parse_sse(line) async for line in r.aiter_lines() if line]
+
+    kinds = [e["event"] for e in events]
+    assert kinds.index("citations") < kinds.index("token")
+    assert kinds[-1] == "done"
+
+
+@pytest.mark.anyio
+async def test_quota_exceeded_returns_429(app, auth_headers, redis):
+    await redis.set(f"spend:{TEST_USER}:{today()}", "999")
+    async with AsyncClient(transport=ASGITransport(app), base_url="http://t") as c:
+        r = await c.post("/api/v1/chat/stream", json={"question": "hi"},
+                         headers=auth_headers)
+    assert r.status_code == 429
+
+
+@pytest.mark.anyio
+async def test_cannot_read_another_orgs_run(app, other_org_headers, existing_run):
+    async with AsyncClient(transport=ASGITransport(app), base_url="http://t") as c:
+        r = await c.get(f"/api/v1/jobs/{existing_run.id}", headers=other_org_headers)
+    assert r.status_code == 404          # 404, not 403 — no existence leak</code></pre></div>
+  <p>
+    The model is mocked throughout (<a href="s02.html">Stage 2</a>). These tests check <em>your</em> behaviour:
+    event ordering, quota enforcement, tenant isolation. Model quality is the eval suite's job.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Loading a local model per request.</strong> Load once in lifespan.</li>
+    <li><strong>Synchronous LLM calls in handlers.</strong> The concurrency ceiling from <a href="s32.html">Stage 32</a>.</li>
+    <li><strong>Missing <code>X-Accel-Buffering: no</code>.</strong> Streaming works locally, doesn't in production.</li>
+    <li><strong>Not checking for client disconnect.</strong> You pay for tokens nobody reads.</li>
+    <li><strong>Non-idempotent workers.</strong> A retried job does the work twice.</li>
+    <li><strong>403 instead of 404 on ownership checks.</strong> Confirms the resource exists.</li>
+    <li><strong>Leaking exception details to the client.</strong> Return a request ID; log the detail.</li>
+    <li><strong>One <code>/health</code> endpoint doing both jobs.</strong> Traffic gets routed to broken instances.</li>
+    <li><strong><code>allow_origins=["*"]</code> with credentials.</strong> First thing a security review finds.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>RQ is deliberately simple.</strong> No scheduled jobs, limited routing, basic retries. Celery or a
+      managed queue when you need more.</li>
+    <li><strong>SSE is one-way.</strong> Fine for tokens and progress; a WebSocket is needed for genuine two-way
+      interaction, and it's more work to scale.</li>
+    <li><strong>No rate limiting beyond per-user quota here.</strong> Real protection needs it at the edge —
+      <a href="s36.html">Stage 36</a>.</li>
+    <li><strong>Single-process assumptions.</strong> In-memory anything won't survive multiple instances. Everything
+      shared goes in Redis or Postgres.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Create <code>src/careassist/api/</code> with the app factory, the <code>Session</code> dependency, the streaming
+    chat endpoint with all four event types and disconnect handling, and the job endpoints including the approval
+    resume path. Add <code>workers/</code> with an idempotent agent task.<br><br>
+    Then prove it works from the command line before any frontend exists:
+    <code>curl -N -X POST localhost:8000/api/v1/chat/stream -d '{"question":"…"}'</code> and watch the events
+    arrive. <strong>If streaming works in curl, the frontend is straightforward. If it doesn't, no frontend will
+    save it.</strong>
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Stream with curl first</summary>
+    <p>Use <code>curl -N</code> and watch the events. Then put nginx in front without
+       <code>X-Accel-Buffering: no</code> and watch streaming silently stop working. Fix it. You'll recognise this
+       bug instantly for the rest of your career.</p>
+  </details>
+  <details>
+    <summary>2. Measure the disconnect saving</summary>
+    <p>Start a long generation, close the connection halfway, and check your cost log with and without the
+       <code>is_disconnected()</code> check. On a chat app where users abandon answers, this is real money.</p>
+  </details>
+  <details>
+    <summary>3. Make the worker fail mid-run</summary>
+    <p>Kill the worker process during an agent run. Does RQ requeue it? Does your idempotency guard prevent the
+       work happening twice? Does the run end in a sensible state rather than stuck at "running"?</p>
+  </details>
+  <details>
+    <summary>4. Test the approval resume across a restart</summary>
+    <p>Start a run that pauses for approval, restart both the API and the worker, then approve it. If it resumes
+       correctly, your state persistence is right. This is the requirement that forces good architecture.</p>
+  </details>
+  <details>
+    <summary>5. Prove tenant isolation</summary>
+    <p>Write tests that attempt to read another org's run, conversation and document. All three must return 404.
+       Add these to CI so they can never regress.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s33"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How do you stream LLM responses to a browser?"</summary>
+    <p>Server-Sent Events over plain HTTP, which is one-way server-to-client and exactly the shape of the problem —
+       a WebSocket would be extra complexity for no benefit. I'd send four event types rather than just tokens: a
+       status event immediately so the user sees something in about 200 milliseconds, a citations event before any
+       tokens so sources render first, which measurably improves perceived trustworthiness, then the token stream,
+       then a done event carrying the message id, cost and latency so the client can attach feedback later.
+       Two details that catch people out: you need <code>X-Accel-Buffering: no</code> or nginx buffers the whole
+       response and streaming silently stops working in production while it works locally, and you should check
+       whether the client has disconnected on each chunk, because otherwise you keep paying for tokens nobody will
+       read. Errors are awkward once you've sent the first byte — the status code is fixed, so they go out as an
+       error event with a request id.</p>
+  </details>
+  <details>
+    <summary>"How do you handle a three-minute agent run in a web app?"</summary>
+    <p>It goes on a queue, not in the request. The endpoint creates a run row, enqueues the job, and returns 202
+       with a run id and a poll URL immediately. A worker process picks it up, writes each step to the database as
+       it goes so the client can show live progress, and the client polls or subscribes. The worker has to be
+       idempotent, because a queue can deliver a job twice if a worker dies mid-run — so it checks the run's state
+       before doing anything. The part that genuinely shapes the architecture is the approval gate: a run that
+       pauses for a human of unknown duration can't live in memory, so state is persisted and the resume path is a
+       separate endpoint that re-enqueues. I'd test that by restarting both the API and the worker between pause
+       and approval — if it still resumes correctly, the persistence is right.</p>
+  </details>
+  <details>
+    <summary>"What would a security reviewer flag in a typical AI backend?"</summary>
+    <p>A few things reliably. CORS configured with a wildcard origin alongside credentials. Ownership checks
+       returning 403 rather than 404, which confirms a resource exists to someone probing IDs. Exception details
+       leaking to the client instead of a generic message plus a request id. Authorisation decided in the prompt
+       rather than in the tool executor against the session. No per-user spend cap, so one account can run up an
+       unbounded bill. And on the AI-specific side: whether untrusted retrieved text can reach a prompt without
+       being labelled as data, and whether anything sensitive ends up in logs — which is easy to do accidentally
+       when you log request bodies for debugging.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>Shared resources load once in lifespan, not per request</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I have separate <code>/health</code> and <code>/ready</code> endpoints</span></li>
+    <li><input type="checkbox" data-check="c3"><span>A <code>Session</code> object carries identity and entitlement everywhere</span></li>
+    <li><input type="checkbox" data-check="c4"><span>Streaming sends status, citations, tokens and done as separate events</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I set <code>X-Accel-Buffering: no</code> and handle client disconnect</span></li>
+    <li><input type="checkbox" data-check="c6"><span>Long jobs return 202 with a job id; workers are idempotent</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Approval pauses persist state and resume after a restart</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Ownership checks return 404, and errors return a request id</span></li>
+    <li><input type="checkbox" data-check="c9"><span>Capstone: streaming verified with curl before building any UI</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s33.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"nodes": [{"id": "s37_docker_cicd", "label": "Docker & CI/CD Pipeline", "file_type": "concept", "source_file": "AI-Training/stages/s37.html"}], "edges": [{"source": "s37_docker_cicd", "target": "s32_architecture", "relation": "references", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "AI-Training/stages/s37.html"}], "hyperedges": []}

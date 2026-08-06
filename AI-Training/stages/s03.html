@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data &amp; SQL essentials</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s03">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t05.html">🧱 Track 0.5 · Surrounding Engineering Foundations</a></div>
+  <h1>Data &amp; SQL essentials</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Most AI projects fail on data, not on models — so you need enough SQL to fetch it yourself and enough
+    judgement to spot when it's lying to you.
+  </div>
+
+  <details style="margin-bottom:1.6rem">
+    <summary>Skip-check — can you answer these five? If yes, skim and move on.</summary>
+    <ol>
+      <li>What's the difference between a <code>LEFT JOIN</code> and an <code>INNER JOIN</code>, and when does the choice change your row count?</li>
+      <li>Why does <code>WHERE</code> filter before aggregation and <code>HAVING</code> after?</li>
+      <li>What does a window function let you do that <code>GROUP BY</code> cannot?</li>
+      <li>What's the difference between ETL and ELT, and why did the industry mostly move to the second?</li>
+      <li>Why is a <code>NULL</code> not the same as zero, and how does that silently corrupt an average?</li>
+    </ol>
+  </details>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Nobody hands you a clean CSV. The realistic version of "conduct hands-on experimentation" is: find out where
+    the data lives, get access, pull a sample, discover it's messier than described, and decide whether the project
+    is still viable. An engineer who has to ask someone else for every extract moves at a fraction of the speed —
+    and misses the data problems that kill projects, because those only show up when you look at the rows yourself.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/watch?v=HXV3zeQKqGY" target="_blank" rel="noopener">Search: <em>"SQL full course for beginners freeCodeCamp"</em></a></div>
+      <div class="w-why">If SQL is entirely new, watch the first 90 minutes before this page. freeCodeCamp's SQL courses are long, free and well-paced.</div>
+      <div class="w-meta">~4 hrs total, first 90 min is enough · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.postgresql.org/docs/current/tutorial-window.html" target="_blank" rel="noopener">PostgreSQL docs — Window Functions</a></div>
+      <div class="w-why">Window functions are the one intermediate topic worth reading properly. The official tutorial is short and has the clearest examples.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎮</span><div class="w-body">
+      <div class="w-title"><a href="https://sqlbolt.com" target="_blank" rel="noopener">SQLBolt</a> — interactive SQL lessons</div>
+      <div class="w-why">Runs in the browser, no setup, immediate feedback. The fastest way from zero to comfortable.</div>
+      <div class="w-meta">~2 hrs · free</div>
+    </div></li>
+  </ul>
+
+  <h2>Where data actually lives</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 720 250" role="img" aria-label="Data sources flow through a pipeline into a warehouse or lake, which feeds AI applications">
+      <defs><marker id="a3" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:12.5px;font-weight:650} .dgm .s{font-size:10.5px}</style>
+
+      <text x="14" y="20" class="s mut">SOURCES</text>
+      <rect class="box" x="14" y="30" width="140" height="34" rx="7"/><text x="26" y="51" class="h">Operational DB</text>
+      <rect class="box" x="14" y="72" width="140" height="34" rx="7"/><text x="26" y="93" class="h">SaaS APIs</text>
+      <rect class="box" x="14" y="114" width="140" height="34" rx="7"/><text x="26" y="135" class="h">Files / PDFs</text>
+      <rect class="box" x="14" y="156" width="140" height="34" rx="7"/><text x="26" y="177" class="h">Event streams</text>
+
+      <path class="ln" d="M158 47 H210 V110" marker-end="url(#a3)"/>
+      <path class="ln" d="M158 89 H210" marker-end="url(#a3)"/>
+      <path class="ln" d="M158 131 H210 V115"/>
+      <path class="ln" d="M158 173 H210 V125"/>
+
+      <rect class="box" x="215" y="72" width="130" height="70" rx="8"/>
+      <text x="228" y="98" class="h">Pipeline</text>
+      <text x="228" y="116" class="s mut">extract, load,</text>
+      <text x="228" y="131" class="s mut">clean, transform</text>
+      <path class="ln" d="M347 107 H400" marker-end="url(#a3)"/>
+
+      <rect class="box-a" x="405" y="42" width="150" height="60" rx="8"/>
+      <text x="418" y="66" class="h">Warehouse</text>
+      <text x="418" y="84" class="s mut">structured, SQL, modelled</text>
+
+      <rect class="box" x="405" y="112" width="150" height="60" rx="8"/>
+      <text x="418" y="136" class="h">Lake / object store</text>
+      <text x="418" y="154" class="s mut">raw files, documents, images</text>
+
+      <path class="ln" d="M557 72 H610 V100" marker-end="url(#a3)"/>
+      <path class="ln" d="M557 142 H610 V115"/>
+      <rect class="box-a" x="600" y="88" width="105" height="46" rx="8"/>
+      <text x="613" y="110" class="h">Your AI app</text>
+      <text x="613" y="126" class="s mut">features · RAG</text>
+    </svg>
+    <figcaption>Structured data goes to a warehouse and gets queried with SQL. Unstructured documents go to object storage and get chunked and embedded for RAG. Most real projects need both.</figcaption>
+  </figure>
+
+  <h2>The SQL you'll actually write</h2>
+  <p>
+    You don't need to be a database engineer. You need to be able to pull a dataset, join it to another one,
+    aggregate it, and sanity-check it. That's about eight constructs.
+  </p>
+
+  <h3>The shape of every query</h3>
+  <pre data-lang="sql"><code>SELECT   columns and aggregates you want
+FROM     the main table
+JOIN     other tables, on a matching key
+WHERE    filter individual rows  (runs BEFORE grouping)
+GROUP BY the columns you're aggregating over
+HAVING   filter the groups       (runs AFTER grouping)
+ORDER BY sort
+LIMIT    stop at N rows</code></pre>
+  <div class="note tip">
+    <span class="label">The WHERE / HAVING distinction</span>
+    <code>WHERE</code> throws away rows before counting; <code>HAVING</code> throws away groups after counting.
+    "Patients over 65" is <code>WHERE</code>. "Departments with more than 100 admissions" is <code>HAVING</code>.
+    Getting this backwards is the most common SQL interview slip.
+  </div>
+
+  <h3>Worked example — healthcare</h3>
+  <p>Two tables. <code>patients</code> and <code>admissions</code>:</p>
+  <pre data-lang="sql"><code>-- Which departments have the worst 30-day readmission rate,
+-- among departments with enough volume to be meaningful?
+
+SELECT
+    a.department,
+    COUNT(*)                                   AS total_admissions,
+    SUM(CASE WHEN a.readmitted_30d THEN 1 ELSE 0 END) AS readmissions,
+    ROUND(
+        100.0 * SUM(CASE WHEN a.readmitted_30d THEN 1 ELSE 0 END) / COUNT(*),
+        1
+    )                                          AS readmit_pct
+FROM admissions a
+JOIN patients p ON p.patient_id = a.patient_id
+WHERE a.admitted_at >= '2026-01-01'
+  AND p.age >= 65
+GROUP BY a.department
+HAVING COUNT(*) >= 50               -- ignore tiny departments; the rate is noise
+ORDER BY readmit_pct DESC
+LIMIT 10;</code></pre>
+  <div class="output">   department      | total_admissions | readmissions | readmit_pct
+-------------------+------------------+--------------+-------------
+ Cardiology        |              412 |           78 |        18.9
+ Nephrology        |              156 |           27 |        17.3
+ General Medicine  |              889 |          131 |        14.7
+ Pulmonology       |              203 |           26 |        12.8
+ Orthopaedics      |              334 |           22 |         6.6</div>
+
+  <div class="note key">
+    <span class="label">Read what the HAVING clause is doing</span>
+    Without <code>HAVING COUNT(*) >= 50</code>, a department with 3 admissions and 1 readmission shows up at 33% and
+    tops your chart. You'd then spend a week investigating noise. Volume thresholds on rate metrics are not a
+    nicety — they're the difference between a finding and an artefact. The same instinct applies to every
+    evaluation table you build in <a href="s29.html">Stage 29</a>.
+  </div>
+
+  <h3>Second example — market data</h3>
+  <pre data-lang="sql"><code>-- Daily returns and a 5-day moving average, per ticker.
+-- Window functions: compute across rows WITHOUT collapsing them.
+
+SELECT
+    ticker,
+    trade_date,
+    close_price,
+    LAG(close_price) OVER w                       AS prev_close,
+    ROUND(100.0 * (close_price - LAG(close_price) OVER w)
+          / LAG(close_price) OVER w, 2)           AS pct_change,
+    ROUND(AVG(close_price) OVER (
+        PARTITION BY ticker ORDER BY trade_date
+        ROWS BETWEEN 5 PRECEDING AND 1 PRECEDING  -- excludes today: no look-ahead
+    ), 2)                                         AS ma5_prior
+FROM prices
+WHERE trade_date >= '2026-06-01'
+WINDOW w AS (PARTITION BY ticker ORDER BY trade_date)
+ORDER BY ticker, trade_date;</code></pre>
+  <div class="output"> ticker | trade_date | close_price | prev_close | pct_change | ma5_prior
+--------+------------+-------------+------------+------------+-----------
+ AAPL   | 2026-06-01 |      214.30 |            |            |
+ AAPL   | 2026-06-02 |      216.85 |     214.30 |       1.19 |    214.30
+ AAPL   | 2026-06-03 |      215.10 |     216.85 |      -0.81 |    215.58
+ AAPL   | 2026-06-04 |      219.40 |     215.10 |       2.00 |    215.42</div>
+
+  <div class="note warn">
+    <span class="label">The detail that separates a working model from a fake one</span>
+    <code>ROWS BETWEEN 5 PRECEDING AND 1 PRECEDING</code> deliberately excludes the current row. Write
+    <code>5 PRECEDING AND CURRENT ROW</code> instead and your "prediction" feature contains the value you're trying
+    to predict. This is <strong>look-ahead bias</strong> again — the same bug as the pandas <code>rolling()</code> trap
+    in <a href="s02.html">Stage 2</a>, and it destroys more trading models than any other single mistake.
+  </div>
+
+  <h3>Joins, in one picture</h3>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Join</th><th>Keeps</th><th>Use it when</th><th>The trap</th></tr></thead>
+    <tbody>
+      <tr><td><code>INNER JOIN</code></td><td>only rows matching in both tables</td><td>you need data from both sides</td><td><strong>Silently drops rows.</strong> Patients with no admissions vanish, and your denominator is now wrong.</td></tr>
+      <tr><td><code>LEFT JOIN</code></td><td>all rows from the left, NULLs where no match</td><td>you want everyone, enriched where possible</td><td>Those NULLs propagate into averages. Handle them explicitly.</td></tr>
+      <tr><td><code>FULL OUTER JOIN</code></td><td>everything from both sides</td><td>reconciling two systems</td><td>Rarely what you want; usually a sign the keys don't line up.</td></tr>
+      <tr><td>Accidental cross join</td><td>every row × every row</td><td>never on purpose</td><td>Forget the <code>ON</code> clause and 10k × 10k becomes 100 million rows. Check your row count after every join.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note tip">
+    <span class="label">One habit worth adopting permanently</span>
+    After every join, run <code>SELECT COUNT(*)</code> and compare it to the count before. If it went up, you have
+    duplicate keys. If it went down, an <code>INNER JOIN</code> ate rows. Both are silent, both change your results,
+    and both are invisible unless you look.
+  </div>
+
+  <h2>ETL vs ELT — and why it changed</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th></th><th>ETL (older)</th><th>ELT (modern default)</th></tr></thead>
+    <tbody>
+      <tr><td>Order</td><td>Extract → Transform → Load</td><td>Extract → Load → Transform</td></tr>
+      <tr><td>Transform happens</td><td>in a separate processing tool, before storage</td><td>inside the warehouse, in SQL, after storage</td></tr>
+      <tr><td>Raw data kept?</td><td>usually not</td><td>yes — you can always re-derive</td></tr>
+      <tr><td>Why it won</td><td colspan="2">Storage got cheap and warehouses got fast. Keeping the raw layer means a transformation bug is a re-run, not a data-loss incident. For AI work this matters doubly: you frequently need to re-extract features you didn't know you'd want.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Data quality: the checks to run before anything else</h2>
+  <p>
+    Run these on every new dataset, every time, before you form a single opinion about the project.
+    Twenty minutes here saves weeks.
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>profile.py</span></div><pre><code>import pandas as pd
+
+def profile(df: pd.DataFrame, key: str | None = None) -> None:
+    """The seven questions to ask any new dataset."""
+    print(f"1. SHAPE          {df.shape[0]:,} rows x {df.shape[1]} cols")
+
+    print("\n2. MISSING VALUES")
+    miss = df.isna().mean().sort_values(ascending=False)
+    print((miss[miss > 0] * 100).round(1).to_string() or "   none")
+
+    print("\n3. DUPLICATES")
+    print(f"   fully duplicate rows: {df.duplicated().sum():,}")
+    if key:
+        print(f"   duplicate {key!r}:      {df.duplicated(subset=[key]).sum():,}")
+
+    print("\n4. CARDINALITY  (1 unique value = a useless column)")
+    print(df.nunique().sort_values().head(8).to_string())
+
+    print("\n5. NUMERIC RANGES  (look for impossible values)")
+    num = df.select_dtypes("number")
+    if not num.empty:
+        print(num.describe().loc[["min", "50%", "max"]].round(2).to_string())
+
+    print("\n6. DATE RANGE")
+    for c in df.select_dtypes("datetime").columns:
+        print(f"   {c}: {df[c].min()} -> {df[c].max()}")
+
+    print("\n7. CLASS BALANCE  (for any boolean/target column)")
+    for c in df.columns:
+        if df[c].dtype == bool or (df[c].nunique() == 2 and df[c].dtype != "O"):
+            print(f"   {c}: {df[c].mean():.1%} positive")</code></pre></div>
+
+  <div class="output">1. SHAPE          12,847 rows x 18 cols
+
+2. MISSING VALUES
+discharge_notes    34.2
+hba1c              22.8
+bmi                 7.1
+
+3. DUPLICATES
+   fully duplicate rows: 0
+   duplicate 'patient_id':      1,203
+
+4. CARDINALITY  (1 unique value = a useless column)
+data_source          1
+readmitted_30d       2
+sex                  3
+department          14
+
+5. NUMERIC RANGES  (look for impossible values)
+        age    bmi   los_days
+min    -1.0   11.2       -3.0
+50%    58.0   27.4        4.0
+max   131.0   89.6      412.0
+
+6. DATE RANGE
+   admitted_at: 2024-01-02 -> 2026-07-14
+
+7. CLASS BALANCE  (for any boolean/target column)
+   readmitted_30d: 11.4% positive</div>
+
+  <div class="note danger">
+    <span class="label">Read that output like a professional would</span>
+    <ul style="margin-bottom:0">
+      <li><strong>age min −1, max 131</strong> — sentinel values or data-entry errors. Never train on this uncleaned.</li>
+      <li><strong>length of stay = −3 days</strong> — discharge recorded before admission. A systems bug, and there will be more.</li>
+      <li><strong>1,203 duplicate patient_ids</strong> — either one row per <em>admission</em> (fine, but your joins must know that)
+          or genuine duplicates (not fine). You must find out which before anything else.</li>
+      <li><strong>34% of discharge notes missing</strong> — your whole NLP idea just lost a third of its data. That may
+          change the business case entirely, and it's better to know today than in month three.</li>
+      <li><strong>11.4% positive class</strong> — imbalanced. A model predicting "never readmitted" scores 88.6% accuracy
+          and is worthless. This is why <a href="s10.html">Stage 10</a> spends so long on why accuracy lies.</li>
+      <li><strong>data_source has 1 unique value</strong> — a column carrying no information. Drop it.</li>
+    </ul>
+  </div>
+
+  <h2>Batch vs streaming</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th></th><th>Batch</th><th>Streaming</th></tr></thead>
+    <tbody>
+      <tr><td>Shape</td><td>Run every hour/night over a chunk of data</td><td>Process each event as it arrives</td></tr>
+      <tr><td>Good for</td><td>Reports, retraining, embedding a document corpus, nightly scoring</td><td>Fraud alerts, live market monitoring, anything where minutes matter</td></tr>
+      <tr><td>Complexity</td><td>Low — rerun it if it fails</td><td>High — ordering, late events, exactly-once delivery, backpressure</td></tr>
+      <tr><td>Cost</td><td>Cheap; you control when it runs</td><td>Always-on infrastructure</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">The judgement call</span>
+    Ask "what actually happens if this answer is an hour old?" Usually: nothing. Teams reach for streaming because
+    it sounds impressive, then spend months on infrastructure to save latency nobody needed.
+    Start with batch; earn your way to streaming. When you do genuinely need it, <a href="s11.html">Stage 11</a>
+    and <a href="s28.html">Stage 28</a> cover it.
+  </div>
+
+  <h2>The 80% rule</h2>
+  <p>
+    The commonly quoted figure is that data work consumes 60–80% of an AI project. Treat the exact number as folklore,
+    but the shape is right and it matches most practitioners' experience. What's useful is <em>where</em> the time goes:
+  </p>
+  <ul>
+    <li><strong>Access.</strong> Finding the owner, getting approval, understanding what the columns mean. In healthcare
+      add a privacy review. This is often the longest single item and it appears on no project plan.</li>
+    <li><strong>Understanding.</strong> Nobody can tell you what <code>status_cd = 7</code> means. You'll work it out
+      from the data and someone's memory.</li>
+    <li><strong>Cleaning.</strong> The −1 ages and the −3 day stays.</li>
+    <li><strong>Joining.</strong> Two systems, two patient identifiers, no reliable mapping.</li>
+  </ul>
+  <p>
+    In a solution brief (<a href="s08.html">Stage 8</a>), budgeting realistically for this is a seniority signal.
+    Everyone underestimates it; saying so out loud marks you as someone who has done it.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Not checking row counts after a join.</strong> Silent duplication inflates every downstream number.</li>
+    <li><strong>Treating NULL as zero.</strong> A missing HbA1c isn't a normal HbA1c. <code>AVG()</code> skips NULLs, so
+      the average is over a self-selected subgroup — which is a different, and possibly misleading, number.</li>
+    <li><strong>Rate metrics with no volume threshold.</strong> 100% success on 2 cases is not a finding.</li>
+    <li><strong>Forming an opinion before profiling.</strong> Run the seven checks first, always.</li>
+    <li><strong>Assuming the documentation is right.</strong> It describes what the system was supposed to do in 2019.
+      Trust the rows.</li>
+  </ul>
+
+  <h2>Limits — what this page doesn't cover</h2>
+  <ul>
+    <li><strong>Not a data engineering course.</strong> No orchestration (Airflow, Dagster), no dbt, no Spark, no
+      partitioning or query optimisation. If you find yourself owning pipelines, you'll need those.</li>
+    <li><strong>No database design.</strong> Normalisation and index strategy matter enormously and aren't here —
+      <a href="s34.html">Stage 34</a> covers just enough schema design for the capstone.</li>
+    <li><strong>Governance is only mentioned.</strong> Lineage, cataloguing and access control are large topics;
+      <a href="s38.html">Stage 38</a> covers the compliance-facing parts.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Add <code>careassist/data/profile.py</code> with the function above. Download a public synthetic healthcare
+    dataset — <a href="https://synthetichealth.github.io/synthea/" target="_blank" rel="noopener">Synthea</a> generates
+    realistic fake patient records, or use any public diabetes-readmission dataset — and run the profile on it.
+    Write your findings into <code>DECISIONS.md</code>: which columns are unusable, what the class balance is, and
+    what it implies for the project. That paragraph is the first real content of your solution brief.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Fix a broken query</summary>
+    <p>This is meant to count admissions per department for 2026, but returns far too many rows. Two bugs:</p>
+    <pre data-lang="sql"><code>SELECT department, COUNT(*)
+FROM admissions a, patients p
+WHERE a.admitted_at >= '2026-01-01'
+GROUP BY department;</code></pre>
+    <p><em>Answer:</em> there's no join condition, so it's a cross join — every admission paired with every patient.
+       And <code>department</code> is ambiguous if both tables have one. Fix with an explicit
+       <code>JOIN patients p ON p.patient_id = a.patient_id</code> and a qualified <code>a.department</code>.</p>
+  </details>
+  <details>
+    <summary>2. Window function practice</summary>
+    <p>Write a query returning, for each patient, their admission date and the number of days since their
+       <em>previous</em> admission. (Hint: <code>LAG(admitted_at) OVER (PARTITION BY patient_id ORDER BY admitted_at)</code>.)
+       This single derived column is often the strongest feature in a readmission model.</p>
+  </details>
+  <details>
+    <summary>3. Spot the leakage</summary>
+    <p>Someone builds a readmission model whose features include <code>discharge_disposition</code>,
+       <code>total_charges</code> and <code>days_to_next_admission</code>. Which of these can't be used, and why?
+       <em>Answer:</em> <code>days_to_next_admission</code> is the label in disguise — it's only known after the
+       outcome. <code>total_charges</code> is borderline: it's finalised after discharge, so if you're predicting
+       at admission time you don't have it. This is <strong>target leakage</strong>, and it produces models with
+       suspiciously wonderful scores that collapse in production.</p>
+  </details>
+  <details>
+    <summary>4. Profile something real</summary>
+    <p>Run <code>profile()</code> on any public dataset you can find. Write down the three things you'd need to
+       resolve before trusting it. Then check the dataset's documentation and see how many of them it mentions —
+       usually none.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s03"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"You're given a new dataset for an AI project. What do you do first?"</summary>
+    <p>Profile it before forming any opinion — shape, missingness per column, duplicates on the key, cardinality,
+       numeric ranges for impossible values, the date range, and class balance if there's a target. That usually
+       surfaces the project's real constraints within an hour: a third of the free-text notes missing changes the
+       business case, and a 10% positive class tells me accuracy will be a useless metric. I'd also check what the
+       row grain actually is — one row per patient or per admission — because getting that wrong corrupts every
+       join downstream. Then I'd talk to whoever owns the source, because the anomalies usually have a history.</p>
+  </details>
+  <details>
+    <summary>"How do you avoid target leakage?"</summary>
+    <p>The test I apply to every feature is: would this value have been available, in this form, at the moment the
+       prediction has to be made? Anything finalised after the outcome is out — post-discharge billing, a
+       days-until-next-event column, a status field updated by the process I'm trying to predict. For time series
+       it's stricter: any rolling window must exclude the current row, and validation must be walk-forward rather
+       than random splits. The tell is usually an implausibly good score; when a first model scores 0.97 AUC my
+       first assumption is leakage, not success.</p>
+  </details>
+  <details>
+    <summary>"Batch or streaming?"</summary>
+    <p>I start by asking what actually happens if the answer is an hour old — and for most use cases, nothing does.
+       Batch is dramatically cheaper and simpler: if it fails you rerun it. Streaming earns its complexity when a
+       delay has real cost — fraud in flight, a market anomaly, a safety alert — and it brings ordering, late-arriving
+       events, exactly-once semantics and always-on infrastructure with it. A pattern I like is batch first to prove
+       the model has value, then add a streaming path only for the subset of decisions that genuinely need it.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can write a JOIN + GROUP BY + HAVING query without looking it up</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I know why to check row counts before and after a join</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can use LAG and a windowed average, and exclude the current row</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can explain ETL vs ELT and why ELT became the default</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I ran the seven profiling checks on a real dataset</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can define target leakage and give two examples</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I can argue for batch over streaming when it's the right call</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s03.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

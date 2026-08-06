@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Governance at scale &amp; executive communication</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s46">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t8.html">🧑‍💼 Track 8 · AI Leadership &amp; Program Management</a></div>
+  <h1>Governance at scale &amp; executive communication</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    At portfolio scale, governance is either a lightweight system you designed or a heavyweight one imposed on you
+    after an incident — and which of those you get is largely decided by whether you built it first.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    <a href="s38.html">Stage 38</a> covered governance for one system. This is governance for a portfolio, and it
+    adds three things: an inventory of everything running, a proportionate review process that doesn't strangle
+    delivery, and the ability to talk to executives about AI risk without either alarming or reassuring them
+    dishonestly.
+  </p>
+  <p>
+    It's also the stage that determines whether you're consulted before decisions or informed after them.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.nist.gov/itl/ai-risk-management-framework" target="_blank" rel="noopener">NIST AI Risk Management Framework</a></div>
+      <div class="w-why">Govern, Map, Measure, Manage. Read it as a manager this time — it's the vocabulary risk committees already use, and speaking it turns an interrogation into a mapping exercise.</div>
+      <div class="w-meta">~45 min · framework</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://artificialintelligenceact.eu/" target="_blank" rel="noopener">Search: <em>"EU AI Act risk tiers summary"</em> and your sector's regulator guidance</a></div>
+      <div class="w-why">You need the shape, not the detail: risk-tiered obligations around risk management, data governance, human oversight and transparency. Your legal function owns the specifics.</div>
+      <div class="w-meta">~30 min</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=communicating%20technical%20risk%20to%20executives" target="_blank" rel="noopener">Search: <em>"communicating technical risk to executives"</em> and <em>"writing for senior stakeholders"</em></a></div>
+      <div class="w-why">A learnable skill with a specific format. Most technical managers under-invest here and it costs them influence.</div>
+      <div class="w-meta">~30 min · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The model inventory</h2>
+  <p>
+    The foundational artefact. Everything else — review, risk reporting, incident response, regulatory response —
+    depends on knowing what you're actually running.
+  </p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>System</th><th>Tier</th><th>What it influences</th><th>Autonomy</th><th>Owner</th><th>Last eval</th><th>Accountable human</th></tr></thead>
+    <tbody>
+      <tr><td>Prior-auth extraction</td><td><span class="pill warn">Medium</span></td><td>Reviewer sees pre-filled fields</td><td>1 · suggest</td><td>Claims Platform</td><td>2026-07-24</td><td>[Ops lead]</td></tr>
+      <tr><td>Clinical note summary</td><td><span class="pill warn">Medium</span></td><td>Clinician reads before consult</td><td>1 · suggest</td><td>EHR team</td><td>2026-07-22</td><td>[Clinical lead]</td></tr>
+      <tr><td>Claims anomaly detection</td><td><span class="pill warn">Medium</span></td><td>Investigation queue order</td><td>1 · suggest</td><td><strong>none</strong></td><td>2026-04-02</td><td><strong>none</strong></td></tr>
+      <tr><td>Policy Q&amp;A</td><td><span class="pill ok">Low</span></td><td>Internal information only</td><td>3 · auto</td><td>Internal IT</td><td>2026-06-30</td><td>[IT lead]</td></tr>
+      <tr><td>Readmission risk score</td><td><span class="pill bad">High</span></td><td>Care-team follow-up prioritisation</td><td>1 · suggest</td><td>Population Health</td><td>2026-07-18</td><td>[Medical director]</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note danger">
+    <span class="label">The row that should stop the meeting</span>
+    Claims anomaly detection: <strong>no owner, no accountable human, and last evaluated four months ago.</strong>
+    It's running in production, influencing which claims get investigated, and nobody is watching whether it still
+    works. That's a governance finding, an operational risk and a portfolio-management failure at the same time —
+    and it's completely invisible without an inventory.<br><br>
+    Every organisation running AI at any scale has at least one of these. Finding yours is the first thing this
+    stage is for.
+  </div>
+
+  <h2>Proportionate review</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 300" role="img" aria-label="Three review tiers with different requirements, showing that most systems need only lightweight review">
+      <defs><marker id="a46" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.8px;font-weight:650} .dgm .s{font-size:9.4px} .dgm .t{font-size:9.4px;font-weight:700}</style>
+
+      <rect class="box" x="14" y="30" width="200" height="60" rx="8"/>
+      <text x="26" y="50" class="h">Classify at Gate 1</text>
+      <text x="26" y="68" class="s mut">What does the output influence,</text>
+      <text x="26" y="82" class="s mut">and how reversible is it?</text>
+      <path class="ln" d="M216 60 H240" marker-end="url(#a46)"/>
+
+      <rect class="box-a" x="242" y="20" width="228" height="80" rx="8"/>
+      <text x="254" y="40" class="t" fill="var(--ok)">LOW · ~60% of systems</text>
+      <text x="254" y="58" class="s mut">Internal information, reversible</text>
+      <text x="254" y="74" class="s mut">Review: <tspan font-weight="650">self-certify against the</tspan></text>
+      <text x="254" y="88" class="s mut"><tspan font-weight="650">definition of done.</tspan> No board.</text>
+
+      <rect class="box-a" x="242" y="108" width="228" height="80" rx="8"/>
+      <text x="254" y="128" class="t" fill="var(--warn)">MEDIUM · ~35%</text>
+      <text x="254" y="146" class="s mut">A human acts on the output</text>
+      <text x="254" y="162" class="s mut">Review: <tspan font-weight="650">async written review</tspan></text>
+      <text x="254" y="176" class="s mut">by two named reviewers, 5 days</text>
+
+      <rect class="box" x="242" y="196" width="228" height="86" rx="8" stroke="var(--bad)"/>
+      <text x="254" y="216" class="t" fill="var(--bad)">HIGH · ~5%</text>
+      <text x="254" y="234" class="s mut">Influences a clinical or financial</text>
+      <text x="254" y="248" class="s mut">decision about a person</text>
+      <text x="254" y="264" class="s mut">Review: <tspan font-weight="650">full board, clinical</tspan></text>
+      <text x="254" y="278" class="s mut"><tspan font-weight="650">governance, possibly regulatory</tspan></text>
+
+      <rect class="box" x="494" y="20" width="232" height="80" rx="8"/>
+      <text x="506" y="40" class="h">Why tiering matters</text>
+      <text x="506" y="60" class="s mut">One heavyweight process for</text>
+      <text x="506" y="76" class="s mut">everything means teams route</text>
+      <text x="506" y="90" class="s mut">around it, or stop building.</text>
+
+      <rect class="box" x="494" y="108" width="232" height="80" rx="8"/>
+      <text x="506" y="128" class="h">Design it before you need it</text>
+      <text x="506" y="148" class="s mut">Governance you propose is</text>
+      <text x="506" y="164" class="s mut">proportionate. Governance imposed</text>
+      <text x="506" y="178" class="s mut">after an incident never is.</text>
+
+      <rect class="box" x="494" y="196" width="232" height="86" rx="8"/>
+      <text x="506" y="216" class="h">The tier is set by consequence</text>
+      <text x="506" y="236" class="s mut">Not by model sophistication, not</text>
+      <text x="506" y="252" class="s mut">by whether it's "AI". A rules engine</text>
+      <text x="506" y="268" class="s mut">denying claims is high tier too.</text>
+    </svg>
+    <figcaption>Roughly 5% of systems need heavyweight review. Applying it to all of them is how governance becomes something teams work around.</figcaption>
+  </figure>
+
+  <div class="note key">
+    <span class="label">The argument that gets a lightweight process approved</span>
+    <strong>"A single process for everything means either the low-risk work is strangled or the high-risk work is
+    under-reviewed — usually both."</strong> Risk functions generally accept tiering readily, because it's how
+    they already work in other domains. What they won't accept is no process, and what teams won't tolerate is one
+    heavyweight process. Proposing the tiered version early gets you both.
+  </div>
+
+  <h2>Who reviews what</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Reviewer</th><th>Checks</th><th>Involved at</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Engineering peer</strong></td><td>Definition of done: evals, guardrails, caps, traces, ownership</td><td>All tiers</td></tr>
+      <tr><td><strong>Security</strong></td><td>Data flow, OWASP mapping, red-team report, access controls</td><td>Medium and high — and consulted at Gate 1</td></tr>
+      <tr><td><strong>Privacy</strong></td><td>PHI handling, agreements, residency, retention, deletion</td><td>Any system touching personal data, from Gate 1</td></tr>
+      <tr><td><strong>Domain / clinical</strong></td><td>Is the output clinically sound? Is the golden set right?</td><td>Medium and high</td></tr>
+      <tr><td><strong>Legal / regulatory</strong></td><td>Regulatory classification, disclosure obligations</td><td>High only</td></tr>
+      <tr><td><strong>Accountable executive</strong></td><td>Accepts the residual risk on the record</td><td>High only</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">The scheduling trick that removes most of the friction</span>
+    Medium-tier review is <strong>asynchronous and written</strong>, with a five-working-day service level and two
+    named reviewers. No meeting to schedule, no committee quorum, no month-long queue. Most of the pain teams
+    associate with governance is calendar pain rather than substance — removing it buys enormous goodwill for the
+    parts that genuinely need a meeting.
+  </div>
+
+  <h2>Standing review: the thing nobody sets up</h2>
+  <p>
+    Approval at launch is the easy half. Systems degrade — data drifts, providers update models, corpora go stale
+    — and almost no organisation has a mechanism that notices.
+  </p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Cadence</th><th>Check</th><th>Trigger for action</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Nightly, automated</strong></td><td>Eval suite per system, per category</td><td>Any category drop beyond threshold → alert the owning team</td></tr>
+      <tr><td><strong>Monthly</strong></td><td>Inventory review: owner still there? eval still running? usage?</td><td>Any system with a stale eval or no owner → escalate</td></tr>
+      <tr><td><strong>Quarterly</strong></td><td>Subgroup fairness analysis; red-team re-run; cost per initiative</td><td>Any subgroup gap over threshold → investigate</td></tr>
+      <tr><td><strong>Annually, or on major change</strong></td><td>Full re-review at the system's tier</td><td>Re-certify or retire</td></tr>
+      <tr><td><strong>On provider model change</strong></td><td>Re-run evals before adopting the new version</td><td>Behaviour change with no code change is the classic silent regression</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="label">"Last evaluated four months ago" is the metric that matters</span>
+    Add it to the inventory and report it. It's a single number that makes silent degradation visible, and it
+    reliably prompts the right conversation — far more effectively than asking teams whether they're keeping their
+    evals current.
+  </div>
+
+  <h2>The AI policy that people actually follow</h2>
+  <div class="codeblock"><div class="cb-head"><span>docs/ai-policy.md</span></div><pre><code># AI use policy — engineering
+
+Two pages, not twenty. If it's longer than this, nobody reads it.
+
+## 1 · Everything goes in the inventory
+Before anything reaches production it has an entry: what it does, what
+it influences, tier, autonomy level, owning team, accountable human.
+No entry, no launch.
+
+## 2 · Tier determines review
+Low: self-certify against the definition of done.
+Medium: async written review, two reviewers, 5 working days.
+High: full board. Start this at Gate 1, not at launch.
+
+## 3 · There is always an accountable human
+Named, and aware they are named. "The system decided" is never an
+acceptable answer.
+
+## 4 · Autonomy is earned, not assumed
+Start at shadow or suggest. Move up only on measured evidence.
+Any system taking an irreversible action needs high-tier review
+regardless of what it does.
+
+## 5 · Personal data does not leave the boundary un-deidentified
+And the provider must be covered by an agreement. This is a gate.
+
+## 6 · Evaluation is continuous, not a launch gate
+Nightly evals. A stale eval is treated as an incident, not an oversight.
+
+## 7 · Exceptions are written down
+Signed off, with a remediation date. Recorded exceptions are fine;
+silent ones are not.
+
+## What this policy deliberately does NOT do
+- Restrict which models or frameworks teams choose
+- Require central approval for experiments before Gate 3
+- Apply to anything not reaching production
+
+Owner: [you] · Review: every 6 months</code></pre></div>
+
+  <div class="note key">
+    <span class="label">Why the "does NOT do" section is the most important part</span>
+    A policy that constrains experimentation gets routed around, and then you have shadow AI — systems you don't
+    know about, which is strictly worse than systems governed lightly. <strong>Being explicit that experimentation
+    is unrestricted is what makes the production requirements credible and enforceable.</strong> It also
+    demonstrates to a risk committee that you've thought about adoption, not just control.
+  </div>
+
+  <h2>Talking to executives</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 280" role="img" aria-label="Three executive communication modes: the regular update, the risk escalation, and the incident, each with a distinct structure">
+      <style>.dgm .h{font-size:10.8px;font-weight:650} .dgm .s{font-size:9.4px} .dgm .n{font-size:9.3px;font-weight:700}</style>
+
+      <rect class="box-a" x="14" y="30" width="228" height="230" rx="9"/>
+      <text x="28" y="52" class="h">Regular update · quarterly</text>
+      <text x="28" y="74" class="n">Structure</text>
+      <text x="28" y="92" class="s mut">1 · What shipped, and the</text>
+      <text x="28" y="106" class="s mut">     measured business result</text>
+      <text x="28" y="124" class="s mut">2 · What we stopped, and</text>
+      <text x="28" y="138" class="s mut">     what it saved</text>
+      <text x="28" y="156" class="s mut">3 · Portfolio health: 3 numbers</text>
+      <text x="28" y="174" class="s mut">4 · One risk, one ask</text>
+      <text x="28" y="198" class="n">Never</text>
+      <text x="28" y="216" class="s mut">Architecture. Model names.</text>
+      <text x="28" y="230" class="s mut">A tour of what the team did.</text>
+      <text x="28" y="252" class="s mut">Lead with the number.</text>
+
+      <rect class="box-a" x="256" y="30" width="228" height="230" rx="9"/>
+      <text x="270" y="52" class="h">Risk escalation</text>
+      <text x="270" y="74" class="n">Structure</text>
+      <text x="270" y="92" class="s mut">1 · The risk, in one sentence,</text>
+      <text x="270" y="106" class="s mut">     in business terms</text>
+      <text x="270" y="124" class="s mut">2 · Likelihood and impact,</text>
+      <text x="270" y="138" class="s mut">     stated plainly</text>
+      <text x="270" y="156" class="s mut">3 · What we've already done</text>
+      <text x="270" y="174" class="s mut">4 · The decision you need,</text>
+      <text x="270" y="188" class="s mut">     with options and a rec</text>
+      <text x="270" y="212" class="n">Never</text>
+      <text x="270" y="230" class="s mut">Raise a risk with no options.</text>
+      <text x="270" y="248" class="s mut">That's escalating anxiety.</text>
+
+      <rect class="box" x="498" y="30" width="228" height="230" rx="9" stroke="var(--bad)"/>
+      <text x="512" y="52" class="h">Incident</text>
+      <text x="512" y="74" class="n">Structure</text>
+      <text x="512" y="92" class="s mut">1 · What happened, plainly</text>
+      <text x="512" y="110" class="s mut">2 · Who was affected, and</text>
+      <text x="512" y="124" class="s mut">     how we know</text>
+      <text x="512" y="142" class="s mut">3 · What we've done to</text>
+      <text x="512" y="156" class="s mut">     contain it</text>
+      <text x="512" y="174" class="s mut">4 · What we don't yet know</text>
+      <text x="512" y="192" class="s mut">5 · Next update, and when</text>
+      <text x="512" y="216" class="n">Never</text>
+      <text x="512" y="234" class="s mut">Speculate on cause. Minimise.</text>
+      <text x="512" y="252" class="s mut">Go quiet.</text>
+    </svg>
+    <figcaption>Three formats, three different jobs. The most common failure across all three is burying the thing the executive needs to decide.</figcaption>
+  </figure>
+
+  <div class="codeblock"><div class="cb-head"><span>exec/q3-2026-update.md</span></div><pre><code># AI programme · Q3 2026 · one page
+
+## Delivered
+Prior-auth extraction is live across all four payer teams.
+Handling time 22 → 15 minutes per case. £134k/month in reviewer capacity
+released, against £6.9k/month total programme run cost.
+Reviewers accept the extracted fields unedited 87% of the time.
+
+## Stopped
+Two initiatives stopped at Gate 1 and one at Gate 2, for £14k combined.
+Auto-approval of low-value claims stopped: technically feasible, but the
+governance route is 9-12 months and the value case doesn't close with
+human review retained. Re-framed as review prioritisation; now at Gate 1.
+
+## Portfolio health
+- 3 systems live, 2 in build, 6 stopped this year
+- Conversion rate 33%; average cost of a stopped initiative £4.6k
+- One system (claims anomaly) has no owner and a 4-month-old evaluation.
+  Remediation plan agreed with [director]; owner assigned by 30 Sept.
+
+## Risk
+Adoption is growing faster than modelled. If usage per user reaches our
+high scenario, model spend reaches ~£11k/month by December against a
+£6k plan. Controls are in place (org caps alert at £8k). Options:
+(a) accept and re-budget, (b) route more traffic to the cheaper model,
+costing roughly 2 points of accuracy. Recommend (a); the saving delivered
+is 19× the spend.
+
+## Ask
+Approve a committed-spend negotiation with [provider] — estimated 15-20%
+reduction portfolio-wide for a commitment we're on track to exceed.</code></pre></div>
+
+  <div class="note key">
+    <span class="label">Four things this update does that most don't</span>
+    <strong>It reports what was stopped as an achievement</strong>, with the cost, which makes prevention visible.<br>
+    <strong>It surfaces the ungoverned system itself</strong>, with a named remediation and a date — before anyone
+    finds it. That single paragraph buys more trust than the delivery section.<br>
+    <strong>It gives the risk two options and a recommendation</strong> rather than escalating anxiety.<br>
+    <strong>One ask.</strong> Not a list.
+  </div>
+
+  <h2>Handling the difficult conversations</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>They say</th><th>Weak response</th><th>Better response</th></tr></thead>
+    <tbody>
+      <tr><td>"Competitors are moving faster on AI"</td><td>Defensive, or agreeing to accelerate</td><td>"Possibly. Our conversion rate is 33% and three systems are live and owned. I'd rather compare shipped-and-maintained than announced. Where specifically do you think we're behind?"</td></tr>
+      <tr><td>"Can't we just use ChatGPT for this?"</td><td>Explaining why it's technically naive</td><td>"For some of it, yes — and that's the cheapest option, so worth taking. The parts that need our own data or an audit trail need the platform. Let me show you which is which."</td></tr>
+      <tr><td>"Why does this need so much evaluation?"</td><td>"Best practice"</td><td>"Because without it we can't tell an improvement from a regression, and no engineering team will accept ownership of something they can't safely change. It's what makes the difference between a demo and a system."</td></tr>
+      <tr><td>"Make it fully autonomous"</td><td>Refusing</td><td>"We can get there. It's a ladder — shadow, suggest, approve, auto. Each step is gated on measured error rate. Here's what we'd need to see at each. What's the appetite for the error rate at full autonomy?"</td></tr>
+      <tr><td>"This is taking too long"</td><td>Listing technical difficulties</td><td>"The build was six weeks. Data access was eleven. That's the constraint, and here's what would shorten it next time."</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">The pattern across all five</span>
+    Accept the premise, supply the number, and redirect to a decision they can make. Defensiveness reads as
+    weakness and refusal reads as obstruction — but <em>"yes, and here's what that would take"</em> keeps you in
+    the conversation as a partner rather than a gatekeeper.
+  </div>
+
+  <h2>Incident communication</h2>
+  <div class="codeblock"><div class="cb-head"><span>incidents/2026-08-03-initial.md</span></div><pre><code>Subject: AI incident — clinical summary tool — INITIAL, 14:20
+
+WHAT HAPPENED
+Between approximately 09:00 and 13:40 today, the clinical summary tool
+omitted the allergies section on an estimated 6% of summaries rather than
+displaying "None documented" as designed.
+
+WHO IS AFFECTED
+Approximately 40 summaries generated in that window, across 3 wards.
+We have the full list from our traces and are working through them.
+Clinicians see the source notes alongside the summary, and the summary is
+not the record of truth — but the omission removed a prompt to check.
+
+WHAT WE HAVE DONE
+- Tool disabled at 13:40
+- All 40 affected summaries identified and sent to the ward leads
+- Root cause identified: a prompt change deployed yesterday removed the
+  "never omit this section" instruction. Our nightly eval caught the
+  regression at 02:00; the alert routed to a rota that was not monitored
+  overnight. Both issues are being fixed.
+
+WHAT WE DO NOT YET KNOW
+- Whether any clinical decision was affected. Ward leads are reviewing.
+- Whether this warrants formal reporting. [Clinical governance] is advising.
+
+NEXT UPDATE
+17:00 today, or sooner if the picture changes.
+
+[Your name], accountable for this system</code></pre></div>
+  <div class="note danger">
+    <span class="label">The three hardest lines, and why they're non-negotiable</span>
+    <strong>"What we do not yet know."</strong> The instinct is to wait until you have a complete picture. Don't —
+    a partial update with explicit unknowns is far better than silence, and silence during an incident is what
+    destroys trust.<br>
+    <strong>Naming your own process failure.</strong> The eval caught it; the alert routing didn't. Saying so
+    plainly, before anyone asks, is what makes the rest of the report credible.<br>
+    <strong>"Accountable for this system."</strong> Signed. Not "the AI team" — you.
+  </div>
+  <p>
+    Note what makes this report possible at all: traces linking answers to users, an inventory naming the
+    accountable human, and a nightly eval that detected the regression. Without those, the honest version of this
+    email is "something went wrong, we don't know how many people are affected" — which is a far worse position
+    than the incident itself (<a href="s38.html">Stage 38</a>).
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>No inventory.</strong> Everything else in governance depends on it, and every organisation has an
+      ungoverned system they don't know about.</li>
+    <li><strong>One heavyweight process for all systems.</strong> Teams route around it and you get shadow AI.</li>
+    <li><strong>Governance that restricts experimentation.</strong> Guarantees it gets bypassed. Restrict production, not exploration.</li>
+    <li><strong>Approval at launch with no standing review.</strong> Systems degrade silently; nobody notices.</li>
+    <li><strong>Waiting to be asked about a governance gap.</strong> Surfacing it yourself is worth more than the gap costs.</li>
+    <li><strong>Escalating a risk with no options.</strong> That's transferring anxiety, not managing risk.</li>
+    <li><strong>Architecture in an executive update.</strong> They want the number and the decision.</li>
+    <li><strong>Going quiet during an incident</strong> until you have the full picture. Partial updates with stated
+      unknowns beat silence every time.</li>
+    <li><strong>"The system decided."</strong> Never an acceptable answer. There is always a named human.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>This is engineering governance, not legal or regulatory advice.</strong> Classification, reporting
+      obligations and regulatory scope belong to your legal, privacy and clinical governance functions. Your job is
+      knowing which questions to route to them, early.</li>
+    <li><strong>Governance is political.</strong> You may inherit a heavyweight process you can't change. Then the
+      lever is proposing a tiered version with evidence about delivery impact, not refusing to comply.</li>
+    <li><strong>Percentages here are illustrative.</strong> Your tier distribution depends entirely on what your
+      organisation builds.</li>
+    <li><strong>Incident handling varies by sector and jurisdiction.</strong> The communication structure transfers;
+      the reporting obligations do not.</li>
+  </ul>
+
+  <h2>Capstone increment — the last one</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Create <code>careassist/docs/governance/</code> with: a model inventory covering CareAssist and four sibling
+    systems, <strong>including one deliberately ungoverned row</strong> with a remediation plan; the three-tier
+    review process with who reviews what and the async SLA; the two-page AI policy including its "does NOT do"
+    section; the standing-review cadence table; and one quarterly executive update in the format above.<br><br>
+    Then write one incident report for a plausible failure. <strong>For an engineering-manager interview, the
+    incident report and the "we found an ungoverned system and here's the plan" paragraph are the two most
+    persuasive documents you can produce</strong> — they demonstrate you'd rather surface a problem than be found
+    to have one.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Build the inventory for somewhere real</summary>
+    <p>List every AI or ML system running in an organisation you know. For each: owner, accountable human, last
+       evaluated, what it influences. The gaps are the finding, and there will be some.</p>
+  </details>
+  <details>
+    <summary>2. Write the tiering proposal</summary>
+    <p>One page to a risk committee proposing three tiers instead of one process. Lead with the argument that a
+       single process either strangles low-risk work or under-reviews high-risk work, usually both.</p>
+  </details>
+  <details>
+    <summary>3. Practise the five difficult conversations</summary>
+    <p>Say each response out loud. Notice how different "yes, and here's what that would take" feels from either
+       defending or refusing — and how much easier it is to say when you have the number ready.</p>
+  </details>
+  <details>
+    <summary>4. Write the incident report you'd least like to send</summary>
+    <p>Pick the worst plausible failure of your capstone. Write the initial report, including the unknowns and your
+       own process failure. Writing it once calmly means you'd write it well under pressure.</p>
+  </details>
+  <details>
+    <summary>5. Compress an update to one page</summary>
+    <p>Take everything you'd want to tell an executive and cut it to one page with one ask. What survives is what
+       mattered — and the cutting is the exercise.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s46"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How would you set up AI governance for an organisation?"</summary>
+    <p>Start with an inventory, because everything else depends on knowing what's running — and in my experience
+       every organisation at any scale has at least one production system with no owner and a stale evaluation
+       that nobody knew about. Then tier the review by consequence rather than by model sophistication: low-risk
+       internal systems self-certify against a written definition of done, medium tier gets an asynchronous written
+       review by two named reviewers with a five-day service level, and only the roughly five percent that
+       influence a decision about a person get a full board. The async detail matters more than it sounds — most of
+       the pain teams associate with governance is calendar pain. Crucially the policy should say explicitly what it
+       does <em>not</em> restrict, which is experimentation, because a policy that constrains exploration gets
+       routed around and then you have shadow AI, which is strictly worse. And standing review, not just launch
+       approval: nightly evals, monthly inventory checks, and "last evaluated" as a reported metric, because
+       systems degrade silently.</p>
+  </details>
+  <details>
+    <summary>"An executive says competitors are moving faster on AI. How do you respond?"</summary>
+    <p>I'd accept the premise rather than getting defensive, then supply a number and redirect to something they can
+       decide. Something like: possibly — our conversion rate is 33%, we have three systems live and owned with a
+       measured £134k a month in released capacity, and I'd rather compare shipped-and-maintained than announced.
+       Then the genuine question: where specifically do you think we're behind? Sometimes the answer is a real gap
+       and I want to know it. Often it's that a competitor has announced something, which is a different thing from
+       having it in production. The pattern I try to hold across all these conversations is "yes, and here's what
+       that would take" — defensiveness reads as weakness and refusal reads as obstruction, but a number and an
+       option keeps me in the conversation as a partner.</p>
+  </details>
+  <details>
+    <summary>"Walk me through how you'd handle an AI incident."</summary>
+    <p>Contain first, communicate early, and be explicit about what I don't know. Concretely: disable the system,
+       then use traces to establish who was actually affected — that question is only answerable if you built the
+       observability, and if the honest answer is "we don't know how many people were affected", that's a far worse
+       position than the incident itself. Then an initial update within an hour or two covering what happened, who's
+       affected, what we've done, <em>what we don't yet know</em>, and when the next update is. The instinct is to
+       wait for a complete picture, and going quiet during an incident is what actually destroys trust. I'd name my
+       own process failures plainly — in the example I worked through, our nightly eval caught the regression but
+       the alert routed to an unmonitored rota, and saying that before anyone asks is what makes the rest credible.
+       And I'd sign it as the accountable person, not "the AI team".</p>
+  </details>
+  <details>
+    <summary>"How do you stop governance slowing everything down?"</summary>
+    <p>By designing it before someone imposes it after an incident, and by making it proportionate. Governance you
+       propose is proportionate; governance imposed post-incident never is. Three tiers, with about sixty percent of
+       systems self-certifying, medium tier handled asynchronously in writing with a five-day SLA so there's no
+       meeting to schedule, and the heavyweight process reserved for the small share that genuinely influence
+       decisions about people. The other half is being explicit that experimentation is unrestricted — no central
+       approval before Gate 3, no constraints on which models teams try. That's what makes the production
+       requirements credible rather than something to route around. And I'd measure the process itself: if median
+       time-in-review is climbing, that's my problem to fix, not the teams' to endure.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I maintain an inventory with owner, accountable human and last-evaluated date</span></li>
+    <li><input type="checkbox" data-check="c2"><span>Review is tiered by consequence, with an async path for the middle tier</span></li>
+    <li><input type="checkbox" data-check="c3"><span>My policy says explicitly what it does NOT restrict</span></li>
+    <li><input type="checkbox" data-check="c4"><span>Standing review exists, not just launch approval</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I surface governance gaps myself rather than waiting to be asked</span></li>
+    <li><input type="checkbox" data-check="c6"><span>Executive updates are one page, lead with the number, and make one ask</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I escalate risks with options and a recommendation</span></li>
+    <li><input type="checkbox" data-check="c8"><span>I can write an incident report with explicit unknowns and my own failures</span></li>
+    <li><input type="checkbox" data-check="c9"><span>Capstone: governance pack and one incident report written</span></li>
+  </ul>
+
+  <div class="note key" style="margin-top:2rem">
+    <span class="label">That's the end of Track 8</span>
+    Forty-seven stages now. If you're targeting an IC role, Tracks 0–7 are the course and this one is useful
+    context. If you're targeting a manager role, this track plus the capstone artefacts from it — the operating
+    model, the kill decision, the hiring rubric, the monthly finance summary, the incident report — are what you'd
+    actually be assessed on. Check the <a href="../progress.html">readiness dashboard</a> for both mappings.
+  </div>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s46.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

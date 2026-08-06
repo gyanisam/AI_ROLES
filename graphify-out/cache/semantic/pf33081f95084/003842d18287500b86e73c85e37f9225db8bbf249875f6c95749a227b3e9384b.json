@@ -1,0 +1,1 @@
+{"nodes": [{"id": "s46_governance_scale", "label": "Governance at Scale", "file_type": "document", "source_file": "AI-Training/stages/s46.html"}], "edges": [{"source": "s46_governance_scale", "target": "s43_portfolio_management", "relation": "references", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "AI-Training/stages/s46.html"}], "hyperedges": []}

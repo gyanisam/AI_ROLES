@@ -1,0 +1,1 @@
+{"nodes": [{"id": "s49_mcp", "label": "Model Context Protocol (MCP)", "file_type": "concept", "source_file": "AI-Training/stages/s49.html"}], "edges": [{"source": "s49_mcp", "target": "s48_plugins", "relation": "conceptually_related_to", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "AI-Training/stages/s49.html"}], "hyperedges": []}

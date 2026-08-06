@@ -1,0 +1,1 @@
+{"nodes": [{"id": "s40_capstone_finalization", "label": "Capstone Finalization & Demo", "file_type": "document", "source_file": "AI-Training/stages/s40.html"}], "edges": [{"source": "s40_capstone_finalization", "target": "s39_adr", "relation": "references", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "AI-Training/stages/s40.html"}], "hyperedges": []}

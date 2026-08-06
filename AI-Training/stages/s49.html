@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP — writing and using servers</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s49">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t4.html">🕸️ Track 4 · RAG &amp; Agentic AI</a></div>
+  <h1>MCP — writing and using servers</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    MCP is a standard way to hand an AI application a set of tools and data sources, so that the integration you
+    write once works in every client that speaks the protocol instead of only in your own app.
+  </div>
+
+  <div class="note">
+    <span class="label">Verified 1 Aug 2026</span>
+    Checked against the
+    <a href="https://modelcontextprotocol.io/docs/develop/build-server" target="_blank" rel="noopener">MCP server guide</a>,
+    <a href="https://modelcontextprotocol.io/docs/learn/server-concepts" target="_blank" rel="noopener">server concepts</a> and
+    <a href="https://code.claude.com/docs/en/mcp" target="_blank" rel="noopener">Claude Code's MCP docs</a> on that date.
+    The Python examples require <strong>MCP Python SDK 2.0 or higher</strong>; the import path changed, so older
+    tutorials you find will not run.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    <a href="s27.html">Stage 27</a> made the case that tool design is most of agent quality. MCP is the answer to
+    the question that comes immediately after: <em>who writes those tools, and how many times?</em>
+  </p>
+  <p>
+    Without a standard, every AI application needs its own connector for every system — M applications times N
+    systems, all written separately and all rotting separately. MCP collapses that to M + N. For a solution
+    engineer in a large organisation this is the difference between "we built a Jira integration for our
+    assistant" and "we published a Jira server and now everything can use it". The JD's <em>reusable assets</em>
+    line again, at the integration layer, and it pairs directly with
+    <a href="s48.html">Stage 48</a> — a plugin can ship an MCP server, which is how most teams actually distribute one.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://modelcontextprotocol.io/docs/learn/server-concepts" target="_blank" rel="noopener">Understanding MCP servers</a></div>
+      <div class="w-why">Read this before any code. The tools/resources/prompts distinction is the thing people get wrong, and it's conceptual, not syntactic.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">💻</span><div class="w-body">
+      <div class="w-title"><a href="https://modelcontextprotocol.io/docs/develop/build-server" target="_blank" rel="noopener">Build an MCP server</a></div>
+      <div class="w-why">The official walkthrough in six languages. Follow it once end to end — it takes about half an hour and removes all the mystery.</div>
+      <div class="w-meta">~45 min · tutorial</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://code.claude.com/docs/en/mcp" target="_blank" rel="noopener">Connect Claude Code to tools via MCP</a></div>
+      <div class="w-why">The consumer side: adding servers, the three scopes, and the trust model. Shorter than it looks.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener">Search: <em>"Model Context Protocol explained"</em> or <em>"building an MCP server from scratch"</em></a></div>
+      <div class="w-why">If you prefer watching first. Check the date — anything before the 2.0 SDK shows the old import path.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The problem it solves</h2>
+  <p>
+    Before you write a line of server code, be able to draw this. It is the whole argument, and it is the answer
+    to "why not just write a function?"
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 300" role="img" aria-label="Without MCP, four applications each need their own connector to four systems, giving sixteen integrations. With MCP, each application and each system implements the protocol once, giving eight.">
+      <defs>
+        <marker id="a49" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+        .dgm .thin{stroke-width:.7;opacity:.45}
+      </style>
+
+      <text x="16" y="20" class="tag mut">Without a standard — M × N</text>
+      <rect class="box" x="16" y="34" width="330" height="250" rx="10" stroke="var(--bad)"/>
+      <text x="40" y="58" class="s mut">apps</text>
+      <text x="270" y="58" class="s mut">systems</text>
+      <g>
+        <rect class="box" x="34" y="66" width="78" height="26" rx="5"/><text x="46" y="84" class="s">assistant</text>
+        <rect class="box" x="34" y="112" width="78" height="26" rx="5"/><text x="46" y="130" class="s">IDE</text>
+        <rect class="box" x="34" y="158" width="78" height="26" rx="5"/><text x="46" y="176" class="s">agent</text>
+        <rect class="box" x="34" y="204" width="78" height="26" rx="5"/><text x="46" y="222" class="s">chatbot</text>
+        <rect class="box" x="250" y="66" width="78" height="26" rx="5"/><text x="262" y="84" class="s">Jira</text>
+        <rect class="box" x="250" y="112" width="78" height="26" rx="5"/><text x="262" y="130" class="s">Postgres</text>
+        <rect class="box" x="250" y="158" width="78" height="26" rx="5"/><text x="262" y="176" class="s">GitHub</text>
+        <rect class="box" x="250" y="204" width="78" height="26" rx="5"/><text x="262" y="222" class="s">Slack</text>
+      </g>
+      <g class="ln thin">
+        <path d="M112 79 H250"/><path d="M112 79 L250 125"/><path d="M112 79 L250 171"/><path d="M112 79 L250 217"/>
+        <path d="M112 125 L250 79"/><path d="M112 125 H250"/><path d="M112 125 L250 171"/><path d="M112 125 L250 217"/>
+        <path d="M112 171 L250 79"/><path d="M112 171 L250 125"/><path d="M112 171 H250"/><path d="M112 171 L250 217"/>
+        <path d="M112 217 L250 79"/><path d="M112 217 L250 125"/><path d="M112 217 L250 171"/><path d="M112 217 H250"/>
+      </g>
+      <text x="150" y="270" class="s" fill="var(--bad)">16 integrations, each written and maintained separately</text>
+
+      <text x="400" y="20" class="tag mut">With MCP — M + N</text>
+      <rect class="box" x="400" y="34" width="344" height="250" rx="10" stroke="var(--ok)"/>
+      <g>
+        <rect class="box" x="418" y="66" width="72" height="26" rx="5"/><text x="428" y="84" class="s">assistant</text>
+        <rect class="box" x="418" y="112" width="72" height="26" rx="5"/><text x="428" y="130" class="s">IDE</text>
+        <rect class="box" x="418" y="158" width="72" height="26" rx="5"/><text x="428" y="176" class="s">agent</text>
+        <rect class="box" x="418" y="204" width="72" height="26" rx="5"/><text x="428" y="222" class="s">chatbot</text>
+      </g>
+      <rect class="box-a" x="536" y="66" width="52" height="164" rx="7"/>
+      <text x="562" y="140" class="h" text-anchor="middle" transform="rotate(-90 562 140)">MCP</text>
+      <g>
+        <rect class="box" x="642" y="66" width="84" height="26" rx="5"/><text x="654" y="84" class="s">Jira server</text>
+        <rect class="box" x="642" y="112" width="84" height="26" rx="5"/><text x="654" y="130" class="s">DB server</text>
+        <rect class="box" x="642" y="158" width="84" height="26" rx="5"/><text x="654" y="176" class="s">GitHub srv</text>
+        <rect class="box" x="642" y="204" width="84" height="26" rx="5"/><text x="654" y="222" class="s">Slack srv</text>
+      </g>
+      <g class="ln">
+        <path d="M490 79 H536" marker-end="url(#a49)"/><path d="M490 125 H536" marker-end="url(#a49)"/>
+        <path d="M490 171 H536" marker-end="url(#a49)"/><path d="M490 217 H536" marker-end="url(#a49)"/>
+        <path d="M588 79 H642" marker-end="url(#a49)"/><path d="M588 125 H642" marker-end="url(#a49)"/>
+        <path d="M588 171 H642" marker-end="url(#a49)"/><path d="M588 217 H642" marker-end="url(#a49)"/>
+      </g>
+      <text x="540" y="270" class="s" fill="var(--ok)">8 — and each one is written once</text>
+    </svg>
+    <figcaption>
+      The same argument as USB, or LSP for editors. The value isn't in any one server; it's that the fourth
+      client you adopt costs nothing to connect.
+    </figcaption>
+  </figure>
+
+  <h2>The three primitives — and who controls each</h2>
+  <p>
+    This table is the part worth memorising. Almost every design mistake in MCP is putting something in the wrong
+    primitive, and the deciding question is always <strong>who decides when it runs</strong>.
+  </p>
+
+  <table>
+    <thead><tr><th>Primitive</th><th>Controlled by</th><th>What it's for</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Tools</strong></td>
+        <td><strong>The model</strong></td>
+        <td>Actions the model may choose to take. Can have side effects. Typed inputs via JSON Schema.</td>
+        <td><code>create_ticket</code>, <code>search_flights</code></td>
+      </tr>
+      <tr>
+        <td><strong>Resources</strong></td>
+        <td><strong>The application</strong></td>
+        <td>Read-only data the client fetches and decides how to use. Addressed by URI. No side effects.</td>
+        <td><code>file:///schema.sql</code>, <code>calendar://events/2026</code></td>
+      </tr>
+      <tr>
+        <td><strong>Prompts</strong></td>
+        <td><strong>The user</strong></td>
+        <td>Templates the user invokes explicitly, usually surfaced as slash commands. Never auto-triggered.</td>
+        <td><code>/plan-vacation</code>, <code>/review-pr</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note key">
+    <span class="label">The mistake to avoid</span>
+    Exposing read-only data as a <em>tool</em> because tools are what you know how to write. It works, and it
+    costs you: every read now depends on the model choosing to call it, consumes a turn, and shows up in approval
+    prompts. Resources exist so the application can fetch context directly, without the model having to ask.
+    A rough rule — <strong>if it has no side effect and the client would always want it, it's a resource.</strong>
+  </div>
+
+  <h2>Worked example — a server in about forty lines</h2>
+  <p>
+    Let's expose the CareAssist guideline corpus over MCP, so any client — Claude Code, a desktop app, your own
+    agent — can search it without importing your Python package.
+  </p>
+
+<pre><code>uv init careassist-mcp
+cd careassist-mcp
+uv venv &amp;&amp; source .venv/bin/activate
+uv add "mcp[cli]"
+</code></pre>
+
+  <p><code>server.py</code>:</p>
+
+<pre><code>import logging
+
+from mcp.server import MCPServer
+
+# stderr, never stdout — see the warning below
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger(__name__)
+
+mcp = MCPServer("careassist")
+
+
+@mcp.tool()
+async def search_guidelines(query: str, max_results: int = 3) -> str:
+    """Search clinical guidelines by topic.
+
+    Use when you need current clinical guidance on a condition or treatment.
+    Returns up to max_results excerpts with their source and effective date.
+    Returns "no relevant guidance found" if nothing matches — in that case say
+    so rather than answering from your own knowledge.
+
+    Args:
+        query: Clinical topic, e.g. 'metformin renal dosing'
+        max_results: How many excerpts to return (1-5)
+    """
+    from careassist.retrieval.hybrid import retrieve
+    from careassist.runtime import get_store
+
+    hits = retrieve(get_store(), query, user_groups=["clinical"],
+                    final_k=min(max_results, 5))
+    if not hits:
+        return "no relevant guidance found"
+
+    log.info("search_guidelines: %r -> %d hits", query, len(hits))
+    return "\n\n---\n\n".join(
+        f"[{c.source_uri} · effective {c.effective_date}]\n{c.text}" for c in hits
+    )
+
+
+if __name__ == "__main__":
+    mcp.run(transport="stdio")
+</code></pre>
+
+  <p>
+    That's the whole server. Note what you did <em>not</em> write: no JSON Schema, no request handler, no
+    <code>tools/list</code> implementation. The SDK derives the tool definition from the type hints and the
+    docstring — which is why the docstring is not documentation here, it is <strong>the tool description the
+    model reads</strong>. Everything from <a href="s27.html">Stage 27</a> about writing tool descriptions applies
+    to it directly: say when not to use the tool, and say what an empty result means.
+  </p>
+
+  <div class="note warn">
+    <span class="label">The bug you will hit once</span>
+    In a stdio server, <strong>never write to stdout.</strong> stdout is the JSON-RPC channel, so a single stray
+    <code>print()</code> corrupts the message stream and the server dies with an error that points nowhere near
+    the cause. Use the <code>logging</code> module, which writes to stderr. This does not apply to HTTP servers,
+    where stdout is free.
+  </div>
+
+  <h2>Connecting it</h2>
+  <p>Add it to Claude Code. The <code>--</code> separates Claude's own flags from the command that runs your server:</p>
+
+<pre><code>claude mcp add --transport stdio careassist -- uv run server.py
+
+# a remote server instead, with a header
+claude mcp add --transport http notion https://mcp.notion.com/mcp
+
+# check what's connected
+claude mcp list
+</code></pre>
+
+  <p><strong>Three scopes</strong>, and picking the wrong one is the usual reason a colleague can't see your server:</p>
+  <ul>
+    <li><code>local</code> (the default) — just you, just this project. Stored in <code>~/.claude.json</code>.
+      Right for anything holding a credential you don't want committed.</li>
+    <li><code>project</code> — shared with the team through a committed <code>.mcp.json</code>.</li>
+    <li><code>user</code> — you, across every project.</li>
+  </ul>
+
+  <p>A project-scoped <code>.mcp.json</code> looks like this:</p>
+
+<pre><code>{
+  "mcpServers": {
+    "careassist": {
+      "command": "uv",
+      "args": ["run", "--directory", "${CLAUDE_PROJECT_DIR:-.}/mcp", "server.py"],
+      "env": { "CAREASSIST_MODEL_CHEAP": "claude-haiku-4-5" }
+    }
+  }
+}
+</code></pre>
+
+  <p>
+    Committing that file does <em>not</em> silently start the server for whoever clones the repo. Claude Code
+    requires the workspace to be trusted before it honours a checked-in approval, and until then the server sits
+    at <code>⏸ Pending approval</code>. That is a deliberate supply-chain control: a repository cannot approve
+    its own servers.
+  </p>
+
+  <h2>Choosing a transport</h2>
+  <table>
+    <thead><tr><th>Transport</th><th>Runs</th><th>Use when</th><th>Watch out for</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>stdio</code></td>
+        <td>As a subprocess of the client</td>
+        <td>Local tools, filesystem access, anything per-developer</td>
+        <td>stdout is the protocol. One <code>print()</code> breaks it</td>
+      </tr>
+      <tr>
+        <td><code>http</code></td>
+        <td>As a service you host</td>
+        <td>Shared servers, central auth, one deployment for the org</td>
+        <td>Now it's a service: auth, TLS, rate limits, uptime</td>
+      </tr>
+      <tr>
+        <td><code>sse</code></td>
+        <td>As a service, server-push</td>
+        <td>Older remote servers; <code>http</code> is the current default</td>
+        <td>Being superseded — prefer <code>http</code> for new work</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="meta">
+    In config files, <code>streamable-http</code> is accepted as an alias for <code>http</code>, so configuration
+    copied from a server's own documentation works unmodified.
+  </p>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong><code>print()</code> in a stdio server.</strong> The single most common failure, and the error
+      message is unhelpful. Route all logging to stderr.</li>
+    <li><strong>A vague docstring.</strong> The docstring <em>is</em> the tool description. "Searches things" gets
+      the tool ignored or misapplied, exactly as in <a href="s27.html">Stage 27</a>.</li>
+    <li><strong>Exposing read-only data as a tool.</strong> Costs a model turn and an approval prompt for
+      something the client could just fetch. Use a resource.</li>
+    <li><strong>One giant tool with a <code>mode</code> parameter.</strong> <code>manage_ticket(action="create"|"close"|"comment")</code>
+      is harder for a model to use correctly than three narrow tools, and impossible to permission separately.</li>
+    <li><strong>Returning enormous payloads.</strong> A tool that returns 5,000 rows fills the context and the
+      budget in one call. Paginate, truncate, and say so in the result.</li>
+    <li><strong>Assuming the server is a security boundary.</strong> It is a boundary you control, which is a
+      different thing — see below.</li>
+    <li><strong>Following a pre-2.0 tutorial.</strong> The Python import path changed. If your example says
+      anything other than <code>from mcp.server import MCPServer</code>, check its date.</li>
+  </ul>
+
+  <h2>Limits — and the security part that matters</h2>
+  <ul>
+    <li>
+      <strong>Installing a third-party MCP server is a trust decision, and a big one.</strong> It runs on your
+      machine or in your network, with whatever credentials you gave it, and it can return arbitrary text into a
+      context that drives tool calls. The docs' warning is blunt: verify you trust a server before connecting it,
+      and treat any server that fetches external content as a prompt-injection path.
+    </li>
+    <li>
+      <strong>Tool descriptions are attacker-controlled input.</strong> This is the part people miss. The
+      description of a tool goes into the model's context, and it comes from the server. A malicious or
+      compromised server can put instructions there. That is why the enforcement rule from
+      <a href="s27.html">Stage 27</a> holds even harder here: <em>authorisation is checked in your executor
+      against the session</em>, never inferred from what a tool says about itself.
+    </li>
+    <li>
+      <strong>MCP standardises the plumbing, not the judgement.</strong> It gives you a uniform way to expose
+      tools. It does not decide which tools should exist, what they should be allowed to do, or when a human
+      should approve — all of which remain your design problem.
+    </li>
+    <li>
+      <strong>Every connected server costs context.</strong> Tool definitions are loaded so the model can choose
+      among them. Connect eight chatty servers and you have spent real context before the conversation starts,
+      and made tool selection measurably harder. Connect what the task needs.
+    </li>
+    <li>
+      <strong>It is not a data pipeline.</strong> For bulk ingestion into your own index, write an ingestion job
+      (<a href="s50.html">Stage 50</a>). MCP is for interactive, per-request access.
+    </li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Create <code>capstone/mcp/server.py</code> exposing two things: <code>search_guidelines</code> as a
+      <strong>tool</strong>, and the prompt registry as a <strong>resource</strong>
+      (<code>careassist://prompts/{name}</code>) so a client can read a prompt without a model turn.</li>
+    <li>Add a <code>check_grounding</code> tool that takes an answer and a source and runs the existing
+      <code>verify_quotes()</code> — a deterministic check, exposed so any client can use it.</li>
+    <li>Register it with <code>claude mcp add --transport stdio careassist -- uv run capstone/mcp/server.py</code>
+      and confirm it appears in <code>claude mcp list</code>.</li>
+    <li>Ship it in the plugin from <a href="s48.html">Stage 48</a> via <code>.mcp.json</code>, so installing the
+      plugin connects the server.</li>
+    <li>Write down, in the README, what credentials the server needs and what it can reach. That paragraph is
+      what a reviewer will actually ask for.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      You're exposing a Postgres database. Which primitive for the schema, and which for running a query?
+      <details><summary>Answer</summary>
+        <p>Schema as a <strong>resource</strong> — read-only, no side effects, and the client will nearly always
+        want it as context, so making the model ask for it wastes a turn. Running a query as a
+        <strong>tool</strong>, because the model decides when and with what. If writes are possible at all, that
+        is a separate tool from reads so it can be permissioned and approved separately.</p>
+      </details>
+    </li>
+    <li>
+      Your stdio server works when you run it by hand but the client reports a protocol error. First suspicion?
+      <details><summary>Answer</summary>
+        <p>Something is writing to stdout — a <code>print()</code>, a library's banner, a warning. Running it by
+        hand hides this because you can't see that the JSON-RPC stream is corrupted. Send all output to stderr
+        and check any dependency that prints on import.</p>
+      </details>
+    </li>
+    <li>
+      When would you build an HTTP server rather than stdio?
+      <details><summary>Answer</summary>
+        <p>When it should be shared rather than per-developer: one deployment, central credentials, auditable
+        access, and no requirement that every user can run the code locally. The cost is that it becomes a
+        service you operate — auth, TLS, rate limiting, uptime, and a deploy process. For a personal or
+        repo-local tool, stdio is the right amount of machinery.</p>
+      </details>
+    </li>
+    <li>
+      A vendor offers an MCP server that reads your ticketing system and posts summaries to Slack. What do you
+      check before connecting it?
+      <details><summary>Answer</summary>
+        <p>What credentials it needs and at what scope — a read-only ticket token and a single Slack channel is a
+        very different risk from admin on both. Whether it fetches any external content, because that's an
+        injection path into a session that has a posting tool attached. Whether the write tool is separable from
+        the read tools, so I can connect it read-only first. And whether it's hosted by the vendor or runs
+        locally, which decides where my data goes. I'd start at local scope, read-only, and watch what it
+        actually calls.</p>
+      </details>
+    </li>
+    <li>
+      A colleague wants one <code>careassist(action, payload)</code> tool "to keep the interface clean". Argue the
+      other side.
+      <details><summary>Answer</summary>
+        <p>Clean for the author, worse for every consumer. The model has to infer the valid combinations of
+        action and payload from prose rather than from a schema, so error rates go up. You can't permission or
+        approve one action differently from another — reads and writes become the same tool. Failures are harder
+        to attribute in traces. And tool selection actually gets <em>easier</em> for a model with several narrow,
+        well-described tools than one overloaded one, because the description can be specific about when to use
+        it.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s49"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"What is MCP and why does it matter?"</summary>
+    <p>It's an open protocol for exposing tools and data to AI applications, and the reason it matters is the
+    integration maths. Without it, every application needs a bespoke connector for every system — M times N, all
+    maintained separately. With it each side implements the protocol once and you're at M plus N, so the fourth
+    client you adopt costs nothing to connect. The same argument as LSP for editors. Practically, it means an
+    integration I write for our assistant also works in an IDE and in a batch agent, which changes it from a
+    feature into a reusable asset.</p>
+  </details>
+  <details>
+    <summary>"What are the security implications of connecting an MCP server?"</summary>
+    <p>Two levels. The obvious one: it runs with credentials I gave it and can act on systems, so I want least
+    privilege, read-only first, and to know whether it's hosted or local. The subtler one, which I think matters
+    more: the tool descriptions themselves are attacker-controlled input. They're written by the server and land
+    in the model's context, so a compromised server can put instructions there. That means I never let a tool's
+    self-description influence an authorisation decision — the check happens in my executor against the session.
+    And any server that fetches external content is a prompt-injection path by construction, however trustworthy
+    its author.</p>
+  </details>
+  <details>
+    <summary>"How would you decide what to expose as a tool versus a resource?"</summary>
+    <p>By who needs to decide when it runs. If it has a side effect, or the model needs to choose whether and with
+    what arguments, it's a tool. If it's read-only and the client would nearly always want it as context — a
+    schema, a config, a document — it's a resource, because making the model ask for it costs a turn and an
+    approval prompt for no benefit. The failure mode I'd watch for is everything becoming a tool, which happens
+    because tools are the familiar shape. It makes the agent slower and noisier for no gain.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can explain the M×N → M+N argument without notes</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can say who controls tools, resources and prompts, and why it matters</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I've written and connected a working server</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I know why a stdio server must never write to stdout</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can choose between stdio and http and justify it</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I know the three scopes and when each is right</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I can explain why tool descriptions are untrusted input</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: server exposing a tool and a resource, shipped in the plugin</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s49.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

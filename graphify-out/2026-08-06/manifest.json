@@ -1,0 +1,1212 @@
+{
+  ".claude/launch.json": {
+    "mtime": 1785009736.9081147,
+    "ast_hash": "edce4c239a528dfb083531cdcf711ad1",
+    "semantic_hash": "edce4c239a528dfb083531cdcf711ad1"
+  },
+  ".graphify-venv/bin/Activate.ps1": {
+    "mtime": 1785980630.1222897,
+    "ast_hash": "ffb074b8336789578f50a6c1a1632342",
+    "semantic_hash": "ffb074b8336789578f50a6c1a1632342"
+  },
+  ".graphify-venv/bin/f2py": {
+    "mtime": 1785980636.3990874,
+    "ast_hash": "810eef35297926dc3665509b2600fa71",
+    "semantic_hash": "810eef35297926dc3665509b2600fa71"
+  },
+  ".graphify-venv/bin/graphify": {
+    "mtime": 1785980636.9959931,
+    "ast_hash": "b15270590f09bac9a86d7a02bbddb8de",
+    "semantic_hash": "b15270590f09bac9a86d7a02bbddb8de"
+  },
+  ".graphify-venv/bin/graphify-mcp": {
+    "mtime": 1785980636.996091,
+    "ast_hash": "666e79b03d4dd5b6fe57a004897ffcb5",
+    "semantic_hash": "666e79b03d4dd5b6fe57a004897ffcb5"
+  },
+  ".graphify-venv/bin/numpy-config": {
+    "mtime": 1785980636.3991902,
+    "ast_hash": "1e7de24b9f6271cd17c2b513a00bcb27",
+    "semantic_hash": "1e7de24b9f6271cd17c2b513a00bcb27"
+  },
+  ".graphify-venv/bin/pip": {
+    "mtime": 1785980630.0921938,
+    "ast_hash": "73cf7c68036c0720b1e45afc34adb291",
+    "semantic_hash": "73cf7c68036c0720b1e45afc34adb291"
+  },
+  ".graphify-venv/bin/pip3": {
+    "mtime": 1785980630.0922809,
+    "ast_hash": "73cf7c68036c0720b1e45afc34adb291",
+    "semantic_hash": "73cf7c68036c0720b1e45afc34adb291"
+  },
+  "AI-Training/assets/curriculum.js": {
+    "mtime": 1785980186.2819405,
+    "ast_hash": "6f477af347f343dc567c406165fc6cb5",
+    "semantic_hash": "6f477af347f343dc567c406165fc6cb5"
+  },
+  "AI-Training/assets/layout.js": {
+    "mtime": 1785980370.2225976,
+    "ast_hash": "f8d0a841b6df72d692cdfba0bf96138b",
+    "semantic_hash": "f8d0a841b6df72d692cdfba0bf96138b"
+  },
+  "AI-Training/assets/progress.js": {
+    "mtime": 1785980356.6191757,
+    "ast_hash": "af53c54ef384561d5f6f333f7d9902c5",
+    "semantic_hash": "af53c54ef384561d5f6f333f7d9902c5"
+  },
+  "AI-Training/assets/quiz.js": {
+    "mtime": 1785569796.2223203,
+    "ast_hash": "e4e062d0ff21003945c1a8eda718aea0",
+    "semantic_hash": "e4e062d0ff21003945c1a8eda718aea0"
+  },
+  "AI-Training/assets/roles.js": {
+    "mtime": 1785980692.0549877,
+    "ast_hash": "4f669fbd7db74232beba22ed71535ab1",
+    "semantic_hash": "4f669fbd7db74232beba22ed71535ab1"
+  },
+  "AI-Training/capstone/evals/run_eval.py": {
+    "mtime": 1785555484.8668323,
+    "ast_hash": "8d8b56b0d909aae7dfc22e04ec2e69d8",
+    "semantic_hash": "8d8b56b0d909aae7dfc22e04ec2e69d8"
+  },
+  "AI-Training/capstone/mcp/server.py": {
+    "mtime": 1785555355.5794632,
+    "ast_hash": "a648f1de94debe3e959b6087a11c8a92",
+    "semantic_hash": "a648f1de94debe3e959b6087a11c8a92"
+  },
+  "AI-Training/capstone/migrations/001_initial.sql": {
+    "mtime": 1785046370.3710194,
+    "ast_hash": "06e6b6ea48aa962bafcedd1abca150bd",
+    "semantic_hash": "06e6b6ea48aa962bafcedd1abca150bd"
+  },
+  "AI-Training/capstone/pyproject.toml": {
+    "mtime": 1785555516.2344263,
+    "ast_hash": "95e923ebb6941391ad31c67f4884da26",
+    "semantic_hash": "95e923ebb6941391ad31c67f4884da26"
+  },
+  "AI-Training/capstone/src/careassist/__init__.py": {
+    "mtime": 1785041322.4867294,
+    "ast_hash": "3c50f29c166ac2454b243f7ca3eeca22",
+    "semantic_hash": "3c50f29c166ac2454b243f7ca3eeca22"
+  },
+  "AI-Training/capstone/src/careassist/agents/__init__.py": {
+    "mtime": 1785044526.7252834,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "AI-Training/capstone/src/careassist/agents/loop.py": {
+    "mtime": 1785859033.499036,
+    "ast_hash": "0a516b07e3eb2ea463bb0962f002822f",
+    "semantic_hash": "0a516b07e3eb2ea463bb0962f002822f"
+  },
+  "AI-Training/capstone/src/careassist/agents/tools.py": {
+    "mtime": 1785859075.4123838,
+    "ast_hash": "96e0a44534694bc761f4b655ac825c7d",
+    "semantic_hash": "96e0a44534694bc761f4b655ac825c7d"
+  },
+  "AI-Training/capstone/src/careassist/cli.py": {
+    "mtime": 1785555453.0692935,
+    "ast_hash": "dd6861b6605b80b5af71c9413e21d7b9",
+    "semantic_hash": "dd6861b6605b80b5af71c9413e21d7b9"
+  },
+  "AI-Training/capstone/src/careassist/config.py": {
+    "mtime": 1785041322.4906123,
+    "ast_hash": "b97d92f6a154542cb6c5b82534b17803",
+    "semantic_hash": "b97d92f6a154542cb6c5b82534b17803"
+  },
+  "AI-Training/capstone/src/careassist/data/__init__.py": {
+    "mtime": 1785045910.891843,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "AI-Training/capstone/src/careassist/data/profile.py": {
+    "mtime": 1785045910.8967698,
+    "ast_hash": "926f78c77e33c321ac4a4df5bfa32967",
+    "semantic_hash": "926f78c77e33c321ac4a4df5bfa32967"
+  },
+  "AI-Training/capstone/src/careassist/extraction.py": {
+    "mtime": 1785045910.8994172,
+    "ast_hash": "1e2b337ad325fdbb17b6227f86e17318",
+    "semantic_hash": "1e2b337ad325fdbb17b6227f86e17318"
+  },
+  "AI-Training/capstone/src/careassist/guardrails/__init__.py": {
+    "mtime": 1785041500.5687022,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "AI-Training/capstone/src/careassist/guardrails/injection.py": {
+    "mtime": 1785041500.5756412,
+    "ast_hash": "aa8f75361eac18f31bdf1193fbaa4988",
+    "semantic_hash": "aa8f75361eac18f31bdf1193fbaa4988"
+  },
+  "AI-Training/capstone/src/careassist/guardrails/output.py": {
+    "mtime": 1785041500.5779824,
+    "ast_hash": "a8dda1d641ffb91ddfa4ea4fe3614eb9",
+    "semantic_hash": "a8dda1d641ffb91ddfa4ea4fe3614eb9"
+  },
+  "AI-Training/capstone/src/careassist/guardrails/redact.py": {
+    "mtime": 1785041500.5727265,
+    "ast_hash": "0cde287ab543b088cb6ab13567e59f7a",
+    "semantic_hash": "0cde287ab543b088cb6ab13567e59f7a"
+  },
+  "AI-Training/capstone/src/careassist/llm.py": {
+    "mtime": 1785569639.2280118,
+    "ast_hash": "802001a2fcc038df8e2a91e0a1991d58",
+    "semantic_hash": "802001a2fcc038df8e2a91e0a1991d58"
+  },
+  "AI-Training/capstone/src/careassist/ml/__init__.py": {
+    "mtime": 1785046125.0197973,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "AI-Training/capstone/src/careassist/ml/readmission.py": {
+    "mtime": 1785046441.5901427,
+    "ast_hash": "e9790cae93b5c715127074682657e73c",
+    "semantic_hash": "e9790cae93b5c715127074682657e73c"
+  },
+  "AI-Training/capstone/src/careassist/models.py": {
+    "mtime": 1785041385.6647954,
+    "ast_hash": "bfebc3c123eb695380771c0996df2814",
+    "semantic_hash": "bfebc3c123eb695380771c0996df2814"
+  },
+  "AI-Training/capstone/src/careassist/prompts/__init__.py": {
+    "mtime": 1785046125.0154793,
+    "ast_hash": "45db0177afe5d2cde195d5f5ae0d3769",
+    "semantic_hash": "45db0177afe5d2cde195d5f5ae0d3769"
+  },
+  "AI-Training/capstone/src/careassist/prompts/registry.py": {
+    "mtime": 1785046254.171841,
+    "ast_hash": "1cc507e592090025b64c6d05710b8adb",
+    "semantic_hash": "1cc507e592090025b64c6d05710b8adb"
+  },
+  "AI-Training/capstone/src/careassist/rag.py": {
+    "mtime": 1785045703.2615688,
+    "ast_hash": "9c638153efc1b97167d11612f24a6a50",
+    "semantic_hash": "9c638153efc1b97167d11612f24a6a50"
+  },
+  "AI-Training/capstone/src/careassist/retrieval/__init__.py": {
+    "mtime": 1785041463.542006,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "AI-Training/capstone/src/careassist/retrieval/chunker.py": {
+    "mtime": 1785041463.5448768,
+    "ast_hash": "ba888a4bb0be42a431426493d79d2e39",
+    "semantic_hash": "ba888a4bb0be42a431426493d79d2e39"
+  },
+  "AI-Training/capstone/src/careassist/retrieval/embeddings.py": {
+    "mtime": 1785041463.549726,
+    "ast_hash": "c7c6a15a6970c1b5863c42a9e629b1a4",
+    "semantic_hash": "c7c6a15a6970c1b5863c42a9e629b1a4"
+  },
+  "AI-Training/capstone/src/careassist/retrieval/hybrid.py": {
+    "mtime": 1785041463.5518253,
+    "ast_hash": "e3bcf463cd8d0d0ffdad131ae1a0ee2a",
+    "semantic_hash": "e3bcf463cd8d0d0ffdad131ae1a0ee2a"
+  },
+  "AI-Training/capstone/src/careassist/retrieval/ingest.py": {
+    "mtime": 1785555431.2340412,
+    "ast_hash": "40adcef3afb1592f7c772d0724e6839e",
+    "semantic_hash": "40adcef3afb1592f7c772d0724e6839e"
+  },
+  "AI-Training/capstone/src/careassist/retrieval/store.py": {
+    "mtime": 1785555284.189421,
+    "ast_hash": "e00882712f8495ee2e0bc759f01288c1",
+    "semantic_hash": "e00882712f8495ee2e0bc759f01288c1"
+  },
+  "AI-Training/capstone/src/careassist/runtime.py": {
+    "mtime": 1785045703.2592788,
+    "ast_hash": "3a6efb670861aaa0d56d81d678876e73",
+    "semantic_hash": "3a6efb670861aaa0d56d81d678876e73"
+  },
+  "AI-Training/capstone/studio/style.py": {
+    "mtime": 1785046414.6947224,
+    "ast_hash": "c041165daa633363ef7856bfcf601dfd",
+    "semantic_hash": "c041165daa633363ef7856bfcf601dfd"
+  },
+  "AI-Training/capstone/tests/test_extraction_and_prompts.py": {
+    "mtime": 1785046220.558539,
+    "ast_hash": "fa6e63cf222741ec825e5c39621db5d6",
+    "semantic_hash": "fa6e63cf222741ec825e5c39621db5d6"
+  },
+  "AI-Training/capstone/tests/test_guardrails.py": {
+    "mtime": 1785046220.5472627,
+    "ast_hash": "9154a7833df01f40df010d4587fc409a",
+    "semantic_hash": "9154a7833df01f40df010d4587fc409a"
+  },
+  "AI-Training/capstone/tests/test_ingest.py": {
+    "mtime": 1785555385.6145775,
+    "ast_hash": "d8474122f6b9bad6a23f15ef65659fc2",
+    "semantic_hash": "d8474122f6b9bad6a23f15ef65659fc2"
+  },
+  "AI-Training/capstone/tests/test_isolation.py": {
+    "mtime": 1785046220.544135,
+    "ast_hash": "e2534e7acb004833462f8ffc1d8331da",
+    "semantic_hash": "e2534e7acb004833462f8ffc1d8331da"
+  },
+  "AI-Training/capstone/tests/test_llm.py": {
+    "mtime": 1785046254.1719563,
+    "ast_hash": "5268f65148da86c60762e87815962289",
+    "semantic_hash": "5268f65148da86c60762e87815962289"
+  },
+  "AI-Training/capstone/tests/test_mcp_server.py": {
+    "mtime": 1785555516.24012,
+    "ast_hash": "acd82ef370f10f63425072e40f959b4c",
+    "semantic_hash": "acd82ef370f10f63425072e40f959b4c"
+  },
+  "AI-Training/capstone/tests/test_profile.py": {
+    "mtime": 1785046220.561017,
+    "ast_hash": "ba1af0006813dd94091dee7c44433b17",
+    "semantic_hash": "ba1af0006813dd94091dee7c44433b17"
+  },
+  "AI-Training/capstone/tests/test_rag_and_agent.py": {
+    "mtime": 1785046220.5561092,
+    "ast_hash": "3318b5073312f06f35ff2a55d3c8195f",
+    "semantic_hash": "3318b5073312f06f35ff2a55d3c8195f"
+  },
+  "AI-Training/capstone/tests/test_retrieval.py": {
+    "mtime": 1785046220.5504434,
+    "ast_hash": "fab3bb6dd9f5d496286d45a24ffadb3c",
+    "semantic_hash": "fab3bb6dd9f5d496286d45a24ffadb3c"
+  },
+  "AI-Training/quizzes/final-exam.js": {
+    "mtime": 1785569682.7795157,
+    "ast_hash": "14d2d317c3408dcf94f8007abf65d6fc",
+    "semantic_hash": "14d2d317c3408dcf94f8007abf65d6fc"
+  },
+  "AI-Training/quizzes/s00.js": {
+    "mtime": 1785818870.2737527,
+    "ast_hash": "4dee5acdc04a81e32bb107c6eb584172",
+    "semantic_hash": "4dee5acdc04a81e32bb107c6eb584172"
+  },
+  "AI-Training/quizzes/s01.js": {
+    "mtime": 1785010100.2755272,
+    "ast_hash": "cff7d21a2469a97bf20427359dfbf6e6",
+    "semantic_hash": "cff7d21a2469a97bf20427359dfbf6e6"
+  },
+  "AI-Training/quizzes/s02.js": {
+    "mtime": 1785010270.0178652,
+    "ast_hash": "22b9ca81bae547dbba242a90f8978afe",
+    "semantic_hash": "22b9ca81bae547dbba242a90f8978afe"
+  },
+  "AI-Training/quizzes/s03.js": {
+    "mtime": 1785010491.6667876,
+    "ast_hash": "f3db6676fa319daaeed3acfb528ed556",
+    "semantic_hash": "f3db6676fa319daaeed3acfb528ed556"
+  },
+  "AI-Training/quizzes/s04.js": {
+    "mtime": 1785010654.0071301,
+    "ast_hash": "3efe55e4cf6215c107c7d76536ee159d",
+    "semantic_hash": "3efe55e4cf6215c107c7d76536ee159d"
+  },
+  "AI-Training/quizzes/s05.js": {
+    "mtime": 1785010794.2933545,
+    "ast_hash": "49581702d319ff4807edd81f2487b670",
+    "semantic_hash": "49581702d319ff4807edd81f2487b670"
+  },
+  "AI-Training/quizzes/s06.js": {
+    "mtime": 1785010966.9021423,
+    "ast_hash": "25a60e74de526d05155c30816793b0f4",
+    "semantic_hash": "25a60e74de526d05155c30816793b0f4"
+  },
+  "AI-Training/quizzes/s07.js": {
+    "mtime": 1785011124.8877609,
+    "ast_hash": "3bbcec807651198c62d81217e1f62c39",
+    "semantic_hash": "3bbcec807651198c62d81217e1f62c39"
+  },
+  "AI-Training/quizzes/s08.js": {
+    "mtime": 1785011328.7828205,
+    "ast_hash": "2e9d7015de5ec8a98cf9d6d24dac227f",
+    "semantic_hash": "2e9d7015de5ec8a98cf9d6d24dac227f"
+  },
+  "AI-Training/quizzes/s09.js": {
+    "mtime": 1785011642.115247,
+    "ast_hash": "7d06b894d9e6772e27021b8b9d4b67a8",
+    "semantic_hash": "7d06b894d9e6772e27021b8b9d4b67a8"
+  },
+  "AI-Training/quizzes/s10.js": {
+    "mtime": 1785029872.3764098,
+    "ast_hash": "dff0e5083657609b666f9ee15233874e",
+    "semantic_hash": "dff0e5083657609b666f9ee15233874e"
+  },
+  "AI-Training/quizzes/s11.js": {
+    "mtime": 1785030056.6910763,
+    "ast_hash": "4b98fece33c899f389cfdb2051b17a8a",
+    "semantic_hash": "4b98fece33c899f389cfdb2051b17a8a"
+  },
+  "AI-Training/quizzes/s12.js": {
+    "mtime": 1785030250.7427807,
+    "ast_hash": "364542179932dcaba9f691caf5978bf5",
+    "semantic_hash": "364542179932dcaba9f691caf5978bf5"
+  },
+  "AI-Training/quizzes/s13.js": {
+    "mtime": 1785011851.0229418,
+    "ast_hash": "cff4564cc602626f29e768060d1433dd",
+    "semantic_hash": "cff4564cc602626f29e768060d1433dd"
+  },
+  "AI-Training/quizzes/s14.js": {
+    "mtime": 1785012282.678216,
+    "ast_hash": "a1540dee828fbfb4c0c391e203e4fa92",
+    "semantic_hash": "a1540dee828fbfb4c0c391e203e4fa92"
+  },
+  "AI-Training/quizzes/s15.js": {
+    "mtime": 1785012449.9256449,
+    "ast_hash": "772862f7e01913af1e642bbba57f2295",
+    "semantic_hash": "772862f7e01913af1e642bbba57f2295"
+  },
+  "AI-Training/quizzes/s16.js": {
+    "mtime": 1785012633.2946858,
+    "ast_hash": "ddb23e668c606eaa645a9c61bdf23a10",
+    "semantic_hash": "ddb23e668c606eaa645a9c61bdf23a10"
+  },
+  "AI-Training/quizzes/s17.js": {
+    "mtime": 1785569639.2286417,
+    "ast_hash": "62d08a89a8b4eb8b7edc67dce9a1dbe8",
+    "semantic_hash": "62d08a89a8b4eb8b7edc67dce9a1dbe8"
+  },
+  "AI-Training/quizzes/s18.js": {
+    "mtime": 1785013002.0092504,
+    "ast_hash": "c0b143dd7d25fe270654d3b712bfa146",
+    "semantic_hash": "c0b143dd7d25fe270654d3b712bfa146"
+  },
+  "AI-Training/quizzes/s19.js": {
+    "mtime": 1785013177.0525067,
+    "ast_hash": "42eda8557b08559dcee132d536f2a026",
+    "semantic_hash": "42eda8557b08559dcee132d536f2a026"
+  },
+  "AI-Training/quizzes/s20.js": {
+    "mtime": 1785013357.0421364,
+    "ast_hash": "3969a6acd908976d96198a28a8fc619c",
+    "semantic_hash": "3969a6acd908976d96198a28a8fc619c"
+  },
+  "AI-Training/quizzes/s21.js": {
+    "mtime": 1785013522.9802537,
+    "ast_hash": "1f7eee793684070314f9cbe131efd9c3",
+    "semantic_hash": "1f7eee793684070314f9cbe131efd9c3"
+  },
+  "AI-Training/quizzes/s22.js": {
+    "mtime": 1785013732.095122,
+    "ast_hash": "902d760c02de18ceb570d3c27634acfd",
+    "semantic_hash": "902d760c02de18ceb570d3c27634acfd"
+  },
+  "AI-Training/quizzes/s23.js": {
+    "mtime": 1785013911.8286707,
+    "ast_hash": "2d2ee864653e41dd4ca7d00943c037af",
+    "semantic_hash": "2d2ee864653e41dd4ca7d00943c037af"
+  },
+  "AI-Training/quizzes/s24.js": {
+    "mtime": 1785030441.7500098,
+    "ast_hash": "68455207e8778a351e4c8d3367d60c40",
+    "semantic_hash": "68455207e8778a351e4c8d3367d60c40"
+  },
+  "AI-Training/quizzes/s25.js": {
+    "mtime": 1785030635.908902,
+    "ast_hash": "aa3a551ccd5f365aa03b648fcbe4f2cb",
+    "semantic_hash": "aa3a551ccd5f365aa03b648fcbe4f2cb"
+  },
+  "AI-Training/quizzes/s26.js": {
+    "mtime": 1785554905.8968632,
+    "ast_hash": "87ba7e54f18f0a2071c8b348b9e52f95",
+    "semantic_hash": "87ba7e54f18f0a2071c8b348b9e52f95"
+  },
+  "AI-Training/quizzes/s27.js": {
+    "mtime": 1785031013.5139284,
+    "ast_hash": "75258a8ae2d3a747f90825cb88ad5dd1",
+    "semantic_hash": "75258a8ae2d3a747f90825cb88ad5dd1"
+  },
+  "AI-Training/quizzes/s28.js": {
+    "mtime": 1785031208.2487428,
+    "ast_hash": "06cd223fc6d6342244e0c215a11c52e5",
+    "semantic_hash": "06cd223fc6d6342244e0c215a11c52e5"
+  },
+  "AI-Training/quizzes/s29.js": {
+    "mtime": 1785031434.1467102,
+    "ast_hash": "bbfcfcb33f7dbd70e88eb9896eea2169",
+    "semantic_hash": "bbfcfcb33f7dbd70e88eb9896eea2169"
+  },
+  "AI-Training/quizzes/s30.js": {
+    "mtime": 1785031626.0625315,
+    "ast_hash": "c3c0b30e69dc6b9097e43d7674b2268f",
+    "semantic_hash": "c3c0b30e69dc6b9097e43d7674b2268f"
+  },
+  "AI-Training/quizzes/s31.js": {
+    "mtime": 1785569639.228855,
+    "ast_hash": "a68cf923c0777db1e3be5ddd896bab41",
+    "semantic_hash": "a68cf923c0777db1e3be5ddd896bab41"
+  },
+  "AI-Training/quizzes/s32.js": {
+    "mtime": 1785032471.5603983,
+    "ast_hash": "376bf3c83cea7c2d02f4af0fb7d8bca4",
+    "semantic_hash": "376bf3c83cea7c2d02f4af0fb7d8bca4"
+  },
+  "AI-Training/quizzes/s33.js": {
+    "mtime": 1785032639.850627,
+    "ast_hash": "f71c583465a265be4e5887824bde9f70",
+    "semantic_hash": "f71c583465a265be4e5887824bde9f70"
+  },
+  "AI-Training/quizzes/s34.js": {
+    "mtime": 1785032825.4778523,
+    "ast_hash": "44952b33888ec82c0b86547fe4248fd2",
+    "semantic_hash": "44952b33888ec82c0b86547fe4248fd2"
+  },
+  "AI-Training/quizzes/s35.js": {
+    "mtime": 1785033010.0581028,
+    "ast_hash": "a9834faf0fddd500869568515f431413",
+    "semantic_hash": "a9834faf0fddd500869568515f431413"
+  },
+  "AI-Training/quizzes/s36.js": {
+    "mtime": 1785033197.4561968,
+    "ast_hash": "d890fdfc66ea023c667aafd3884b4c10",
+    "semantic_hash": "d890fdfc66ea023c667aafd3884b4c10"
+  },
+  "AI-Training/quizzes/s37.js": {
+    "mtime": 1785576610.1915047,
+    "ast_hash": "0a7014286db7171cd1b0a5eb1cfc3f26",
+    "semantic_hash": "0a7014286db7171cd1b0a5eb1cfc3f26"
+  },
+  "AI-Training/quizzes/s38.js": {
+    "mtime": 1785033695.78556,
+    "ast_hash": "f4ab33ead368d8e1c27d99316b4e8475",
+    "semantic_hash": "f4ab33ead368d8e1c27d99316b4e8475"
+  },
+  "AI-Training/quizzes/s39.js": {
+    "mtime": 1785033888.2648747,
+    "ast_hash": "c86f56d126dfb67e2195335bec4037d8",
+    "semantic_hash": "c86f56d126dfb67e2195335bec4037d8"
+  },
+  "AI-Training/quizzes/s40.js": {
+    "mtime": 1785034055.9679108,
+    "ast_hash": "3e6573963b3d0b489382cf5e61927442",
+    "semantic_hash": "3e6573963b3d0b489382cf5e61927442"
+  },
+  "AI-Training/quizzes/s41.js": {
+    "mtime": 1785034233.88216,
+    "ast_hash": "86a34dec55597c7327b2842c9e2cc4bb",
+    "semantic_hash": "86a34dec55597c7327b2842c9e2cc4bb"
+  },
+  "AI-Training/quizzes/s42.js": {
+    "mtime": 1785039924.8164892,
+    "ast_hash": "be9956fa1c056be8287dbce12d8c6e98",
+    "semantic_hash": "be9956fa1c056be8287dbce12d8c6e98"
+  },
+  "AI-Training/quizzes/s43.js": {
+    "mtime": 1785048062.008171,
+    "ast_hash": "89b0e0e86bf430fc9b195c0c4a64d0ee",
+    "semantic_hash": "89b0e0e86bf430fc9b195c0c4a64d0ee"
+  },
+  "AI-Training/quizzes/s44.js": {
+    "mtime": 1785040286.4958947,
+    "ast_hash": "16d67ac7f6aae186a225a9c9b66468a0",
+    "semantic_hash": "16d67ac7f6aae186a225a9c9b66468a0"
+  },
+  "AI-Training/quizzes/s45.js": {
+    "mtime": 1785569639.2290654,
+    "ast_hash": "20d310587e445e13dd480de12964ab4a",
+    "semantic_hash": "20d310587e445e13dd480de12964ab4a"
+  },
+  "AI-Training/quizzes/s46.js": {
+    "mtime": 1785048062.0083852,
+    "ast_hash": "d320a64cc9e56b963593ed9df9ebf831",
+    "semantic_hash": "d320a64cc9e56b963593ed9df9ebf831"
+  },
+  "AI-Training/quizzes/s47.js": {
+    "mtime": 1785552452.8841345,
+    "ast_hash": "42a047fbd026ff8d6f574555c7418bd8",
+    "semantic_hash": "42a047fbd026ff8d6f574555c7418bd8"
+  },
+  "AI-Training/quizzes/s48.js": {
+    "mtime": 1785552452.8870387,
+    "ast_hash": "fa3b1f238f1a3435904bdb6fc8ed4324",
+    "semantic_hash": "fa3b1f238f1a3435904bdb6fc8ed4324"
+  },
+  "AI-Training/quizzes/s49.js": {
+    "mtime": 1785554833.762838,
+    "ast_hash": "4c0b7e8b7c6f48d8c77a4b63ceadf451",
+    "semantic_hash": "4c0b7e8b7c6f48d8c77a4b63ceadf451"
+  },
+  "AI-Training/quizzes/s50.js": {
+    "mtime": 1785554833.7652102,
+    "ast_hash": "559fbff9d593cd9050e902fcff19a929",
+    "semantic_hash": "559fbff9d593cd9050e902fcff19a929"
+  },
+  "AI-Training/quizzes/s51.js": {
+    "mtime": 1785581852.6748085,
+    "ast_hash": "31dc04108c591ff248c191a12677afa1",
+    "semantic_hash": "31dc04108c591ff248c191a12677afa1"
+  },
+  "AI-Training/quizzes/s52.js": {
+    "mtime": 1785581852.6776388,
+    "ast_hash": "5cd23ab66afda340b9504d9600ac542d",
+    "semantic_hash": "5cd23ab66afda340b9504d9600ac542d"
+  },
+  "AI-Training/quizzes/s53.js": {
+    "mtime": 1785776147.2593927,
+    "ast_hash": "ef7a68aae9ffe05516e85a33890998c1",
+    "semantic_hash": "ef7a68aae9ffe05516e85a33890998c1"
+  },
+  "AI-Training/quizzes/s54.js": {
+    "mtime": 1785581928.5461957,
+    "ast_hash": "44a7525375e5a0979df3115a062cbc33",
+    "semantic_hash": "44a7525375e5a0979df3115a062cbc33"
+  },
+  "AI-Training/quizzes/s55.js": {
+    "mtime": 1785581968.8227925,
+    "ast_hash": "8dd0cdb388ab35d75cc9e2b06bdb82dd",
+    "semantic_hash": "8dd0cdb388ab35d75cc9e2b06bdb82dd"
+  },
+  "AI-Training/quizzes/s56.js": {
+    "mtime": 1785774055.608037,
+    "ast_hash": "7b45e4cf0052a354097ae2146fbc5f89",
+    "semantic_hash": "7b45e4cf0052a354097ae2146fbc5f89"
+  },
+  "AI-Training/quizzes/s57.js": {
+    "mtime": 1785774322.806161,
+    "ast_hash": "a704b30ce9a3a42042436e3ba7a07b5a",
+    "semantic_hash": "a704b30ce9a3a42042436e3ba7a07b5a"
+  },
+  "AI-Training/quizzes/s58.js": {
+    "mtime": 1785774642.960431,
+    "ast_hash": "b3f53598cc7f0f3fee469ba7e96e4834",
+    "semantic_hash": "b3f53598cc7f0f3fee469ba7e96e4834"
+  },
+  "AI-Training/quizzes/s59.js": {
+    "mtime": 1785939132.0922956,
+    "ast_hash": "2d16828233ebf8e571d36602f12d54a9",
+    "semantic_hash": "2d16828233ebf8e571d36602f12d54a9"
+  },
+  "AI-Training/quizzes/s60.js": {
+    "mtime": 1785940758.6965127,
+    "ast_hash": "be59e057c8eda70fa830773522fb4bd4",
+    "semantic_hash": "be59e057c8eda70fa830773522fb4bd4"
+  },
+  "AI-Training/quizzes/s61.js": {
+    "mtime": 1785940758.6972075,
+    "ast_hash": "0b02dd6333100f8954320f1db10ef82c",
+    "semantic_hash": "0b02dd6333100f8954320f1db10ef82c"
+  },
+  "AI-Training/quizzes/s62.js": {
+    "mtime": 1785939893.4026139,
+    "ast_hash": "c900be7d1864e84a54d7b419a0e8f4b2",
+    "semantic_hash": "c900be7d1864e84a54d7b419a0e8f4b2"
+  },
+  "AI-Training/quizzes/t0-exam.js": {
+    "mtime": 1785575758.0647902,
+    "ast_hash": "2a48496492d7878eed8b31fe2d28c67e",
+    "semantic_hash": "2a48496492d7878eed8b31fe2d28c67e"
+  },
+  "AI-Training/quizzes/t05-exam.js": {
+    "mtime": 1785575831.8254697,
+    "ast_hash": "94dc6bd1bc8c2cf1f3ce68ab9386f9f1",
+    "semantic_hash": "94dc6bd1bc8c2cf1f3ce68ab9386f9f1"
+  },
+  "AI-Training/quizzes/t1-exam.js": {
+    "mtime": 1785575831.8441582,
+    "ast_hash": "05d0ec13f32673edbbef99426274aaf7",
+    "semantic_hash": "05d0ec13f32673edbbef99426274aaf7"
+  },
+  "AI-Training/quizzes/t2-exam.js": {
+    "mtime": 1785575773.7660742,
+    "ast_hash": "7807de6366b9b4ddf662224b72fffa59",
+    "semantic_hash": "7807de6366b9b4ddf662224b72fffa59"
+  },
+  "AI-Training/quizzes/t3-exam.js": {
+    "mtime": 1785569639.2282908,
+    "ast_hash": "0c6ca496f5fe676f99846dac12cc0b59",
+    "semantic_hash": "0c6ca496f5fe676f99846dac12cc0b59"
+  },
+  "AI-Training/quizzes/t3b-exam.js": {
+    "mtime": 1785047369.4513052,
+    "ast_hash": "957231e0ef5341720b9443f02fe939e8",
+    "semantic_hash": "957231e0ef5341720b9443f02fe939e8"
+  },
+  "AI-Training/quizzes/t4-exam.js": {
+    "mtime": 1785047502.632237,
+    "ast_hash": "48482a51eeea5bcc252198992ea9dad1",
+    "semantic_hash": "48482a51eeea5bcc252198992ea9dad1"
+  },
+  "AI-Training/quizzes/t5-exam.js": {
+    "mtime": 1785047502.6351461,
+    "ast_hash": "a46328017cbb5735a8b2827a6a74c2c4",
+    "semantic_hash": "a46328017cbb5735a8b2827a6a74c2c4"
+  },
+  "AI-Training/quizzes/t6-exam.js": {
+    "mtime": 1785047571.5877287,
+    "ast_hash": "e43951dce3824e742a8c6a163db13d41",
+    "semantic_hash": "e43951dce3824e742a8c6a163db13d41"
+  },
+  "AI-Training/quizzes/t7-exam.js": {
+    "mtime": 1785047714.7389846,
+    "ast_hash": "b07b2f9a38c02551bc939d51dccec01b",
+    "semantic_hash": "b07b2f9a38c02551bc939d51dccec01b"
+  },
+  "AI-Training/quizzes/t8-exam.js": {
+    "mtime": 1785939962.8108509,
+    "ast_hash": "0cb8e28bb01de90e53846065b59fb3e0",
+    "semantic_hash": "0cb8e28bb01de90e53846065b59fb3e0"
+  },
+  "AI-Training/run.sh": {
+    "mtime": 1785980181.8165982,
+    "ast_hash": "24e8df5a33f126aa932c9f90f6d61e71",
+    "semantic_hash": "24e8df5a33f126aa932c9f90f6d61e71"
+  },
+  "AI-Training/verify.py": {
+    "mtime": 1785956684.6270163,
+    "ast_hash": "86a5c126d114a075bede8d6a907e7dc8",
+    "semantic_hash": "86a5c126d114a075bede8d6a907e7dc8"
+  },
+  ".graphify-venv/bin/distro": {
+    "mtime": 1785982796.3555267,
+    "ast_hash": "25f1a8f9b64888f5a95d053ee6aed31a",
+    "semantic_hash": "25f1a8f9b64888f5a95d053ee6aed31a"
+  },
+  ".graphify-venv/bin/httpx": {
+    "mtime": 1785982796.5632052,
+    "ast_hash": "aab76fb8aebbf30a94670e88e87aa7ee",
+    "semantic_hash": "aab76fb8aebbf30a94670e88e87aa7ee"
+  },
+  ".graphify-venv/bin/idna": {
+    "mtime": 1785982796.3445704,
+    "ast_hash": "bd6cd1da1e35f74958bc2b57b03db5f1",
+    "semantic_hash": "bd6cd1da1e35f74958bc2b57b03db5f1"
+  },
+  ".graphify-venv/bin/tqdm": {
+    "mtime": 1785982796.3229394,
+    "ast_hash": "39757d1ee3ff389b73825455fa5f8a66",
+    "semantic_hash": "39757d1ee3ff389b73825455fa5f8a66"
+  },
+  "AI-Training/ai-lifecycle.html": {
+    "mtime": 1785940902.4903421,
+    "ast_hash": "a7e19d293e15feb42eb63e54564b6122",
+    "semantic_hash": "a7e19d293e15feb42eb63e54564b6122"
+  },
+  "AI-Training/ai-pm-playbook.html": {
+    "mtime": 1785940758.6968846,
+    "ast_hash": "2df709f3923efaf850c1725df22d8c0b",
+    "semantic_hash": "2df709f3923efaf850c1725df22d8c0b"
+  },
+  "AI-Training/capstone/.claude/skills/careassist-conventions/SKILL.md": {
+    "mtime": 1785555746.4682136,
+    "ast_hash": "45b720aa8bd2f83112c9c49da5b3ed83",
+    "semantic_hash": "45b720aa8bd2f83112c9c49da5b3ed83"
+  },
+  "AI-Training/capstone/.claude/skills/writing-specs/SKILL.md": {
+    "mtime": 1785859075.4173052,
+    "ast_hash": "4a4eea398cb4c140d8c1c52126e874b9",
+    "semantic_hash": "4a4eea398cb4c140d8c1c52126e874b9"
+  },
+  "AI-Training/capstone/README.md": {
+    "mtime": 1785555543.4963012,
+    "ast_hash": "5d1d57441335299f29994730895ad50e",
+    "semantic_hash": "5d1d57441335299f29994730895ad50e"
+  },
+  "AI-Training/capstone/docker-compose.yml": {
+    "mtime": 1785046542.7008064,
+    "ast_hash": "1f21797e2ea392868bd79d79f2823df0",
+    "semantic_hash": "1f21797e2ea392868bd79d79f2823df0"
+  },
+  "AI-Training/capstone/src/careassist/prompts/agent_system/v1.md": {
+    "mtime": 1785859007.493563,
+    "ast_hash": "dfff0774f63e457927985f4744377f79",
+    "semantic_hash": "dfff0774f63e457927985f4744377f79"
+  },
+  "AI-Training/capstone/src/careassist/prompts/classify_urgency/v1.md": {
+    "mtime": 1785041415.2010322,
+    "ast_hash": "e9f0eed11b66c51b5957d97ee03077f2",
+    "semantic_hash": "e9f0eed11b66c51b5957d97ee03077f2"
+  },
+  "AI-Training/capstone/src/careassist/prompts/extract_findings/v1.md": {
+    "mtime": 1785041415.1982138,
+    "ast_hash": "51351b112d30c3d1410bce4e2f188274",
+    "semantic_hash": "51351b112d30c3d1410bce4e2f188274"
+  },
+  "AI-Training/capstone/src/careassist/prompts/rag_answer/v1.md": {
+    "mtime": 1785859075.4108932,
+    "ast_hash": "9a1db29a23d5509c601427eea5dd979c",
+    "semantic_hash": "9a1db29a23d5509c601427eea5dd979c"
+  },
+  "AI-Training/capstone/src/careassist/prompts/verify_claim/v1.md": {
+    "mtime": 1785041415.206534,
+    "ast_hash": "61e7403e0fb0122663e006750f193f11",
+    "semantic_hash": "61e7403e0fb0122663e006750f193f11"
+  },
+  "AI-Training/final-exam.html": {
+    "mtime": 1785980181.8090568,
+    "ast_hash": "889d8942a0e3f8acd9d5bad904e8d239",
+    "semantic_hash": "889d8942a0e3f8acd9d5bad904e8d239"
+  },
+  "AI-Training/glossary.html": {
+    "mtime": 1785980181.8093598,
+    "ast_hash": "5ccca7846a09e660d1aa6a3ebfddcfe3",
+    "semantic_hash": "5ccca7846a09e660d1aa6a3ebfddcfe3"
+  },
+  "AI-Training/index.html": {
+    "mtime": 1785980317.4680917,
+    "ast_hash": "9a29647c7afe366b0f1777cba1e722ac",
+    "semantic_hash": "9a29647c7afe366b0f1777cba1e722ac"
+  },
+  "AI-Training/ml-reference.html": {
+    "mtime": 1785818365.3643866,
+    "ast_hash": "9ff396e74992967bb98b0191a4a978b5",
+    "semantic_hash": "9ff396e74992967bb98b0191a4a978b5"
+  },
+  "AI-Training/model-atlas.html": {
+    "mtime": 1785956553.5602024,
+    "ast_hash": "feb6d04b0c8eeaa58b066084e69bd2e4",
+    "semantic_hash": "feb6d04b0c8eeaa58b066084e69bd2e4"
+  },
+  "AI-Training/progress.html": {
+    "mtime": 1785980393.272926,
+    "ast_hash": "50bb951676e090f8b9c5d018b057df32",
+    "semantic_hash": "50bb951676e090f8b9c5d018b057df32"
+  },
+  "AI-Training/resources.html": {
+    "mtime": 1785980528.1342602,
+    "ast_hash": "d538b498c30a3a54b2c74b563dbb6cc9",
+    "semantic_hash": "d538b498c30a3a54b2c74b563dbb6cc9"
+  },
+  "AI-Training/spec-driven.html": {
+    "mtime": 1785555708.099404,
+    "ast_hash": "c268ad6ce7486c8629ae3bc480464854",
+    "semantic_hash": "c268ad6ce7486c8629ae3bc480464854"
+  },
+  "AI-Training/stages/s02.html": {
+    "mtime": 1785980508.9272282,
+    "ast_hash": "e7c0e06a8a14e818fd44953e5a5fecd6",
+    "semantic_hash": "e7c0e06a8a14e818fd44953e5a5fecd6"
+  },
+  "AI-Training/stages/s03.html": {
+    "mtime": 1785980508.9273968,
+    "ast_hash": "71cdfc769b5c15aea4a77b1c4fbdc17e",
+    "semantic_hash": "71cdfc769b5c15aea4a77b1c4fbdc17e"
+  },
+  "AI-Training/stages/s04.html": {
+    "mtime": 1785980508.9275677,
+    "ast_hash": "60236f5d377a668f3f68b390218b1056",
+    "semantic_hash": "60236f5d377a668f3f68b390218b1056"
+  },
+  "AI-Training/stages/s05.html": {
+    "mtime": 1785980508.9277165,
+    "ast_hash": "2598e4cfe982213baf8224fedf8bce53",
+    "semantic_hash": "2598e4cfe982213baf8224fedf8bce53"
+  },
+  "AI-Training/stages/s06.html": {
+    "mtime": 1785980508.9278765,
+    "ast_hash": "1baa1f10243ee6621717375efd6aa1d0",
+    "semantic_hash": "1baa1f10243ee6621717375efd6aa1d0"
+  },
+  "AI-Training/stages/s07.html": {
+    "mtime": 1785980508.928166,
+    "ast_hash": "a53a66982760c5dd6fe07492fad68795",
+    "semantic_hash": "a53a66982760c5dd6fe07492fad68795"
+  },
+  "AI-Training/stages/s08.html": {
+    "mtime": 1785980508.9283414,
+    "ast_hash": "51948ed636be44c157df611029b70d7a",
+    "semantic_hash": "51948ed636be44c157df611029b70d7a"
+  },
+  "AI-Training/stages/s09.html": {
+    "mtime": 1785980508.9285843,
+    "ast_hash": "2c3e8f17ec8bc3a8cea8ad5bc99b9129",
+    "semantic_hash": "2c3e8f17ec8bc3a8cea8ad5bc99b9129"
+  },
+  "AI-Training/stages/s10.html": {
+    "mtime": 1785980508.9288905,
+    "ast_hash": "f4f3233d5e142e7fdd1d22868247ecc9",
+    "semantic_hash": "f4f3233d5e142e7fdd1d22868247ecc9"
+  },
+  "AI-Training/stages/s11.html": {
+    "mtime": 1785980508.9290416,
+    "ast_hash": "e934c8ff2116a6e788b16a160cc1cb69",
+    "semantic_hash": "e934c8ff2116a6e788b16a160cc1cb69"
+  },
+  "AI-Training/stages/s12.html": {
+    "mtime": 1785980508.9292006,
+    "ast_hash": "9472c9116523058f0c99b9fc56632d34",
+    "semantic_hash": "9472c9116523058f0c99b9fc56632d34"
+  },
+  "AI-Training/stages/s13.html": {
+    "mtime": 1785980508.92933,
+    "ast_hash": "a09cd3946d0bb7a0ca01fae99aa77a38",
+    "semantic_hash": "a09cd3946d0bb7a0ca01fae99aa77a38"
+  },
+  "AI-Training/stages/s14.html": {
+    "mtime": 1785980508.9294796,
+    "ast_hash": "5706ea401f2e92072482177a1314ad07",
+    "semantic_hash": "5706ea401f2e92072482177a1314ad07"
+  },
+  "AI-Training/stages/s15.html": {
+    "mtime": 1785980508.9296095,
+    "ast_hash": "ce8be1308a2929579ad66e56e3227571",
+    "semantic_hash": "ce8be1308a2929579ad66e56e3227571"
+  },
+  "AI-Training/stages/s16.html": {
+    "mtime": 1785980508.9297395,
+    "ast_hash": "ed3fe44b6627b0f6e4f7c11384ca3f82",
+    "semantic_hash": "ed3fe44b6627b0f6e4f7c11384ca3f82"
+  },
+  "AI-Training/stages/s17.html": {
+    "mtime": 1785980508.9298766,
+    "ast_hash": "dc8e8fae13d7516f197b0be4063cfdef",
+    "semantic_hash": "dc8e8fae13d7516f197b0be4063cfdef"
+  },
+  "AI-Training/stages/s18.html": {
+    "mtime": 1785980508.930022,
+    "ast_hash": "b000af2cc999b3f3a17e91bb19b46b25",
+    "semantic_hash": "b000af2cc999b3f3a17e91bb19b46b25"
+  },
+  "AI-Training/stages/s20.html": {
+    "mtime": 1785980508.9303274,
+    "ast_hash": "c06fb03c7235802c69e90b43381fd523",
+    "semantic_hash": "c06fb03c7235802c69e90b43381fd523"
+  },
+  "AI-Training/stages/s21.html": {
+    "mtime": 1785980508.9304907,
+    "ast_hash": "a24ea0761d4c796a0eb63a55bc801bae",
+    "semantic_hash": "a24ea0761d4c796a0eb63a55bc801bae"
+  },
+  "AI-Training/stages/s22.html": {
+    "mtime": 1785980508.9306736,
+    "ast_hash": "fed1233bb9b8d47dd5f0c10fac90a0a8",
+    "semantic_hash": "fed1233bb9b8d47dd5f0c10fac90a0a8"
+  },
+  "AI-Training/stages/s23.html": {
+    "mtime": 1785980508.9308295,
+    "ast_hash": "8b848249f8a316f7f5b7c9b7519504d0",
+    "semantic_hash": "8b848249f8a316f7f5b7c9b7519504d0"
+  },
+  "AI-Training/stages/s24.html": {
+    "mtime": 1785980508.9309764,
+    "ast_hash": "cf5b0c5b05afcece74b985cd170bf5e4",
+    "semantic_hash": "cf5b0c5b05afcece74b985cd170bf5e4"
+  },
+  "AI-Training/stages/s26.html": {
+    "mtime": 1785980508.9312894,
+    "ast_hash": "01761537f32deb1e8bed5090f4fbe037",
+    "semantic_hash": "01761537f32deb1e8bed5090f4fbe037"
+  },
+  "AI-Training/switching-in.html": {
+    "mtime": 1785940233.6995933,
+    "ast_hash": "61a830aff9d5a110596e49de35523b1c",
+    "semantic_hash": "61a830aff9d5a110596e49de35523b1c"
+  },
+  "AI-Training/usecases.html": {
+    "mtime": 1785980181.8083365,
+    "ast_hash": "17b714acdd16728c2d6f1783b2d970ea",
+    "semantic_hash": "17b714acdd16728c2d6f1783b2d970ea"
+  },
+  "README.md": {
+    "mtime": 1785980677.406473,
+    "ast_hash": "e10e0a3842727af132cd39a2a72422d7",
+    "semantic_hash": "e10e0a3842727af132cd39a2a72422d7"
+  },
+  "AI-Training/roles/business-analyst.html": {
+    "mtime": 1785980868.6822975,
+    "ast_hash": "9728ffb33a5654a0a37bc3dcd964cfef",
+    "semantic_hash": "9728ffb33a5654a0a37bc3dcd964cfef"
+  },
+  "AI-Training/roles/data-engineer.html": {
+    "mtime": 1785981002.3490553,
+    "ast_hash": "dd81bc326d68f42ecc872e5b0a44d5da",
+    "semantic_hash": "dd81bc326d68f42ecc872e5b0a44d5da"
+  },
+  "AI-Training/roles/delivery-manager.html": {
+    "mtime": 1785980703.4679966,
+    "ast_hash": "e9041bd9e275b042fd0834d1b3e19813",
+    "semantic_hash": "e9041bd9e275b042fd0834d1b3e19813"
+  },
+  "AI-Training/roles/engineering-manager.html": {
+    "mtime": 1785981032.9792073,
+    "ast_hash": "8113fd27618f1d9b2871dc4597e8e5b9",
+    "semantic_hash": "8113fd27618f1d9b2871dc4597e8e5b9"
+  },
+  "AI-Training/roles/ml-engineer.html": {
+    "mtime": 1785981011.6458418,
+    "ast_hash": "2255a9a4acdbe440a67fb1c9ccd25255",
+    "semantic_hash": "2255a9a4acdbe440a67fb1c9ccd25255"
+  },
+  "AI-Training/roles/mlops-engineer.html": {
+    "mtime": 1785980738.1200178,
+    "ast_hash": "a528486e8fed1650e2ba8e14c3a8f4be",
+    "semantic_hash": "a528486e8fed1650e2ba8e14c3a8f4be"
+  },
+  "AI-Training/roles/product-manager.html": {
+    "mtime": 1785980855.263015,
+    "ast_hash": "3a64d2ca9a5c235c8ff6e80f8a436b7f",
+    "semantic_hash": "3a64d2ca9a5c235c8ff6e80f8a436b7f"
+  },
+  "AI-Training/roles/solution-engineer.html": {
+    "mtime": 1785980722.981471,
+    "ast_hash": "d3515414786a75114afe5bb0f5832ac8",
+    "semantic_hash": "d3515414786a75114afe5bb0f5832ac8"
+  },
+  "AI-Training/roles/solutions-architect.html": {
+    "mtime": 1785980858.8170655,
+    "ast_hash": "86ae211ecd90ee2147a2210afe652a51",
+    "semantic_hash": "86ae211ecd90ee2147a2210afe652a51"
+  },
+  "AI-Training/stages/s00.html": {
+    "mtime": 1785980508.9267795,
+    "ast_hash": "a9b060b55a2b32f0a32b5f3b90cc7882",
+    "semantic_hash": "a9b060b55a2b32f0a32b5f3b90cc7882"
+  },
+  "AI-Training/stages/s01.html": {
+    "mtime": 1785980508.9269898,
+    "ast_hash": "9808a351a218a8cb0d6de0cd1a7588b1",
+    "semantic_hash": "9808a351a218a8cb0d6de0cd1a7588b1"
+  },
+  "AI-Training/stages/s50.html": {
+    "mtime": 1785980508.9353456,
+    "ast_hash": "eb8ba67ee6efa9ee8bf568593d34b012",
+    "semantic_hash": "eb8ba67ee6efa9ee8bf568593d34b012"
+  },
+  "AI-Training/stages/s51.html": {
+    "mtime": 1785980508.9354932,
+    "ast_hash": "10785d813a3feb616de2cb232f3b1531",
+    "semantic_hash": "10785d813a3feb616de2cb232f3b1531"
+  },
+  "AI-Training/stages/s52.html": {
+    "mtime": 1785980508.9356256,
+    "ast_hash": "a79b7e91257f66d192dcad81591259aa",
+    "semantic_hash": "a79b7e91257f66d192dcad81591259aa"
+  },
+  "AI-Training/stages/s54.html": {
+    "mtime": 1785980508.935915,
+    "ast_hash": "4c9d5a809fdcc1168db7ad8b64a803e1",
+    "semantic_hash": "4c9d5a809fdcc1168db7ad8b64a803e1"
+  },
+  "AI-Training/stages/s55.html": {
+    "mtime": 1785980508.9361236,
+    "ast_hash": "85be886ca4102e0ff8e311ee1a65fe14",
+    "semantic_hash": "85be886ca4102e0ff8e311ee1a65fe14"
+  },
+  "AI-Training/stages/s56.html": {
+    "mtime": 1785980508.9364133,
+    "ast_hash": "2e280f60ef66f34538a1d56862fdb52e",
+    "semantic_hash": "2e280f60ef66f34538a1d56862fdb52e"
+  },
+  "AI-Training/stages/s57.html": {
+    "mtime": 1785980508.9366696,
+    "ast_hash": "75af5b307648b670f765672dce64002b",
+    "semantic_hash": "75af5b307648b670f765672dce64002b"
+  },
+  "AI-Training/stages/s58.html": {
+    "mtime": 1785980508.9368382,
+    "ast_hash": "f8d91c6821966ab646304c450e13ce27",
+    "semantic_hash": "f8d91c6821966ab646304c450e13ce27"
+  },
+  "AI-Training/stages/s59.html": {
+    "mtime": 1785980508.9370155,
+    "ast_hash": "a7dffd19aa10d0ca926ca0ac43d63d7e",
+    "semantic_hash": "a7dffd19aa10d0ca926ca0ac43d63d7e"
+  },
+  "AI-Training/stages/s60.html": {
+    "mtime": 1785980508.9374747,
+    "ast_hash": "f948c2b271ab9e908ebd87e35d6de3ee",
+    "semantic_hash": "f948c2b271ab9e908ebd87e35d6de3ee"
+  },
+  "AI-Training/stages/s61.html": {
+    "mtime": 1785980508.9379222,
+    "ast_hash": "6b974391cae0ff276a7dd121b12dcf09",
+    "semantic_hash": "6b974391cae0ff276a7dd121b12dcf09"
+  },
+  "AI-Training/stages/s62.html": {
+    "mtime": 1785980508.9383109,
+    "ast_hash": "6af7e2e45005cdebd7bddeb37935cd36",
+    "semantic_hash": "6af7e2e45005cdebd7bddeb37935cd36"
+  },
+  "AI-Training/tracks/t0.html": {
+    "mtime": 1785980181.8099937,
+    "ast_hash": "e25892d629f8dc5e47e27c6f1dd70ea9",
+    "semantic_hash": "e25892d629f8dc5e47e27c6f1dd70ea9"
+  },
+  "AI-Training/tracks/t05.html": {
+    "mtime": 1785980181.8102186,
+    "ast_hash": "baa88f9b5a86c9433e8a288ab5e6aa68",
+    "semantic_hash": "baa88f9b5a86c9433e8a288ab5e6aa68"
+  },
+  "AI-Training/tracks/t1.html": {
+    "mtime": 1785980181.810473,
+    "ast_hash": "6d77e526c8761fc8574d8225319d1d2f",
+    "semantic_hash": "6d77e526c8761fc8574d8225319d1d2f"
+  },
+  "AI-Training/tracks/t2.html": {
+    "mtime": 1785980181.8107257,
+    "ast_hash": "f171d34e50a5a8ece447b9f77070a084",
+    "semantic_hash": "f171d34e50a5a8ece447b9f77070a084"
+  },
+  "AI-Training/tracks/t3.html": {
+    "mtime": 1785980181.8109386,
+    "ast_hash": "77d524cfeb2e7e1b13eb0df8f3577bba",
+    "semantic_hash": "77d524cfeb2e7e1b13eb0df8f3577bba"
+  },
+  "AI-Training/tracks/t3b.html": {
+    "mtime": 1785980181.811196,
+    "ast_hash": "fa3aab956acd30d329f9eeade3c4b745",
+    "semantic_hash": "fa3aab956acd30d329f9eeade3c4b745"
+  },
+  "AI-Training/tracks/t4.html": {
+    "mtime": 1785980181.811394,
+    "ast_hash": "d7b2e2c059627c2885410230c3251d1c",
+    "semantic_hash": "d7b2e2c059627c2885410230c3251d1c"
+  },
+  "AI-Training/tracks/t5.html": {
+    "mtime": 1785980181.811648,
+    "ast_hash": "c985370802ba57a5bba72c75158ef729",
+    "semantic_hash": "c985370802ba57a5bba72c75158ef729"
+  },
+  "AI-Training/tracks/t6.html": {
+    "mtime": 1785980181.8118927,
+    "ast_hash": "60bd427deb358f2a355fac8c18f37c03",
+    "semantic_hash": "60bd427deb358f2a355fac8c18f37c03"
+  },
+  "AI-Training/tracks/t7.html": {
+    "mtime": 1785980181.812144,
+    "ast_hash": "128eb3b0520f306cb1b2d39057dcb710",
+    "semantic_hash": "128eb3b0520f306cb1b2d39057dcb710"
+  },
+  "AI-Training/tracks/t8.html": {
+    "mtime": 1785980181.812409,
+    "ast_hash": "1c98068c796379817983915a0d7a3ca1",
+    "semantic_hash": "1c98068c796379817983915a0d7a3ca1"
+  },
+  "AI-Training/stages/s19.html": {
+    "mtime": 1785980508.9301684,
+    "ast_hash": "9a748025cf5ab5afc6af894e35dec409",
+    "semantic_hash": "9a748025cf5ab5afc6af894e35dec409"
+  },
+  "AI-Training/stages/s25.html": {
+    "mtime": 1785980508.9311266,
+    "ast_hash": "087822ad745e013ca86f92851bf0bb7f",
+    "semantic_hash": "087822ad745e013ca86f92851bf0bb7f"
+  },
+  "AI-Training/stages/s27.html": {
+    "mtime": 1785980508.931455,
+    "ast_hash": "60002593f6a4a887bb415fc3493a4516",
+    "semantic_hash": "60002593f6a4a887bb415fc3493a4516"
+  },
+  "AI-Training/stages/s53.html": {
+    "mtime": 1785980508.9357612,
+    "ast_hash": "334af05b5ef4219df6aa1e5585c4316c",
+    "semantic_hash": "334af05b5ef4219df6aa1e5585c4316c"
+  },
+  "Ref Cource/WhatsApp Image 2026-07-26 at 00.47.40 (1).jpeg": {
+    "mtime": 1785007301.2984712,
+    "ast_hash": "abd471d7b1f215f24d5d08230284abcb",
+    "semantic_hash": "abd471d7b1f215f24d5d08230284abcb"
+  },
+  "Ref Cource/WhatsApp Image 2026-07-26 at 00.47.40.jpeg": {
+    "mtime": 1785007269.222659,
+    "ast_hash": "0eccb4ad0a4e6779c37487264f568f22",
+    "semantic_hash": "0eccb4ad0a4e6779c37487264f568f22"
+  },
+  "AI-Training/stages/s28.html": {
+    "mtime": 1785980508.931728,
+    "ast_hash": "57b4c522d42d90a1c44ce216c25708da",
+    "semantic_hash": "57b4c522d42d90a1c44ce216c25708da"
+  },
+  "AI-Training/stages/s29.html": {
+    "mtime": 1785980508.9318745,
+    "ast_hash": "4fdb0b5ff0603fdf09ba3f0a7417ea88",
+    "semantic_hash": "4fdb0b5ff0603fdf09ba3f0a7417ea88"
+  },
+  "AI-Training/stages/s30.html": {
+    "mtime": 1785980508.9320338,
+    "ast_hash": "42dc3adb45b070301b34ae642db83132",
+    "semantic_hash": "42dc3adb45b070301b34ae642db83132"
+  },
+  "AI-Training/stages/s31.html": {
+    "mtime": 1785980508.932192,
+    "ast_hash": "fc4e6bda18a92badb40417d267047fa3",
+    "semantic_hash": "fc4e6bda18a92badb40417d267047fa3"
+  },
+  "AI-Training/stages/s32.html": {
+    "mtime": 1785980508.932335,
+    "ast_hash": "15fe4bd7ab03c5728b3011fb4e673a64",
+    "semantic_hash": "15fe4bd7ab03c5728b3011fb4e673a64"
+  },
+  "AI-Training/stages/s33.html": {
+    "mtime": 1785980508.9324703,
+    "ast_hash": "127399a742aefd74bfa707991a0fad5f",
+    "semantic_hash": "127399a742aefd74bfa707991a0fad5f"
+  },
+  "AI-Training/stages/s34.html": {
+    "mtime": 1785980508.9326282,
+    "ast_hash": "730c8e4ac64fc0e8c5d43d3ae94ce641",
+    "semantic_hash": "730c8e4ac64fc0e8c5d43d3ae94ce641"
+  },
+  "AI-Training/stages/s35.html": {
+    "mtime": 1785980508.9327717,
+    "ast_hash": "35991a55e76f12976385e4298f7331e8",
+    "semantic_hash": "35991a55e76f12976385e4298f7331e8"
+  },
+  "AI-Training/stages/s36.html": {
+    "mtime": 1785980508.932915,
+    "ast_hash": "159a11ef16f5898455cd97d299efbb9c",
+    "semantic_hash": "159a11ef16f5898455cd97d299efbb9c"
+  },
+  "AI-Training/stages/s37.html": {
+    "mtime": 1785980508.9330628,
+    "ast_hash": "09d9f1ceee60d211215a1f3988d1e5c3",
+    "semantic_hash": "09d9f1ceee60d211215a1f3988d1e5c3"
+  },
+  "AI-Training/stages/s38.html": {
+    "mtime": 1785980508.9332173,
+    "ast_hash": "f184765b7750f41a5473333b30672c8a",
+    "semantic_hash": "f184765b7750f41a5473333b30672c8a"
+  },
+  "AI-Training/stages/s39.html": {
+    "mtime": 1785980508.9333684,
+    "ast_hash": "c63e750ca68f86a62805fe8c7e42cd93",
+    "semantic_hash": "c63e750ca68f86a62805fe8c7e42cd93"
+  },
+  "AI-Training/stages/s40.html": {
+    "mtime": 1785980508.9335127,
+    "ast_hash": "df4814f04e55ef29378d3101f42f1dc4",
+    "semantic_hash": "df4814f04e55ef29378d3101f42f1dc4"
+  },
+  "AI-Training/stages/s41.html": {
+    "mtime": 1785980508.9336927,
+    "ast_hash": "9da24624f386beb6c37300200c23359e",
+    "semantic_hash": "9da24624f386beb6c37300200c23359e"
+  },
+  "AI-Training/stages/s42.html": {
+    "mtime": 1785980508.9338782,
+    "ast_hash": "47f43cb084a8c05a0e435c3b514cbf0d",
+    "semantic_hash": "47f43cb084a8c05a0e435c3b514cbf0d"
+  },
+  "AI-Training/stages/s43.html": {
+    "mtime": 1785980508.9341705,
+    "ast_hash": "1edde60fcc1238a3429684b9d597730e",
+    "semantic_hash": "1edde60fcc1238a3429684b9d597730e"
+  },
+  "AI-Training/stages/s44.html": {
+    "mtime": 1785980508.9343638,
+    "ast_hash": "0c8f61a9e05b677939c26fc950223c48",
+    "semantic_hash": "0c8f61a9e05b677939c26fc950223c48"
+  },
+  "AI-Training/stages/s45.html": {
+    "mtime": 1785980508.9345498,
+    "ast_hash": "a2033d7c8f437b0f11dee1baf15bc701",
+    "semantic_hash": "a2033d7c8f437b0f11dee1baf15bc701"
+  },
+  "AI-Training/stages/s46.html": {
+    "mtime": 1785980508.9347463,
+    "ast_hash": "926ae1ad959c9692ea3a5edc37a8a839",
+    "semantic_hash": "926ae1ad959c9692ea3a5edc37a8a839"
+  },
+  "AI-Training/stages/s47.html": {
+    "mtime": 1785980508.9349148,
+    "ast_hash": "7cb87b304d2670292cabe11399769aea",
+    "semantic_hash": "7cb87b304d2670292cabe11399769aea"
+  },
+  "AI-Training/stages/s48.html": {
+    "mtime": 1785980508.9350653,
+    "ast_hash": "f8c86082ff75859dcd97685718ba69ed",
+    "semantic_hash": "f8c86082ff75859dcd97685718ba69ed"
+  },
+  "AI-Training/stages/s49.html": {
+    "mtime": 1785980508.9352067,
+    "ast_hash": "4146e69a9a5537578b15472fa66974b6",
+    "semantic_hash": "4146e69a9a5537578b15472fa66974b6"
+  }
+}

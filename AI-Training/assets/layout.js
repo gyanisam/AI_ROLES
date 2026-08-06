@@ -1,0 +1,212 @@
+/* ============================================================
+   layout.js — shared chrome for every page.
+   Reads <body data-root=".." data-stage="s01" data-track="t0">.
+   ============================================================ */
+
+(() => {
+  const body = document.body;
+  const ROOT = body.dataset.root || ".";
+  const stageId = body.dataset.stage || null;
+  const trackId = body.dataset.track || null;
+  const r = p => `${ROOT}/${p}`.replace(/\/{2,}/g, "/");
+
+  /* ---------- theme ---------- */
+  const savedTheme = localStorage.getItem("aise-theme");
+  if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+  function toggleTheme() {
+    const cur = document.documentElement.dataset.theme
+      || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem("aise-theme", next);
+  }
+
+  /* ---------- header ---------- */
+  const nav = [
+    ["index.html", "Home"],
+    ["progress.html", "Progress"],
+    ["usecases.html", "Use cases"],
+    ["model-atlas.html", "Model atlas"],
+    ["ml-reference.html", "ML reference"],
+    ["ai-lifecycle.html", "AI lifecycle"],
+    ["ai-pm-playbook.html", "AI PM playbook"],
+    ["glossary.html", "Glossary"],
+    ["resources.html", "Resources"],
+    ["spec-driven.html", "Spec-driven"],
+    ["switching-in.html", "Switching in"],
+    ["final-exam.html", "Final exam"]
+  ];
+  const here = location.pathname.split("/").pop();
+
+  const header = document.createElement("header");
+  header.className = "site-header";
+  header.innerHTML = `
+    <div class="inner">
+      <a class="brand" href="${r("index.html")}">AI-<span>ready</span></a>
+      ${(() => {
+        let n = null; try { n = localStorage.getItem("airready-role-name"); } catch (e) {}
+        return n ? `<a class="pill" href="${r("index.html")}" title="Change role" style="text-decoration:none;white-space:nowrap">${n}</a>` : "";
+      })()}
+      <div class="header-spacer"></div>
+      <nav class="header-links">
+        ${nav.map(([h, t]) => `<a href="${r(h)}" class="${here === h ? "current" : ""}">${t}</a>`).join("")}
+      </nav>
+      <button class="icon-btn" id="menuBtn" title="Menu" aria-label="Menu">☰</button>
+      <button class="icon-btn" id="themeBtn" title="Light / dark" aria-label="Toggle theme">◐</button>
+    </div>
+    <div class="header-progress"><i id="hdrBar"></i></div>`;
+  body.prepend(header);
+  header.querySelector("#themeBtn").addEventListener("click", toggleTheme);
+  header.querySelector("#menuBtn").addEventListener("click", () =>
+    header.querySelector(".header-links").classList.toggle("open"));
+
+  function paintHeaderBar() {
+    const o = Progress.overall();
+    const bar = document.getElementById("hdrBar");
+    if (bar) bar.style.width = o.pct + "%";
+  }
+  paintHeaderBar();
+  document.addEventListener("progress:changed", paintHeaderBar);
+
+  /* ---------- copy buttons on code blocks ---------- */
+  document.querySelectorAll("pre").forEach(pre => {
+    const head = pre.previousElementSibling;
+    const target = head && head.classList.contains("cb-head") ? head : null;
+    const btn = document.createElement("button");
+    btn.className = "copy-btn";
+    btn.type = "button";
+    btn.textContent = "copy";
+    btn.addEventListener("click", () => {
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        btn.textContent = "copied"; btn.classList.add("done");
+        setTimeout(() => { btn.textContent = "copy"; btn.classList.remove("done"); }, 1400);
+      }).catch(() => { btn.textContent = "select manually"; });
+    });
+    if (target) target.appendChild(btn);
+    else {
+      const wrap = document.createElement("div");
+      wrap.className = "codeblock";
+      const h = document.createElement("div");
+      h.className = "cb-head";
+      h.innerHTML = `<span>${pre.dataset.lang || "code"}</span>`;
+      h.appendChild(btn);
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(h);
+      wrap.appendChild(pre);
+    }
+  });
+
+  /* ---------- wide content ---------- */
+  /* Wrap tables so they scroll internally. Done here rather than in every page
+     so it can't be forgotten on the next one written. */
+  document.querySelectorAll("table").forEach(tbl => {
+    if (tbl.parentElement && tbl.parentElement.classList.contains("table-wrap")) return;
+    const wrap = document.createElement("div");
+    wrap.className = "table-wrap";
+    tbl.parentNode.insertBefore(wrap, tbl);
+    wrap.appendChild(tbl);
+  });
+
+  /* ---------- stage-page extras ---------- */
+  if (stageId) {
+    Progress.touchStage(stageId);
+
+    // persist self-check checkboxes
+    document.querySelectorAll('.checklist input[type="checkbox"][data-check]').forEach(cb => {
+      const id = cb.dataset.check;
+      cb.checked = !!Progress.getStage(stageId).checks[id];
+      cb.addEventListener("change", () => Progress.setCheck(stageId, id, cb.checked));
+    });
+
+    // mark-complete control
+    const mount = document.getElementById("stageComplete");
+    if (mount) {
+      const paint = () => {
+        const st = Progress.getStage(stageId).status;
+        const q = Progress.getQuiz(stageId);
+        mount.innerHTML = `
+          <div class="card" style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap">
+            <div style="flex:1;min-width:200px">
+              <strong>Stage status:</strong>
+              <span class="pill ${st === "done" ? "ok" : st === "in-progress" ? "warn" : ""}">${st.replace("-", " ")}</span>
+              ${q ? `<span class="pill ${q.best >= 85 ? "ok" : q.best >= 70 ? "warn" : "bad"}">quiz best ${q.best}%</span>`
+                  : `<span class="pill">quiz not taken</span>`}
+            </div>
+            <button class="btn ${st === "done" ? "ghost" : ""}" id="mcBtn">
+              ${st === "done" ? "Mark as not done" : "Mark stage complete"}
+            </button>
+          </div>`;
+        mount.querySelector("#mcBtn").addEventListener("click", () => {
+          Progress.setStageStatus(stageId, Progress.getStage(stageId).status === "done" ? "in-progress" : "done");
+          paint();
+        });
+      };
+      paint();
+    }
+
+    // prev / next pager
+    const idx = CURRICULUM.stageIndex(stageId);
+    const prev = idx > 0 ? CURRICULUM.allStages[idx - 1] : null;
+    const next = idx >= 0 && idx < CURRICULUM.allStages.length - 1 ? CURRICULUM.allStages[idx + 1] : null;
+    const pmount = document.getElementById("pager");
+    if (pmount) {
+      pmount.className = "pager";
+      pmount.innerHTML = `
+        ${prev ? `<a href="${prev.id}.html"><div class="dir">← Previous</div><div class="ttl">${prev.title}</div></a>` : "<span></span>"}
+        ${next ? `<a class="next" href="${next.id}.html"><div class="dir">Next →</div><div class="ttl">${next.title}</div></a>` : "<span></span>"}`;
+    }
+  }
+
+  /* ---------- track-page extras ---------- */
+  if (trackId) {
+    /* Stage count and study time are DERIVED, never typed into the page. They
+       were hardcoded until eight of eleven track pages had drifted from the
+       curriculum after stages were added. A number a human has to remember to
+       update is a number that will be wrong. */
+    const statMount = document.getElementById("trackStats");
+    if (statMount) {
+      const t = CURRICULUM.trackById(trackId);
+      const hrs = t.stages.reduce((a, s) => a + (s.mins || 0), 0) / 60;
+      statMount.className = "grid c3";
+      statMount.style.marginBottom = "1.4rem";
+      statMount.innerHTML = `
+        <div class="stat"><div class="n">${t.stages.length}</div><div class="l">stages</div></div>
+        <div class="stat"><div class="n">${hrs.toFixed(hrs % 1 ? 1 : 0)}h</div><div class="l">estimated study time</div></div>
+        <div class="stat"><div class="n">${t.weeks}</div><div class="l">at ~2 hrs/day</div></div>`;
+    }
+
+    const mount = document.getElementById("trackStages");
+    if (mount) {
+      const t = CURRICULUM.trackById(trackId);
+      const paint = () => {
+        mount.innerHTML = t.stages.map((s, i) => {
+          const st = Progress.getStage(s.id);
+          const q = Progress.getQuiz(s.id);
+          const dot = st.status === "done" ? "✅" : st.status === "in-progress" ? "🟡" : "⚪";
+          return `<a class="card" href="../stages/${s.id}.html" style="margin-bottom:.7rem">
+            <div style="display:flex;gap:.7rem;align-items:baseline">
+              <span>${dot}</span>
+              <div style="flex:1">
+                <div style="font-weight:650">${i + 1}. ${s.title}</div>
+                <div class="meta">${s.mins} min${q ? ` · quiz best ${q.best}%` : ""}</div>
+              </div>
+            </div></a>`;
+        }).join("");
+      };
+      paint();
+      document.addEventListener("progress:changed", paint);
+    }
+  }
+
+  /* ---------- footer ---------- */
+  const footer = document.createElement("footer");
+  footer.className = "site-footer";
+  footer.innerHTML = `
+    Personal training material · built from the AI Innovation Engineer job description.<br>
+    Your progress is stored only in this browser — <a href="${r("progress.html")}">export a backup</a>.`;
+  body.appendChild(footer);
+
+  /* ---------- quizzes ---------- */
+  // note: `const QUIZ` in a classic script is NOT a window property — check the binding itself
+  if (typeof QUIZ !== "undefined") QUIZ.init();
+})();

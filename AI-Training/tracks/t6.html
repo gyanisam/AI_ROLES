@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building the End-to-End AI Web App — AI-ready</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-track="t6">
+
+<div class="page">
+  <div class="kicker">Track 6</div>
+  <h1>🌐 Building the End-to-End AI Web App</h1>
+  <p class="lede">Demo a real, deployed, multi-user AI web app — the strongest answer to &quot;have you shipped AI to production?&quot;</p>
+
+  <div id="trackStats"></div>
+
+  
+
+  <h2>Stages</h2>
+  <div id="trackStages"></div>
+
+  <h2>What this track defends in the job description</h2>
+  <div id="jdRows"></div>
+
+  <h2>Track exam</h2>
+  <p>Harder, scenario-based questions across the whole track — closer to real interview difficulty than the
+     chapter quizzes. Take it only after finishing every stage above.</p>
+  <div class="quiz" data-quiz="t6-exam"></div>
+
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/t6-exam.js"></script>
+<script>
+(() => {
+  const rows = CURRICULUM.jdMap.filter(r => r.tracks.includes("t6"));
+  document.getElementById("jdRows").innerHTML = rows.length
+    ? '<ul>' + rows.map(r => '<li>' + r.req + '</li>').join('') + '</ul>'
+    : '<p class="meta">Supporting track — it makes the others possible rather than mapping to one line.</p>';
+})();
+</script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

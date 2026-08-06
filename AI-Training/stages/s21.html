@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video prompt engineering</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s21">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t3b.html">🎬 Track 3B · Multimodal &amp; Creative Generation</a></div>
+  <h1>Video prompt engineering</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Video prompting is image prompting plus two new dimensions — <em>what moves</em> and <em>how the camera
+    moves</em> — under an economic constraint that makes planning matter more than prompting.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Video is the modality where a naive approach costs the most. Everything you learned about iterating quickly
+    breaks: minutes per attempt, priced per second, and a clip that's 90% right usually can't be patched.
+    The professional skill here is <strong>front-loading decisions</strong> so that when you finally pay for video,
+    you already know exactly what you're buying. That's the same production-readiness thinking the job asks for,
+    just applied somewhere the feedback is brutally immediate.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=AI%20video%20prompting%20guide%20camera%20movement" target="_blank" rel="noopener">Search: <em>"AI video prompting guide camera movement"</em> — prefer results from the last few months</a></div>
+      <div class="w-why">Video model capabilities change quickly. Recent creator tutorials are more useful than anything written a year ago.</div>
+      <div class="w-meta">~30 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=basic%20camera%20movements%20explained%20filmmaking" target="_blank" rel="noopener">Search: <em>"basic camera movements explained filmmaking"</em></a></div>
+      <div class="w-why">Pan, tilt, dolly, truck, crane, rack focus. Twenty minutes learning these properly gives you the vocabulary these models respond to best — and stops you writing "the camera moves around a bit".</div>
+      <div class="w-meta">~20 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.google.com/search?q=Your%20video%20model%27s%20own%20prompting%20guide" target="_blank" rel="noopener">Your video model's own prompting guide</a></div>
+      <div class="w-why">Clip length limits, supported aspect ratios, whether it accepts a start frame, whether it does audio. These differ enormously and determine your whole workflow.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+  </ul>
+
+  <h2>The economics that dictate the workflow</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Comparison of iteration cost between text, image and video showing why video requires front-loaded planning">
+      <style>.dgm .h{font-size:11.5px;font-weight:660} .dgm .s{font-size:10px} .dgm .big{font-size:15px;font-weight:750}</style>
+
+      <rect class="box" x="14" y="34" width="228" height="120" rx="10"/>
+      <text x="28" y="58" class="h">Text</text>
+      <text x="28" y="84" class="big" fill="var(--ok)">~2 s</text>
+      <text x="28" y="102" class="s mut">per attempt</text>
+      <text x="28" y="126" class="s mut">Iterate freely. Explore in the</text>
+      <text x="28" y="142" class="s mut">medium itself.</text>
+
+      <rect class="box" x="256" y="34" width="228" height="120" rx="10"/>
+      <text x="270" y="58" class="h">Image</text>
+      <text x="270" y="84" class="big" fill="var(--warn)">~10 s</text>
+      <text x="270" y="102" class="s mut">per attempt, ~$0.04</text>
+      <text x="270" y="126" class="s mut">Draft four, pick one, inpaint</text>
+      <text x="270" y="142" class="s mut">the flaws. Still exploratory.</text>
+
+      <rect class="box-a" x="498" y="34" width="228" height="120" rx="10"/>
+      <text x="512" y="58" class="h">Video</text>
+      <text x="512" y="84" class="big" fill="var(--bad)">2–5 min</text>
+      <text x="512" y="102" class="s mut">per attempt, priced per second</text>
+      <text x="512" y="126" class="s mut">You cannot explore here.</text>
+      <text x="512" y="142" class="s mut">Decide first, then generate.</text>
+
+      <text x="14" y="192" class="h">A 2-minute film ≈ 24 shots × ~4 attempts each ≈ 96 generations ≈ 4–8 hours of waiting.</text>
+      <text x="14" y="214" class="s mut">Every decision you can settle on a $0.04 image instead of a video generation saves you minutes and money.</text>
+      <text x="14" y="234" class="s mut">This is why the storyboard is a cost-control artefact, not just a creative one.</text>
+    </svg>
+    <figcaption>Illustrative figures — but the ratio is the point, and the ratio is stable even as prices fall.</figcaption>
+  </figure>
+
+  <h2>The video prompt grammar</h2>
+  <p>Take the seven image slots from <a href="s20.html">Stage 20</a>, then add three:</p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Video prompt structure: the seven image slots plus subject motion, camera motion and shot duration">
+      <style>.dgm .n{font-size:11.5px;font-weight:660} .dgm .e{font-size:9.7px} .dgm .w{font-size:9.4px}</style>
+
+      <rect class="box" x="14" y="30" width="712" height="42" rx="8"/>
+      <text x="26" y="50" class="n">Slots 1–7 · everything from image prompting</text>
+      <text x="26" y="65" class="e mut">subject · action · setting · composition · lighting · style · technical — all still apply, unchanged</text>
+
+      <rect class="box-a" x="14" y="80" width="712" height="48" rx="8"/>
+      <text x="26" y="100" class="n">8 · SUBJECT MOTION — what moves, and how fast</text>
+      <text x="26" y="116" class="e mut">"she turns her head slowly toward the window, then looks back down at the chart"</text>
+      <text x="470" y="116" class="w mut">blank → an almost-still frame, or random drift</text>
+
+      <rect class="box-a" x="14" y="136" width="712" height="48" rx="8"/>
+      <text x="26" y="156" class="n">9 · CAMERA MOTION — what the camera does</text>
+      <text x="26" y="172" class="e mut">"slow dolly in to a medium close-up" · "static locked-off shot" · "gentle handheld drift"</text>
+      <text x="470" y="172" class="w mut">blank → unpredictable, often a drifting zoom</text>
+
+      <rect class="box-a" x="14" y="192" width="712" height="48" rx="8"/>
+      <text x="26" y="212" class="n">10 · DURATION &amp; PACE</text>
+      <text x="26" y="228" class="e mut">"a single continuous 5-second take, unhurried" — one action per shot, no cuts inside a generation</text>
+    </svg>
+    <figcaption>Slot 9 is the one people leave blank, and it's why so much AI video has that queasy floating-zoom quality.</figcaption>
+  </figure>
+
+  <div class="note key">
+    <span class="label">The single biggest improvement you can make</span>
+    <strong>Specify the camera explicitly — including "static".</strong> Left unspecified, most models add drifting
+    motion because much of their training footage moves. Writing "static locked-off shot, no camera movement" is
+    frequently the difference between amateur-looking and professional-looking output, and it costs nothing.
+  </div>
+
+  <h2>Camera vocabulary that works</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Term</th><th>What the camera does</th><th>Reads as</th></tr></thead>
+    <tbody>
+      <tr><td><strong>static / locked off</strong></td><td>Doesn't move at all</td><td>Calm, observational, documentary. The safest default.</td></tr>
+      <tr><td><strong>slow dolly in</strong></td><td>Moves physically toward the subject</td><td>Growing intensity or intimacy. Very reliable.</td></tr>
+      <tr><td><strong>dolly out / pull back</strong></td><td>Moves away, revealing context</td><td>Isolation, or a reveal. Good for endings.</td></tr>
+      <tr><td><strong>pan left / right</strong></td><td>Pivots on the spot, horizontally</td><td>Following or scanning a space</td></tr>
+      <tr><td><strong>tilt up / down</strong></td><td>Pivots vertically</td><td>Scale, revealing something above or below</td></tr>
+      <tr><td><strong>tracking / truck</strong></td><td>Moves sideways alongside a subject</td><td>Momentum, travelling with someone</td></tr>
+      <tr><td><strong>orbit / arc</strong></td><td>Circles the subject</td><td>Showcase. Impressive and often overused.</td></tr>
+      <tr><td><strong>handheld</strong></td><td>Subtle organic instability</td><td>Immediacy, realism, tension</td></tr>
+      <tr><td><strong>rack focus</strong></td><td>Focus shifts between foreground and background</td><td>Redirecting attention within a shot. Support varies.</td></tr>
+      <tr><td><strong>crane / jib up</strong></td><td>Rises while shooting</td><td>Conclusion, scale, "the end"</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">Pick one movement per shot</span>
+    "Slow dolly in while panning left and tilting up" produces incoherent motion. Real cinematography usually
+    combines movements deliberately and sparingly; generated video handles one clean movement far better than
+    a combination. One shot, one idea, one movement.
+  </div>
+
+  <h2>Text-to-video vs image-to-video</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 230" role="img" aria-label="Text to video versus image to video, showing that starting from an approved still gives far more control">
+      <defs><marker id="a21" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.7px}</style>
+
+      <text x="14" y="20" class="h">Text → video</text>
+      <rect class="box" x="14" y="30" width="110" height="40" rx="7"/>
+      <text x="26" y="55" class="s">prompt only</text>
+      <path class="ln" d="M126 50 H160" marker-end="url(#a21)"/>
+      <rect class="box" x="164" y="30" width="110" height="40" rx="7"/>
+      <text x="176" y="55" class="s">5-second clip</text>
+      <text x="290" y="44" class="s mut">✗ You don't know what it'll look like until it's rendered</text>
+      <text x="290" y="60" class="s mut">✗ Character consistency is pure luck</text>
+      <text x="290" y="76" class="s mut">✓ Fine for abstract or B-roll footage</text>
+
+      <text x="14" y="122" class="h">Image → video  ← use this for anything with a character</text>
+      <rect class="box-a" x="14" y="132" width="110" height="40" rx="7"/>
+      <text x="26" y="150" class="s">approved still</text><text x="26" y="164" class="s mut">from Stage 20</text>
+      <path class="ln" d="M126 152 H160" marker-end="url(#a21)"/>
+      <rect class="box-a" x="164" y="132" width="110" height="40" rx="7"/>
+      <text x="176" y="150" class="s">+ motion prompt</text>
+      <path class="ln" d="M276 152 H310" marker-end="url(#a21)"/>
+      <rect class="box-a" x="314" y="132" width="110" height="40" rx="7"/>
+      <text x="326" y="157" class="s">5-second clip</text>
+      <text x="440" y="146" class="s mut">✓ Composition, character, lighting and</text>
+      <text x="440" y="162" class="s mut">   style are already locked and approved</text>
+      <text x="440" y="178" class="s mut">✓ Only the motion is uncertain</text>
+
+      <text x="14" y="216" class="s mut">Reducing the number of uncertain variables from five to one is the whole reason this workflow exists.</text>
+    </svg>
+    <figcaption>Whenever a recurring character appears, start from a still you already approved. Text-to-video is for footage where identity doesn't matter.</figcaption>
+  </figure>
+
+  <h2>First-frame and last-frame conditioning</h2>
+  <p>
+    Some models let you supply both a start and an end image and generate the motion between them. Where available
+    this is the strongest control you get, because it turns "hope the motion works" into "interpolate between two
+    approved frames".
+  </p>
+  <pre data-lang="text"><code>start_frame: nurse_maya_ward_wide.png      ← approved still
+end_frame:   nurse_maya_ward_closeup.png   ← approved still, same character
+prompt:      "slow dolly in toward the nurse; she looks up from the chart
+              partway through. Continuous 4-second take."</code></pre>
+  <p>
+    It's also how you chain shots: the last frame of shot 3 becomes the first frame of shot 4, so the cut is
+    seamless and the character can't drift between them.
+  </p>
+
+  <h2>Consistency across shots — still your problem</h2>
+  <div class="note warn">
+    <span class="label">The thing the model won't do for you</span>
+    A video model keeps <em>one clip</em> internally coherent. It has no memory of the clip you generated ten
+    minutes ago. Making shot 7 look like it belongs to the same film as shot 1 is entirely your job.
+  </div>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Technique</th><th>How</th><th>Strength</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Generate stills first</strong></td><td>Approve every shot as an image, then animate</td><td>Strongest. Do this by default.</td></tr>
+      <tr><td><strong>Chain last→first frames</strong></td><td>Shot N's final frame seeds shot N+1</td><td>Very strong across cuts, where support exists</td></tr>
+      <tr><td><strong>Locked style block</strong></td><td>Same style text in every prompt (<a href="s20.html">Stage 20</a>)</td><td>Good for look, weaker for character</td></tr>
+      <tr><td><strong>Distinctive details</strong></td><td>Glasses, a scarf, a specific garment</td><td>Carries recognition better than facial description</td></tr>
+      <tr><td><strong>Colour grade in the edit</strong></td><td>Apply one grade across every clip at the end</td><td>Underrated. Unifies shots that don't quite match.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Artefacts, and how to prompt around them</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Artefact</th><th>Looks like</th><th>What usually helps</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Morphing / warping</strong></td><td>Faces and objects flowing between forms</td><td>Slower, simpler motion. Shorter clips. Fewer subjects in frame.</td></tr>
+      <tr><td><strong>Flicker / boiling</strong></td><td>Textures shimmering frame to frame</td><td>Simpler backgrounds; avoid fine repeating patterns and foliage.</td></tr>
+      <tr><td><strong>Physics failures</strong></td><td>Objects passing through each other, impossible gait</td><td>Avoid complex interaction. Cut away before the difficult moment.</td></tr>
+      <tr><td><strong>Hands</strong></td><td>Extra fingers, melting during movement</td><td>Frame them out, keep hands still, or use wider shots.</td></tr>
+      <tr><td><strong>Identity drift</strong></td><td>The person changes across the clip</td><td>Shorter clips. Start from an approved still. Less head movement.</td></tr>
+      <tr><td><strong>Lip sync</strong></td><td>Mouth movement not matching speech</td><td>Don't attempt on-camera dialogue. Use voiceover over B-roll — see <a href="s22.html">Stage 22</a>.</td></tr>
+      <tr><td><strong>Text</strong></td><td>Signage becomes gibberish mid-shot</td><td>Keep text out of frame; composite it in the edit.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note key">
+    <span class="label">The pattern across every row</span>
+    <strong>Less motion, shorter clips, simpler frames.</strong> Almost every artefact gets worse with more movement,
+    more duration and more complexity. When a shot keeps failing, the fix is nearly always to ask for less —
+    and a two-second static shot that works beats a six-second orbit that doesn't.
+  </div>
+
+  <h2>Upscaling and interpolation</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Step</th><th>Does</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Generate low</strong></td><td>Draft at the model's cheapest setting</td><td>Always, while deciding the shot</td></tr>
+      <tr><td><strong>Upscale</strong></td><td>Raises resolution after the fact</td><td>Only on keepers. Much cheaper than generating large.</td></tr>
+      <tr><td><strong>Frame interpolation</strong></td><td>Generates intermediate frames — 12fps to 24 or 60</td><td>Smooths motion cheaply; can also produce slow motion</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>
+    Drafting cheap and finishing only the keepers is the same discipline as image work in
+    <a href="s20.html">Stage 20</a>, and it matters more here because the unit costs are higher.
+  </p>
+
+  <h2>A worked shot specification</h2>
+  <div class="codeblock"><div class="cb-head"><span>studio/shots/shot_07.md</span></div><pre><code># Shot 07 — Maya notices the alert
+
+Purpose        Beat where the assistant surfaces something she'd have missed.
+Duration       4s
+Source         image-to-video from studio/stills/07_maya_station.png (approved)
+
+Motion (8)     She is writing; she pauses, lifts her head slightly, eyes
+               move to the screen off to her right. Small, unhurried.
+Camera (9)     Slow dolly in, roughly 10% closer over the shot. Nothing else.
+Pace (10)      Single continuous take, calm.
+
+Style          [locked style block — see studio/style.py]
+
+Avoid          No hand close-ups (writing hands morph). No dialogue —
+               voiceover covers this beat. No visible screen text.
+
+Cut point      Out on her eyeline landing, before she reacts.
+
+--- generation log ---
+v1  seed 1187  camera drifted right, unrequested        ✗
+v2  seed 1187  added "no lateral movement" — better     ~
+v3  seed 4420  dolly too fast, felt aggressive          ✗
+v4  seed 8801  reduced to "very slow dolly in"          ✓ KEEPER
+                → upscaled, interpolated to 24fps</code></pre></div>
+  <div class="note tip">
+    <span class="label">Why write this down</span>
+    Four attempts is normal. Without a log you repeat failures, forget which seed produced the keeper, and can't
+    reproduce a shot when the edit changes. The <em>Avoid</em> line is the most valuable part — it accumulates
+    everything you've learned about what breaks, and it carries forward to the next project.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Leaving camera motion unspecified.</strong> You get a random drifting zoom. Say "static" if you
+      want static.</li>
+    <li><strong>Stacking camera movements.</strong> One movement per shot.</li>
+    <li><strong>Text-to-video for character shots.</strong> Generate and approve a still first — reduce the
+      uncertain variables from five to one.</li>
+    <li><strong>Long clips.</strong> Every artefact worsens with duration. Two shorter shots usually beat one long one.</li>
+    <li><strong>Attempting on-camera dialogue.</strong> Lip sync is the weakest area. Use voiceover.</li>
+    <li><strong>Generating at full resolution while exploring.</strong> Draft cheap, upscale keepers.</li>
+    <li><strong>No shot log.</strong> You'll lose the seed that worked, and repeat the mistakes.</li>
+    <li><strong>Budgeting one attempt per shot.</strong> Plan for three to five, or you'll blow both budget and timeline.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Clips are short.</strong> Anything longer than a few seconds is assembled in an edit, not generated.</li>
+    <li><strong>Reliable lip sync is not there yet.</strong> Design your film so you don't need it.</li>
+    <li><strong>Complex physical interaction fails.</strong> Two people handing something over, precise object
+      manipulation — avoid or cut around.</li>
+    <li><strong>Exact continuity is not achievable.</strong> Small details shift between shots. Real productions have
+      continuity supervisors for exactly this reason; you have colour grading and shorter cuts.</li>
+    <li><strong>Capabilities are moving fast.</strong> Specific limits here will date. The workflow —
+      decide cheap, generate expensive — will not.</li>
+  </ul>
+  <div class="note danger">
+    <span class="label">Responsibility, restated for video</span>
+    Video makes the likeness problem sharper: <strong>never generate a recognisable real person saying or doing
+    something they didn't</strong>. Check your platform's licence for commercial use and provenance.
+    Label synthetic media where your audience would expect it — and in healthcare communication, assume they would.
+    If you find yourself designing something that depends on viewers <em>not</em> realising it's generated, stop and
+    reconsider what you're building.
+  </div>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Create <code>careassist/studio/shots/</code> and write full specifications for <strong>three shots</strong> in the
+    format above, using stills you approved in <a href="s20.html">Stage 20</a>. Generate each one, logging every
+    attempt with its seed and what was wrong. Then write down your <strong>attempts-per-keeper</strong> figure —
+    that single number lets you estimate the whole film in <a href="s22.html">Stage 22</a> instead of guessing.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Prove the camera slot matters</summary>
+    <p>Generate the same shot twice: once with no camera instruction, once with "static locked-off shot, no camera
+       movement". Watch the first one drift. This is the highest-value thirty seconds on the page.</p>
+  </details>
+  <details>
+    <summary>2. Find your duration ceiling</summary>
+    <p>Generate the same subject and motion at 2, 4, 6 and 10 seconds. Note where morphing and identity drift
+       become unacceptable. That's your working maximum, and it should shape how you write shots.</p>
+  </details>
+  <details>
+    <summary>3. Text-to-video vs image-to-video, measured</summary>
+    <p>Take one character shot and produce it both ways, four attempts each. Count how many are usable.
+       The gap is the argument for approving stills first, and it's usually not close.</p>
+  </details>
+  <details>
+    <summary>4. Break it deliberately</summary>
+    <p>Ask for: two people shaking hands, a close-up of hands writing, a sign with readable text, and someone
+       speaking to camera. Observe exactly how each fails. Knowing the failure boundaries is what lets you write
+       shots that work — you'll design around these permanently.</p>
+  </details>
+  <details>
+    <summary>5. Chain two shots</summary>
+    <p>If your model supports last-frame conditioning, generate shot A, extract its final frame, and use it as the
+       first frame of shot B. Compare the cut against two independently generated shots. This is the strongest
+       continuity tool you have.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s21"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How would you plan an AI-generated video project?"</summary>
+    <p>Backwards from the economics. Video is priced per second and takes minutes per attempt, so I'd settle every
+       decision I can on cheap images first — script, shot list, character design, and an approved still for every
+       shot. Then animate from those stills rather than from text, which reduces the uncertain variables per
+       generation from five to one: only the motion is unknown. I'd budget three to five attempts per shot rather
+       than one, because that's the realistic figure, and I'd keep a shot log with seeds so I don't repeat failures.
+       Design decisions follow the known limits: short clips, one camera movement per shot, no on-camera dialogue
+       because lip sync isn't reliable, and voiceover over B-roll instead. The storyboard isn't a creative nicety
+       here, it's the main cost control.</p>
+  </details>
+  <details>
+    <summary>"Why does so much AI video look amateurish?"</summary>
+    <p>Mostly one thing: the camera slot is left blank. Unspecified, models add drifting motion because much of their
+       training footage moves, so you get that queasy floating zoom. Writing "static locked-off shot" costs nothing
+       and fixes most of it. After that it's stacking multiple camera movements in one shot, which produces
+       incoherent motion; clips that are too long, since every artefact worsens with duration; and attempting things
+       the models are weakest at — on-camera dialogue, hands, complex physical interaction, readable text. The fix
+       for a shot that keeps failing is almost always to ask for less, not to prompt harder.</p>
+  </details>
+  <details>
+    <summary>"How do you keep a character consistent across a whole video?"</summary>
+    <p>The model won't do it for you — it keeps one clip coherent and has no memory of the last one, so this is
+       entirely an engineering problem. I'd generate and approve a still for every shot first, using a locked style
+       block and a very specific character description with a distinctive non-facial detail, since faces drift and
+       glasses or a particular garment carry recognition much more robustly. Then animate from those approved
+       stills. Where the model supports it I'd chain the last frame of one shot into the first frame of the next, so
+       the character can't drift across a cut. And finally a single colour grade across every clip in the edit,
+       which is underrated — it unifies shots that don't quite match and does a lot of quiet work.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I always specify camera motion, including "static"</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I use one camera movement per shot</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I animate from approved stills rather than from text for character shots</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I know the artefact table and design shots to avoid the weak areas</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I keep a shot log with seeds and what failed</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I know my attempts-per-keeper figure</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I understand the likeness and disclosure responsibilities</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: three shot specs written and generated</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s21.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

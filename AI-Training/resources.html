@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resources — AI-ready</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-root=".">
+
+<div class="page">
+  <div class="kicker">Reference</div>
+  <h1>Resources</h1>
+  <p class="lede">
+    Every external link referenced across the 56 stages, in one place. Grouped by topic, filterable, with the
+    stage each one belongs to.
+  </p>
+
+  <div class="note">
+    <span class="label">How these were chosen</span>
+    Every URL here appears in a stage and was checked to resolve when the course was built (July 2026).
+    Where a good resource exists but I couldn't verify a stable URL — mostly YouTube, where channels reorganise —
+    you'll find an <strong>exact search phrase</strong> instead, marked <span class="pill">search</span>.
+    That's deliberate: a search phrase that finds the right thing beats a link that 404s.
+  </div>
+
+  <h2>Verified quick links</h2>
+  <p class="meta">Canonical destinations for the most-referenced materials across the stages — every "watch this first" item on every stage is now clickable (a direct link where the destination is stable, otherwise a pre-filled search).</p>
+  <div class="grid c2">
+    <div class="card"><h3>🎥 Video</h3><ul style="margin-bottom:0">
+      <li><a href="https://www.youtube.com/watch?v=HXV3zeQKqGY" target="_blank" rel="noopener">freeCodeCamp — SQL full course</a></li>
+      <li><a href="https://www.youtube.com/watch?v=RGOj5yH7evk" target="_blank" rel="noopener">freeCodeCamp — Git &amp; GitHub crash course</a></li>
+      <li><a href="https://www.youtube.com/watch?v=EuBBz3bI-aA" target="_blank" rel="noopener">StatQuest — bias and variance</a></li>
+      <li><a href="https://www.youtube.com/watch?v=4jRBRDbJemM" target="_blank" rel="noopener">StatQuest — ROC and AUC</a></li>
+      <li><a href="https://www.youtube.com/watch?v=fSytzGwwBVw" target="_blank" rel="noopener">StatQuest — cross-validation</a></li>
+      <li><a href="https://www.youtube.com/watch?v=pYxNSUDSFH4" target="_blank" rel="noopener">StatQuest — probability vs likelihood</a></li>
+    </ul></div>
+    <div class="card"><h3>📘 Reference</h3><ul style="margin-bottom:0">
+      <li><a href="https://proceedings.neurips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html" target="_blank" rel="noopener">Hidden Technical Debt in ML Systems (2015)</a></li>
+      <li><a href="https://developers.google.com/tech-writing" target="_blank" rel="noopener">Google — Technical Writing courses</a></li>
+      <li><a href="https://use-the-index-luke.com/" target="_blank" rel="noopener">Use the Index, Luke — SQL indexing</a></li>
+      <li><a href="https://www.finops.org/framework/" target="_blank" rel="noopener">FinOps Foundation framework</a></li>
+      <li><a href="https://artificialintelligenceact.eu/" target="_blank" rel="noopener">EU AI Act explorer</a></li>
+      <li><a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener">Model Context Protocol</a></li>
+      <li><a href="https://progression.fyi/" target="_blank" rel="noopener">progression.fyi — engineering ladders</a></li>
+    </ul></div>
+  </div>
+
+  <h2>If you only use ten things</h2>
+  <p>Ordered by how much they'd change your understanding, not by topic.</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th style="width:2.4rem">#</th><th>Resource</th><th>Why this one</th><th>Stage</th></tr></thead>
+    <tbody>
+      <tr><td><strong>1</strong></td><td><a href="https://www.youtube.com/watch?v=zjkBMFhNj_g" target="_blank" rel="noopener">[1hr Talk] Intro to Large Language Models</a> — Karpathy</td><td>The best "what is this technology, really" talk that exists. No maths, no code. Watch before anything else.</td><td><a href="stages/s00.html">s00</a></td></tr>
+      <tr><td><strong>2</strong></td><td><a href="https://www.youtube.com/watch?v=wjZofJX0v4M" target="_blank" rel="noopener">Transformers, the tech behind LLMs</a> + <a href="https://www.youtube.com/watch?v=eMlx5fFNoYc" target="_blank" rel="noopener">Attention, step-by-step</a> — 3Blue1Brown</td><td>The clearest treatment of attention anywhere. The two most valuable hours in the course.</td><td><a href="stages/s12.html">s12</a></td></tr>
+      <tr><td><strong>3</strong></td><td><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building Effective AI Agents</a> — Anthropic</td><td>The argument that simple composable patterns beat frameworks. Underpins the whole of Track 4.</td><td><a href="stages/s27.html">s27</a></td></tr>
+      <tr><td><strong>4</strong></td><td><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching" target="_blank" rel="noopener">Anthropic — Prompt caching</a></td><td>Usually the single largest cost saving available, and the docs explain the pricing that decides whether it pays.</td><td><a href="stages/s17.html">s17</a></td></tr>
+      <tr><td><strong>5</strong></td><td><a href="https://www.anthropic.com/engineering/contextual-retrieval" target="_blank" rel="noopener">Contextual Retrieval</a> — Anthropic</td><td>A measured technique that fixes the biggest chunking problem. Short, concrete, with numbers.</td><td><a href="stages/s25.html">s25</a></td></tr>
+      <tr><td><strong>6</strong></td><td><a href="https://owasp.org/www-project-top-10-for-large-language-model-applications/" target="_blank" rel="noopener">OWASP Top 10 for LLM Applications</a></td><td>Being able to name these and say what you'd do about each is directly interview-relevant.</td><td><a href="stages/s30.html">s30</a></td></tr>
+      <tr><td><strong>7</strong></td><td>StatQuest — <span class="pill">search</span> <em>"StatQuest gradient boost part 1"</em>, <em>"StatQuest ROC and AUC clearly explained"</em></td><td>Statistics explained to people who found statistics unbearable. Covers most of Track 2.</td><td><a href="stages/s10.html">s10</a></td></tr>
+      <tr><td><strong>8</strong></td><td><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview" target="_blank" rel="noopener">Anthropic — Tool use</a></td><td>Tool calling is the mechanism behind agents, structured output and citations. Load-bearing.</td><td><a href="stages/s15.html">s15</a></td></tr>
+      <tr><td><strong>9</strong></td><td><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector</a></td><td>Read the indexing section. HNSW vs IVFFlat is a real decision, and the filter interaction surprises people.</td><td><a href="stages/s24.html">s24</a></td></tr>
+      <tr><td><strong>10</strong></td><td><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY" target="_blank" rel="noopener">Let's build GPT, from scratch</a> — Karpathy</td><td>Optional, and transformative if you type it out alongside him. Two hours replacing a term of lectures.</td><td><a href="stages/s12.html">s12</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Everything, filterable</h2>
+  <input id="q" type="search" placeholder="Filter by topic, title or stage…  (try: rag, eval, docker, s25)"
+         style="width:100%;padding:.6rem .8rem;border-radius:9px;border:1px solid var(--border);background:var(--bg-elev);color:var(--fg);font-size:.95rem;margin-bottom:.8rem">
+  <div id="chips" style="display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:1.2rem"></div>
+  <div id="list"></div>
+  <p id="count" class="meta" style="margin-top:1rem"></p>
+
+  <h2>Books worth owning</h2>
+  <div class="table-scroll">
+  <table>
+    <tbody>
+      <tr><td><a href="https://otexts.com/fpp3/" target="_blank" rel="noopener"><strong>Forecasting: Principles and Practice</strong></a> — Hyndman &amp; Athanasopoulos</td><td>Free online. The standard time-series reference; chapters 2, 3 and 5 cover what <a href="stages/s11.html">s11</a> needs.</td></tr>
+      <tr><td><a href="https://git-scm.com/book/en/v2" target="_blank" rel="noopener"><strong>Pro Git</strong></a></td><td>Free. Chapters 2–3 are the reference for everything in <a href="stages/s05.html">s05</a>.</td></tr>
+      <tr><td><strong>Team Topologies</strong> — Skelton &amp; Pais</td><td>Not free. The vocabulary for organisational design in <a href="stages/s42.html">s42</a>. A 20-minute summary talk covers most of it.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Papers, in reading order</h2>
+  <p class="meta">Abstract and figures are enough for all of these. You don't need the maths for this role.</p>
+  <div class="table-scroll">
+  <table>
+    <tbody>
+      <tr><td><a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener"><strong>Attention Is All You Need</strong></a> (2017)</td><td>The transformer. Read the abstract and look at Figure 1 — you'll recognise it after <a href="stages/s12.html">s12</a>.</td></tr>
+      <tr><td><a href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener"><strong>Retrieval-Augmented Generation</strong></a> (2020)</td><td>Where the term came from. Abstract and Figure 1. <a href="stages/s25.html">s25</a></td></tr>
+      <tr><td><a href="https://arxiv.org/abs/2210.03629" target="_blank" rel="noopener"><strong>ReAct</strong></a> (2022)</td><td>The think-act-observe loop behind every agent. <a href="stages/s27.html">s27</a></td></tr>
+      <tr><td><a href="https://arxiv.org/abs/2112.10752" target="_blank" rel="noopener"><strong>Latent Diffusion</strong></a> (2021)</td><td>The Stable Diffusion paper. Abstract and Figure 3. <a href="stages/s19.html">s19</a></td></tr>
+      <tr><td><a href="https://research.google/pubs/hidden-technical-debt-in-machine-learning-systems/" target="_blank" rel="noopener"><strong>Hidden Technical Debt in ML Systems</strong></a> (2015)</td><td>Older than the LLM era and more relevant than ever. First three pages. <a href="stages/s07.html">s07</a>, <a href="stages/s42.html">s42</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note warn" style="margin-top:2rem">
+    <span class="label">Link rot is inevitable</span>
+    Provider documentation URLs move as products are reorganised. If a link 404s, search the vendor's docs for the
+    page title rather than assuming the content is gone. The <a href="model-atlas.html">Model Atlas</a> has the same
+    caveat and a re-check schedule.
+  </div>
+</div>
+
+<script src="assets/curriculum.js"></script>
+<script src="assets/progress.js"></script>
+<script src="assets/quiz.js"></script>
+<script>
+/* Every resource referenced in a stage. type: doc | video | search | paper | tool | book */
+const RES = [
+  // ---- foundations & setup
+  ["Anthropic — Get started","doc","https://platform.claude.com/docs/en/get-started","s01","setup","The official quickstart. Short, and stays current in a way a course page can't."],
+  ["OpenAI — Quickstart","doc","https://developers.openai.com/api/docs/quickstart","s01","setup","The equivalent. Set up both so you can compare models later."],
+  ["python.org downloads","tool","https://www.python.org/downloads/","s01","setup","Python 3.10+ if you don't have it."],
+  ["uv","tool","https://docs.astral.sh/uv/","s01","setup","Faster drop-in replacement for pip and venv. Optional."],
+  ["Anthropic console","tool","https://platform.claude.com","s01","setup","API keys, and — do this first — the spend cap."],
+  ["OpenAI platform","tool","https://platform.openai.com","s01","setup","Same."],
+  ["Pydantic — Models","doc","https://pydantic.dev/docs/validation/latest/concepts/models/","s02","python","The highest-leverage library in the course. Read the first two sections."],
+  ["Python docs — Coroutines and Tasks","doc","https://docs.python.org/3/library/asyncio-task.html","s02","python","Reference rather than tutorial, but it's the authority on async."],
+  ["Pandas tutorial for data analysis full course","search","","s02","python","If pandas is completely new. Any well-rated 1-hour intro."],
+
+  // ---- data & engineering foundations
+  ["SQL full course for beginners freeCodeCamp","search","","s03","data","First 90 minutes is enough if SQL is new."],
+  ["PostgreSQL docs — Window Functions","doc","https://www.postgresql.org/docs/current/tutorial-window.html","s03","data","The one intermediate SQL topic worth reading properly."],
+  ["SQLBolt","tool","https://sqlbolt.com","s03","data","Interactive, in-browser, immediate feedback. Fastest route to comfortable."],
+  ["Synthea","tool","https://synthetichealth.github.io/synthea/","s03","data","Generates realistic synthetic patient records for the capstone."],
+  ["MDN — HTTP response status codes","doc","https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status","s04","web","Bookmark it. You'll consult this more than anything else."],
+  ["REST API concepts and examples","search","","s04","web","Any well-rated 30–60 min intro if HTTP is new."],
+  ["Docker — Get started","doc","https://docs.docker.com/get-started/","s04","devops","Skim for the mental model now; do it properly in s37."],
+  ["Git and GitHub for beginners crash course freeCodeCamp","search","","s05","engineering","Watch a full crash course if Git is new."],
+  ["Conventional Commits","doc","https://www.conventionalcommits.org/","s05","engineering","Five-minute read that permanently improves your commit messages."],
+  ["Pro Git","book","https://git-scm.com/book/en/v2","s05","engineering","Free. Chapters 2 and 3 are the reference for this stage."],
+  ["nbstripout","tool","https://github.com/kynan/nbstripout","s05","engineering","Strips notebook outputs on commit. Prevents committing data and keys."],
+
+  // ---- maths & ML
+  ["Vectors | Ch.1, Essence of linear algebra","video","https://www.youtube.com/watch?v=fNk_zzaMoSs","s06","maths","3Blue1Brown. Chapters 1–4 and 9 cover everything this course needs."],
+  ["StatQuest probability vs likelihood / gradient descent","search","","s06","maths","Josh Starmer explains statistics to people who found it unbearable."],
+  ["But what is a neural network?","video","https://www.youtube.com/watch?v=aircAruvnKk","s06","maths","3Blue1Brown Ch.1. Watch before s12."],
+  ["StatQuest gradient boost part 1 regression main ideas","search","","s10","ml","Gradient boosting is the workhorse of tabular ML. Worth understanding properly."],
+  ["StatQuest ROC and AUC clearly explained","search","","s10","ml","Covers most of the metrics content in s10."],
+  ["scikit-learn user guide","doc","https://scikit-learn.org/stable/user_guide.html","s10","ml","The model-evaluation and cross-validation sections are better than most textbooks."],
+  ["time series forecasting cross validation walk forward","search","","s11","ml","Walk-forward validation is the one concept you must get right."],
+  ["Forecasting: Principles and Practice","book","https://otexts.com/fpp3/","s11","ml","Free online. The standard reference. Chapters 2, 3 and 5."],
+  ["scikit-learn — TimeSeriesSplit","doc","https://scikit-learn.org/stable/modules/cross_validation.html#time-series-split","s11","ml","The tool that enforces the discipline in code."],
+  ["Transformers, the tech behind LLMs","video","https://www.youtube.com/watch?v=wjZofJX0v4M","s12","transformers","3Blue1Brown Ch.5. One of the two most valuable videos here."],
+  ["Attention in transformers, step-by-step","video","https://www.youtube.com/watch?v=eMlx5fFNoYc","s12","transformers","3Blue1Brown Ch.6. The other one."],
+  ["Let's build GPT: from scratch, in code","video","https://www.youtube.com/watch?v=kCc8FmEb1nY","s12","transformers","Karpathy. Two hours that replace a term of lectures, if you type along."],
+  ["Attention Is All You Need","paper","https://arxiv.org/abs/1706.03762","s12","transformers","Abstract and Figure 1. You'll recognise the diagram after s12."],
+
+  // ---- prompting
+  ["Deep Dive into LLMs like ChatGPT","video","https://www.youtube.com/watch?v=7xTGNNLPyMI","s13","prompting","Karpathy. ~3.5hrs and the best explanation of what's happening inside."],
+  ["Anthropic — Prompt engineering overview","doc","https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview","s13","prompting","The official guide, kept current. Believe it over anything here."],
+  ["OpenAI Tokenizer","tool","https://platform.openai.com/tokenizer","s13","prompting","Paste text, see tokens. Two minutes explains more about cost than any reading."],
+  ["Prompt Engineering Guide","doc","https://www.promptingguide.ai/","s14","prompting","Best free reference for techniques, with links to the original papers."],
+  ["Anthropic — Prompting best practices (thinking &amp; CoT)","doc","https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#leverage-thinking-and-interleaved-thinking-capabilities","s14","prompting","Short, official, specific about when it helps and when it's wasted."],
+  ["ReAct prompting explained","search","","s14","prompting","Paper walkthrough, if you prefer video."],
+  ["Anthropic — Tool use","doc","https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview","s15","prompting","Read the overview before writing any code. Load-bearing for agents."],
+  ["OpenAI — Structured Outputs","doc","https://developers.openai.com/api/docs/guides/structured-outputs","s15","prompting","Worth reading for the contrast — constrained decoding is a different guarantee."],
+  ["JSON Schema — getting started","doc","https://json-schema.org/learn/getting-started-step-by-step","s15","prompting","You'll write a lot of these."],
+  ["Anthropic Cookbook","tool","https://github.com/anthropics/claude-cookbooks","s16","prompting","Runnable notebooks for most of the patterns in s16."],
+  ["OpenAI Cookbook","tool","https://github.com/openai/openai-cookbook","s16","prompting","The same from the other provider."],
+  ["Anthropic — Prompt caching","doc","https://platform.claude.com/docs/en/build-with-claude/prompt-caching","s17","cost","Read properly. Usually the largest saving available."],
+  ["Anthropic — Batch processing","doc","https://platform.claude.com/docs/en/build-with-claude/batch-processing","s17","cost","~50% off anything that doesn't need an answer now."],
+  ["OpenAI — Batch API","doc","https://developers.openai.com/api/docs/guides/batch","s17","cost","The equivalent."],
+  ["Claude Code documentation","doc","https://code.claude.com/docs/en/overview","s18","prompting","Read the docs once — most people use 20% of these tools."],
+  ["AI assisted coding workflow best practices","search","","s18","prompting","Fast-moving area; prefer material from the last six months."],
+
+  // ---- multimodal
+  ["How diffusion models work explained","search","","s19","multimodal","Computerphile or Two Minute Papers. Visual beats text here."],
+  ["Stable Diffusion explained latent space","search","","s19","multimodal","The idea that makes generation fast enough to be practical."],
+  ["High-Resolution Image Synthesis with Latent Diffusion","paper","https://arxiv.org/abs/2112.10752","s19","multimodal","Abstract and Figure 3. You need the architecture picture, not the maths."],
+  ["image prompt engineering guide","search","","s20","multimodal","Prefer results from the last six months; this moves fast."],
+  ["AI video prompting guide camera movement","search","","s21","multimodal","Recent creator tutorials beat anything written a year ago."],
+  ["basic camera movements explained filmmaking","search","","s21","multimodal","Twenty minutes learning pan, dolly, truck and rack focus properly."],
+  ["AI short film workflow start to finish","search","","s22","multimodal","Watch one creator go idea to export. Ignore their tools; watch the sequence."],
+  ["how to write a shot list","search","","s22","multimodal","Pre-production skill that predates AI and is what controls the cost."],
+  ["DaVinci Resolve beginner tutorial","search","","s22","multimodal","Free and professional-grade. An hour covers everything phase 5 needs."],
+  ["Anthropic — Vision","doc","https://platform.claude.com/docs/en/build-with-claude/vision","s23","multimodal","Image size limits and token cost per image. The arithmetic surprises people."],
+  ["OpenAI — Vision","doc","https://developers.openai.com/api/docs/guides/images-vision","s23","multimodal","Including detail-level settings that trade cost against fidelity."],
+  ["vision language models explained","search","","s23","multimodal","For the mechanism — how an image encoder feeds visual tokens to an LLM."],
+
+  // ---- RAG & agents
+  ["what are embeddings vector search explained","search","","s24","rag","Watch one visual explanation before reading."],
+  ["Anthropic — Embeddings","doc","https://platform.claude.com/docs/en/build-with-claude/embeddings","s24","rag","Model options and dimensions. This choice is hard to reverse."],
+  ["OpenAI — Embeddings","doc","https://developers.openai.com/api/docs/guides/embeddings","s24","rag","Check both before committing to one."],
+  ["pgvector","tool","https://github.com/pgvector/pgvector","s24","rag","Read the indexing section. HNSW vs IVFFlat is a real decision."],
+  ["advanced RAG techniques","search","","s25","rag","LangChain's RAG-from-scratch series is a good structured walkthrough."],
+  ["Contextual Retrieval","doc","https://www.anthropic.com/engineering/contextual-retrieval","s25","rag","A measured technique that fixes the biggest chunking problem."],
+  ["Retrieval-Augmented Generation","paper","https://arxiv.org/abs/2005.11401","s25","rag","Where the term came from. Abstract and Figure 1."],
+  ["GraphRAG explained","search","","s26","rag","Useful for the shape. Treat tooling claims sceptically."],
+  ["Building Effective AI Agents","doc","https://www.anthropic.com/engineering/building-effective-agents","s27","agents","Read before anything else in Track 4. Simple patterns beat frameworks."],
+  ["Model Context Protocol","doc","https://modelcontextprotocol.io/","s27","agents","Open standard for exposing tools and data. Increasingly how it's done."],
+  ["ReAct: Synergizing Reasoning and Acting","paper","https://arxiv.org/abs/2210.03629","s27","agents","The think-act-observe loop. Abstract and Figure 1."],
+  ["LangGraph documentation","doc","https://langchain-ai.github.io/langgraph/","s28","agents","The most production-oriented orchestration framework of the current crop."],
+  ["multi agent systems LLM supervisor pattern","search","","s28","agents","Framework comparisons. Measure on your own task rather than trusting benchmarks."],
+
+  ["Docling","repo","https://github.com/docling-project/docling","s50","rag","Layout- and table-aware document parsing to structured markdown. Read the README even if you use something else."],
+  ["pdfplumber","repo","https://github.com/jsvine/pdfplumber","s50","rag","The workhorse for text and table extraction from digital PDFs. Its table docs teach you why tables are hard."],
+  ["PDF table extraction problems","search","","s50","rag","Prefer a talk with real failure screenshots — you want to recognise the failures on sight."],
+  ["Understanding MCP servers","doc","https://modelcontextprotocol.io/docs/learn/server-concepts","s49","agents","Read before any code. The tools/resources/prompts distinction is conceptual, not syntactic, and it's what people get wrong."],
+  ["Build an MCP server","tool","https://modelcontextprotocol.io/docs/develop/build-server","s49","agents","Official walkthrough in six languages. Follow it once end to end — half an hour, and the mystery goes."],
+  ["Connect Claude Code to tools via MCP","doc","https://code.claude.com/docs/en/mcp","s49","agents","The consumer side: adding servers, the three scopes, and the trust model."],
+  ["Model Context Protocol explained","search","","s49","agents","Check the date — anything before the 2.0 Python SDK shows the old import path."],
+
+  // ---- evaluation & safety
+  ["RAGAS documentation","doc","https://docs.ragas.io/en/stable/","s29","eval","The standard framework for RAG-specific metrics."],
+  ["Anthropic — Evaluating your prompts","doc","https://platform.claude.com/docs/en/test-and-evaluate/develop-tests","s29","eval","Practical guidance on building and grading test cases."],
+  ["LLM evaluation golden dataset","search","","s29","eval","The judge-bias material matters most — it's what people get wrong."],
+  ["OWASP Top 10 for LLM Applications","doc","https://owasp.org/www-project-top-10-for-large-language-model-applications/","s30","security","Read properly. Naming these and their mitigations is interview-relevant."],
+  ["NeMo Guardrails","tool","https://github.com/NVIDIA-NeMo/Guardrails","s30","security","One of two established open guardrail frameworks."],
+  ["Guardrails AI","doc","https://guardrailsai.com/guardrails/docs","s30","security","The other. Skim both, then decide if you need a framework at all."],
+  ["prompt injection attacks explained","search","","s30","security","Watch someone break a system. Makes the abstract risk concrete."],
+  ["Langfuse docs","doc","https://langfuse.com/docs","s31","ops","Open-source LLM tracing. Self-hostable, which matters if traces hold PHI."],
+  ["MLflow","doc","https://mlflow.org/docs/latest/index.html","s31","ops","Classical-ML experiment tracking, relevant for Track 2 models."],
+  ["Weights & Biases","doc","https://docs.wandb.ai/","s31","ops","The alternative. Both now have LLM features."],
+  ["LoRA fine-tuning explained","search","","s31","ml","Worth understanding — it changed the economics of fine-tuning."],
+
+  // ---- web app
+  ["FastAPI documentation","doc","https://fastapi.tiangolo.com/","s32","webapp","Read the tutorial's first section. Pydantic integration is why it fits."],
+  ["The Twelve-Factor App","doc","https://12factor.net/","s32","webapp","Old, short, still the clearest statement of what makes an app deployable."],
+  ["system design basics scalability","search","","s32","webapp","An hour here pays for itself across the whole track."],
+  ["FastAPI tutorial","doc","https://fastapi.tiangolo.com/tutorial/","s33","webapp","Dependency injection matters most — it's how auth and DB sessions stay clean."],
+  ["MDN — Server-Sent Events","doc","https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events","s33","webapp","The wire format is trivial and worth seeing once."],
+  ["RQ","tool","https://python-rq.org/","s33","webapp","Simple Redis-backed job queue. Suits this stack."],
+  ["Celery","tool","https://docs.celeryq.dev/en/stable/","s33","webapp","More capable, more to run."],
+  ["Alembic tutorial","doc","https://alembic.sqlalchemy.org/en/latest/tutorial.html","s34","webapp","Migrations. Unglamorous and it decides whether your schema can evolve."],
+  ["postgres indexing explained","search","","s34","webapp","If schema design is new, an hour prevents expensive mistakes."],
+  ["React — Learn","doc","https://react.dev/learn","s35","webapp","\"Describing the UI\" and \"Adding Interactivity\". Nothing more exotic needed."],
+  ["MDN — EventSource","doc","https://developer.mozilla.org/en-US/docs/Web/API/EventSource","s35","webapp","It only does GET — which is why you need fetch and a reader."],
+  ["MDN — Streams API","doc","https://developer.mozilla.org/en-US/docs/Web/API/Streams_API","s35","webapp","The other half of consuming a POST stream."],
+  ["build a streaming chat UI React","search","","s35","webapp","Seeing it wired up makes the state management obvious."],
+  ["OWASP Authentication Cheat Sheet","doc","https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html","s36","security","Session management and password storage. Stops you inventing something broken."],
+  ["FastAPI — Security","doc","https://fastapi.tiangolo.com/tutorial/security/","s36","security","How OAuth2, bearer tokens and dependency-based auth fit together."],
+  ["JWT vs session cookies","search","","s36","security","The trade-offs are frequently misunderstood."],
+  ["Docker — Compose","doc","https://docs.docker.com/compose/","s37","devops","Multi-stage builds and Compose networking are what you'll actually use."],
+  ["Langfuse — Tracing","doc","https://langfuse.com/docs/observability/overview","s37","ops","The LLM-specific half of observability."],
+  ["GitHub Actions CI/CD tutorial","search","","s37","devops","If CI/CD or the logs-metrics-traces distinction is new."],
+  ["NIST AI Risk Management Framework","doc","https://www.nist.gov/itl/ai-risk-management-framework","s38","governance","Govern, Map, Measure, Manage. The vocabulary risk teams already use."],
+  ["HHS — HIPAA Security Rule","doc","https://www.hhs.gov/hipaa/for-professionals/security/index.html","s38","governance","Skim the safeguards structure. Know it exists and roughly what it asks."],
+
+  // ---- skills & plugins
+  ["Agent Skills — overview","doc","https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview","s47","skills","The primary source. Explains progressive disclosure better than any secondary write-up."],
+  ["Skill authoring best practices","doc","https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices","s47","skills","Read before writing your first Skill. The degrees-of-freedom section is the part people get wrong."],
+  ["Equipping agents for the real world with Agent Skills","article","https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills","s47","skills","The engineering post behind the feature — why filesystem beats context-stuffing."],
+  ["anthropics/skills","repo","https://github.com/anthropics/skills","s47","skills","Anthropic's open-source Skills. Read one end to end; worth more than any description of the format."],
+  ["Use Skills in Claude Code","doc","https://code.claude.com/docs/en/skills","s47","skills","The Claude Code specifics — where they live, and how they differ from the API surface."],
+  ["Create plugins","doc","https://code.claude.com/docs/en/plugins","s48","skills","Has a ten-minute quickstart. Do it rather than only reading it."],
+  ["Create and distribute a plugin marketplace","doc","https://code.claude.com/docs/en/plugin-marketplaces","s48","skills","The distribution half. The marketplace.json schema is the reference you'll return to."],
+  ["Plugins reference","doc","https://code.claude.com/docs/en/plugins-reference","s48","skills","Complete specifications. Skim once, then use as lookup."],
+  ["anthropics/claude-plugins-community","repo","https://github.com/anthropics/claude-plugins-community","s48","skills","A real marketplace catalog. The format lands far faster from a real example."],
+
+  // ---- reasoning, tuning & serving
+  ["Thinking — the overview","doc","https://platform.claude.com/docs/en/build-with-claude/thinking","s51","prompting","The primary source. The billing and multi-turn sections are where the expensive surprises live."],
+  ["Effort","doc","https://platform.claude.com/docs/en/build-with-claude/effort","s51","prompting","The depth control you will actually tune per endpoint."],
+  ["Steering thinking & cost","doc","https://platform.claude.com/docs/en/build-with-claude/thinking-steering-and-cost","s51","prompting","Pricing and the prompt-caching interaction, which catches people."],
+  ["reasoning models explained","search","","s51","prompting","For the intuition. The research framing is test-time compute scaling."],
+  ["How Not To Run An A/B Test","article","https://www.evanmiller.org/how-not-to-run-an-ab-test.html","s52","eval","Short, and the clearest explanation of peeking — the commonest source of false wins."],
+  ["online controlled experiments Kohavi","search","","s52","eval","The canonical work on why most shipped ideas don't move the metric. Sobering."],
+  ["Hugging Face PEFT","doc","https://huggingface.co/docs/peft/index","s53","ml","The library you'll use. Conceptual guides before the API reference."],
+  ["LoRA: Low-Rank Adaptation","paper","https://arxiv.org/abs/2106.09685","s53","ml","The original paper. Abstract and method figure — the insight is simple."],
+  ["Unsloth","repo","https://github.com/unslothai/unsloth","s53","ml","Fastest route to a real LoRA on a free Colab GPU, and the notebooks actually work."],
+  ["LiveKit Agents","repo","https://github.com/livekit/agents","s54","multimodal","Realtime voice agents. Read its turn-detection and interruption handling — that's the hard part."],
+  ["Pipecat","repo","https://github.com/pipecat-ai/pipecat","s54","multimodal","The other main open framework. Comparing the two shows what's essential and what's opinion."],
+  ["voice AI latency budget","search","","s54","multimodal","Prefer a talk with a live demo where something goes wrong. The failures are audible."],
+  ["Ollama","repo","https://github.com/ollama/ollama","s55","production","A model running locally in minutes. Start here — it makes everything else concrete."],
+  ["vLLM documentation","doc","https://docs.vllm.ai/en/latest/","s55","production","What you serve production traffic with. Continuous batching and paged attention are the why."],
+  ["LLM inference optimisation KV cache batching","search","","s55","production","The mechanics behind the throughput-versus-latency trade on your own hardware."],
+
+  // ---- career & leadership
+  ["Architecture Decision Records","doc","https://adr.github.io/","s39","career","Five minutes, and it permanently changes how you document decisions."],
+  ["The Documentation System (Divio)","doc","https://docs.divio.com/documentation-system/","s39","career","Four document types with four audiences. Most bad docs confuse them."],
+  ["technical writing for engineers","search","","s39","career","Google's free technical writing course is short and practical."],
+  ["how to demo software effectively","search","","s40","career","Watch good and bad demos back to back. The difference is structure."],
+  ["machine learning system design interview walkthrough","search","","s41","career","Learn the shape — clarify, frame, design, close — not the specific system."],
+  ["STAR method behavioural interview examples","search","","s41","career","The round technical candidates prepare least and lose most often on."],
+  ["Hidden Technical Debt in ML Systems","paper","https://research.google/pubs/hidden-technical-debt-in-machine-learning-systems/","s42","leadership","Most of what it describes is an organisational problem in technical costume."],
+  ["platform team vs enabling team","search","","s42","leadership","The CoE failure mode is the commonest structural mistake in enterprise AI."],
+  ["sunk cost fallacy in project management","search","","s43","leadership","Stage-gate mechanics predate AI; what changes is that feasibility is unknown."],
+  ["structured interviewing hiring bias","search","","s44","leadership","Structured interviews predict performance far better than unstructured ones."],
+  ["FinOps principles","search","","s45","leadership","Inform, optimise, operate. Finance teams already know this vocabulary."],
+  ["EU AI Act risk tiers summary","search","","s46","governance","You need the shape; your legal function owns the specifics."],
+  ["communicating technical risk to executives","search","","s46","leadership","A learnable skill with a specific format. Under-invested in by technical managers."],
+];
+
+const TYPE_ICON = { doc:"📘", video:"▶️", search:"🔎", paper:"📄", tool:"🛠", book:"📖" };
+const TOPICS = [...new Set(RES.map(r => r[4]))].sort();
+let active = null;
+
+function render(filter = "") {
+  const f = filter.trim().toLowerCase();
+  const rows = RES.filter(([title, type, url, stage, topic, why]) => {
+    if (active && topic !== active) return false;
+    if (!f) return true;
+    return (title + " " + type + " " + stage + " " + topic + " " + why).toLowerCase().includes(f);
+  });
+
+  const byTopic = {};
+  rows.forEach(r => (byTopic[r[4]] ||= []).push(r));
+
+  document.getElementById("list").innerHTML = Object.keys(byTopic).sort().map(topic => `
+    <h3 style="text-transform:capitalize">${topic}</h3>
+    <ul class="watch">
+      ${byTopic[topic].map(([title, type, url, stage, , why]) => `
+        <li>
+          <span class="w-ico">${TYPE_ICON[type] || "🔗"}</span>
+          <div class="w-body">
+            <div class="w-title">
+              ${url ? `<a href="${url}" target="_blank" rel="noopener">${title}</a>`
+                    : `<em>“${title}”</em> <span class="pill">search</span>`}
+            </div>
+            <div class="w-why">${why}</div>
+            <div class="w-meta"><a href="stages/${stage}.html">${stage}</a> · ${type}</div>
+          </div>
+        </li>`).join("")}
+    </ul>`).join("") || `<p class="meta">Nothing matches that.</p>`;
+
+  document.getElementById("count").textContent =
+    `${rows.length} of ${RES.length} resources` + (active ? ` · filtered to “${active}”` : "");
+}
+
+document.getElementById("chips").innerHTML =
+  `<button class="pill accent" data-topic="">all</button>` +
+  TOPICS.map(t => `<button class="pill" data-topic="${t}">${t}</button>`).join("");
+
+document.getElementById("chips").addEventListener("click", e => {
+  const btn = e.target.closest("[data-topic]");
+  if (!btn) return;
+  active = btn.dataset.topic || null;
+  [...document.querySelectorAll("#chips [data-topic]")].forEach(b =>
+    b.className = "pill" + (b.dataset.topic === (active || "") ? " accent" : ""));
+  render(document.getElementById("q").value);
+});
+
+document.getElementById("q").addEventListener("input", e => render(e.target.value));
+render();
+</script>
+<script src="assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frontend: the chat &amp; trace UI</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s35">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t6.html">🌐 Track 6 · Building the End-to-End AI Web App</a></div>
+  <h1>Frontend: the chat &amp; trace UI</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    The interface is where trust is won or lost — and the features that build it are citations you can click,
+    visible uncertainty, and an easy way to disagree.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    From <a href="s08.html">Stage 8</a>: acceptance rate is usually the metric that decides whether an AI system is
+    used, and it's a <em>trust</em> problem more often than an accuracy problem. A 92%-accurate system that
+    clinicians override half the time has a UI problem, not a model problem.
+  </p>
+  <p>
+    There's also a practical point for this course: the demo you show an interviewer is this. It's the surface where
+    everything from Tracks 3 to 5 becomes visible.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://react.dev/learn" target="_blank" rel="noopener">React — Learn</a></div>
+      <div class="w-why">If React is new, work through "Describing the UI" and "Adding Interactivity". You need components, state and effects; nothing more exotic.</div>
+      <div class="w-meta">~2 hrs · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://developer.mozilla.org/en-US/docs/Web/API/EventSource" target="_blank" rel="noopener">MDN — EventSource</a> and <a href="https://developer.mozilla.org/en-US/docs/Web/API/Streams_API" target="_blank" rel="noopener">Streams API</a></div>
+      <div class="w-why">EventSource only does GET, so a POST-based stream needs fetch plus a reader. Read both — this catches everyone out once.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=build%20a%20streaming%20chat%20UI%20React" target="_blank" rel="noopener">Search: <em>"build a streaming chat UI React"</em></a></div>
+      <div class="w-why">Watching someone wire up token streaming makes the state management obvious. Ignore their backend; you have one.</div>
+      <div class="w-meta">~40 min · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The layout</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 400" role="img" aria-label="Chat interface layout showing conversation sidebar, message area with citations, trace panel and composer">
+      <style>.dgm .h{font-size:10.4px;font-weight:645} .dgm .s{font-size:9.2px} .dgm .lb{font-size:9px;font-weight:650}</style>
+
+      <rect class="box" x="14" y="30" width="120" height="300" rx="8"/>
+      <text x="26" y="50" class="h">Conversations</text>
+      <rect class="box-a" x="24" y="60" width="100" height="24" rx="4"/><text x="32" y="76" class="s">Prior-auth query</text>
+      <rect class="box" x="24" y="88" width="100" height="24" rx="4"/><text x="32" y="104" class="s mut">Metformin dosing</text>
+      <rect class="box" x="24" y="116" width="100" height="24" rx="4"/><text x="32" y="132" class="s mut">Discharge letter</text>
+      <text x="26" y="164" class="s mut">+ New conversation</text>
+
+      <rect class="box" x="144" y="30" width="356" height="256" rx="8"/>
+      <text x="156" y="50" class="lb mut">USER</text>
+      <rect class="box" x="156" y="58" width="330" height="26" rx="5"/>
+      <text x="166" y="75" class="s">What does the guideline say about metformin in CKD?</text>
+
+      <text x="156" y="104" class="lb mut">ASSISTANT</text>
+      <rect class="box-a" x="156" y="112" width="330" height="88" rx="5"/>
+      <text x="166" y="130" class="s">Metformin may be continued at reduced dose when</text>
+      <text x="166" y="145" class="s">eGFR is 30–45 mL/min/1.73m². <tspan fill="var(--accent)" font-weight="650">[1]</tspan> It should be</text>
+      <text x="166" y="160" class="s">stopped below 30. <tspan fill="var(--accent)" font-weight="650">[2]</tspan></text>
+      <text x="166" y="182" class="s mut">▍ streaming…</text>
+
+      <text x="156" y="220" class="lb mut">SOURCES <tspan class="s mut">— rendered BEFORE the answer</tspan></text>
+      <rect class="box" x="156" y="228" width="160" height="26" rx="13"/>
+      <text x="166" y="245" class="s">📄 [1] T2DM guideline · p12</text>
+      <rect class="box" x="322" y="228" width="164" height="26" rx="13"/>
+      <text x="332" y="245" class="s">📄 [2] CKD pathway · p4</text>
+      <text x="156" y="272" class="s mut">↑ click a chip → the exact chunk opens in the side panel</text>
+
+      <rect class="box" x="510" y="30" width="216" height="256" rx="8"/>
+      <text x="522" y="50" class="h">Trace panel <tspan class="s mut">(collapsible)</tspan></text>
+      <text x="522" y="72" class="s mut">▸ retrieve · 210ms · 50→5</text>
+      <text x="522" y="90" class="s mut">▸ rerank · 180ms</text>
+      <text x="522" y="108" class="s mut">▸ generate · 3.4s · $0.014</text>
+      <text x="522" y="126" class="s mut">▸ guardrails · passed</text>
+      <text x="522" y="152" class="h">Why this is in the UI</text>
+      <text x="522" y="172" class="s mut">Clinicians trust a system</text>
+      <text x="522" y="187" class="s mut">they can inspect. And it's</text>
+      <text x="522" y="202" class="s mut">your debugging tool in</text>
+      <text x="522" y="217" class="s mut">every demo.</text>
+      <text x="522" y="242" class="s mut">Agent runs show live steps</text>
+      <text x="522" y="257" class="s mut">here as they happen.</text>
+
+      <rect class="box-a" x="144" y="296" width="356" height="34" rx="8"/>
+      <text x="156" y="317" class="s mut">Ask a question…                                          ⏎ Send   ⏹ Stop</text>
+
+      <rect class="box" x="144" y="340" width="582" height="46" rx="8"/>
+      <text x="156" y="358" class="h">Feedback row, on every answer</text>
+      <text x="156" y="376" class="s mut">👍 👎 · "Edit this answer" · Copy — the edit is the highest-signal feedback you can collect (Stage 29)</text>
+    </svg>
+    <figcaption>Four regions. The two that most affect adoption are the citation chips and the feedback row — and both are easy to leave until last and then never build.</figcaption>
+  </figure>
+
+  <h2>Consuming the stream</h2>
+  <p>
+    <code>EventSource</code> only supports GET, and you need POST with a body and an auth header. So: <code>fetch</code>
+    plus a stream reader, parsing SSE manually. It's about forty lines and catches everyone out once.
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>src/lib/stream.ts</span></div><pre><code>export type StreamEvent =
+  | { event: "status";    data: { stage: string } }
+  | { event: "citations"; data: { sources: Citation[] } }
+  | { event: "token";     data: { text: string } }
+  | { event: "done";      data: { message_id: string; cost_usd: number } }
+  | { event: "error";     data: { message: string; request_id?: string } };
+
+export async function* streamChat(
+  body: unknown,
+  token: string,
+  signal: AbortSignal,          // ← lets the user press Stop
+): AsyncGenerator&lt;StreamEvent> {
+  const res = await fetch("/api/v1/chat/stream", {
+    method: "POST",
+    headers: { "content-type": "application/json",
+               authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+    signal,
+  });
+
+  if (!res.ok || !res.body) {
+    throw new Error(`stream failed: ${res.status}`);
+  }
+
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += value;
+
+    // SSE frames are separated by a blank line. A frame may arrive split
+    // across chunks, so only process complete ones.
+    const frames = buffer.split("\n\n");
+    buffer = frames.pop() ?? "";
+
+    for (const frame of frames) {
+      const eventLine = frame.match(/^event: (.+)$/m);
+      const dataLine  = frame.match(/^data: (.+)$/m);
+      if (!eventLine || !dataLine) continue;
+      yield { event: eventLine[1], data: JSON.parse(dataLine[1]) } as StreamEvent;
+    }
+  }
+}</code></pre></div>
+
+  <div class="note key">
+    <span class="label">Two details that break naive implementations</span>
+    <strong>Frames arrive split across chunks.</strong> A single <code>read()</code> may give you half an event.
+    Buffering and only processing complete frames — the <code>frames.pop()</code> line — is what makes this
+    reliable. Without it you get intermittent JSON parse errors that are maddening to reproduce.<br>
+    <strong>The <code>AbortSignal</code>.</strong> It powers the Stop button, and on the server side it triggers
+    the disconnect check from <a href="s33.html">Stage 33</a> so you stop paying for tokens the user cancelled.
+  </div>
+
+  <h2>The chat hook</h2>
+  <div class="codeblock"><div class="cb-head"><span>src/hooks/useChat.ts</span></div><pre><code>export function useChat(conversationId: string) {
+  const [messages, setMessages] = useState&lt;Message[]&gt;([]);
+  const [streaming, setStreaming] = useState(false);
+  const [stage, setStage] = useState&lt;string | null&gt;(null);
+  const abortRef = useRef&lt;AbortController | null&gt;(null);
+
+  const send = useCallback(async (question: string) => {
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setStreaming(true);
+    setStage("sending");
+
+    // Optimistic: show the user's message immediately
+    setMessages(m => [...m, { role: "user", content: question },
+                             { role: "assistant", content: "",
+                               citations: [], pending: true }]);
+
+    try {
+      for await (const ev of streamChat({ question, conversationId },
+                                        token, controller.signal)) {
+        switch (ev.event) {
+          case "status":
+            setStage(ev.data.stage);
+            break;
+
+          case "citations":
+            // Sources land BEFORE any text — the user can start reading them
+            setMessages(m => updateLast(m, x => ({ ...x,
+                              citations: ev.data.sources })));
+            break;
+
+          case "token":
+            setMessages(m => updateLast(m, x => ({ ...x,
+                              content: x.content + ev.data.text })));
+            break;
+
+          case "done":
+            setMessages(m => updateLast(m, x => ({ ...x, pending: false,
+                              id: ev.data.message_id,
+                              cost: ev.data.cost_usd })));
+            break;
+
+          case "error":
+            setMessages(m => updateLast(m, x => ({ ...x, pending: false,
+                              error: ev.data.message,
+                              requestId: ev.data.request_id })));
+            break;
+        }
+      }
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") {
+        setMessages(m => updateLast(m, x => ({ ...x, pending: false,
+                          error: "Connection lost. Please try again." })));
+      }
+    } finally {
+      setStreaming(false);
+      setStage(null);
+      abortRef.current = null;
+    }
+  }, [conversationId, token]);
+
+  const stop = () => abortRef.current?.abort();
+
+  return { messages, send, stop, streaming, stage };
+}</code></pre></div>
+
+  <h2>Citations: the feature that drives adoption</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 240" role="img" aria-label="Clicking a citation chip opens a panel showing the exact source chunk with the quoted span highlighted">
+      <defs><marker id="a35" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.6px;font-weight:645} .dgm .s{font-size:9.4px}</style>
+
+      <rect class="box-a" x="14" y="40" width="200" height="34" rx="17"/>
+      <text x="28" y="61" class="s">📄 [1] T2DM guideline · p12</text>
+      <path class="ln" d="M216 57 H262" marker-end="url(#a35)"/>
+      <text x="220" y="50" class="s mut">click</text>
+
+      <rect class="box-a" x="264" y="30" width="330" height="150" rx="9"/>
+      <text x="278" y="50" class="h">Source panel</text>
+      <text x="278" y="70" class="s mut">Type 2 Diabetes Guideline · v4 · effective 2026-01-15</text>
+      <text x="278" y="86" class="s mut">Section: Renal impairment › Metformin</text>
+      <rect x="278" y="96" width="300" height="40" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="288" y="114" class="s">"Metformin may be continued at reduced dose</text>
+      <text x="288" y="128" class="s">when eGFR is 30–45 mL/min/1.73m²."</text>
+      <text x="278" y="154" class="s mut">↑ the quoted span, highlighted in its surrounding context</text>
+      <text x="278" y="170" class="s mut">Open full document →</text>
+
+      <rect class="box" x="14" y="196" width="712" height="34" rx="8"/>
+      <text x="26" y="217" class="s mut">Verification in two seconds is what makes a reviewer use the system. Verification that requires re-reading the source document means they won't.</text>
+    </svg>
+    <figcaption>Showing the surrounding context matters as much as the quote — it's how a reader spots a "no evidence of" that retrieval missed (<a href="s24.html">Stage 24</a>).</figcaption>
+  </figure>
+
+  <div class="codeblock"><div class="cb-head"><span>src/components/Citation.tsx</span></div><pre><code>export function CitationChip({ citation, onOpen }: Props) {
+  const stale = citation.effective_date &&
+                yearsAgo(citation.effective_date) >= 2;
+
+  return (
+    &lt;button className="citation-chip" onClick={() => onOpen(citation)}&gt;
+      &lt;span aria-hidden&gt;📄&lt;/span&gt;
+      &lt;span className="ref"&gt;[{citation.index}]&lt;/span&gt;
+      &lt;span className="title"&gt;{citation.doc_title}&lt;/span&gt;
+      {citation.page && &lt;span className="page"&gt;p{citation.page}&lt;/span&gt;}
+      {stale && (
+        &lt;span className="stale" title="This source is over two years old"&gt;
+          ⚠
+        &lt;/span&gt;
+      )}
+    &lt;/button&gt;
+  );
+}</code></pre></div>
+  <div class="note tip">
+    <span class="label">The staleness warning is a small thing that earns real trust</span>
+    Surfacing that a cited guideline is two years old lets the clinician apply their own judgement. It costs one
+    field from the schema (<a href="s34.html">Stage 34</a>) and it signals that the system knows the limits of its
+    own sources — which is exactly what makes people willing to rely on it.
+  </div>
+
+  <h2>Showing uncertainty honestly</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Situation</th><th>What the UI should do</th><th>Not this</th></tr></thead>
+    <tbody>
+      <tr><td>Model returned NOT IN SOURCES</td><td>Show it plainly, plus what was searched and a "search wider" option</td><td>Hiding it, or silently falling back to an ungrounded answer</td></tr>
+      <tr><td>Guardrail escalated the answer</td><td>"This response is being reviewed by a clinician" with a reference</td><td>A bare error, discarding work already done</td></tr>
+      <tr><td>Retrieved sources disagree</td><td>Show both, with dates, and say they conflict</td><td>Presenting one as settled</td></tr>
+      <tr><td>Only weak matches found</td><td>"Low-confidence sources" label on the chips</td><td>Identical presentation to a strong match</td></tr>
+      <tr><td>Answer is a draft for a human to send</td><td>Label it a draft; require an explicit action to send</td><td>A Send button that looks like any other</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note key">
+    <span class="label">The counter-intuitive part</span>
+    Showing uncertainty <em>increases</em> trust rather than reducing it. A system that occasionally says "I don't
+    have a good source for this" is one people believe when it does answer confidently. A system that always sounds
+    certain gets caught being confidently wrong once, and then nothing it says is trusted again.
+  </div>
+
+  <h2>The trace panel</h2>
+  <div class="codeblock"><div class="cb-head"><span>src/components/TracePanel.tsx</span></div><pre><code>export function TracePanel({ trace }: { trace: TraceStep[] }) {
+  const total = trace.reduce((s, t) => s + t.duration_ms, 0);
+  const cost  = trace.reduce((s, t) => s + (t.cost_usd ?? 0), 0);
+
+  return (
+    &lt;details className="trace"&gt;
+      &lt;summary&gt;
+        How this answer was produced · {(total / 1000).toFixed(1)}s ·
+        ${cost.toFixed(4)}
+      &lt;/summary&gt;
+      {trace.map(step => (
+        &lt;div key={step.name} className="trace-step"&gt;
+          &lt;span className="name"&gt;{step.name}&lt;/span&gt;
+          {/* proportional bar makes the bottleneck obvious at a glance */}
+          &lt;span className="bar" style={{ width: `${step.duration_ms / total * 100}%` }} /&gt;
+          &lt;span className="ms"&gt;{step.duration_ms}ms&lt;/span&gt;
+          {step.detail && &lt;span className="detail"&gt;{step.detail}&lt;/span&gt;}
+        &lt;/div&gt;
+      ))}
+    &lt;/details&gt;
+  );
+}</code></pre></div>
+  <p>
+    Collapsed by default — most users don't want it. But it's there for the clinician who asks "how did it get
+    that?", it's your live debugging tool during a demo, and for an agent run it's where live step progress
+    appears as the worker writes it (<a href="s33.html">Stage 33</a>).
+  </p>
+
+  <h2>Feedback that's actually useful</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 220" role="img" aria-label="Three feedback mechanisms ordered by signal quality: thumbs, reason text, and edited answer">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.5px} .dgm .q{font-size:9.5px;font-weight:650}</style>
+
+      <rect class="box" x="14" y="30" width="228" height="130" rx="9"/>
+      <text x="28" y="52" class="h">👍 👎 Thumbs</text>
+      <text x="28" y="76" class="q" fill="var(--warn)">Signal: low</text>
+      <text x="28" y="98" class="s mut">Sparse, and biased toward</text>
+      <text x="28" y="113" class="s mut">complaints. Tells you</text>
+      <text x="28" y="128" class="s mut">something is wrong,</text>
+      <text x="28" y="143" class="s mut">never what.</text>
+
+      <rect class="box" x="256" y="30" width="228" height="130" rx="9"/>
+      <text x="270" y="52" class="h">💬 + free-text reason</text>
+      <text x="270" y="76" class="q" fill="var(--ok)">Signal: high</text>
+      <text x="270" y="98" class="s mut">Optional one-line box on</text>
+      <text x="270" y="113" class="s mut">thumbs-down. Read these</text>
+      <text x="270" y="128" class="s mut">weekly — they name failure</text>
+      <text x="270" y="143" class="s mut">modes you'd never guess.</text>
+
+      <rect class="box-a" x="498" y="30" width="228" height="130" rx="9"/>
+      <text x="512" y="52" class="h">✏️ Edited answer</text>
+      <text x="512" y="76" class="q" fill="var(--ok)">Signal: highest</text>
+      <text x="512" y="98" class="s mut">Let them edit and reuse it.</text>
+      <text x="512" y="113" class="s mut">The diff IS the correction —</text>
+      <text x="512" y="128" class="s mut">and edit distance is your</text>
+      <text x="512" y="143" class="s mut">honest quality metric.</text>
+
+      <rect class="box" x="14" y="176" width="712" height="34" rx="8"/>
+      <text x="26" y="197" class="s mut">Every thumbs-down should become a golden-set case (Stage 29). That loop is what stops the eval suite decaying into last year's problems.</text>
+    </svg>
+    <figcaption>The edit is the feature people skip and the one that gives you a continuous supply of labelled failures.</figcaption>
+  </figure>
+
+  <h2>Without React</h2>
+  <p>A framework is not required. The same streaming in plain JavaScript:</p>
+  <div class="codeblock"><div class="cb-head"><span>plain JS fallback</span></div><pre><code>const out = document.getElementById("answer");
+const sources = document.getElementById("sources");
+const controller = new AbortController();
+
+document.getElementById("stop").onclick = () => controller.abort();
+
+const res = await fetch("/api/v1/chat/stream", {
+  method: "POST",
+  headers: { "content-type": "application/json",
+             authorization: `Bearer ${token}` },
+  body: JSON.stringify({ question }),
+  signal: controller.signal,
+});
+
+const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+let buf = "";
+while (true) {
+  const { done, value } = await reader.read();
+  if (done) break;
+  buf += value;
+  const frames = buf.split("\n\n");
+  buf = frames.pop();
+  for (const f of frames) {
+    const ev = f.match(/^event: (.+)$/m)?.[1];
+    const data = JSON.parse(f.match(/^data: (.+)$/m)?.[1] ?? "{}");
+    if (ev === "token")     out.textContent += data.text;
+    if (ev === "citations") renderSources(sources, data.sources);
+  }
+}</code></pre></div>
+  <div class="note tip">
+    <span class="label">A legitimate simpler path</span>
+    Server-rendered HTML with HTMX or plain JS handles most of this well, and for an internal tool it may be the
+    better choice — fewer dependencies, no build step, easier for a backend team to maintain.
+    Choose React because you want a live trace viewer and rich interaction, not because it's expected.
+  </div>
+
+  <h2>Accessibility and mobile — briefly, and not optionally</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Concern</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Streaming text and screen readers</strong></td><td>Put the answer in <code>aria-live="polite"</code> so it's announced — but announce the completed answer, not every token, or it's unusable.</td></tr>
+      <tr><td><strong>Keyboard</strong></td><td>Enter sends, Shift+Enter newlines, Escape stops. Citation chips are real buttons, focusable and activatable.</td></tr>
+      <tr><td><strong>Focus management</strong></td><td>Opening the source panel moves focus into it; closing returns focus to the chip.</td></tr>
+      <tr><td><strong>Colour</strong></td><td>Never encode meaning in colour alone — the staleness warning needs the ⚠ glyph and a title, not just red.</td></tr>
+      <tr><td><strong>Mobile</strong></td><td>Sidebar collapses to a drawer; the source panel becomes a full-screen sheet; the composer stays above the keyboard.</td></tr>
+      <tr><td><strong>Reduced motion</strong></td><td>Respect <code>prefers-reduced-motion</code> — the token cursor animation is exactly the sort of thing that causes problems.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Using EventSource for a POST stream.</strong> It only does GET. Use fetch and a reader.</li>
+    <li><strong>Not buffering partial SSE frames.</strong> Intermittent JSON parse errors that are painful to reproduce.</li>
+    <li><strong>No Stop button.</strong> Users can't cancel, and you keep paying for abandoned generations.</li>
+    <li><strong>Citations as plain text.</strong> If clicking doesn't show the source, verification is too slow and
+      the system won't be trusted.</li>
+    <li><strong>Hiding uncertainty.</strong> A system that always sounds certain loses all credibility the first time
+      it's caught out.</li>
+    <li><strong>Thumbs with no reason box.</strong> You learn that something was wrong, never what.</li>
+    <li><strong>No edit capability.</strong> Throwing away the highest-signal feedback available.</li>
+    <li><strong>Announcing every token to screen readers.</strong> Makes the app unusable with assistive technology.</li>
+    <li><strong>Losing the request ID on errors.</strong> Then a user report can't be traced.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>This is a single-user chat UI.</strong> Collaborative editing, shared conversations and real-time
+      presence are substantially more work.</li>
+    <li><strong>No offline support.</strong> Reasonable for a clinical tool on hospital wifi, but worth stating.</li>
+    <li><strong>Accessibility here is a starting point.</strong> A real clinical system needs proper testing with
+      assistive technology and, in many jurisdictions, a formal conformance assessment.</li>
+    <li><strong>No design system.</strong> Real products need consistent components, states and error patterns;
+      that's a separate body of work.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Build <code>frontend/</code> with: the stream consumer handling all five event types with correct frame
+    buffering, a Stop button wired to an AbortSignal, citation chips that open a panel showing the quoted span in
+    context with the source date, a collapsible trace panel, and a feedback row with thumbs, an optional reason
+    and an edit action that stores the diff.<br><br>
+    Then do the test that matters: <strong>have someone who isn't you ask it three real questions and watch them
+    without helping.</strong> Note every moment they hesitate, re-read, or look for something that isn't there.
+    That list is worth more than any amount of polish, and it's the closest thing to measuring acceptance rate
+    you can do before deployment.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Break the frame buffering deliberately</summary>
+    <p>Remove the <code>frames.pop()</code> line and stream a long answer. Watch the intermittent parse errors
+       appear. Now you'll recognise this bug instantly, in your code or anyone else's.</p>
+  </details>
+  <details>
+    <summary>2. Measure what Stop saves</summary>
+    <p>Start a long generation, press Stop halfway, and check your cost log. Then remove the AbortSignal and repeat.
+       Multiply the difference by how often users abandon an answer.</p>
+  </details>
+  <details>
+    <summary>3. Time the verification</summary>
+    <p>Ask someone to check whether a specific claim in an answer is supported. Time it with clickable citations,
+       then with plain-text references. The gap is why this feature drives adoption.</p>
+  </details>
+  <details>
+    <summary>4. Show a conflict</summary>
+    <p>Seed two contradictory sources and confirm the UI displays both with dates rather than presenting one as
+       settled. Then check what it looks like when one is flagged stale.</p>
+  </details>
+  <details>
+    <summary>5. Use it with a keyboard only</summary>
+    <p>Unplug your mouse. Send a message, open a citation, close it, leave feedback. Every place you get stuck is a
+       real accessibility bug, and there will be some.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s35"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How do you build trust in an AI interface?"</summary>
+    <p>Three things, in order of impact. Clickable citations that open the exact source chunk with the quoted span
+       highlighted in its surrounding context — verification in two seconds is what makes a reviewer use the system,
+       and verification that means re-reading the source document is what stops them. Second, showing uncertainty
+       honestly: surfacing "not in sources", flagging when cited guidance is two years old, saying explicitly when
+       sources disagree rather than silently picking one. That's counter-intuitive but it increases trust, because a
+       system that occasionally admits it doesn't know is one people believe when it does answer. Third, an easy way
+       to disagree — thumbs with an optional reason, and crucially the ability to edit the answer, since the diff is
+       both the correction and the honest quality signal. Underneath all of it, acceptance rate is usually a trust
+       problem rather than an accuracy problem, so I'd measure overrides and read the free-text reasons weekly.</p>
+  </details>
+  <details>
+    <summary>"How do you consume a streaming LLM response in the browser?"</summary>
+    <p>Not with EventSource, which is the first thing people reach for — it only supports GET and you need POST with
+       a body and an auth header. So fetch with a ReadableStream, pipe it through a TextDecoderStream, and parse
+       SSE frames manually. The detail that catches everyone out is that frames arrive split across chunks, so you
+       buffer and only process complete frames separated by a blank line; without that you get intermittent JSON
+       parse errors that are horrible to reproduce. I'd also pass an AbortSignal so the user gets a Stop button —
+       which on the server side triggers the disconnect check and stops you paying for tokens nobody will read.
+       And I'd handle distinct event types rather than just tokens: status, citations, tokens, done and error, so
+       sources can render before the answer and the done event carries the message id for feedback.</p>
+  </details>
+  <details>
+    <summary>"Your system is 92% accurate but clinicians override it half the time. What do you do?"</summary>
+    <p>Treat it as an adoption problem, not an accuracy one — improving the model further probably won't move it.
+       I'd start by reading the override reasons, which means the UI needs to collect them, and by looking at the
+       edit diffs if we capture those, because they tell you what people are actually changing. Common causes are
+       verification friction, where checking the answer takes longer than doing it manually, which clickable
+       citations with the quoted span in context fixes; workflow fit, where the output arrives in the wrong place
+       or the wrong format; and unwarranted confidence, where the system sounds equally certain on strong and weak
+       evidence, so people learn to distrust all of it. I'd also sit with three users and watch them without
+       helping — every hesitation is a finding, and twenty minutes of that usually beats a week of analysis.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I use fetch + reader, not EventSource, and buffer partial frames</span></li>
+    <li><input type="checkbox" data-check="c2"><span>There's a Stop button wired to an AbortSignal</span></li>
+    <li><input type="checkbox" data-check="c3"><span>Citations are clickable and show the quoted span in context</span></li>
+    <li><input type="checkbox" data-check="c4"><span>Source dates are shown, and stale sources are flagged</span></li>
+    <li><input type="checkbox" data-check="c5"><span>Uncertainty, conflicts and escalations are surfaced rather than hidden</span></li>
+    <li><input type="checkbox" data-check="c6"><span>Feedback includes a reason box and an edit action</span></li>
+    <li><input type="checkbox" data-check="c7"><span>The trace panel exists and shows step timings and cost</span></li>
+    <li><input type="checkbox" data-check="c8"><span>It's usable with a keyboard only, and on a phone</span></li>
+    <li><input type="checkbox" data-check="c9"><span>Capstone: I watched someone else use it and wrote down every hesitation</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s35.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

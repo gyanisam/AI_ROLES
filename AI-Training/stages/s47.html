@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Skills — packaging expertise for the model</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s47">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t3.html">⭐ Track 3 · Prompt Engineering</a></div>
+  <h1>Agent Skills — packaging expertise for the model</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    A Skill is a folder with a <code>SKILL.md</code> in it that teaches Claude how your team does something —
+    and the clever part is that it costs almost nothing until the moment it's needed.
+  </div>
+
+  <div class="note">
+    <span class="label">Verified 1 Aug 2026</span>
+    Everything on this page was checked against
+    <a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview" target="_blank" rel="noopener">the Agent Skills docs</a>
+    on that date. This area moves quickly — treat the field names and limits as things to re-check, and prefer the
+    docs over this page if they disagree.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    The job description names <em>"reusable prompts, workflows, evaluation frameworks, reference architectures and
+    accelerators"</em> three separate times. For most of this course, "reusable prompt" has meant a versioned file in
+    a registry that your own code renders. That works — it's what the capstone does — but it only helps the systems
+    you build.
+  </p>
+  <p>
+    A Skill is the same idea aimed at a different target: the assistant your colleagues already use. Instead of
+    twelve engineers each explaining your BigQuery schema and your "always exclude test accounts" rule from scratch
+    every morning, you write it once and it loads itself when relevant. That is an accelerator in the literal sense
+    the JD means, and it's the cheapest one you will ever ship — a Skill has no infrastructure, no deployment, and
+    no on-call.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview" target="_blank" rel="noopener">Agent Skills — overview</a></div>
+      <div class="w-why">The primary source. Short, and it explains the progressive-disclosure model better than any secondary write-up.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices" target="_blank" rel="noopener">Skill authoring best practices</a></div>
+      <div class="w-why">Read this <em>before</em> writing your first Skill, not after. The "degrees of freedom" section is the part most people get wrong.</div>
+      <div class="w-meta">~25 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">✍️</span><div class="w-body">
+      <div class="w-title"><a href="https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills" target="_blank" rel="noopener">Equipping agents for the real world with Agent Skills</a></div>
+      <div class="w-why">The engineering post behind the feature — the reasoning about why filesystem beats context-stuffing.</div>
+      <div class="w-meta">~15 min · article</div>
+    </div></li>
+    <li><span class="w-ico">💻</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/anthropics/skills" target="_blank" rel="noopener">anthropics/skills</a></div>
+      <div class="w-why">Anthropic's open-source Skills. Read one end to end — seeing a real one is worth more than any description of the format.</div>
+      <div class="w-meta">~20 min · repo</div>
+    </div></li>
+  </ul>
+
+  <h2>The concept: progressive disclosure</h2>
+  <p>
+    Here's the problem a Skill solves. You want the model to know fifty things about your domain. Put all fifty in
+    the system prompt and you pay for them on every request, forever, including the 95% of requests where they're
+    irrelevant — and you crowd out the conversation itself.
+  </p>
+  <p>
+    Skills invert this. Only the <strong>name and description</strong> — roughly 100 tokens — sit in context at
+    startup. Everything else lives on the filesystem and is read only if the description matches what you asked
+    for. You can install dozens of Skills for the price of a paragraph.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 330" role="img" aria-label="Three levels of progressive disclosure: metadata always loaded at about 100 tokens, instructions loaded on trigger under 5000 tokens, and bundled resources loaded only when read">
+      <defs>
+        <marker id="a47" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+          <path d="M0,0 L7,3 L0,6 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:12px;font-weight:660}
+        .dgm .s{font-size:10.5px}
+        .dgm .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="20" class="tag mut">Level 1 — always in context</text>
+      <rect class="box-a" x="16" y="30" width="500" height="62" rx="9"/>
+      <text x="32" y="52" class="h">name + description</text>
+      <text x="32" y="70" class="s mut">from the YAML frontmatter · loaded into the system prompt at startup</text>
+      <text x="32" y="86" class="s mut">this is the only thing Claude matches your request against</text>
+      <rect class="box" x="530" y="30" width="214" height="62" rx="9"/>
+      <text x="546" y="56" class="h">~100 tokens</text>
+      <text x="546" y="76" class="s mut">per Skill installed</text>
+
+      <path class="ln" d="M266 92 V116" marker-end="url(#a47)"/>
+      <text x="278" y="110" class="s mut">description matches the request</text>
+
+      <text x="16" y="136" class="tag mut">Level 2 — read when triggered</text>
+      <rect class="box" x="16" y="146" width="500" height="62" rx="9"/>
+      <text x="32" y="168" class="h">the body of SKILL.md</text>
+      <text x="32" y="186" class="s mut">workflows, conventions, the rules that are easy to forget</text>
+      <text x="32" y="202" class="s mut">Claude reads it off disk with bash, then it enters context</text>
+      <rect class="box" x="530" y="146" width="214" height="62" rx="9"/>
+      <text x="546" y="172" class="h">under 5k tokens</text>
+      <text x="546" y="192" class="s mut">keep the body &lt; 500 lines</text>
+
+      <path class="ln" d="M266 208 V232" marker-end="url(#a47)"/>
+      <text x="278" y="226" class="s mut">only if the task needs that specific file</text>
+
+      <text x="16" y="252" class="tag mut">Level 3 — read or executed on demand</text>
+      <rect class="box" x="16" y="262" width="500" height="60" rx="9" stroke-dasharray="5 4"/>
+      <text x="32" y="284" class="h">reference/*.md · scripts/*.py · schemas · templates</text>
+      <text x="32" y="302" class="s mut">reference files cost tokens when read; scripts cost only their output</text>
+      <rect class="box" x="530" y="262" width="214" height="60" rx="9" stroke-dasharray="5 4"/>
+      <text x="546" y="288" class="h">0 tokens</text>
+      <text x="546" y="308" class="s mut">until actually accessed</text>
+    </svg>
+    <figcaption>
+      The three levels. The consequence worth internalising: bundled content that isn't used is free, so a Skill can
+      ship a 4,000-line API reference without costing anyone anything until someone needs it.
+    </figcaption>
+  </figure>
+
+  <div class="note key">
+    <span class="label">The script insight</span>
+    When Claude <em>runs</em> <code>validate.py</code>, the script's source never enters the context window — only
+    its output does. So a 300-line validator costs you the seven tokens of <code>Validation passed</code>. That
+    makes bundling a script strictly better than having the model regenerate equivalent code every time: cheaper,
+    faster, and identical on every run.
+  </div>
+
+  <h2>The format</h2>
+  <p>
+    A Skill is a directory whose only required file is <code>SKILL.md</code>, and that file's only required
+    frontmatter is two fields.
+  </p>
+
+<pre><code>bigquery-analysis/
+├── SKILL.md              # the entry point — always start here
+├── reference/
+│   ├── finance.md        # revenue, ARR, billing tables
+│   └── sales.md          # pipeline, opportunities
+└── scripts/
+    └── validate_query.py # run, not read
+</code></pre>
+
+<pre><code>---
+name: bigquery-analysis
+description: Queries the analytics warehouse for revenue, pipeline and product
+  usage metrics. Use when the user asks for numbers from BigQuery, mentions ARR,
+  pipeline, or asks for a metric by region or quarter.
+---
+
+# BigQuery analysis
+
+## Rules that are not optional
+
+- ALWAYS exclude test accounts: `WHERE account_type != 'test'`.
+  Forgetting this overstates revenue by roughly 4%.
+- Fiscal quarters start in February, not January.
+
+## Datasets
+
+**Finance** — revenue, ARR, billing → see [reference/finance.md](reference/finance.md)
+**Sales** — pipeline, opportunities → see [reference/sales.md](reference/sales.md)
+
+## Before running any query
+
+Run `python scripts/validate_query.py "&lt;sql&gt;"`. It checks the test-account
+filter and the date-partition predicate. Fix what it reports, then re-run it.
+Only execute the query once it passes.
+</code></pre>
+
+  <p><strong>The field rules, verbatim from the docs:</strong></p>
+  <ul>
+    <li><code>name</code> — max 64 characters, lowercase letters, numbers and hyphens only. No XML tags. Cannot
+      contain the reserved words <code>anthropic</code> or <code>claude</code>.</li>
+    <li><code>description</code> — non-empty, max 1,024 characters, no XML tags. Must say <em>what it does</em>
+      <strong>and</strong> <em>when to use it</em>.</li>
+  </ul>
+
+  <h2>Worked example — writing the description</h2>
+  <p>
+    The description is the single highest-leverage line in the whole Skill, because it is the only thing Claude
+    sees when deciding whether to open the file at all. A perfect Skill with a vague description never runs.
+  </p>
+
+  <div class="grid c2">
+    <div class="card">
+      <h3 style="color:var(--bad)">❌ Won't trigger</h3>
+<pre><code>description: Helps with database queries</code></pre>
+      <p class="meta" style="margin-bottom:0">
+        No domain terms, no trigger conditions, no mention of BigQuery, ARR or pipeline. When the user asks
+        "what was Q3 pipeline in EMEA", nothing in that sentence matches anything in this description.
+      </p>
+    </div>
+    <div class="card">
+      <h3 style="color:var(--ok)">✅ Triggers reliably</h3>
+<pre><code>description: Queries the analytics warehouse for
+  revenue, pipeline and product usage metrics. Use
+  when the user asks for numbers from BigQuery,
+  mentions ARR, pipeline, or asks for a metric by
+  region or quarter.</code></pre>
+      <p class="meta" style="margin-bottom:0">
+        Two halves — capability, then triggers. It names the words a user would actually type.
+      </p>
+    </div>
+  </div>
+
+  <p>Three rules the docs are explicit about, and all three are easy to get wrong:</p>
+  <ol>
+    <li><strong>Third person, always.</strong> "Processes Excel files", not "I can help you process Excel files"
+      and not "You can use this to…". The description is injected into the system prompt, and a mixed
+      point of view measurably hurts discovery.</li>
+    <li><strong>Include the words users type</strong>, not the words your team uses internally. If everyone says
+      "the pipeline report" but your Skill says "opportunity aggregation", it won't fire.</li>
+    <li><strong>Both halves.</strong> What it does <em>and</em> when to use it. Most weak descriptions have only
+      the first.</li>
+  </ol>
+
+  <h2>Degrees of freedom — the idea most people miss</h2>
+  <p>
+    The hardest authoring judgement isn't what to include, it's <em>how tightly to specify it</em>. The docs frame
+    it as a robot on a path: an open field where many routes work, versus a narrow bridge with cliffs on both
+    sides. Match the constraint to the hazard.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 220" role="img" aria-label="Three levels of specificity: high freedom prose instructions for open-ended tasks, medium freedom parameterised templates, low freedom exact commands for fragile operations">
+      <style>.dgm .h{font-size:12px;font-weight:660} .dgm .s{font-size:10.5px} .dgm .c{font-size:10px;font-family:ui-monospace,monospace}</style>
+
+      <rect class="box" x="14" y="26" width="230" height="176" rx="10"/>
+      <text x="30" y="50" class="h">High freedom</text>
+      <text x="30" y="70" class="s mut">prose instructions</text>
+      <text x="30" y="96" class="s">Use when many approaches work</text>
+      <text x="30" y="112" class="s">and context decides.</text>
+      <text x="30" y="142" class="c mut">1. Analyse the structure</text>
+      <text x="30" y="158" class="c mut">2. Check for edge cases</text>
+      <text x="30" y="174" class="c mut">3. Suggest improvements</text>
+      <text x="30" y="194" class="s mut">e.g. a code review</text>
+
+      <rect class="box-a" x="256" y="26" width="230" height="176" rx="10"/>
+      <text x="272" y="50" class="h">Medium freedom</text>
+      <text x="272" y="70" class="s mut">template with parameters</text>
+      <text x="272" y="96" class="s">Use when a preferred pattern</text>
+      <text x="272" y="112" class="s">exists but varies.</text>
+      <text x="272" y="142" class="c mut">generate_report(data,</text>
+      <text x="272" y="158" class="c mut">  format="markdown",</text>
+      <text x="272" y="174" class="c mut">  include_charts=True)</text>
+      <text x="272" y="194" class="s mut">e.g. a standard report</text>
+
+      <rect class="box" x="498" y="26" width="230" height="176" rx="10" stroke="var(--bad)"/>
+      <text x="514" y="50" class="h">Low freedom</text>
+      <text x="514" y="70" class="s mut">one exact command</text>
+      <text x="514" y="96" class="s">Use when the operation is</text>
+      <text x="514" y="112" class="s">fragile and order matters.</text>
+      <text x="514" y="142" class="c mut">Run exactly:</text>
+      <text x="514" y="158" class="c mut">python migrate.py</text>
+      <text x="514" y="174" class="c mut">  --verify --backup</text>
+      <text x="514" y="194" class="s mut">e.g. a DB migration</text>
+    </svg>
+    <figcaption>
+      Over-constraining an open-ended task makes the Skill brittle and annoying. Under-constraining a fragile one
+      is how you get a half-applied migration. The mistake is almost always applying one style to everything.
+    </figcaption>
+  </figure>
+
+  <h2>Where Skills live, and what changes between surfaces</h2>
+  <p>
+    Same file format everywhere, meaningfully different runtime. This table is the thing to check before you
+    promise a colleague a Skill will work — a Skill that shells out to <code>curl</code> is fine in Claude Code
+    and simply cannot run on the API.
+  </p>
+
+  <table>
+    <thead><tr><th>Surface</th><th>Where it goes</th><th>Shared with</th><th>Network</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Claude Code</strong></td>
+        <td><code>~/.claude/skills/</code> (personal) or <code>.claude/skills/</code> (project)</td>
+        <td>Just you, or the repo — or a team via a plugin</td>
+        <td>Full — same as any program on your machine</td>
+      </tr>
+      <tr>
+        <td><strong>Claude API</strong></td>
+        <td>Uploaded via the <code>/v1/skills</code> endpoints; needs the code execution tool and the
+          <code>skills-2025-10-02</code> beta header</td>
+        <td>Everyone in the workspace</td>
+        <td><strong>None.</strong> No network, no installing packages at runtime</td>
+      </tr>
+      <tr>
+        <td><strong>claude.ai</strong></td>
+        <td>Uploaded as a zip in Settings → Features</td>
+        <td>Only you — there is no org-wide admin distribution</td>
+        <td>Varies by account settings</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>
+    And the trap that catches everyone: <strong>Skills do not sync between surfaces.</strong> One you wrote in
+    Claude Code is not available on claude.ai, and one uploaded to the API is not on either. Each surface is
+    managed separately.
+  </p>
+
+  <h2>Build one now — five minutes</h2>
+  <p>This is the fastest possible real Skill. Run it in any project.</p>
+
+<pre><code>mkdir -p .claude/skills/reviewing-prompts
+cat > .claude/skills/reviewing-prompts/SKILL.md &lt;&lt;'EOF'
+---
+name: reviewing-prompts
+description: Reviews an LLM prompt for the failure modes that cause production
+  incidents. Use when the user asks for a prompt review, is writing or editing a
+  prompt, or asks why a prompt is producing bad output.
+---
+
+# Reviewing prompts
+
+Check the prompt against these, in order, and report only what fails:
+
+1. **Escape hatch.** Is there a permitted way to decline — NOT IN SOURCES,
+   UNCLEAR, INSUFFICIENT? Without one the only available behaviour is to
+   invent. This is the most common defect and the most expensive.
+2. **Grounding.** Are claims required to cite or quote the source?
+3. **Boundary cases.** Are the genuinely ambiguous inputs addressed
+   explicitly, rather than left to a general instruction?
+4. **Output contract.** Is the format specified, with an example?
+5. **Field order.** In structured output, does reasoning come before the
+   verdict? Reversed, the model rationalises a conclusion it already committed to.
+6. **Dead weight.** Flag persona padding — "you are a world-class expert" —
+   which costs tokens on every call and does nothing.
+
+Report as: what fails, why it matters, and the corrected line.
+Say "no issues found" rather than inventing minor ones.
+EOF
+</code></pre>
+
+  <p>
+    Start a session in that directory and ask <em>"review this prompt for me"</em> with any prompt pasted in.
+    The Skill loads itself. Nothing was registered, deployed, or configured.
+  </p>
+
+  <div class="note tip">
+    <span class="label">Notice what just happened</span>
+    That Skill is a compressed version of most of Track 3. That's the real pattern: a Skill is how you turn
+    knowledge you already have into something that applies itself, to everyone, without you being in the room.
+  </div>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Explaining things Claude already knows.</strong> "PDF (Portable Document Format) files are a common
+      file format…" is pure cost. The docs' own guidance is to assume Claude is already very smart and add only
+      what it can't know — your schema, your rules, your conventions.</li>
+    <li><strong>A vague description.</strong> The most common reason a Skill "doesn't work" is that it never
+      triggered. Before debugging the body, check whether it was ever read.</li>
+    <li><strong>Nested references.</strong> <code>SKILL.md</code> → <code>advanced.md</code> →
+      <code>details.md</code> means Claude may only preview the deep file with something like
+      <code>head -100</code> and act on partial information. Keep every reference <strong>one level deep</strong>
+      from SKILL.md.</li>
+    <li><strong>Offering five options.</strong> "You could use pypdf, or pdfplumber, or PyMuPDF…" produces
+      inconsistency. Give one default and one documented escape.</li>
+    <li><strong>Time-bound wording.</strong> "Before August, use the old API" becomes wrong on a date nobody is
+      watching. Put superseded material in a collapsed "old patterns" section instead.</li>
+    <li><strong>Windows path separators.</strong> <code>scripts\helper.py</code> breaks on Unix. Always forward
+      slashes.</li>
+    <li><strong>Writing it before you know it's needed.</strong> The docs recommend building the evaluation
+      first — run the task <em>without</em> a Skill, note exactly what failed, then write the minimum that fixes
+      those failures. Otherwise you're documenting imagined problems.</li>
+  </ul>
+
+  <h2>Limits — when a Skill is the wrong tool</h2>
+  <ul>
+    <li><strong>It isn't an access control.</strong> A Skill is instructions. It cannot stop the model doing
+      something, and anything security-relevant must be enforced where tools execute — the same lesson as
+      <a href="s27.html">Stage 27</a>.</li>
+    <li><strong>It isn't a deterministic pipeline.</strong> Discovery is model-driven: it triggers when the
+      description matches, which is usually but not always. If something must happen on every single request, put
+      it in your code, not in a Skill.</li>
+    <li><strong>Untrusted Skills are executable code.</strong> The docs are blunt about this and so should you be:
+      a malicious Skill can direct Claude to run commands or exfiltrate data. Treat installing one exactly like
+      installing a dependency — read every bundled file, and be most suspicious of anything that fetches from an
+      external URL, because that content can change after you audited it.</li>
+    <li><strong>It doesn't replace a fine-tune or a RAG corpus.</strong> Knowledge that changes weekly belongs in
+      retrieval. A Skill is for stable procedure and convention.</li>
+    <li><strong>Agent Skills is not covered by zero-data-retention arrangements.</strong> Worth knowing before you
+      put anything sensitive in one.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <p>
+    Add <code>.claude/skills/careassist-conventions/SKILL.md</code> to the capstone, capturing the decisions a new
+    contributor keeps getting wrong:
+  </p>
+  <ul>
+    <li>Prompts are versioned files under <code>src/careassist/prompts/</code> — never inline strings, and never
+      edited in place. A change means a new version file.</li>
+    <li>Every prompt must contain one of the escape hatches in <code>registry.ESCAPE_HATCHES</code>. There is a
+      test that enforces this; if you're adding a prompt, read it first.</li>
+    <li>Authorisation is enforced in <code>agents/tools.py::execute</code>, against the session — never against a
+      tool argument.</li>
+    <li>New retrieval or prompt behaviour needs a case in <code>evals/golden/</code> before it's considered done.</li>
+  </ul>
+  <p>
+    Then do the honest test: open a fresh session, ask it to add a new prompt, and see whether the Skill fires and
+    whether the result follows your rules. If it doesn't fire, your description is the problem, not your rules.
+  </p>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      Write the description line for a Skill that generates commit messages in your team's format.
+      <details><summary>A good answer</summary>
+        <p><code>description: Generates commit messages in the Conventional Commits format by reading the staged
+        diff. Use when the user asks for a commit message, asks to commit, or asks for help describing a
+        change.</code></p>
+        <p>Capability then triggers, third person, and it contains the words someone would actually say
+        ("commit", "commit message"). Compare with "Helps with git" — which would never fire.</p>
+      </details>
+    </li>
+    <li>
+      A Skill has a 900-line SKILL.md. What's wrong and what's the fix?
+      <details><summary>Answer</summary>
+        <p>It exceeds the 500-line guidance, so the whole 900 lines load the moment it triggers — most of them
+        irrelevant to any given task. Split by domain into <code>reference/</code> files linked one level deep
+        from SKILL.md, leaving the body as a navigation page plus the rules that always apply. The user asking
+        about finance then loads finance.md and nothing else.</p>
+      </details>
+    </li>
+    <li>
+      Your Skill has correct content but never triggers. Give your diagnostic order.
+      <details><summary>Answer</summary>
+        <p>Confirm the Skill is discovered at all — is it in the right directory for the surface you're on? Then
+        read the description as though you were matching it against the user's actual sentence: does it share
+        vocabulary with what they typed? Then check point of view (third person) and that it states when to use
+        it, not just what it does. Only after all that would I look at the body — the body is irrelevant if the
+        file was never opened.</p>
+      </details>
+    </li>
+    <li>
+      When would you bundle a script rather than write instructions?
+      <details><summary>Answer</summary>
+        <p>When the operation is deterministic and repeated — validation, packing, format conversion. A script is
+        more reliable than regenerated code, identical every run, and nearly free in tokens because only its
+        output enters context. Prose instructions are for the parts that need judgement.</p>
+      </details>
+    </li>
+    <li>
+      Someone shares a Skill that scrapes a competitor's pricing page and summarises it. What's the risk?
+      <details><summary>Answer</summary>
+        <p>It fetches content from a source neither of you controls, and that content lands in the model's
+        context. If the page ever contains instruction-shaped text, you have a prompt-injection path into a
+        session that may have your tools attached. Nothing about the Skill has to be malicious for this to bite —
+        the external dependency can change after you audited it. The same defence applies as in
+        <a href="s30.html">Stage 30</a>: treat the fetched text as data, and make sure no tool trusts model output.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s47"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How would you share AI capability across a team without building a platform?"</summary>
+    <p>Skills, and I'd frame it as the cheapest accelerator available. A Skill is a folder with a markdown file —
+    no infrastructure, no deployment, nobody on call. Only the name and description sit in context, so a team can
+    have dozens installed for almost nothing, and the body loads only when the description matches. I'd start with
+    the thing people re-explain most often — in my last project that was the warehouse schema and a filtering rule
+    everyone forgot — write the minimum that fixes the observed failures, and put it in the repo so it's versioned
+    and reviewed like code. What I'd watch is whether it actually triggers; a Skill nobody's session loads is
+    just a document.</p>
+  </details>
+  <details>
+    <summary>"What are the risks of installing a Skill someone else wrote?"</summary>
+    <p>Treat it as installing a dependency that can act, because that's what it is — instructions and code that
+    direct an agent which may have file and shell access. I'd read every bundled file, not just SKILL.md, looking
+    for anything that doesn't match its stated purpose: unexpected network calls, reads outside the working
+    directory, commands with side effects. The category I'd be most careful about is Skills that fetch external
+    content, because the audit only covers the version you read and the remote content can change afterwards.
+    Organisationally I'd want an allowlist and a review step, the same as any third-party package.</p>
+  </details>
+  <details>
+    <summary>"When would you not use a Skill?"</summary>
+    <p>When the behaviour has to be guaranteed. Skill discovery is model-driven — it fires when the description
+    matches the request, which is usually but not always — so anything that must happen on every request belongs
+    in code. Same for anything security-relevant: a Skill is instructions and cannot enforce anything, so
+    authorisation stays in the tool executor. And knowledge that changes weekly belongs in retrieval, where an
+    update is a document upload rather than an edit to a file someone has to remember to make.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can explain the three levels of progressive disclosure and what each costs</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can write a description with both halves — capability and triggers — in third person</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I know the <code>name</code> and <code>description</code> field limits without looking them up</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can pick the right degree of freedom for a given task</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I know why references must stay one level deep</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can name what differs between Claude Code, the API and claude.ai</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I can explain why an untrusted Skill is a security decision</span></li>
+    <li><input type="checkbox" data-check="c8"><span>I've written a real Skill and confirmed it triggers</span></li>
+    <li><input type="checkbox" data-check="c9"><span>Capstone: <code>careassist-conventions</code> Skill written and tested in a fresh session</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s47.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

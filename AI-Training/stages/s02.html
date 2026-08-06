@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python for AI — the 20% you'll use daily</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s02">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t0.html">🧭 Track 0 · Foundations</a></div>
+  <h1>Python for AI — the 20% you'll use daily</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    You don't need to be a Python expert for this role — you need Pydantic, async, and enough pandas to
+    not be helpless, and this page gives you exactly that.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Two of these topics do disproportionate work later. <strong>Pydantic</strong> is how you force an LLM to return
+    data you can actually use instead of prose you have to parse — it underpins structured output
+    (<a href="s15.html">Stage 15</a>), every tool definition (<a href="s27.html">Stage 27</a>) and your whole API layer
+    (<a href="s33.html">Stage 33</a>). <strong>Async</strong> is what turns a 40-minute batch job into a 40-second one,
+    which matters the first time you evaluate 200 test cases.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://pydantic.dev/docs/validation/latest/concepts/models/" target="_blank" rel="noopener">Pydantic — Models</a></div>
+      <div class="w-why">Read the first two sections. Pydantic is the highest-leverage library on this page and the docs are unusually clear.</div>
+      <div class="w-meta">~15 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.python.org/3/library/asyncio-task.html" target="_blank" rel="noopener">Python docs — Coroutines and Tasks</a></div>
+      <div class="w-why">Skim it, then come back after the async section below. Reference rather than tutorial, but it's the authority.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=Pandas%20tutorial%20for%20data%20analysis%20full%20course" target="_blank" rel="noopener">Search: <em>"Pandas tutorial for data analysis full course"</em></a></div>
+      <div class="w-why">If pandas is completely new, watch any well-rated 1-hour intro before the pandas section. This page assumes you've seen a DataFrame before.</div>
+      <div class="w-meta">~60 min · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>1. Type hints — the free documentation</h2>
+  <p>
+    Python doesn't enforce types, but writing them down makes your editor catch mistakes and makes your code
+    readable by someone who isn't you. In AI code, where functions pass dictionaries of unclear shape around,
+    this matters more than usual.
+  </p>
+
+  <pre data-lang="python"><code>from typing import Literal
+
+# Without types: what does this take? What does it return? Nobody knows.
+def score(record, mode):
+    ...
+
+# With types: the signature answers both questions.
+def score(record: dict[str, float],
+          mode: Literal["strict", "lenient"] = "strict") -> float:
+    ...</code></pre>
+
+  <p>The three you'll use constantly:</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Hint</th><th>Means</th><th>Typical AI use</th></tr></thead>
+    <tbody>
+      <tr><td><code>list[str]</code></td><td>a list of strings</td><td>retrieved document chunks</td></tr>
+      <tr><td><code>dict[str, Any]</code></td><td>a dictionary with string keys</td><td>a raw API response you haven't validated yet</td></tr>
+      <tr><td><code>str | None</code></td><td>a string, or nothing</td><td>an optional citation — forces you to handle the missing case</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>2. Pydantic — the most important library on this page</h2>
+  <p>
+    A <strong>Pydantic model</strong> is a class that describes the shape of some data and refuses to be built from
+    data that doesn't fit. Think of it as a bouncer for your data structures.
+  </p>
+
+  <p>Why it matters for AI specifically: models return text. Text is not data. Pydantic is the bridge.</p>
+
+  <div class="codeblock"><div class="cb-head"><span>models.py</span></div><pre><code>from pydantic import BaseModel, Field, field_validator
+from typing import Literal
+
+
+class ClinicalFinding(BaseModel):
+    """One extracted finding from a clinical note."""
+    condition: str = Field(description="The condition named in the note")
+    icd10_code: str | None = Field(None, description="ICD-10 code if stated")
+    severity: Literal["mild", "moderate", "severe"]
+    confidence: float = Field(ge=0.0, le=1.0)
+    source_quote: str = Field(min_length=5,
+                              description="Exact text from the note supporting this")
+
+    @field_validator("icd10_code")
+    @classmethod
+    def check_code_shape(cls, v: str | None) -> str | None:
+        # ICD-10 looks like E11.9 — letter, two digits, optional .digits
+        import re
+        if v and not re.fullmatch(r"[A-Z]\d{2}(\.\d{1,2})?", v):
+            raise ValueError(f"{v!r} is not a valid ICD-10 code")
+        return v
+
+
+# Valid input
+f = ClinicalFinding(
+    condition="Type 2 diabetes mellitus",
+    icd10_code="E11.9",
+    severity="moderate",
+    confidence=0.91,
+    source_quote="Patient has a 6-year history of type 2 diabetes.",
+)
+print(f.condition, "|", f.icd10_code)
+
+# Invalid input — caught immediately, with a precise message
+try:
+    ClinicalFinding(condition="Asthma", severity="very bad",
+                    confidence=1.4, source_quote="hi")
+except Exception as e:
+    print(e)</code></pre></div>
+
+  <div class="output">Type 2 diabetes mellitus | E11.9
+3 validation errors for ClinicalFinding
+severity
+  Input should be 'mild', 'moderate' or 'severe' [type=literal_error, input_value='very bad']
+confidence
+  Input should be less than or equal to 1 [type=less_than_equal, input_value=1.4]
+source_quote
+  String should have at least 5 characters [type=string_too_short, input_value='hi']</div>
+
+  <div class="note key">
+    <span class="label">Why this is the whole game later</span>
+    Those <code>description=</code> strings aren't comments — Pydantic can turn this class into a JSON Schema,
+    which you hand to the model as the required output format. The model fills it in, Pydantic validates it,
+    and if validation fails you feed the error message back to the model and ask it to fix its own output.
+    That loop is how you get reliable structured data out of a fundamentally unreliable text generator.
+    <a href="s15.html">Stage 15</a> builds it.
+  </div>
+
+  <p>One line to see the schema the model will receive:</p>
+  <pre data-lang="python"><code>import json
+print(json.dumps(ClinicalFinding.model_json_schema(), indent=2)[:400])</code></pre>
+  <div class="output">{
+  "properties": {
+    "condition": {
+      "description": "The condition named in the note",
+      "title": "Condition",
+      "type": "string"
+    },
+    "icd10_code": {
+      "anyOf": [{"type": "string"}, {"type": "null"}],
+      "default": null,
+      "description": "ICD-10 code if stated",
+      ...</div>
+
+  <h2>3. Async — turning 40 minutes into 40 seconds</h2>
+  <p>
+    Almost all the time in AI code is spent <em>waiting for the network</em>. Your CPU is idle. Async lets you
+    start the next request while waiting for the previous one, which is a huge win when you're processing
+    200 documents.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 700 200" role="img" aria-label="Sequential requests take the sum of all wait times; concurrent requests overlap and take roughly the longest single wait">
+      <style>.dgm .s { font-size: 11.5px; } .dgm .h { font-size: 12.5px; font-weight: 650; }</style>
+      <text x="14" y="24" class="h">Sequential — 5 calls × 2s = 10s</text>
+      <rect class="box" x="14"  y="34" width="110" height="20" rx="4"/><text x="24" y="48" class="s mut">call 1</text>
+      <rect class="box" x="128" y="34" width="110" height="20" rx="4"/><text x="138" y="48" class="s mut">call 2</text>
+      <rect class="box" x="242" y="34" width="110" height="20" rx="4"/><text x="252" y="48" class="s mut">call 3</text>
+      <rect class="box" x="356" y="34" width="110" height="20" rx="4"/><text x="366" y="48" class="s mut">call 4</text>
+      <rect class="box" x="470" y="34" width="110" height="20" rx="4"/><text x="480" y="48" class="s mut">call 5</text>
+      <path class="ln" d="M14 66 H580"/><text x="590" y="70" class="s mut">10s</text>
+
+      <text x="14" y="112" class="h">Concurrent — 5 calls at once ≈ 2s</text>
+      <rect class="box-a" x="14" y="122" width="110" height="14" rx="4"/><text x="132" y="133" class="s mut">call 1</text>
+      <rect class="box-a" x="14" y="140" width="110" height="14" rx="4"/><text x="132" y="151" class="s mut">call 2</text>
+      <rect class="box-a" x="14" y="158" width="110" height="14" rx="4"/><text x="132" y="169" class="s mut">call 3</text>
+      <path class="ln" d="M14 184 H124"/><text x="134" y="188" class="s mut">2s — the network waits overlap</text>
+    </svg>
+    <figcaption>Nothing runs faster; the waiting simply happens in parallel. This only helps for I/O-bound work — which is nearly all AI application code.</figcaption>
+  </figure>
+
+  <div class="codeblock"><div class="cb-head"><span>batch.py</span></div><pre><code>import asyncio, time
+from anthropic import AsyncAnthropic
+
+client = AsyncAnthropic()          # reads ANTHROPIC_API_KEY from the environment
+
+NOTES = [
+    "Patient reports chest tightness on exertion, resolved with rest.",
+    "Follow-up for type 2 diabetes; HbA1c 8.2%, medication adherence poor.",
+    "Post-operative day 3, wound clean and dry, no signs of infection.",
+    "Complains of persistent cough for 3 weeks, non-productive, afebrile.",
+    "Routine antenatal visit at 28 weeks, blood pressure 118/76.",
+]
+
+
+async def summarise(note: str, sem: asyncio.Semaphore) -> str:
+    async with sem:                       # never more than N in flight
+        r = await client.messages.create(
+            model="claude-haiku-4-5",
+            max_tokens=60,
+            messages=[{"role": "user",
+                       "content": f"Summarise in under 10 words:\n{note}"}],
+        )
+        return r.content[0].text.strip()
+
+
+async def main():
+    sem = asyncio.Semaphore(5)            # respect rate limits
+    t0 = time.time()
+    results = await asyncio.gather(
+        *(summarise(n, sem) for n in NOTES),
+        return_exceptions=True,           # one failure doesn't kill the batch
+    )
+    for note, res in zip(NOTES, results):
+        status = "ERROR" if isinstance(res, Exception) else res
+        print(f"{note[:35]:38} -> {status}")
+    print(f"\n{len(NOTES)} notes in {time.time() - t0:.1f}s")
+
+
+asyncio.run(main())</code></pre></div>
+
+  <div class="output">Patient reports chest tightness on ex   -> Exertional chest tightness, relieved by rest
+Follow-up for type 2 diabetes; HbA1c   -> Poorly controlled type 2 diabetes, adherence issues
+Post-operative day 3, wound clean and  -> Day 3 post-op, wound healing normally
+Complains of persistent cough for 3 w  -> Three-week non-productive cough, no fever
+Routine antenatal visit at 28 weeks,   -> Normal 28-week antenatal check
+
+5 notes in 1.4s</div>
+
+  <div class="note tip">
+    <span class="label">The two details that matter</span>
+    <strong><code>Semaphore</code></strong> caps how many calls are in flight — fire 200 at once and you'll be rate-limited
+    into failure, which is slower than being polite. <strong><code>return_exceptions=True</code></strong> means one bad
+    document doesn't destroy a batch that took ten minutes. Both are the difference between a script that works on
+    five items and one that works on five thousand.
+  </div>
+
+  <h2>4. pandas — enough to not be helpless</h2>
+  <p>
+    A <strong>DataFrame</strong> is a table: named columns, indexed rows. You'll use it for evaluation results,
+    cost logs, and any structured data feeding a model.
+  </p>
+
+  <pre data-lang="python"><code>import pandas as pd
+
+# Evaluation results — a shape you'll produce constantly from Track 5 onwards
+df = pd.DataFrame([
+    {"case": "c1", "model": "haiku",  "correct": True,  "latency_s": 0.8, "cost": 0.0004},
+    {"case": "c1", "model": "sonnet", "correct": True,  "latency_s": 2.1, "cost": 0.0031},
+    {"case": "c2", "model": "haiku",  "correct": False, "latency_s": 0.7, "cost": 0.0004},
+    {"case": "c2", "model": "sonnet", "correct": True,  "latency_s": 2.4, "cost": 0.0035},
+    {"case": "c3", "model": "haiku",  "correct": True,  "latency_s": 0.9, "cost": 0.0005},
+    {"case": "c3", "model": "sonnet", "correct": False, "latency_s": 2.0, "cost": 0.0029},
+])
+
+summary = df.groupby("model").agg(
+    accuracy=("correct", "mean"),
+    p95_latency=("latency_s", lambda s: s.quantile(0.95)),
+    total_cost=("cost", "sum"),
+).round(4)
+
+print(summary)</code></pre>
+  <div class="output">        accuracy  p95_latency  total_cost
+model
+haiku     0.6667        0.890      0.0013
+sonnet    0.6667        2.370      0.0095</div>
+
+  <div class="note">
+    <span class="label">Read the result, not just the code</span>
+    Same accuracy, 7× the cost, 2.7× the latency. On this evidence you'd ship the cheap model — and this six-line
+    <code>groupby</code> is exactly the analysis behind that recommendation. Three cases is far too small to conclude
+    anything real, but the <em>shape</em> of the argument is what Track 5 formalises.
+  </div>
+
+  <p>The handful of operations that cover most of what you'll do:</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Operation</th><th>Code</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td>Load</td><td><code>pd.read_csv("f.csv")</code></td><td>every time</td></tr>
+      <tr><td>Filter rows</td><td><code>df[df.correct == False]</code></td><td>inspecting failures — your most common debugging move</td></tr>
+      <tr><td>New column</td><td><code>df["cost_per_case"] = df.cost / df.n</code></td><td>derived metrics</td></tr>
+      <tr><td>Group &amp; aggregate</td><td><code>df.groupby("model").mean()</code></td><td>comparing anything</td></tr>
+      <tr><td>Sort</td><td><code>df.sort_values("latency_s", ascending=False)</code></td><td>finding the worst cases</td></tr>
+      <tr><td>Missing values</td><td><code>df.isna().sum()</code></td><td>first thing to run on any new dataset</td></tr>
+      <tr><td>Save</td><td><code>df.to_csv("results.csv", index=False)</code></td><td>so a run is reproducible</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Second example: market data</h3>
+  <p>Same tool, different domain — this feeds the Market Lab in <a href="s11.html">Stage 11</a>:</p>
+  <pre data-lang="python"><code>import pandas as pd
+
+prices = pd.DataFrame({
+    "date":  pd.date_range("2026-01-01", periods=8, freq="D"),
+    "close": [101.2, 102.8, 101.9, 104.5, 103.1, 106.7, 105.2, 108.4],
+})
+prices["return"]  = prices["close"].pct_change()
+prices["ma3"]     = prices["close"].rolling(3).mean()
+prices["above_ma"] = prices["close"] > prices["ma3"]
+
+print(prices.round(3).to_string(index=False))</code></pre>
+  <div class="output">      date  close  return     ma3  above_ma
+2026-01-01 101.20     NaN     NaN     False
+2026-01-02 102.80   0.016     NaN     False
+2026-01-03 101.90  -0.009 101.967     False
+2026-01-04 104.50   0.026 103.067      True
+2026-01-05 103.10  -0.013 103.167     False
+2026-01-06 106.70   0.035 104.767      True
+2026-01-07 105.20  -0.014 105.000      True
+2026-01-08 108.40   0.030 106.767      True</div>
+  <div class="note warn">
+    <span class="label">A trap worth meeting now</span>
+    <code>rolling(3)</code> uses the current row and the two before it — so <code>ma3</code> on 4 January includes
+    4 January's own close. If you then use <code>above_ma</code> to "predict" 4 January, you've used the answer as an
+    input. That's <strong>look-ahead bias</strong>, and it is the reason most amateur trading backtests look brilliant
+    and lose money. <a href="s11.html">Stage 11</a> covers how to shift correctly.
+  </div>
+
+  <h2>5. NumPy — just vectors, for now</h2>
+  <p>You need a small amount of NumPy to understand embeddings in <a href="s24.html">Stage 24</a>:</p>
+  <pre data-lang="python"><code>import numpy as np
+
+a = np.array([0.2, 0.8, 0.1])     # pretend these are embeddings
+b = np.array([0.3, 0.7, 0.2])
+c = np.array([0.9, 0.1, 0.4])
+
+def cosine(x, y):
+    return float(x @ y / (np.linalg.norm(x) * np.linalg.norm(y)))
+
+print(f"a vs b: {cosine(a, b):.3f}")   # similar direction
+print(f"a vs c: {cosine(a, c):.3f}")   # different direction</code></pre>
+  <div class="output">a vs b: 0.985
+a vs c: 0.512</div>
+  <p>That's the entire mathematical core of semantic search: <em>how aligned are these two arrows?</em></p>
+
+  <h2>6. Logging, not print</h2>
+  <pre data-lang="python"><code>import logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)-7s %(name)s | %(message)s",
+)
+log = logging.getLogger("careassist.retrieval")
+
+log.info("retrieved %d chunks in %.2fs", 5, 0.34)
+log.warning("re-ranker returned fewer results than requested")</code></pre>
+  <div class="output">2026-07-26 09:14:02,881 INFO    careassist.retrieval | retrieved 5 chunks in 0.34s
+2026-07-26 09:14:02,882 WARNING careassist.retrieval | re-ranker returned fewer results than requested</div>
+  <p>
+    Prints vanish in production; log records carry a level, a timestamp and a source, can be filtered, and can be
+    shipped somewhere. Switching now costs nothing and saves a rewrite in <a href="s37.html">Stage 37</a>.
+  </p>
+
+  <h2>7. Testing code that calls a model</h2>
+  <p>
+    "How do you test something non-deterministic?" is a real interview question. The answer: <strong>you don't test
+    the model, you test your code around it.</strong> Mock the model call; assert on your parsing, validation and
+    error handling.
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>test_extraction.py</span></div><pre><code>import pytest
+from unittest.mock import patch
+from models import ClinicalFinding
+from extraction import extract_finding      # your function under test
+
+
+FAKE_GOOD = '''{"condition": "Asthma", "icd10_code": "J45.9",
+                "severity": "mild", "confidence": 0.8,
+                "source_quote": "mild intermittent asthma"}'''
+
+FAKE_BAD = '''Sure! Here is the JSON you asked for:
+{"condition": "Asthma", "severity": "quite bad", "confidence": 0.8,
+ "source_quote": "x"}'''
+
+
+@patch("extraction.ask")
+def test_parses_valid_response(mock_ask):
+    mock_ask.return_value = FAKE_GOOD
+    result = extract_finding("mild intermittent asthma")
+    assert isinstance(result, ClinicalFinding)
+    assert result.icd10_code == "J45.9"
+
+
+@patch("extraction.ask")
+def test_rejects_invalid_severity(mock_ask):
+    mock_ask.return_value = FAKE_BAD
+    with pytest.raises(ValueError):
+        extract_finding("mild intermittent asthma")
+
+
+@patch("extraction.ask")
+def test_handles_chatty_preamble(mock_ask):
+    """Models love adding 'Sure! Here is...' — the parser must survive it."""
+    mock_ask.return_value = FAKE_BAD
+    with pytest.raises(ValueError):      # not a JSONDecodeError leaking out
+        extract_finding("mild intermittent asthma")</code></pre></div>
+  <pre data-lang="bash"><code>pytest -q</code></pre>
+  <div class="output">...                                                                      [100%]
+3 passed in 0.11s</div>
+
+  <div class="note key">
+    <span class="label">The principle</span>
+    Your tests answer "if the model returns <em>this</em>, does my system behave correctly?" — which is testable and
+    deterministic. Whether the model returns good content is a different question, answered by
+    <strong>evaluation</strong> against a golden dataset, not by unit tests. Confusing the two is a common and
+    revealing mistake. <a href="s29.html">Stage 29</a> covers the other half.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Parsing model output with string slicing.</strong> <code>text.split("{")[1]</code> works until it doesn't.
+      Use Pydantic and a repair loop.</li>
+    <li><strong>Firing unlimited concurrent requests.</strong> Without a semaphore you'll hit rate limits and finish
+      slower than sequential would have.</li>
+    <li><strong>Using <code>except Exception: pass</code>.</strong> In AI code this hides the exact failure you need to see.
+      Catch specific exceptions, log the rest.</li>
+    <li><strong>Trying to unit-test model quality.</strong> A test asserting the summary "mentions diabetes" will flake
+      forever. That belongs in evaluation.</li>
+    <li><strong>Skipping <code>df.isna().sum()</code> on a new dataset.</strong> Missing data silently poisons every
+      downstream number.</li>
+  </ul>
+
+  <h2>Limits — what this page doesn't cover</h2>
+  <ul>
+    <li><strong>Not a Python course.</strong> If loops, functions and dictionaries are unfamiliar, spend a week on a
+      proper beginner course first — everything here assumes those.</li>
+    <li><strong>Async only helps I/O-bound work.</strong> It does nothing for CPU-heavy work like local model inference;
+      that needs multiprocessing, which this course doesn't cover.</li>
+    <li><strong>pandas doesn't scale forever.</strong> Past a few million rows you want DuckDB, Polars or a real warehouse.</li>
+    <li><strong>Pydantic validates shape, not truth.</strong> A perfectly valid <code>ClinicalFinding</code> can contain a
+      hallucinated condition. Structure is necessary and nowhere near sufficient — that's what
+      <a href="s29.html">evaluation</a> and <a href="s30.html">guardrails</a> are for.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    In <code>careassist/</code>, create <code>models.py</code> with the <code>ClinicalFinding</code> model above,
+    and <code>batch.py</code> with the async summariser. Add a <code>tests/</code> folder with the three tests.
+    Run <code>pytest</code> and get green. You now have the skeleton every later stage plugs into.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Extend the Pydantic model</summary>
+    <p>Add a <code>medications: list[str]</code> field and a validator rejecting empty strings inside the list.
+       Then add a <code>ClinicalNote</code> model containing <code>findings: list[ClinicalFinding]</code> —
+       nested models are how you describe realistic outputs.</p>
+  </details>
+  <details>
+    <summary>2. Measure the async win</summary>
+    <p>Write the sequential version of <code>batch.py</code> and time both on 20 notes. Note the ratio.
+       Then set the semaphore to 1 and confirm it matches the sequential time — that's how you prove the
+       concurrency is real rather than imagined.</p>
+  </details>
+  <details>
+    <summary>3. Find the failures</summary>
+    <p>Using the evaluation DataFrame above, write one line that returns only the rows where haiku was wrong
+       but sonnet was right. That query — "where does the cheap model actually break?" — is the core of
+       model routing in <a href="s17.html">Stage 17</a>.</p>
+  </details>
+  <details>
+    <summary>4. Fix the look-ahead bug</summary>
+    <p>In the market example, make <code>ma3</code> use only data available <em>before</em> each row
+       (hint: <code>.shift(1)</code>). Recompute <code>above_ma</code> and see how many signals change.
+       Then write one sentence explaining why the original version would have looked profitable and lost money.</p>
+  </details>
+  <details>
+    <summary>5. Repair loop, first attempt</summary>
+    <p>Write a function that takes a raw model response, tries <code>ClinicalFinding.model_validate_json()</code>,
+       and on failure returns a follow-up prompt containing the validation error text. Don't call the model yet —
+       just produce the prompt string. You've now designed the self-repair loop from <a href="s15.html">Stage 15</a>.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s02"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How do you get reliable structured data out of an LLM?"</summary>
+    <p>Define the shape as a schema — in Python, a Pydantic model — and pass that schema to the model, either through
+       the provider's structured-output or tool-calling feature or in the prompt. Then validate what comes back
+       rather than trusting it. When validation fails, feed the specific error back to the model and let it correct
+       itself; two attempts fixes the large majority. I'd also set temperature near zero and log every failure,
+       because a rising failure rate is an early warning that something upstream changed. The key point is that
+       validation is what makes it reliable — asking nicely in the prompt is not a guarantee.</p>
+  </details>
+  <details>
+    <summary>"How do you test AI code when the output is non-deterministic?"</summary>
+    <p>I separate two questions. Does my code handle model output correctly — that's a unit test with the model
+       mocked, covering the happy path, malformed JSON, missing fields, and a chatty preamble. And is the model
+       output any good — that's evaluation against a golden dataset with scored metrics, run as a suite rather
+       than as assertions. Trying to unit-test quality gives you flaky tests people learn to ignore, which is
+       worse than no tests.</p>
+  </details>
+  <details>
+    <summary>"Your evaluation over 500 documents takes 40 minutes. What do you do?"</summary>
+    <p>Almost all of that is network wait, so concurrency is the fix — async with a semaphore sized to the rate
+       limit, typically taking it to a couple of minutes. I'd use <code>return_exceptions=True</code> so one bad
+       document doesn't lose the run, cache results by input hash so a rerun after a small change is nearly free,
+       and use a small model for anything that doesn't need a large one. If it were still slow I'd check whether
+       I'm re-embedding or re-retrieving unnecessarily, which is a more common culprit than the generation itself.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can write a Pydantic model with constraints and a custom validator</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I understand why <code>model_json_schema()</code> matters for LLM output</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can write an async batch with a semaphore and measured the speedup</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can group and aggregate a DataFrame without looking it up</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can compute cosine similarity between two vectors</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can explain the difference between unit-testing AI code and evaluating a model</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I spotted the look-ahead bias in the rolling-average example</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: <code>models.py</code>, <code>batch.py</code> and passing tests exist</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s02.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

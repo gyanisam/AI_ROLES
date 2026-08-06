@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Leadership &amp; Program Management — AI-ready</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-track="t8">
+
+<div class="page">
+  <div class="kicker">Track 8</div>
+  <h1>🧑‍💼 AI Leadership &amp; Program Management</h1>
+  <p class="lede">Govern AI work and run an AI team — assess it, gate it, and lead it, rather than build it yourself.</p>
+
+  <div id="trackStats"></div>
+
+  <div class="note"><span class="label">Note</span>Optional for an individual-contributor role. Essential if you're targeting AI Engineering Manager, Head of AI, or a lead position.</div>
+
+  <div class="note key">
+    <span class="label">Read this first — there are two routes through this track</span>
+    Tracks 0–7 are built from a specific individual-contributor job description. This track covers the
+    <strong>leadership</strong> versions of that role, and they aren't the same job:
+    <br><br>
+    <strong>The AI program manager route — stages 59 to 62.</strong> The fastest credible move from a program or
+    delivery background, and the one <a href="../switching-in.html">Switching in</a> rates as the strongest fit.
+    You learn to <em>assess and gate</em> AI work: the gap map, the full lifecycle, data readiness and model
+    assessment. The gap map, the full lifecycle, the two assessments, and the day-to-day operating routine — templates included. Do these four plus <a href="../ai-lifecycle.html">the lifecycle reference</a>.
+    <br><br>
+    <strong>The engineering manager route — stages 57, 42–46.</strong> People, portfolio, budget and organisational
+    governance. It assumes you can do the work in the earlier tracks; a manager who can't assess technical quality
+    can't lead this kind of team.
+  </div>
+
+  <h2>Stages</h2>
+  <div id="trackStages"></div>
+
+  <h2>What this track defends</h2>
+  <div id="jdRows"></div>
+
+  <h2>Track exam</h2>
+  <p>Harder, scenario-based questions across the whole track — closer to real interview difficulty than the
+     chapter quizzes. Take it only after finishing every stage above.</p>
+  <div class="quiz" data-quiz="t8-exam"></div>
+
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/t8-exam.js"></script>
+<script>
+(() => {
+  const rows = (CURRICULUM.jdMapManager || []).filter(r => r.tracks.includes("t8"));
+  document.getElementById("jdRows").innerHTML =
+    '<p class="meta">These are manager-role expectations, not lines from the source job description:</p>' +
+    '<ul>' + rows.map(r => '<li>' + r.req + '</li>').join('') + '</ul>';
+})();
+</script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

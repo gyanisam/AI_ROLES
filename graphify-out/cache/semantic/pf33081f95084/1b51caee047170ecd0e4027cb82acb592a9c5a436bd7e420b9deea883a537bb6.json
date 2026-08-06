@@ -1,0 +1,1 @@
+{"nodes": [{"id": "ai_training_capstone_docker_compose", "label": "Capstone Infrastructure", "file_type": "code", "source_file": "AI-Training/capstone/docker-compose.yml", "verification": "unverified"}], "edges": [], "hyperedges": []}

@@ -1,0 +1,1 @@
+{"nodes": [{"id": "s47_agent_skills", "label": "Agent Skills", "file_type": "concept", "source_file": "AI-Training/stages/s47.html"}], "edges": [{"source": "s47_agent_skills", "target": "s39_reusable_assets", "relation": "semantically_similar_to", "confidence": "EXTRACTED", "confidence_score": 0.9, "source_file": "AI-Training/stages/s47.html"}], "hyperedges": []}

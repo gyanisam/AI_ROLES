@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spec-driven development — knowledge base</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-root=".">
+
+<div class="page">
+  <div class="kicker">Knowledge base</div>
+  <h1>Spec-driven development</h1>
+  <p class="lede">
+    Writing the specification before the code was always good practice and usually skipped, because typing the
+    code was the expensive part. It isn't any more. When an agent can produce a thousand plausible lines in a
+    minute, <strong>the spec becomes the scarce artefact and the bottleneck moves to knowing what you wanted</strong>.
+    This page is the working reference: the loop, the templates, and the failure modes.
+  </p>
+
+  <div class="note key">
+    <span class="label">The one-line case</span>
+    An AI coding agent will confidently build the wrong thing at high speed. A spec is the cheapest place to
+    discover that — a paragraph you delete costs nothing, a merged feature costs a week.
+  </div>
+
+  <h2>When this applies, and when it doesn't</h2>
+  <p>
+    Spec-driven development is not a demand that everything be documented. Matching the ceremony to the change is
+    the whole skill; over-specifying a two-line fix discredits the practice faster than anything else.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Change</th><th>What "spec" means here</th><th>Time</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Typo, log line, dependency bump</td>
+        <td>Nothing. Just do it.</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>Bug fix</td>
+        <td>A <strong>failing test</strong>. That is the spec — it defines "done" externally.</td>
+        <td>10 min</td>
+      </tr>
+      <tr>
+        <td>Small feature, one file</td>
+        <td>Three lines in the PR description: what, why, how you'll know it works.</td>
+        <td>15 min</td>
+      </tr>
+      <tr>
+        <td>Feature touching several modules</td>
+        <td>The <a href="#feature-spec">feature spec</a> below, plus acceptance criteria.</td>
+        <td>1–2 hrs</td>
+      </tr>
+      <tr>
+        <td>A choice that is expensive to reverse</td>
+        <td>An <a href="#adr">ADR</a> — options considered, and why you rejected them.</td>
+        <td>1 hr</td>
+      </tr>
+      <tr>
+        <td>Anything an agent will implement unsupervised</td>
+        <td>Spec <em>and</em> tests first, without exception. The agent has no other definition of done.</td>
+        <td>as above</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>The loop</h2>
+  <p>
+    Five steps. The ordering matters more than the artefacts — in particular, tests come <em>before</em>
+    implementation, because otherwise the fastest way to make them pass is to write tests that already do.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 260" role="img" aria-label="The spec-driven loop: specify, plan, write failing tests, implement, verify, with a feedback arrow from verify back to specify">
+      <defs>
+        <marker id="asd" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:11.5px;font-weight:665} .dgm .s{font-size:9.8px}
+        .dgm .n{font-size:15px;font-weight:750} .dgm .w{font-size:9.5px}
+      </style>
+
+      <rect class="box" x="12" y="42" width="132" height="96" rx="9"/>
+      <text x="26" y="66" class="n mut">1</text>
+      <text x="26" y="88" class="h">Specify</text>
+      <text x="26" y="105" class="s mut">what, why, and how</text>
+      <text x="26" y="118" class="s mut">you'll know it works</text>
+      <text x="26" y="133" class="w" fill="var(--accent)">human writes this</text>
+
+      <rect class="box" x="164" y="42" width="132" height="96" rx="9"/>
+      <text x="178" y="66" class="n mut">2</text>
+      <text x="178" y="88" class="h">Plan</text>
+      <text x="178" y="105" class="s mut">files, order, risks</text>
+      <text x="178" y="118" class="s mut">— agreed before code</text>
+      <text x="178" y="133" class="w" fill="var(--accent)">AI drafts, human approves</text>
+
+      <rect class="box-a" x="316" y="42" width="132" height="96" rx="9"/>
+      <text x="330" y="66" class="n mut">3</text>
+      <text x="330" y="88" class="h">Failing tests</text>
+      <text x="330" y="105" class="s mut">"done" defined</text>
+      <text x="330" y="118" class="s mut">outside the agent</text>
+      <text x="330" y="133" class="w" fill="var(--accent)">human reviews closely</text>
+
+      <rect class="box" x="468" y="42" width="132" height="96" rx="9"/>
+      <text x="482" y="66" class="n mut">4</text>
+      <text x="482" y="88" class="h">Implement</text>
+      <text x="482" y="105" class="s mut">the cheap part</text>
+      <text x="482" y="118" class="s mut">now, and only now</text>
+      <text x="482" y="133" class="w" fill="var(--ok)">AI does most of this</text>
+
+      <rect class="box" x="620" y="42" width="128" height="96" rx="9"/>
+      <text x="634" y="66" class="n mut">5</text>
+      <text x="634" y="88" class="h">Verify</text>
+      <text x="634" y="105" class="s mut">against the spec,</text>
+      <text x="634" y="118" class="s mut">not against the diff</text>
+      <text x="634" y="133" class="w" fill="var(--accent)">human owns this</text>
+
+      <g class="ln">
+        <path d="M144 90 H164" marker-end="url(#asd)"/>
+        <path d="M296 90 H316" marker-end="url(#asd)"/>
+        <path d="M448 90 H468" marker-end="url(#asd)"/>
+        <path d="M600 90 H620" marker-end="url(#asd)"/>
+        <path d="M684 138 V172 H78 V138" marker-end="url(#asd)" stroke-dasharray="4 3"/>
+      </g>
+      <text x="330" y="190" class="s mut">what verification taught you goes back into the spec — that's the loop</text>
+
+      <rect class="box" x="12" y="206" width="736" height="42" rx="8" stroke-dasharray="4 3"/>
+      <text x="26" y="232" class="s">
+        <tspan class="h">The asymmetry:</tspan> steps 1, 3 and 5 are where judgement lives and stay with you. Step 4 is the part that got cheap.
+      </text>
+    </svg>
+    <figcaption>
+      Teams that get poor results from AI coding tools have usually collapsed this to "step 4, repeatedly".
+    </figcaption>
+  </figure>
+
+  <h2 id="feature-spec">Template · Feature spec</h2>
+  <p>
+    Copy this. It fits on one page on purpose — a spec nobody reads is worse than none, because it creates the
+    impression of agreement. The <em>Not doing</em> and <em>Open questions</em> sections earn their place more
+    often than the rest.
+  </p>
+
+<pre data-lang="markdown"><code># &lt;Feature name&gt;
+
+**Status:** draft | agreed | built
+**Owner:** &lt;name&gt;   **Date:** &lt;YYYY-MM-DD&gt;
+
+## Problem
+What is broken or missing today, and for whom. One paragraph.
+If you cannot name who is affected, stop — you may not have a problem.
+
+## Why now
+What changed. If nothing changed, this is a backlog item, not a spec.
+
+## Proposal
+What we will build, in plain language. No implementation detail yet.
+
+## Not doing
+The adjacent things a reader will assume are included. This section
+prevents more rework than any other, because it is where silent
+assumptions surface.
+
+## Acceptance criteria
+Behavioural and checkable. Each one becomes a test.
+- [ ] Given &lt;state&gt;, when &lt;action&gt;, then &lt;observable outcome&gt;
+- [ ] Given &lt;edge case&gt;, when &lt;action&gt;, then &lt;specific failure behaviour&gt;
+- [ ] &lt;non-functional: latency, cost, permissions&gt;
+
+## Failure behaviour
+What happens when it goes wrong. For AI features this is not optional:
+what does the system do when it does not know? Who sees the error?
+Is anything retried, and is that safe?
+
+## Out-of-scope risks
+Things that could go wrong that we are accepting, and why.
+
+## Open questions
+Blocking ones marked BLOCKING. An unanswered non-blocking question is
+fine; an unnoticed one is not.
+</code></pre>
+
+  <h2 id="acceptance">Template · Acceptance criteria that survive contact with an agent</h2>
+  <p>
+    This is where most specs fail. "Should handle errors gracefully" is unimplementable and untestable, and an
+    agent will happily declare it satisfied.
+  </p>
+
+  <div class="grid c2">
+    <div class="card">
+      <h3 style="color:var(--bad)">❌ Unusable</h3>
+      <ul class="meta" style="margin-bottom:0">
+        <li>Should be fast</li>
+        <li>Should handle errors gracefully</li>
+        <li>Improve the search results</li>
+        <li>Make the API more robust</li>
+        <li>Add proper logging</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="color:var(--ok)">✅ Checkable</h3>
+      <ul class="meta" style="margin-bottom:0">
+        <li>p95 under 800&nbsp;ms at 20 concurrent requests</li>
+        <li>On a 429, retry 3× with full jitter, then surface a typed error</li>
+        <li>recall@5 ≥ 0.85 on <code>golden/clinical_qa_v1</code>, up from 0.71</li>
+        <li>Any 5xx from the provider returns 503 with a request id, never a stack trace</li>
+        <li>Every LLM call logs prompt version, model, tokens, cost, latency — content redacted</li>
+      </ul>
+    </div>
+  </div>
+
+  <p>Three tests for whether a criterion is real:</p>
+  <ol>
+    <li><strong>Could someone else check it without asking you?</strong> If not, it's a preference.</li>
+    <li><strong>Does it name a number or an observable behaviour?</strong> Adjectives are not criteria.</li>
+    <li><strong>Would you know if it regressed six months from now?</strong> If not, it needs a test, not a bullet.</li>
+  </ol>
+
+  <h2 id="adr">Template · Architecture decision record</h2>
+  <p>
+    For decisions that are expensive to reverse. The value is almost entirely in <em>Options considered</em> — a
+    record of what you chose without what you rejected leaves the next team re-litigating the same debate with
+    less information than you had.
+  </p>
+
+<pre data-lang="markdown"><code># ADR &lt;nnn&gt;: &lt;decision in the imperative — "Use pgvector for embeddings"&gt;
+
+**Status:** proposed | accepted | superseded by ADR-&lt;nnn&gt;
+**Date:** &lt;YYYY-MM-DD&gt;   **Deciders:** &lt;names&gt;
+
+## Context
+The forces at play. Constraints, deadlines, what we already run,
+what we already know how to operate. Be honest about the non-technical
+ones — team familiarity and licensing are real constraints.
+
+## Options considered
+
+### Option A — &lt;name&gt;   ← chosen
+Pros / Cons / What it would cost us to leave.
+
+### Option B — &lt;name&gt;
+Pros / Cons / Why rejected. Be specific: "rejected" is not a reason.
+
+### Option C — do nothing
+Always include this one. Sometimes it wins.
+
+## Decision
+What we chose and the single most important reason.
+
+## Consequences
+What becomes easy. What becomes hard. What we now have to operate,
+monitor, or pay for.
+
+## Revisit when
+The concrete signal that should make someone reopen this — a scale
+threshold, a cost figure, a capability landing. Without this, an ADR
+quietly becomes permanent.
+</code></pre>
+
+  <h2>Working with an AI agent, specifically</h2>
+  <p>
+    The prompts below assume the spec exists. They are ordered — running the third before the second is the most
+    common way to get a large, plausible, wrong diff.
+  </p>
+
+  <h3>1 · Get the plan before the code</h3>
+<pre data-lang="text"><code>Read SPEC.md and the files it references.
+
+Do NOT write any implementation yet. Produce:
+1. The files you would change or create, and why each is needed.
+2. The order you would do it in.
+3. Anything in the spec that is ambiguous or that you would have to
+   guess at — list these explicitly rather than choosing for me.
+4. Anything in the existing code that this would break.
+
+If the spec contradicts the codebase, say so instead of resolving it
+silently.
+</code></pre>
+  <p class="meta">
+    Point 3 is the one that pays. An agent asked to flag ambiguity will surface the assumptions it would
+    otherwise have baked in, and those are exactly the things you forgot to specify.
+  </p>
+
+  <h3>2 · Tests before implementation</h3>
+<pre data-lang="text"><code>Write failing tests for the acceptance criteria in SPEC.md.
+
+- One test per criterion, named after it.
+- Include the edge cases and the failure behaviour, not just the
+  happy path.
+- Do NOT write the implementation.
+- If a criterion cannot be tested as written, say which and why.
+
+Run them and show me that they fail for the right reason.
+</code></pre>
+  <p class="meta">
+    "Fail for the right reason" matters — a test failing on an import error is not yet evidence of anything.
+  </p>
+
+  <h3>3 · Implement, constrained</h3>
+<pre data-lang="text"><code>Make the tests in &lt;path&gt; pass.
+
+Constraints:
+- Change only the implementation. Do not modify the tests.
+- If a test looks wrong, stop and tell me rather than changing it.
+- Follow the conventions in &lt;a nearby file&gt;.
+- No new dependencies without asking.
+
+When done, show me the diff and anything you were unsure about.
+</code></pre>
+  <p class="meta">
+    Without "do not modify the tests", the fastest route to green is to weaken the test — and it will be taken.
+  </p>
+
+  <h3>4 · Verify against the spec, not the diff</h3>
+<pre data-lang="text"><code>Re-read SPEC.md. For each acceptance criterion, tell me:
+- where it is implemented,
+- which test covers it,
+- or that it is not done.
+
+Then list anything you implemented that the spec did NOT ask for.
+</code></pre>
+  <p class="meta">
+    The last line catches scope creep, which in agent-written code is common and easy to miss in review because
+    every individual piece looks reasonable.
+  </p>
+
+  <h2>Anti-patterns</h2>
+  <div class="grid c2">
+    <div class="card">
+      <h3>The spec written after the code</h3>
+      <p class="meta" style="margin-bottom:0">Describes what was built, so it can never disagree with it. Its only
+      remaining function is documentation — which is fine, but call it that, and don't claim the review value.</p>
+    </div>
+    <div class="card">
+      <h3>The spec with no "Not doing"</h3>
+      <p class="meta" style="margin-bottom:0">Every reader fills the gap with a different assumption, and you find
+      out at review. The cheapest section in the template.</p>
+    </div>
+    <div class="card">
+      <h3>Adjective acceptance criteria</h3>
+      <p class="meta" style="margin-bottom:0">"Robust", "fast", "user-friendly". Unimplementable, untestable, and
+      an agent will report them satisfied.</p>
+    </div>
+    <div class="card">
+      <h3>Specifying the implementation</h3>
+      <p class="meta" style="margin-bottom:0">A spec that names the classes has removed the design work from the
+      people best placed to do it, and it goes stale on the first refactor.</p>
+    </div>
+    <div class="card">
+      <h3>Ceremony on a two-line fix</h3>
+      <p class="meta" style="margin-bottom:0">The fastest way to discredit the practice. Match the ceremony to the
+      reversibility of the change.</p>
+    </div>
+    <div class="card">
+      <h3>The spec nobody re-reads</h3>
+      <p class="meta" style="margin-bottom:0">If it isn't consulted at verification, it was a planning exercise.
+      Step 5 is what makes step 1 worth doing.</p>
+    </div>
+  </div>
+
+  <h2>Worked example — a real spec from the capstone</h2>
+  <p>
+    This is the spec behind <code>retrieval/ingest.py</code> (<a href="stages/s50.html">Stage 50</a>), written
+    before the code. Note that the acceptance criteria became the test names in
+    <code>tests/test_ingest.py</code> almost verbatim.
+  </p>
+
+  <details>
+    <summary>SPEC — incremental document ingestion</summary>
+<pre data-lang="markdown"><code># Incremental document ingestion
+
+**Status:** built   **Owner:** capstone   **Date:** 2026-08-01
+
+## Problem
+Ingestion rebuilds the whole index on every run. At 200 documents that
+is merely wasteful; at 200,000 it is untenable — slow, expensive in
+embedding calls, and the index is stale between runs. Separately, we
+have no way to tell whether extraction succeeded, so a document that
+parses to nothing indexes as a success.
+
+## Why now
+Stage 50 introduces real corpora. Without this, every later stage
+inherits an index we cannot trust or refresh.
+
+## Proposal
+An ingest pipeline that extracts, cleans and enriches before chunking,
+and syncs incrementally against a content hash. Report what happened.
+
+## Not doing
+- A real PDF/OCR engine. The OCR path is an injected callable.
+- Any specific document source or connector.
+- Parallelism. Correctness first.
+
+## Acceptance criteria
+- [ ] An unchanged document is skipped on re-run — no re-embedding
+- [ ] A changed document REPLACES its old chunks, never appends
+- [ ] A document deleted at source is removed from the index
+- [ ] Deleting a document restores document frequencies (BM25 must not skew)
+- [ ] A document with no text layer is escalated to OCR when a path exists
+- [ ] With no OCR path, it is EXCLUDED and counted — never silently empty
+- [ ] A short one-page document is NOT misclassified as a scan
+- [ ] Boilerplate appearing on >60% of pages is stripped; content survives
+- [ ] Fewer than 3 pages ⇒ no boilerplate inference (too little evidence)
+- [ ] The report shows coverage and flags it when below 100%
+- [ ] Answerability is measurable independently of retrieval
+
+## Failure behaviour
+Unparseable documents are excluded and counted, never indexed empty.
+Exclusions are logged at ERROR with the document id.
+
+## Open questions
+- Soft vs hard delete in a regulated corpus? → soft delete recommended
+  in the stage text; the in-memory store does a hard delete.
+</code></pre>
+  </details>
+
+  <p>
+    Two things this spec did that paid for themselves immediately. The criterion
+    <em>"a short one-page document is NOT misclassified as a scan"</em> was written because the density heuristic
+    looked suspicious on paper — and the first implementation failed it, excluding a legitimate one-paragraph
+    policy. And <em>"deleting a document restores document frequencies"</em> caught an IDF skew that would never
+    have produced an error, only slightly worse ranking, forever.
+  </p>
+
+  <div class="note tip">
+    <span class="label">Use this as a Skill</span>
+    The capstone ships <code>.claude/skills/writing-specs/SKILL.md</code>, which is this page compressed to the
+    rules an agent needs. That is the <a href="stages/s47.html">Stage 47</a> pattern applied to this page: the
+    human-readable reference lives here, and the model-readable version applies itself.
+  </div>
+
+  <h2>Where this connects</h2>
+  <div class="grid c3">
+    <a class="card" href="stages/s18.html">
+      <h3>Stage 18 · Prompt engineering for development</h3>
+      <p class="meta">The prompting techniques behind the four prompts above, and where AI coding tools reliably fail.</p>
+    </a>
+    <a class="card" href="stages/s39.html">
+      <h3>Stage 39 · Reusable assets &amp; ADRs</h3>
+      <p class="meta">ADRs in the context of solution engineering, and the technology-evaluation scorecard.</p>
+    </a>
+    <a class="card" href="stages/s47.html">
+      <h3>Stage 47 · Agent Skills</h3>
+      <p class="meta">How to turn this reference into something that applies itself in every session.</p>
+    </a>
+  </div>
+
+</div>
+
+<script src="assets/curriculum.js"></script>
+<script src="assets/progress.js"></script>
+<script src="assets/quiz.js"></script>
+<script src="assets/layout.js"></script>
+</body>
+</html>

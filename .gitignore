@@ -1,0 +1,3 @@
+.DS_Store
+.graphify-venv/
+__pycache__/

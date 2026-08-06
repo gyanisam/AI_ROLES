@@ -1,0 +1,1 @@
+{"nodes": [{"id": "s32_architecture", "label": "CareAssist Web App Architecture", "file_type": "concept", "source_file": "AI-Training/stages/s32.html"}], "edges": [{"source": "s32_architecture", "target": "s34_pgvector", "relation": "references", "confidence": "EXTRACTED", "confidence_score": 1.0, "source_file": "AI-Training/stages/s32.html"}], "hyperedges": []}

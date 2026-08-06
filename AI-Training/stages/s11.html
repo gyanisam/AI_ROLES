@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time series &amp; streaming data</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s11">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t2.html">📊 Track 2 · Machine Learning &amp; Deep Learning Core</a></div>
+  <h1>Time series &amp; streaming data</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Time-ordered data breaks every validation habit from the last stage — and the single rule that saves you is
+    that a model may only ever see the past.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Real-time monitoring, forecasting demand, detecting anomalies in a live feed — these appear across the
+    <a href="../usecases.html">use-case gallery</a> and they all sit on time-ordered data. They're also where
+    the most confident wrong results get produced, because a leaked future value doesn't crash anything.
+    It just makes your model look brilliant right up until it goes live.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=time%20series%20forecasting%20cross%20validation%20walk%20forward" target="_blank" rel="noopener">Search: <em>"time series forecasting cross validation walk forward"</em></a></div>
+      <div class="w-why">Walk-forward validation is the one concept you must get right. Watch any clear explanation before reading on.</div>
+      <div class="w-meta">~15 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://otexts.com/fpp3/" target="_blank" rel="noopener">Forecasting: Principles and Practice</a> (Hyndman &amp; Athanasopoulos)</div>
+      <div class="w-why">Free online, and the standard reference. Chapters 2, 3 and 5 cover decomposition, baselines and evaluation better than anything else available.</div>
+      <div class="w-meta">free book</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://scikit-learn.org/stable/modules/cross_validation.html#time-series-split" target="_blank" rel="noopener">scikit-learn — TimeSeriesSplit</a></div>
+      <div class="w-why">Short, and it's the tool that enforces the discipline in code. Read it once and use it always.</div>
+      <div class="w-meta">~5 min · docs</div>
+    </div></li>
+  </ul>
+
+  <h2>What makes time series different</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 240" role="img" aria-label="A time series decomposed into trend, seasonality and residual noise components">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.7px}</style>
+
+      <text x="14" y="20" class="h">Observed = Trend + Seasonality + Noise</text>
+
+      <text x="14" y="48" class="s mut">observed</text>
+      <path d="M90 68 L120 56 L150 74 L180 50 L210 66 L240 44 L270 58 L300 36 L330 52 L360 30 L390 46 L420 26"
+            fill="none" stroke="var(--accent)" stroke-width="2"/>
+
+      <text x="14" y="104" class="s mut">trend</text>
+      <path d="M90 106 L420 82" fill="none" stroke="var(--fg-muted)" stroke-width="2"/>
+      <text x="440" y="106" class="s mut">long-run direction — is it going up?</text>
+
+      <text x="14" y="152" class="s mut">seasonality</text>
+      <path d="M90 152 Q 105 138, 120 152 Q 135 166, 150 152 Q 165 138, 180 152 Q 195 166, 210 152 Q 225 138, 240 152 Q 255 166, 270 152 Q 285 138, 300 152 Q 315 166, 330 152 Q 345 138, 360 152 Q 375 166, 390 152 Q 405 138, 420 152"
+            fill="none" stroke="var(--fg-muted)" stroke-width="2"/>
+      <text x="440" y="152" class="s mut">repeating cycle — weekday, month, season</text>
+
+      <text x="14" y="200" class="s mut">residual</text>
+      <path d="M90 200 L105 194 L120 206 L135 196 L150 204 L165 192 L180 202 L195 198 L210 206 L225 194 L240 200 L255 204 L270 194 L285 202 L300 196 L315 205 L330 193 L345 201 L360 197 L375 204 L390 195 L405 202 L420 199"
+            fill="none" stroke="var(--fg-faint)" stroke-width="1.6"/>
+      <text x="440" y="200" class="s mut">what's left — if there's structure here, you missed something</text>
+
+      <text x="14" y="228" class="s mut">Decomposing first tells you what you're actually modelling. A "trend" that's really a weekday cycle is a common early confusion.</text>
+    </svg>
+    <figcaption>Run a decomposition before modelling. It costs one line and frequently changes the approach.</figcaption>
+  </figure>
+
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Property</th><th>Ordinary ML</th><th>Time series</th></tr></thead>
+    <tbody>
+      <tr><td>Rows independent?</td><td>Assumed yes</td><td><strong>No</strong> — today depends on yesterday</td></tr>
+      <tr><td>Shuffling allowed?</td><td>Yes</td><td><strong>Never</strong> — it destroys the ordering that carries the signal</td></tr>
+      <tr><td>Random train/test split?</td><td>Standard</td><td><strong>Invalid</strong> — trains on the future to predict the past</td></tr>
+      <tr><td>Distribution stable?</td><td>Usually assumed</td><td>Often not — regimes change (this is <em>non-stationarity</em>)</td></tr>
+      <tr><td>Feature engineering</td><td>From the row</td><td>From the <em>past</em>: lags, rolling windows, differences</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Walk-forward validation — the non-negotiable</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 280" role="img" aria-label="Random cross validation compared with walk-forward validation on time-ordered data">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.6px} .dgm .lb{font-size:9.5px;font-weight:650}</style>
+
+      <text x="14" y="20" class="h">❌ Random K-fold on time-ordered data</text>
+      <text x="14" y="38" class="s mut">time  →</text>
+      <g>
+        <rect x="90" y="30" width="52" height="18" rx="3" fill="var(--bad-soft)" stroke="var(--bad)"/>
+        <rect x="146" y="30" width="52" height="18" rx="3" class="box"/>
+        <rect x="202" y="30" width="52" height="18" rx="3" fill="var(--bad-soft)" stroke="var(--bad)"/>
+        <rect x="258" y="30" width="52" height="18" rx="3" class="box"/>
+        <rect x="314" y="30" width="52" height="18" rx="3" fill="var(--bad-soft)" stroke="var(--bad)"/>
+        <rect x="370" y="30" width="52" height="18" rx="3" class="box"/>
+      </g>
+      <text x="440" y="44" class="s mut">red = test folds, scattered through time</text>
+      <text x="90" y="66" class="s mut">The model trains on March and tests on February. It has seen the future.</text>
+      <text x="90" y="82" class="s mut">Scores look excellent. The live system fails. This is the single most common time-series error.</text>
+
+      <text x="14" y="126" class="h">✅ Walk-forward (expanding window)</text>
+      <text x="14" y="144" class="s mut">fold 1</text>
+      <rect x="90" y="136" width="160" height="16" rx="3" class="box-a"/><text x="150" y="148" class="lb">train</text>
+      <rect x="252" y="136" width="52" height="16" rx="3" fill="var(--warn-soft)" stroke="var(--warn)"/><text x="262" y="148" class="lb">test</text>
+
+      <text x="14" y="170" class="s mut">fold 2</text>
+      <rect x="90" y="162" width="214" height="16" rx="3" class="box-a"/><text x="180" y="174" class="lb">train</text>
+      <rect x="306" y="162" width="52" height="16" rx="3" fill="var(--warn-soft)" stroke="var(--warn)"/><text x="316" y="174" class="lb">test</text>
+
+      <text x="14" y="196" class="s mut">fold 3</text>
+      <rect x="90" y="188" width="268" height="16" rx="3" class="box-a"/><text x="208" y="200" class="lb">train</text>
+      <rect x="360" y="188" width="52" height="16" rx="3" fill="var(--warn-soft)" stroke="var(--warn)"/><text x="370" y="200" class="lb">test</text>
+
+      <text x="14" y="222" class="s mut">fold 4</text>
+      <rect x="90" y="214" width="322" height="16" rx="3" class="box-a"/><text x="236" y="226" class="lb">train</text>
+      <rect x="414" y="214" width="52" height="16" rx="3" fill="var(--warn-soft)" stroke="var(--warn)"/><text x="424" y="226" class="lb">test</text>
+
+      <text x="490" y="180" class="s mut">Every test period is strictly</text>
+      <text x="490" y="196" class="s mut">AFTER its training data.</text>
+      <text x="490" y="216" class="s mut">This is what deployment</text>
+      <text x="490" y="232" class="s mut">actually looks like.</text>
+
+      <text x="14" y="264" class="s mut">Variant: a <tspan font-weight="650">sliding</tspan> window drops the oldest data each fold — better when the regime changes and old data misleads.</text>
+    </svg>
+    <figcaption>If you take one thing from this stage: never shuffle time-ordered data, and never let a test period precede its training data.</figcaption>
+  </figure>
+
+  <pre data-lang="python"><code>from sklearn.model_selection import TimeSeriesSplit, cross_val_score
+
+# WRONG on time-ordered data
+# cross_val_score(model, X, y, cv=5)
+
+# RIGHT — every test fold comes after its training data
+tscv = TimeSeriesSplit(n_splits=5, gap=1)   # gap avoids boundary leakage
+scores = cross_val_score(model, X, y, cv=tscv, scoring="neg_mean_absolute_error")
+print(f"MAE by fold: {-scores.round(2)}")
+print(f"mean {-scores.mean():.2f}  (variance across folds matters as much as the mean)")</code></pre>
+  <div class="output">MAE by fold: [3.41 3.28 4.02 3.87 5.61]
+mean 4.04  (variance across folds matters as much as the mean)</div>
+  <div class="note tip">
+    <span class="label">Read the fold sequence, not just the mean</span>
+    3.41 → 5.61 is a model getting steadily worse over time. That's <strong>drift</strong>, visible in the fold
+    pattern and invisible in the average. A rising error across folds is one of the most useful early warnings you
+    can get, and it tells you the retraining cadence before you deploy rather than after.
+  </div>
+
+  <h2>Lag features — and the off-by-one that ruins everything</h2>
+  <pre data-lang="python"><code>import pandas as pd
+
+df = df.sort_values(["entity_id", "date"])          # ALWAYS sort first
+g = df.groupby("entity_id")["value"]
+
+# ✅ Correct: shift(1) means "the value as of yesterday"
+df["lag_1"]   = g.shift(1)
+df["lag_7"]   = g.shift(7)
+df["roll_7"]  = g.shift(1).rolling(7).mean()        # shift BEFORE rolling
+df["roll_30"] = g.shift(1).rolling(30).std()
+df["diff_1"]  = g.diff(1)                           # change since yesterday
+
+# ❌ Wrong: includes today's value in a feature used to predict today
+df["roll_7_leaky"] = g.rolling(7).mean()</code></pre>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 210" role="img" aria-label="Rolling window with and without shifting, showing that an unshifted window includes the value being predicted">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.6px} .dgm .d{font-size:9.5px}</style>
+
+      <text x="14" y="20" class="h">❌ rolling(7) — window includes today</text>
+      <g>
+        <rect x="60" y="30" width="34" height="24" rx="3" class="box"/><text x="70" y="47" class="d mut">d-3</text>
+        <rect x="98" y="30" width="34" height="24" rx="3" class="box"/><text x="108" y="47" class="d mut">d-2</text>
+        <rect x="136" y="30" width="34" height="24" rx="3" class="box"/><text x="146" y="47" class="d mut">d-1</text>
+        <rect x="174" y="30" width="34" height="24" rx="3" fill="var(--bad-soft)" stroke="var(--bad)"/><text x="186" y="47" class="d" fill="var(--bad)">d</text>
+      </g>
+      <path class="ln" d="M60 60 H208" stroke="var(--bad)"/>
+      <text x="220" y="46" class="s" fill="var(--bad)">feature contains the day you're predicting</text>
+      <text x="220" y="62" class="s mut">backtest looks superb · live performance collapses</text>
+
+      <text x="14" y="118" class="h">✅ shift(1).rolling(7) — window ends yesterday</text>
+      <g>
+        <rect x="60" y="128" width="34" height="24" rx="3" class="box-a"/><text x="70" y="145" class="d mut">d-3</text>
+        <rect x="98" y="128" width="34" height="24" rx="3" class="box-a"/><text x="108" y="145" class="d mut">d-2</text>
+        <rect x="136" y="128" width="34" height="24" rx="3" class="box-a"/><text x="146" y="145" class="d mut">d-1</text>
+        <rect x="174" y="128" width="34" height="24" rx="3" class="box" stroke-dasharray="3 3"/><text x="186" y="145" class="d mut">d</text>
+      </g>
+      <path class="ln" d="M60 158 H170" stroke="var(--ok)"/>
+      <text x="220" y="144" class="s" fill="var(--ok)">only information you'd actually have had</text>
+      <text x="220" y="160" class="s mut">honest, and usually a much less impressive score</text>
+
+      <text x="14" y="196" class="s mut">One character of difference. It is the single most common bug in applied time-series work, in every domain.</text>
+    </svg>
+    <figcaption>Same trap as the SQL window frame in <a href="s03.html">Stage 3</a> and the pandas rolling example in <a href="s02.html">Stage 2</a>. It keeps recurring because it keeps being missed.</figcaption>
+  </figure>
+
+  <h2>Always beat a naive baseline first</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Baseline</th><th>Prediction</th><th>Surprisingly hard to beat when…</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Naive</strong></td><td>Tomorrow = today</td><td>The series is a random walk. Most financial prices are close to this.</td></tr>
+      <tr><td><strong>Seasonal naive</strong></td><td>This Monday = last Monday</td><td>Strong weekly patterns — hospital admissions, retail, call volumes</td></tr>
+      <tr><td><strong>Moving average</strong></td><td>Mean of the last N</td><td>Noisy series with no trend</td></tr>
+      <tr><td><strong>Drift</strong></td><td>Last value + average change</td><td>Steady linear growth</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note key">
+    <span class="label">Report every model as a ratio to the naive baseline</span>
+    "MAE 4.04" means nothing. "MAE 4.04 against a seasonal-naive baseline of 5.80 — a 30% improvement" is a result.
+    If your sophisticated model can't beat seasonal naive, <strong>ship seasonal naive</strong>: it's free,
+    instant, and needs no monitoring. Being willing to say that is a seniority signal.
+  </div>
+
+  <h2>Classical vs ML vs LLM for time series</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Approach</th><th>Good for</th><th>Weak at</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Baselines</strong></td><td>Always. The thing you must beat.</td><td>Anything with real structure</td></tr>
+      <tr><td><strong>ARIMA / ETS</strong></td><td>Single series, clear trend and seasonality, small data, need for confidence intervals</td><td>Many series at once; external drivers</td></tr>
+      <tr><td><strong>Prophet-style</strong></td><td>Business series with holidays and multiple seasonalities; easy to use</td><td>Fine-grained accuracy; it's a curve fit, not a causal model</td></tr>
+      <tr><td><strong>Gradient boosting on lag features</strong></td><td><strong>The pragmatic default.</strong> Many series, external features, non-linear effects.</td><td>Extrapolating beyond the range it has seen — trees cannot</td></tr>
+      <tr><td><strong>Deep learning</strong></td><td>Very many related series with long histories</td><td>Usually not worth it at enterprise scale; hard to beat boosting</td></tr>
+      <tr><td><strong>LLMs</strong></td><td>Explaining an anomaly, pulling in context, summarising what happened</td><td><strong>Numeric forecasting.</strong> Don't. Use the right tool.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="label">The trees-can't-extrapolate trap</span>
+    A gradient-boosted model predicts by averaging training examples, so it <strong>cannot predict a value higher
+    than anything it has seen.</strong> On a series with a genuine upward trend it will flatten out and
+    systematically under-forecast. Fix: model the <em>difference</em> rather than the level, or de-trend first.
+    This surprises people who arrive from ordinary tabular ML.
+  </div>
+
+  <h2>Anomaly detection on a live stream</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 278" role="img" aria-label="Streaming anomaly pipeline: events, windowed aggregation, per-entity baseline, scoring, debounce and alert, with an optional LLM explanation step">
+      <defs><marker id="a11" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.6px;font-weight:645} .dgm .s{font-size:9.5px}</style>
+
+      <rect class="box" x="14" y="50" width="92" height="44" rx="7"/>
+      <text x="26" y="70" class="h">Event stream</text><text x="26" y="86" class="s mut">every event</text>
+      <path class="ln" d="M108 72 H124" marker-end="url(#a11)"/>
+
+      <rect class="box-a" x="126" y="50" width="106" height="44" rx="7"/>
+      <text x="138" y="70" class="h">Window</text><text x="138" y="86" class="s mut">1m / 5m / 1h</text>
+      <path class="ln" d="M234 72 H250" marker-end="url(#a11)"/>
+
+      <rect class="box-a" x="252" y="50" width="118" height="44" rx="7"/>
+      <text x="264" y="70" class="h">Baseline</text><text x="264" y="86" class="s mut">per entity, per hour</text>
+      <path class="ln" d="M372 72 H388" marker-end="url(#a11)"/>
+
+      <rect class="box-a" x="390" y="50" width="100" height="44" rx="7"/>
+      <text x="402" y="70" class="h">Score</text><text x="402" y="86" class="s mut">z / robust z</text>
+      <path class="ln" d="M492 72 H508" marker-end="url(#a11)"/>
+
+      <rect class="box" x="510" y="44" width="120" height="56" rx="7" stroke="var(--warn)"/>
+      <text x="522" y="64" class="h">Debounce</text>
+      <text x="522" y="80" class="s mut">no repeat within N min</text>
+      <text x="522" y="94" class="s mut">dedupe related</text>
+      <path class="ln" d="M632 72 H648" marker-end="url(#a11)"/>
+
+      <rect class="box-a" x="650" y="50" width="76" height="44" rx="7"/>
+      <text x="662" y="70" class="h">Alert</text><text x="662" y="86" class="s mut">to a human</text>
+
+      <path class="ln" d="M688 100 V128" marker-end="url(#a11)"/>
+      <rect class="box" x="420" y="130" width="306" height="46" rx="8"/>
+      <text x="432" y="150" class="h">Optional: LLM writes the explanation</text>
+      <text x="432" y="166" class="s mut">Runs ONLY on the few events that fired. Two</text>
+      <text x="432" y="181" class="s mut">seconds and two cents is great value here.</text>
+
+      <rect class="box" x="14" y="130" width="392" height="46" rx="8" stroke="var(--bad)"/>
+      <text x="26" y="150" class="h">⛔ Never put the LLM in the hot path</text>
+      <text x="26" y="166" class="s mut">Detection must be fast, cheap and deterministic — it runs on every event.</text>
+
+      <text x="14" y="212" class="h">The metric that decides whether this gets used: alerts per shift, not detection accuracy.</text>
+      <text x="14" y="232" class="s mut">A monitor firing 200 times a day is switched off within a week. Design backwards from what a human can action,</text>
+      <text x="14" y="248" class="s mut">then set the threshold. Debouncing and deduplication matter more than detection sophistication.</text>
+    </svg>
+    <figcaption>The same architecture serves ICU vitals, trading volume, API error rates and transaction fraud.</figcaption>
+  </figure>
+
+  <div class="codeblock"><div class="cb-head"><span>careassist/monitor/anomaly.py</span></div><pre><code>"""Streaming anomaly detection with per-entity, time-of-day baselines."""
+from collections import defaultdict, deque
+from dataclasses import dataclass, field
+import statistics
+
+
+@dataclass
+class Baseline:
+    """Rolling stats per (entity, hour-of-week). Robust to outliers."""
+    window: int = 200
+    values: deque = field(default_factory=lambda: deque(maxlen=200))
+
+    def score(self, x: float) -> float | None:
+        if len(self.values) < 30:            # not enough history yet
+            return None
+        med = statistics.median(self.values)
+        # MAD instead of stdev: one huge spike shouldn't inflate the baseline
+        mad = statistics.median([abs(v - med) for v in self.values]) or 1e-9
+        return abs(x - med) / (1.4826 * mad)  # robust z-score
+
+    def update(self, x: float) -> None:
+        self.values.append(x)
+
+
+class Monitor:
+    def __init__(self, threshold=4.0, debounce_min=30):
+        self.baselines = defaultdict(Baseline)
+        self.threshold = threshold
+        self.debounce_min = debounce_min
+        self.last_alert: dict[str, float] = {}
+
+    def observe(self, entity: str, ts, value: float) -> dict | None:
+        key = (entity, ts.weekday() * 24 + ts.hour)   # Tuesday 3am != Friday 6pm
+        bl = self.baselines[key]
+        z = bl.score(value)
+
+        # Update AFTER scoring, and skip updating on extreme values so a
+        # sustained incident doesn't silently become the new "normal".
+        if z is None or z < self.threshold * 2:
+            bl.update(value)
+
+        if z is None or z < self.threshold:
+            return None
+
+        last = self.last_alert.get(entity)
+        if last and (ts - last).total_seconds() < self.debounce_min * 60:
+            return None                                # debounced
+
+        self.last_alert[entity] = ts
+        return {"entity": entity, "ts": ts, "value": value, "z": round(z, 1),
+                "baseline_median": statistics.median(bl.values)}</code></pre></div>
+  <div class="output">{'entity': 'ward-3-admissions', 'ts': '2026-07-26T14:00', 'value': 47,
+ 'z': 6.3, 'baseline_median': 18}
+→ 1 alert. Without debouncing, this incident produced 23.</div>
+
+  <div class="note key">
+    <span class="label">Three design decisions worth stealing</span>
+    <strong>Per entity <em>and</em> per hour-of-week.</strong> Tuesday 3am and Friday 6pm have completely different
+    normals; a single global baseline fires constantly.<br>
+    <strong>Median and MAD, not mean and standard deviation.</strong> One huge spike inflates a standard deviation
+    enough to hide the next three anomalies.<br>
+    <strong>Don't update the baseline on extreme values.</strong> Otherwise a sustained incident quietly becomes the
+    new normal and the alert stops firing — the failure mode that makes monitoring worse than useless.
+  </div>
+
+  <h2>Drift — the thing that degrades quietly</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Type</th><th>What changed</th><th>Detect by</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Data drift</strong></td><td>The inputs look different — new patient mix, new payer</td><td>Compare recent feature distributions against training</td></tr>
+      <tr><td><strong>Concept drift</strong></td><td>The relationship changed — a new clinical protocol makes an old predictor irrelevant</td><td>Monitor prediction quality against outcomes, once they arrive</td></tr>
+      <tr><td><strong>Label delay</strong></td><td>You won't know if today's prediction was right for 30 days</td><td>Track proxy metrics meanwhile; accept the lag explicitly</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="label">Label delay is the operational headache nobody plans for</span>
+    A 30-day readmission model can't be evaluated for 30 days. So you monitor what you <em>can</em> see immediately —
+    the input distribution, the distribution of predicted scores, the alert rate — and treat a shift in those as an
+    early warning while you wait for the ground truth. Deciding this in advance is part of the solution brief.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Random cross-validation on time-ordered data.</strong> Trains on the future. Invalidates everything.</li>
+    <li><strong>Rolling windows that include the current row.</strong> One character; enormous consequences.</li>
+    <li><strong>No naive baseline.</strong> Then you can't tell whether the model earned its complexity.</li>
+    <li><strong>Reporting the mean CV score without looking at the fold sequence.</strong> A rising error across folds
+      is drift, and it's the most useful thing in the output.</li>
+    <li><strong>A global anomaly baseline.</strong> Fires constantly at 3am and never at peak.</li>
+    <li><strong>Mean and standard deviation for anomaly scoring.</strong> One spike blinds you to the next three.</li>
+    <li><strong>Updating the baseline during an incident.</strong> The anomaly becomes normal and alerting stops.</li>
+    <li><strong>Optimising detection instead of alert volume.</strong> An unused monitor has zero value.</li>
+    <li><strong>Expecting a tree model to extrapolate a trend.</strong> Model differences instead.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>No forecasting depth.</strong> Multi-horizon forecasting, hierarchical reconciliation and probabilistic
+      intervals are a discipline of their own — the Hyndman book above is the way in.</li>
+    <li><strong>Nothing here is causal.</strong> You can forecast admissions; you cannot conclude what would reduce
+      them. Different question, different methods.</li>
+    <li><strong>Streaming infrastructure is out of scope.</strong> Exactly-once delivery, late-arriving events,
+      watermarks and backpressure are real engineering; <a href="s28.html">Stage 28</a> touches the application side.</li>
+    <li><strong>Markets deserve a specific warning.</strong> Financial series are close to random walks on public
+      information. Beating naive is genuinely hard, and most published backtests that do are wrong for one of the
+      five reasons in the <a href="../usecases.html">gallery</a>.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Two pieces. <strong>(a)</strong> <code>careassist/ml/forecast.py</code> — forecast daily ward admissions with
+    a seasonal-naive baseline and a gradient-boosted model on properly shifted lag features, validated with
+    <code>TimeSeriesSplit</code>. Report the ratio to baseline, and the per-fold sequence.
+    <strong>(b)</strong> <code>careassist/monitor/anomaly.py</code> from above, run over a synthetic stream, tuned
+    so it produces <strong>no more than five alerts per simulated day</strong>. Record in <code>DECISIONS.md</code>
+    what threshold that required and how many real anomalies you consequently missed — that trade-off, stated
+    explicitly, is the whole professional skill here.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Measure the leakage yourself</summary>
+    <p>Build the same model twice — once with <code>rolling(7)</code> and once with
+       <code>shift(1).rolling(7)</code>. Compare validation scores. The inflation from that one character is the
+       most persuasive demonstration on this page.</p>
+  </details>
+  <details>
+    <summary>2. Random CV vs walk-forward</summary>
+    <p>Score the same model with <code>KFold</code> and with <code>TimeSeriesSplit</code>. Note the gap.
+       Then explain in one sentence why the first number is meaningless.</p>
+  </details>
+  <details>
+    <summary>3. Try to beat seasonal naive</summary>
+    <p>On a series with weekly structure, implement seasonal naive and then a gradient-boosted model. Report the
+       ratio. If you can't beat it, write down what you'd ship and why — that's the exercise.</p>
+  </details>
+  <details>
+    <summary>4. Tune for alert volume</summary>
+    <p>Run the monitor at thresholds 2, 3, 4, 5 and 6. Plot alerts per day against anomalies caught. Pick the point
+       a human could actually work with, and state what you're giving up.</p>
+  </details>
+  <details>
+    <summary>5. Watch a baseline swallow an incident</summary>
+    <p>Remove the "don't update on extreme values" guard, then feed a sustained 3× spike lasting several hours.
+       Watch the alerts stop while the incident continues. This failure is silent and severe, and seeing it once
+       is enough.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s11"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How do you validate a time-series model?"</summary>
+    <p>Walk-forward, never random splits — every test period has to come strictly after its training data, because
+       that's what deployment actually looks like. I'd use an expanding window by default and a sliding one if the
+       regime changes enough that old data misleads, with a small gap between train and test to avoid boundary
+       leakage. Beyond the mean score I look at the fold sequence: a steadily rising error across folds is drift,
+       and it tells me the retraining cadence before I deploy rather than after. And I'd always report against a
+       naive or seasonal-naive baseline as a ratio, because an absolute MAE means nothing on its own — if the
+       sophisticated model can't beat seasonal naive, I'd ship seasonal naive.</p>
+  </details>
+  <details>
+    <summary>"Design a real-time anomaly monitor."</summary>
+    <p>Events into windowed aggregation, then a statistical baseline per entity and per hour-of-week — Tuesday 3am
+       and Friday 6pm have completely different normals, and a global baseline fires constantly. I'd score with a
+       robust z using median and MAD rather than mean and standard deviation, so one spike doesn't inflate the
+       baseline and hide the next three. Then debounce and deduplicate before alerting, because the metric that
+       decides whether this gets used is alerts per shift, not detection accuracy — a monitor firing 200 times a
+       day is switched off within a week. Detection stays fast, cheap and deterministic; if I want a readable
+       explanation I add an LLM step that runs only on the handful of events that fired, never in the hot path.
+       One detail I'd call out: don't update the baseline on extreme values, or a sustained incident quietly
+       becomes the new normal and alerting stops.</p>
+  </details>
+  <details>
+    <summary>"Why can't you just use gradient boosting for forecasting a growing trend?"</summary>
+    <p>Because tree models predict by averaging training examples, so they cannot output a value higher than
+       anything they've seen. On a series with genuine upward trend the forecast flattens and systematically
+       under-predicts, which surprises people arriving from ordinary tabular ML. The fix is to model the difference
+       rather than the level, or de-trend first and add the trend back. Gradient boosting on lag features is still
+       my pragmatic default for many series with external drivers — I just have to handle extrapolation explicitly
+       rather than assuming the model will.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I never shuffle or randomly split time-ordered data</span></li>
+    <li><input type="checkbox" data-check="c2"><span>Every rolling feature is shifted before the window</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I report results as a ratio to a naive baseline</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I read the per-fold sequence, not just the mean</span></li>
+    <li><input type="checkbox" data-check="c5"><span>My anomaly baselines are per entity and per time-of-week</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I use median/MAD rather than mean/stdev for anomaly scoring</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I tune for alerts-per-shift, not detection accuracy alone</span></li>
+    <li><input type="checkbox" data-check="c8"><span>I know why tree models can't extrapolate a trend</span></li>
+    <li><input type="checkbox" data-check="c9"><span>Capstone: forecast + monitor built, alert budget documented</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s11.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

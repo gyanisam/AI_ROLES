@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🎬 AI movie creation, end to end</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s22">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t3b.html">🎬 Track 3B · Multimodal &amp; Creative Generation</a></div>
+  <h1>🎬 AI movie creation, end to end</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    You will finish this stage with an actual short film — and the reason it works is that you'll spend 80% of the
+    effort on decisions that cost almost nothing, before you generate a single second of video.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Partly it's a genuinely useful deliverable: this becomes your capstone demo video, which is worth more in an
+    interview than a slide deck. But the deeper point is that <strong>this is a production pipeline</strong> —
+    multiple models, cost constraints, quality gates, consistency requirements, a hard deliverable at the end.
+    Everything you learn here about front-loading decisions and staging cheap-to-expensive transfers directly to
+    the RAG and agent systems in Track 4.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=AI%20short%20film%20workflow%20start%20to%20finish" target="_blank" rel="noopener">Search: <em>"AI short film workflow start to finish"</em> — prefer the last few months</a></div>
+      <div class="w-why">Watch one creator take a film from idea to export. Seeing the whole loop once makes this page click. Ignore their specific tool choices; watch the sequence.</div>
+      <div class="w-meta">~30 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=how%20to%20write%20a%20shot%20list" target="_blank" rel="noopener">Search: <em>"how to write a shot list"</em> and <em>"storyboarding basics"</em></a></div>
+      <div class="w-why">These are the two pre-production skills that make the difference. They predate AI entirely, and they're exactly what stops you burning money on video.</div>
+      <div class="w-meta">~25 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=DaVinci%20Resolve%20beginner%20tutorial" target="_blank" rel="noopener">Search: <em>"DaVinci Resolve beginner tutorial"</em></a></div>
+      <div class="w-why">Resolve is free and professional-grade. An hour here covers cutting, audio levels, colour grading and export — everything phase 5 needs.</div>
+      <div class="w-meta">~60 min · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The pipeline</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 400" role="img" aria-label="Five-phase film pipeline from concept through pre-production, production, audio and post, with cost per iteration rising sharply at the video stage">
+      <defs><marker id="a22" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>
+        .dgm .ph{font-size:11.5px;font-weight:700} .dgm .st{font-size:9.7px}
+        .dgm .cost{font-size:9.5px;font-weight:650} .dgm .ax{font-size:9.5px}
+      </style>
+
+      <rect class="box-a" x="14" y="34" width="132" height="128" rx="10"/>
+      <text x="26" y="54" class="ph">1 · CONCEPT</text>
+      <text x="26" y="74" class="st mut">idea → logline</text>
+      <text x="26" y="90" class="st mut">audience &amp; purpose</text>
+      <text x="26" y="106" class="st mut">beat sheet</text>
+      <text x="26" y="122" class="st mut">script + VO draft</text>
+      <text x="26" y="150" class="cost" fill="var(--ok)">~free · minutes</text>
+
+      <path class="ln" d="M148 98 H162" marker-end="url(#a22)"/>
+      <rect class="box-a" x="164" y="34" width="140" height="128" rx="10"/>
+      <text x="176" y="54" class="ph">2 · PRE-PROD</text>
+      <text x="176" y="74" class="st mut">shot list</text>
+      <text x="176" y="90" class="st mut">character sheets</text>
+      <text x="176" y="106" class="st mut">style bible</text>
+      <text x="176" y="122" class="st mut">storyboard stills</text>
+      <text x="176" y="150" class="cost" fill="var(--ok)">cents · hours</text>
+
+      <path class="ln" d="M306 98 H320" marker-end="url(#a22)"/>
+      <rect class="box" x="322" y="34" width="140" height="128" rx="10"/>
+      <text x="334" y="54" class="ph">3 · PRODUCTION</text>
+      <text x="334" y="74" class="st mut">animate approved</text>
+      <text x="334" y="90" class="st mut">stills → clips</text>
+      <text x="334" y="106" class="st mut">3–5 tries per shot</text>
+      <text x="334" y="122" class="st mut">upscale keepers</text>
+      <text x="334" y="150" class="cost" fill="var(--bad)">the expensive part</text>
+
+      <path class="ln" d="M464 98 H478" marker-end="url(#a22)"/>
+      <rect class="box-a" x="480" y="34" width="118" height="128" rx="10"/>
+      <text x="492" y="54" class="ph">4 · AUDIO</text>
+      <text x="492" y="74" class="st mut">voiceover (TTS)</text>
+      <text x="492" y="90" class="st mut">music bed</text>
+      <text x="492" y="106" class="st mut">sound effects</text>
+      <text x="492" y="122" class="st mut">room tone</text>
+      <text x="492" y="150" class="cost" fill="var(--warn)">cheap · underrated</text>
+
+      <path class="ln" d="M600 98 H614" marker-end="url(#a22)"/>
+      <rect class="box-a" x="616" y="34" width="110" height="128" rx="10"/>
+      <text x="628" y="54" class="ph">5 · POST</text>
+      <text x="628" y="74" class="st mut">edit &amp; timing</text>
+      <text x="628" y="90" class="st mut">colour grade</text>
+      <text x="628" y="106" class="st mut">titles</text>
+      <text x="628" y="122" class="st mut">export</text>
+      <text x="628" y="150" class="cost" fill="var(--ok)">free · hours</text>
+
+      <line class="ln" x1="14" y1="290" x2="726" y2="290"/>
+      <text x="14" y="196" class="ax mut">cost per iteration</text>
+      <path d="M80 282 L234 278 L392 200 L539 272 L671 284" fill="none" stroke="var(--bad)" stroke-width="2.5"/>
+      <circle cx="80" cy="282" r="4" fill="var(--ok)"/>
+      <circle cx="234" cy="278" r="4" fill="var(--ok)"/>
+      <circle cx="392" cy="200" r="5" fill="var(--bad)"/>
+      <circle cx="539" cy="272" r="4" fill="var(--warn)"/>
+      <circle cx="671" cy="284" r="4" fill="var(--ok)"/>
+      <text x="330" y="188" class="st mut">← everything before this point exists to reduce this</text>
+
+      <text x="14" y="322" class="ph">The one rule of this whole stage</text>
+      <text x="14" y="344" class="st mut">Never generate video for a decision you could have made on a still. Phases 1 and 2 are not preamble —</text>
+      <text x="14" y="362" class="st mut">they are how you avoid paying phase-3 prices to find out your shot doesn't work.</text>
+      <text x="14" y="386" class="st mut">Amateurs start at phase 3. That's the entire difference.</text>
+    </svg>
+    <figcaption>The cost curve is the argument. Phase 2 exists to make phase 3 short.</figcaption>
+  </figure>
+
+  <h2>Phase 1 · Concept</h2>
+
+  <h3>Pick a scope you can finish</h3>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Length</th><th>Shots</th><th>Realistic effort</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td>30 seconds</td><td>~7</td><td>Half a day</td><td>Great first project</td></tr>
+      <tr><td><strong>2 minutes</strong></td><td><strong>~25</strong></td><td><strong>2–4 days</strong></td><td><strong>The capstone target</strong></td></tr>
+      <tr><td>5 minutes</td><td>~65</td><td>1–2 weeks</td><td>Only after you've done a 2-minute one</td></tr>
+      <tr><td>10+ minutes</td><td>130+</td><td>Weeks</td><td>You will not finish it. Don't.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="label">The most common way this project fails</span>
+    Not technical — <strong>scope</strong>. People start a five-minute narrative film, hit shot 20 of 65, and stop.
+    A finished 90-second piece is worth infinitely more than an abandoned five-minute one, and it's the one you can
+    put in an interview.
+  </div>
+
+  <h3>Logline and beat sheet</h3>
+  <p>One sentence, then the beats. Use an LLM for this — it's genuinely good at structure.</p>
+  <pre data-lang="text"><code>PROMPT:
+
+I'm making a 2-minute explainer film about CareAssist, an AI assistant
+that helps hospital nurses spot risks they'd otherwise miss in patient notes.
+
+Audience: hospital operations leads. Purpose: make them want a demo.
+Tone: calm, documentary, human. Absolutely not corporate-hype.
+
+Write:
+1. A one-sentence logline
+2. A beat sheet of 6-8 beats with approximate seconds for each
+3. For each beat: what we SEE and what the voiceover SAYS
+
+Constraints that come from how this will be made:
+- No on-camera dialogue (lip sync isn't reliable) — voiceover only
+- Avoid close-ups of hands, and any shot with readable on-screen text
+- Two recurring characters maximum
+- Each beat must work as 3-5 short shots
+
+Ground it in a specific human moment, not abstract claims about AI.</code></pre>
+  <div class="output">LOGLINE
+A nurse near the end of a long shift almost misses something — and doesn't.
+
+BEATS
+1  (0:00-0:12)  Empty corridor at dawn, ward waking up.
+   VO: "By six in the morning, Maya has been on shift for eleven hours."
+2  (0:12-0:28)  Maya at the station, stack of notes, tired.
+   VO: "Every patient is forty pages of history. Nobody reads all of it."
+...
+6  (1:34-2:00)  Corridor again, morning light now. She walks on.
+   VO: "It doesn't decide anything. It just makes sure nothing is missed."</div>
+  <div class="note tip">
+    <span class="label">Note what the constraints did</span>
+    Telling the model up front about lip sync, hands and text meant the script it produced is
+    <em>already producible</em>. Write the technical limits into the creative brief and you never have to rewrite a
+    beat you can't shoot. This is the same principle as specifying constraints in an extraction prompt.
+  </div>
+
+  <h2>Phase 2 · Pre-production — where the film is actually made</h2>
+
+  <h3>The style bible</h3>
+  <div class="codeblock"><div class="cb-head"><span>studio/BIBLE.md</span></div><pre><code># CareAssist — Style Bible
+
+## Look
+Documentary realism. Muted desaturated palette, warm skin tones against
+cool environments. Natural light only — window light, overhead ward
+fluorescents. Slight 35mm grain. Nothing glossy, nothing "corporate video".
+
+## Reusable style block  (paste verbatim into EVERY image prompt)
+"Documentary photography, muted desaturated palette with warm skin tones,
+soft natural light, slight 35mm film grain, shallow depth of field,
+eye-level, unposed candid framing, 16:9"
+
+## Negative
+"text, watermark, logo, oversaturated, plastic skin, cartoon, stock photo"
+
+## Characters
+MAYA — nurse, early fifties, South Asian, short grey-streaked black hair,
+  WIRE-RIMMED GLASSES (key recognisable detail), navy scrubs,
+  small silver stud earrings, lanyard.
+TOM  — patient, late seventies, white, thin, sparse white hair,
+  beige cardigan over checked shirt, HEARING AID left ear (key detail).
+
+## Locations
+WARD CORRIDOR — long, worn pale-green linoleum, handrail, windows on the left.
+NURSE STATION — cluttered desk, two monitors, paper notes, a cold mug of tea.
+
+## Rules learned the hard way
+- No hand close-ups (they morph)
+- No readable text in frame (composite in post if needed)
+- Maximum one character per shot where possible
+- Camera: static or slow dolly only. No orbits.
+- Shots 3-4 seconds. Nothing longer than 6.</code></pre></div>
+  <div class="note key">
+    <span class="label">"Key recognisable detail" is doing the heavy lifting</span>
+    Faces drift between generations no matter how carefully you prompt. Maya's wire-rimmed glasses and Tom's
+    hearing aid are what make a viewer register these as the same two people across 25 shots. Choose one distinctive,
+    easily-rendered, non-facial detail per character and never omit it.
+  </div>
+
+  <h3>The shot list</h3>
+  <div class="codeblock"><div class="cb-head"><span>studio/SHOTLIST.md</span></div><pre><code>| #  | Beat | Sec | Shot            | Subject | Camera        | Note              |
+|----|------|-----|-----------------|---------|---------------|-------------------|
+| 01 | 1    | 4   | wide            | corridor| static        | establishing      |
+| 02 | 1    | 3   | medium          | corridor| slow dolly in | dawn light        |
+| 03 | 2    | 4   | medium          | Maya    | static        | at station        |
+| 04 | 2    | 3   | over-shoulder   | notes   | static        | NO readable text  |
+| 05 | 2    | 3   | close           | Maya    | static        | tired, eyes down  |
+| 06 | 3    | 4   | medium          | Tom     | slow dolly in | in bed, cardigan  |
+...
+| 25 | 6    | 5   | wide            | corridor| slow dolly out| morning light     |
+
+Total: 25 shots · 96 seconds of footage for a 2:00 film
+(the overage absorbs trims in the edit — always plan 15-20% extra)</code></pre></div>
+
+  <h3>Storyboard: one approved still per shot</h3>
+  <p>
+    This is the phase that saves the project. Generate a still for every shot using the style block and character
+    descriptions. Iterate here — images cost cents and take seconds. <strong>Do not proceed to video until every
+    single shot has an approved still.</strong>
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>studio/storyboard.py</span></div><pre><code>"""Generate one still per shot from the shot list. Cheap, fast, iterate freely."""
+import csv, json, pathlib
+from style import STYLE, NEGATIVE, CHARACTERS, LOCATIONS
+
+OUT = pathlib.Path("studio/stills"); OUT.mkdir(parents=True, exist_ok=True)
+LOG = pathlib.Path("studio/LOG.md")
+
+
+def build_prompt(row: dict) -> str:
+    parts = []
+    if row["subject"] in CHARACTERS:
+        parts.append(CHARACTERS[row["subject"]])
+    parts.append(row["action"])
+    parts.append(LOCATIONS[row["location"]])
+    parts.append(f'{row["shot_size"]}, {row["angle"]}')
+    parts.append(STYLE)                      # locked block, always last
+    return ". ".join(p for p in parts if p)
+
+
+def generate_storyboard(shotlist_csv: str, seeds: dict[str, int] | None = None):
+    seeds = seeds or {}
+    for row in csv.DictReader(open(shotlist_csv)):
+        n = row["shot"]
+        prompt = build_prompt(row)
+        seed = seeds.get(n)                  # reuse a seed once you like a shot
+        img = image_model.generate(prompt=prompt, negative=NEGATIVE,
+                                   seed=seed, width=1024, height=576)
+        img.save(OUT / f"{n}.png")
+        with LOG.open("a") as f:             # log EVERYTHING — you will need it
+            f.write(f"\n## shot {n}\nseed: {img.seed}\nprompt: {prompt}\n")
+        print(f"shot {n}: seed {img.seed}")</code></pre></div>
+  <div class="output">shot 01: seed 771204
+shot 02: seed 118853
+shot 03: seed 449021
+...
+shot 25: seed 903117
+
+25 stills · $1.12 · 6 minutes
+(the equivalent exploration in video: ~$180 and 4 hours)</div>
+
+  <div class="note key">
+    <span class="label">This is the number that matters</span>
+    Deciding 25 shots costs about a dollar and six minutes as stills. Making the same decisions by generating video
+    costs roughly 150× more and takes 40× longer. <strong>Everything in phase 2 exists to buy down phase 3.</strong>
+  </div>
+
+  <h2>Phase 3 · Production</h2>
+  <p>Now — and only now — animate. Each approved still becomes a clip using the workflow from
+     <a href="s21.html">Stage 21</a>.</p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 210" role="img" aria-label="Production loop per shot: approved still, motion prompt, generate, judge against three criteria, keep or retry with a hard attempt cap">
+      <defs><marker id="a22b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.6px;font-weight:640} .dgm .s{font-size:9.5px}</style>
+      <rect class="box-a" x="14" y="46" width="112" height="48" rx="8"/>
+      <text x="26" y="66" class="h">Approved still</text><text x="26" y="82" class="s mut">from phase 2</text>
+      <path class="ln" d="M128 70 H144" marker-end="url(#a22b)"/>
+      <rect class="box-a" x="146" y="46" width="112" height="48" rx="8"/>
+      <text x="158" y="66" class="h">+ motion prompt</text><text x="158" y="82" class="s mut">subject + camera</text>
+      <path class="ln" d="M260 70 H276" marker-end="url(#a22b)"/>
+      <rect class="box" x="278" y="46" width="100" height="48" rx="8"/>
+      <text x="290" y="66" class="h">Generate</text><text x="290" y="82" class="s mut">2–5 min</text>
+      <path class="ln" d="M380 70 H396" marker-end="url(#a22b)"/>
+      <rect class="box" x="398" y="34" width="170" height="72" rx="8"/>
+      <text x="410" y="52" class="h">Judge — 3 questions</text>
+      <text x="410" y="68" class="s mut">1 · same character?</text>
+      <text x="410" y="82" class="s mut">2 · motion plausible?</text>
+      <text x="410" y="96" class="s mut">3 · usable in the cut?</text>
+      <path class="ln" d="M570 70 H586" marker-end="url(#a22b)"/>
+      <rect class="box-a" x="588" y="46" width="112" height="48" rx="8"/>
+      <text x="600" y="66" class="h">Keep → upscale</text><text x="600" y="82" class="s mut">log the seed</text>
+
+      <path class="ln" d="M483 108 V138 H328 V96" marker-end="url(#a22b)" stroke-dasharray="4 3"/>
+      <text x="340" y="134" class="s mut">retry — hard cap at 5</text>
+
+      <text x="14" y="176" class="h">After 5 failed attempts: change the shot, don't keep paying.</text>
+      <text x="14" y="196" class="s mut">Make it shorter, make it static, cut the difficult element, or replace it with a different shot. A shot that</text>
+      <text x="14" y="208" class="s mut">resists five attempts is usually asking for something the model can't do — and shot 12 is not worth £40.</text>
+    </svg>
+    <figcaption>The hard cap is the discipline. Without it, one stubborn shot consumes a day and a budget.</figcaption>
+  </figure>
+
+  <h2>Phase 4 · Audio — the most underrated phase</h2>
+  <div class="note key">
+    <span class="label">Audio is roughly half the perceived quality, for a fraction of the cost</span>
+    A mediocre picture with excellent sound reads as professional. Excellent picture with thin, silent, badly-paced
+    audio reads as amateur. If you have limited time left, spend it here rather than on one more video retry.
+  </div>
+
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Layer</th><th>What it does</th><th>Practical notes</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Voiceover</strong></td><td>Carries the whole narrative</td><td>Generate line by line, not as one block — you can then re-do a single line without re-timing everything. Punctuation drives pacing: full stops and paragraph breaks create real pauses.</td></tr>
+      <tr><td><strong>Music bed</strong></td><td>Sets emotional register, hides seams between clips</td><td>Keep it low — around 15–20 dB under the voice. If you notice the music, it's too loud.</td></tr>
+      <tr><td><strong>Sound effects</strong></td><td>Makes generated footage feel real</td><td>Footsteps, distant ward noise, a door, paper. Disproportionately effective.</td></tr>
+      <tr><td><strong>Room tone</strong></td><td>Quiet ambient bed under everything</td><td>The one nobody thinks of. Digital silence between lines sounds wrong and viewers feel it without knowing why.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <pre data-lang="text"><code>VOICEOVER PROMPT (per line)
+
+Voice: female, 40s, British, warm but measured. Documentary narrator —
+       understated, never salesy. Slightly slower than conversational.
+
+Line:  "By six in the morning, Maya has been on shift for eleven hours."
+
+Delivery: even pace, small pause after "morning", land gently on "eleven hours".
+          No upward inflection at the end.</code></pre>
+
+  <h2>Phase 5 · Post — where it becomes a film</h2>
+  <ol>
+    <li><strong>Rough cut.</strong> Lay clips against the voiceover. Picture serves the words, not the other way around.</li>
+    <li><strong>Trim ruthlessly.</strong> Almost every shot is too long. Cut into the movement and out before it ends —
+      this single habit removes most of the "AI video" feel.</li>
+    <li><strong>Colour grade everything as one.</strong> A single grade across all clips unifies shots that don't
+      quite match. This does more for consistency than any prompting technique.</li>
+    <li><strong>Audio balance.</strong> Voice clear and forward, music well under, effects supporting, room tone
+      continuous underneath.</li>
+    <li><strong>Titles.</strong> Composited here in real fonts — never generated in-frame.</li>
+    <li><strong>Export.</strong> H.264, 1080p, and check it on a phone. Most people will watch it on a phone.</li>
+  </ol>
+  <div class="note tip">
+    <span class="label">The trim rule</span>
+    If a shot feels slightly too short, it's right. Generated clips have dead time at both ends where artefacts and
+    drift live — cutting into and out of the motion removes them and tightens the pace at the same time.
+  </div>
+
+  <h2>Time and cost estimator</h2>
+  <div class="codeblock"><div class="cb-head"><span>studio/estimate.py</span></div><pre><code>def estimate(seconds_of_film=120, avg_shot_sec=4,
+             attempts_per_keeper=4,          # ← measure YOURS in Stage 21
+             video_usd_per_sec=0.40,
+             video_min_per_attempt=3,
+             image_usd=0.04, images_per_shot=6,
+             tts_usd_per_min=0.30, music_usd=5.0):
+
+    shots = round(seconds_of_film * 1.18 / avg_shot_sec)   # +18% overage
+
+    storyboard_usd = shots * images_per_shot * image_usd
+    video_usd      = shots * attempts_per_keeper * avg_shot_sec * video_usd_per_sec
+    audio_usd      = (seconds_of_film / 60) * tts_usd_per_min + music_usd
+
+    video_hours = shots * attempts_per_keeper * video_min_per_attempt / 60
+
+    print(f"shots                {shots}")
+    print(f"storyboard stills  $ {storyboard_usd:6.2f}   ({shots*images_per_shot} images)")
+    print(f"video generation   $ {video_usd:6.2f}   ({video_hours:.1f} hrs of waiting)")
+    print(f"audio              $ {audio_usd:6.2f}")
+    print(f"TOTAL              $ {storyboard_usd+video_usd+audio_usd:6.2f}")
+    print(f"\nwork: ~4h concept+preprod, {video_hours:.0f}h generation, ~4h post")
+
+
+estimate()</code></pre></div>
+  <div class="output">shots                35
+storyboard stills  $   8.40   (210 images)
+video generation   $ 224.00   (7.0 hrs of waiting)
+audio              $   5.60
+TOTAL              $ 238.00
+
+work: ~4h concept+preprod, 7h generation, ~4h post</div>
+  <div class="note warn">
+    <span class="label">Two things to notice</span>
+    <strong>Video is 94% of the cost</strong> — which is why phase 2 matters so much.
+    And <strong><code>attempts_per_keeper</code> is the variable that dominates everything</strong>: at 2 instead of
+    4, the total halves. Measure yours in <a href="s21.html">Stage 21</a> rather than guessing, and note that
+    approving stills first is precisely what drives that number down.<br><br>
+    <em>Prices here are illustrative and will date. Re-run with current figures before quoting anything.</em>
+  </div>
+
+  <h3>Doing it for free, or nearly</h3>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Need</th><th>Free / low-cost path</th><th>Trade-off</th></tr></thead>
+    <tbody>
+      <tr><td>Script &amp; shot list</td><td>Any LLM free tier</td><td>None</td></tr>
+      <tr><td>Storyboard stills</td><td>Locally-run open image model, or a free tier</td><td>Setup time; slower per image</td></tr>
+      <tr><td>Video</td><td>Free tiers, or a slideshow of stills with slow pans (Ken Burns)</td><td>Genuinely fine for an explainer — many real corporate films are exactly this</td></tr>
+      <tr><td>Voiceover</td><td>Free TTS, or record yourself on a phone in a quiet room</td><td>Your own voice is often <em>better</em> than TTS for a personal project</td></tr>
+      <tr><td>Music</td><td>Creative Commons libraries</td><td>Attribution required; check the licence</td></tr>
+      <tr><td>Editing</td><td>DaVinci Resolve (free) or Shotcut</td><td>None — Resolve is professional-grade</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>
+    A completely free 90-second film is achievable: LLM script, local stills, Ken Burns pans in Resolve, your own
+    voice, CC music. <strong>Do that first if budget is a constraint</strong> — you'll learn the pipeline, and the
+    pipeline is the transferable part.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Starting at phase 3.</strong> Generating video before there's a script and a storyboard. This is the
+      mistake, and it's expensive in both money and morale.</li>
+    <li><strong>Over-scoping.</strong> A finished 90 seconds beats an abandoned five minutes, every time.</li>
+    <li><strong>Not writing the technical constraints into the creative brief.</strong> You'll script a shot you can't
+      make and have to rewrite the beat.</li>
+    <li><strong>No hard attempt cap.</strong> One stubborn shot eats a day.</li>
+    <li><strong>Neglecting audio.</strong> Half the perceived quality, for a few percent of the cost.</li>
+    <li><strong>Not trimming.</strong> Shots left at full generated length are what make AI video look like AI video.</li>
+    <li><strong>Skipping the colour grade.</strong> The single most effective consistency fix, and it's in post.</li>
+    <li><strong>Losing seeds.</strong> Then a shot you liked cannot be recreated when the edit changes.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>This makes explainers, documentaries and mood pieces well.</strong> It does not yet make dialogue-driven
+      narrative drama well — lip sync and sustained performance aren't there.</li>
+    <li><strong>Continuity will not be perfect.</strong> Details shift between shots. Shorter cuts and a unified grade
+      hide most of it; nothing eliminates it.</li>
+    <li><strong>The tools will change under you.</strong> Everything specific here dates quickly. The pipeline —
+      decide cheap, generate expensive, finish in post — is stable and is the part worth internalising.</li>
+    <li><strong>This isn't a filmmaking education.</strong> Story, pacing and taste are the real constraints, and they
+      take much longer to develop than the tooling.</li>
+  </ul>
+  <div class="note danger">
+    <span class="label">Before you publish anything</span>
+    <strong>No recognisable real people</strong> without consent — this matters far more in video than in stills.
+    <strong>Check your tools' commercial licences</strong> and whether the output can be used the way you intend.
+    <strong>Label it as AI-generated</strong> where your audience would expect that — for anything healthcare-facing,
+    assume they would. And <strong>if the film depicts clinical scenarios, have someone with domain knowledge check
+    it</strong>: plausible-looking but wrong medical imagery in a healthcare context is its own kind of harm,
+    separate from any question about how it was made.
+  </div>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this — the deliverable</span>
+    A <strong>90-second to 2-minute CareAssist explainer film</strong>, complete, exported, with sound.
+    Working files in <code>careassist/studio/</code>: <code>BIBLE.md</code>, <code>SHOTLIST.md</code>,
+    <code>stills/</code>, <code>clips/</code>, <code>audio/</code>, <code>LOG.md</code> with every seed, and the
+    final export. Then write a short <code>POSTMORTEM.md</code>: your actual attempts-per-keeper, actual cost,
+    actual hours, what you'd do differently, and which shots you cut because the model couldn't do them.
+    <strong>That postmortem is the interview asset</strong> — it's evidence you ran a production pipeline
+    and measured it, which is exactly the AIDLC habit the job asks for, in an unexpected medium.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. The 30-second warm-up (do this first)</summary>
+    <p>Before the 2-minute film, make a 30-second one — 7 shots, one character, one location. Complete every phase
+       including audio and export. You'll discover your real attempts-per-keeper and your own bottleneck in half a
+       day, and the main project will go far more smoothly for it.</p>
+  </details>
+  <details>
+    <summary>2. Constraints-first scripting</summary>
+    <p>Write the same brief twice, once with the technical constraints included and once without. Compare how
+       producible the two scripts are. Count how many shots in the unconstrained version you'd have to rewrite.</p>
+  </details>
+  <details>
+    <summary>3. Prove the audio point</summary>
+    <p>Export your film twice: once with full audio, once with voiceover only and no music, effects or room tone.
+       Show both to someone without saying what changed. Their reaction is the argument for phase 4.</p>
+  </details>
+  <details>
+    <summary>4. Grade for consistency</summary>
+    <p>Export before and after applying a single colour grade across all clips. This is the cheapest consistency
+       win available and it happens entirely in post — no regeneration required.</p>
+  </details>
+  <details>
+    <summary>5. Run the estimator honestly</summary>
+    <p>After finishing, put your real numbers into <code>estimate()</code> and compare against what you predicted
+       beforehand. Being able to say "I estimated X, it was Y, here's why" is a strong and unusual thing to bring to
+       an interview.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s22"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Walk me through how you'd produce an AI-generated video."</summary>
+    <p>Five phases, and the shape is driven entirely by cost. Concept — logline, beat sheet, script, with the
+       technical constraints written into the creative brief so I don't script shots the models can't make.
+       Pre-production — shot list, character sheets with a distinctive non-facial detail each, a locked style block,
+       and one approved still for every single shot. That phase costs about a dollar and settles every decision.
+       Production — animate from the approved stills, three to five attempts a shot, hard cap at five, then change
+       the shot rather than keep paying. Audio, which is roughly half the perceived quality for a few percent of the
+       cost and is the phase people skip. Then post: trim ruthlessly, one colour grade across everything, composite
+       the titles, export. The rule underneath all of it is never generate video for a decision you could make on a
+       still — video was 94% of the cost in my estimate, so everything before it exists to buy it down.</p>
+  </details>
+  <details>
+    <summary>"What did you learn from making it that applies to other AI systems?"</summary>
+    <p>The core lesson was staging cheap-to-expensive, which is the same instinct as model cascades and routing:
+       resolve as much as possible with the cheap component, and only escalate what genuinely needs the expensive
+       one. Second, hard caps on retries — a stubborn shot with no attempt limit is the same failure mode as an
+       agent loop with no step limit, and it costs real money. Third, that the constraints belong in the brief:
+       telling the model up front what it can't do produced a script that was already producible, exactly like
+       specifying nullable fields in an extraction schema. And fourth, measurement — I tracked attempts-per-keeper,
+       which turned an unestimable project into an estimable one. That's the same reason evaluation matters
+       everywhere else.</p>
+  </details>
+  <details>
+    <summary>"What couldn't you do?"</summary>
+    <p>On-camera dialogue, because lip sync isn't reliable — so I designed the film around voiceover, which is how
+       a lot of documentary is made anyway. Hand close-ups, which morph. Readable text in frame, so titles and any
+       signage were composited in post. Complex physical interaction between two people. And perfect continuity —
+       small details shift between shots, which I managed with short cuts and a single colour grade rather than
+       eliminated. I'd also say honestly that story and pacing were harder than any of the tooling; the models
+       will keep improving at the technical constraints, and taste won't come from them.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name the five phases and why the cost curve dictates the order</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I wrote technical constraints into the creative brief</span></li>
+    <li><input type="checkbox" data-check="c3"><span>Every shot had an approved still before any video was generated</span></li>
+    <li><input type="checkbox" data-check="c4"><span>Each character has a distinctive non-facial recognisable detail</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I enforced a hard attempt cap and changed shots instead of overspending</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I did all four audio layers, including room tone</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I trimmed ruthlessly and applied one colour grade across everything</span></li>
+    <li><input type="checkbox" data-check="c8"><span>🎬 <strong>The film is finished and exported</strong></span></li>
+    <li><input type="checkbox" data-check="c9"><span><code>POSTMORTEM.md</code> written with real numbers</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s22.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glossary — AI-ready</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-root=".">
+
+<div class="page">
+  <div class="kicker">Reference</div>
+  <h1>Glossary</h1>
+  <p class="lede">Every term used in this course, in one plain sentence, with an analogy where it helps.
+     No definition here uses a word that isn't also defined here.</p>
+
+  <input id="gsearch" type="search" placeholder="Filter terms…  (try: embedding, RAG, token)"
+         style="width:100%;padding:.6rem .8rem;border-radius:9px;border:1px solid var(--border);background:var(--bg-elev);color:var(--fg);font-size:.95rem;margin-bottom:1.4rem">
+
+  <div id="glist"></div>
+</div>
+
+<script src="assets/curriculum.js"></script>
+<script src="assets/progress.js"></script>
+<script src="assets/quiz.js"></script>
+<script>
+const TERMS = [
+["Agent","An LLM in a loop that can choose actions (call tools), see the results, and decide what to do next — instead of answering in one shot. Like the difference between a person who answers your question from memory and one who gets up, looks things up, and comes back."],
+["Agentic RAG","Retrieval where the model decides <em>whether</em>, <em>what</em>, and <em>how many times</em> to search, rather than always doing one fixed search."],
+["AIDLC","AI Development Lifecycle — the disciplined loop of framing, experimenting, evaluating, tracking, optimizing and deploying AI work. The AI equivalent of SDLC."],
+["Attention","The mechanism that lets a model weigh which earlier words matter most when producing the next one. It's why models handle long-range context that older architectures couldn't."],
+["Backtest","Running a trading or forecasting strategy against historical data to see how it <em>would</em> have performed. Easy to do; very easy to do dishonestly."],
+["Benchmarking","Measuring several models or configurations on the <em>same</em> task with the <em>same</em> data, so the comparison means something."],
+["BM25","A classic keyword-based search ranking function. Old, fast, and still beats vector search on exact terms like drug names and error codes."],
+["Chain of thought","Asking the model to reason step by step before answering. Often improves accuracy on multi-step problems; wastes tokens on simple ones."],
+["Chunking","Splitting long documents into smaller pieces before embedding them, so retrieval returns a relevant paragraph instead of a whole 90-page PDF."],
+["Context window","The maximum amount of text (measured in tokens) a model can consider at once — prompt plus response. Exceed it and the oldest content is dropped or the call fails."],
+["Cosine similarity","A number from -1 to 1 measuring how close two embeddings point in the same direction. The standard way to score \"how related are these two pieces of text\"."],
+["Diffusion model","An image or video generator that starts from pure noise and repeatedly removes noise until a picture appears. Like watching a photo develop, guided by your prompt."],
+["Distillation","Training a small, cheap model to imitate a large, expensive one on a specific task."],
+["Drift","When the real-world data your system sees gradually stops looking like the data you evaluated on — so quality silently decays."],
+["Embedding","A list of numbers that represents the meaning of a piece of text (or an image), so that similar meanings sit close together. A GPS coordinate for meaning."],
+["Evaluation (eval)","A repeatable, scored test of whether your AI system gets the right answer — as opposed to reading a few outputs and feeling good."],
+["Few-shot prompting","Showing the model 2–5 worked examples inside the prompt so it copies the pattern."],
+["Fine-tuning","Further training a model on your own examples so it internalises a style or task. Changes behaviour; does <em>not</em> reliably add facts — that's what retrieval is for."],
+["Function calling","Letting the model return a structured request to run one of your functions (\"look_up_patient(id=123)\") instead of prose. The foundation of every agent."],
+["Golden dataset","A hand-checked set of inputs with known-good outputs, used as the yardstick for every change you make."],
+["Grounding","Making the model answer from supplied source text rather than its own memory — and being able to point at which source sentence supports each claim."],
+["Guardrail","A check that runs before or after the model to block, redact or rewrite something unacceptable — PHI leaking out, an injection attempt coming in."],
+["Hallucination","A confident, fluent, wrong answer. Not a bug to be patched — a direct consequence of how these models generate text, which is why you design around it."],
+["HIPAA","US law governing protected health information. In practice: you don't put real patient data into services that aren't covered by an agreement, and you log who saw what."],
+["Human in the loop (HITL)","A design where a person approves the action before it takes effect. The correct default whenever a wrong action is expensive."],
+["Hybrid search","Combining keyword search and vector search and merging the rankings. Almost always better than either alone."],
+["Inference","Running a trained model to get an answer. (Training is building the model; inference is using it.)"],
+["Latency","How long a request takes. Measure the 95th percentile, not the average — the average hides the users who are suffering."],
+["LLM","Large Language Model — a model trained to predict the next token of text, which turns out to be enough to summarize, translate, reason and write code."],
+["LLM-as-judge","Using a model to score another model's output against a rubric. Cheap and scalable; biased toward long, confident answers unless you control for it."],
+["LLMOps","The operational side of running LLM systems: versioning prompts, tracing calls, monitoring quality and cost, and rolling changes back."],
+["LoRA","A cheap fine-tuning method that trains a small add-on instead of the whole model. Minutes and dollars instead of days and thousands."],
+["MCP","Model Context Protocol — an open standard for exposing tools and data to AI applications, so a tool you write once works across different clients."],
+["Multi-agent","Several specialised agents cooperating — typically one supervisor delegating to workers. Powerful, and roughly three times harder to debug than one agent."],
+["Overfitting","When a model memorises the training data instead of learning the pattern, so it aces the test you gave it and fails in the real world."],
+["p95","The value that 95% of requests come in under. The honest way to talk about speed."],
+["PHI","Protected Health Information — anything that identifies a patient. Redact it before it leaves your boundary."],
+["pgvector","A Postgres extension that stores embeddings and does similarity search, so you don't need a separate vector database."],
+["Precision / Recall","Precision: of the things you flagged, how many were real. Recall: of the real things, how many you caught. You trade one for the other; which one matters depends on the cost of being wrong."],
+["Prompt caching","Reusing the model's processing of an unchanged prompt prefix across calls. Often the single biggest cost saving available, for almost no work."],
+["Prompt injection","Text hidden in a document or webpage that hijacks your model's instructions. The AI-era equivalent of SQL injection, and much harder to fully prevent."],
+["RAG","Retrieval-Augmented Generation — search your own documents first, then hand the results to the model to answer from. How you give a model knowledge it wasn't trained on."],
+["ReAct","A prompting pattern that alternates reasoning and acting: think, call a tool, look at the result, think again."],
+["Re-ranking","A second, slower, smarter pass that reorders your top ~50 search hits down to the best ~5. Usually the cheapest big win in a RAG system."],
+["RLHF","Reinforcement Learning from Human Feedback — the training step that turns a raw text predictor into something that follows instructions helpfully."],
+["Semantic search","Search by meaning rather than exact words, so \"heart attack\" finds documents that say \"myocardial infarction\"."],
+["SSE","Server-Sent Events — the simple one-way streaming technique used to push generated tokens to a browser as they arrive."],
+["System prompt","The standing instructions given to a model before the user's message — its role, rules and format. Where most production behaviour actually lives."],
+["Temperature","A dial for randomness. Near 0: consistent and repetitive. Higher: more varied and more likely to go off the rails. Use ~0 for extraction, higher for brainstorming."],
+["Token","The unit a model reads and writes — roughly ¾ of a word in English. You are billed per token and limited by tokens, so it pays to think in them."],
+["Tool","A function you expose to a model — a database query, a calculator, an API call. The model chooses when to use it; you decide what it can reach."],
+["Vector database","A store optimised for finding the nearest embeddings to a query embedding, fast, at scale."],
+["VLM","Vision-Language Model — a model that reads images as well as text, so it can answer questions about a scanned form or a chart."],
+["Walk-forward validation","Testing time-series models by only ever training on the past and testing on the future. The only honest way to evaluate anything time-ordered."],
+["Zero-shot","Asking the model to do a task with no examples, just an instruction. Try this first; add examples only if it fails."]
+];
+
+function draw(filter="") {
+  const f = filter.trim().toLowerCase();
+  const rows = TERMS
+    .filter(([t,d]) => !f || t.toLowerCase().includes(f) || d.toLowerCase().includes(f))
+    .sort((a,b) => a[0].localeCompare(b[0]));
+  document.getElementById("glist").innerHTML = rows.length
+    ? rows.map(([t,d]) => `<div style="padding:.7rem 0;border-bottom:1px solid var(--border)">
+        <div style="font-weight:650">${t}</div>
+        <div style="color:var(--fg-muted);font-size:.93rem">${d}</div></div>`).join("")
+    : `<p class="meta">No term matches that.</p>`;
+}
+draw();
+document.getElementById("gsearch").addEventListener("input", e => draw(e.target.value));
+</script>
+<script src="assets/layout.js"></script>
+</body>
+</html>

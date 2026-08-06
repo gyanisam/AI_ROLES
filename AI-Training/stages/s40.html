@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capstone finalization &amp; demo</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s40">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t7.html">🚀 Track 7 · Solution Engineering &amp; Career</a></div>
+  <h1>Capstone finalization &amp; demo</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    You've built the thing — this stage makes it <em>legible</em> to someone who has ten minutes and no context,
+    which is a completely different skill and the one that gets you hired.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    An interviewer will spend perhaps fifteen minutes on your project. In that time they're deciding one thing:
+    <strong>did this person build something real, or follow a tutorial?</strong> Everything here is about making
+    the answer obvious quickly — and the signals that distinguish the two are not the ones most candidates
+    optimise for.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=how%20to%20demo%20software%20effectively" target="_blank" rel="noopener">Search: <em>"how to demo software effectively"</em> and <em>"technical portfolio README examples"</em></a></div>
+      <div class="w-why">Watch a few good and a few bad demos back to back. The difference is almost always structure, not polish.</div>
+      <div class="w-meta">~30 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/matiassingers/awesome-readme" target="_blank" rel="noopener">Browse well-regarded open-source project READMEs</a></div>
+      <div class="w-why">Notice how quickly the good ones tell you what it is, show you it working, and let you run it. Steal the structure.</div>
+      <div class="w-meta">~20 min</div>
+    </div></li>
+  </ul>
+
+  <h2>What actually signals "real"</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 300" role="img" aria-label="Comparison of tutorial-project signals against production-project signals">
+      <style>.dgm .h{font-size:11.5px;font-weight:660} .dgm .s{font-size:9.6px}</style>
+
+      <rect class="box" x="14" y="30" width="348" height="246" rx="10" stroke="var(--bad)"/>
+      <text x="28" y="52" class="h">Reads as a tutorial project</text>
+      <text x="28" y="78" class="s mut">✗ A notebook, or a Streamlit app</text>
+      <text x="28" y="96" class="s mut">✗ "It uses RAG with LangChain"</text>
+      <text x="28" y="114" class="s mut">✗ Screenshots of it working</text>
+      <text x="28" y="132" class="s mut">✗ No evaluation numbers anywhere</text>
+      <text x="28" y="150" class="s mut">✗ No mention of cost</text>
+      <text x="28" y="168" class="s mut">✗ No failure modes discussed</text>
+      <text x="28" y="186" class="s mut">✗ Feature list in the README</text>
+      <text x="28" y="204" class="s mut">✗ Nothing about who can see what</text>
+      <text x="28" y="230" class="s mut">The follow-up question that</text>
+      <text x="28" y="246" class="s mut">breaks it: "how do you know</text>
+      <text x="28" y="262" class="s mut">it works?"</text>
+
+      <rect class="box-a" x="378" y="30" width="348" height="246" rx="10"/>
+      <text x="392" y="52" class="h">Reads as production work</text>
+      <text x="392" y="78" class="s mut">✓ A URL you can open</text>
+      <text x="392" y="96" class="s mut">✓ "recall@5 went 71% → 89%, here's how"</text>
+      <text x="392" y="114" class="s mut">✓ A cost table with a measured reduction</text>
+      <text x="392" y="132" class="s mut">✓ An eval suite with per-category results</text>
+      <text x="392" y="150" class="s mut">✓ A red-team report naming what got through</text>
+      <text x="392" y="168" class="s mut">✓ ADRs, including a reversed decision</text>
+      <text x="392" y="186" class="s mut">✓ A runbook and degraded modes</text>
+      <text x="392" y="204" class="s mut">✓ Tenant isolation tests in CI</text>
+      <text x="392" y="230" class="s mut">The follow-up question it invites:</text>
+      <text x="392" y="246" class="s mut">"tell me about a trade-off you</text>
+      <text x="392" y="262" class="s mut">made" — which you can answer.</text>
+    </svg>
+    <figcaption>Every item in the right column is something you already have from Tracks 3–6. This stage is about surfacing them, not producing them.</figcaption>
+  </figure>
+
+  <div class="note key">
+    <span class="label">The single strongest signal</span>
+    <strong>Numbers with a before and after.</strong> "Recall@5 went from 71% to 89% by adding hybrid search and a
+    cross-encoder re-ranker, for 210ms and no extra API cost" cannot be faked by someone who followed a tutorial.
+    It's evidence of measurement, iteration and judgement in one sentence.
+  </div>
+
+  <h2>The finalization checklist</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Area</th><th>Done means</th></tr></thead>
+    <tbody>
+      <tr><td><strong>It runs</strong></td><td><code>docker compose up</code> works on a clean machine. Someone else has tried it.</td></tr>
+      <tr><td><strong>It's deployed</strong></td><td>A URL. With a demo account, or a public read-only mode.</td></tr>
+      <tr><td><strong>Tests pass</strong></td><td>CI green, including the tenant isolation suite.</td></tr>
+      <tr><td><strong>Evals run</strong></td><td>Nightly, with the last results committed so they're visible without running anything.</td></tr>
+      <tr><td><strong>Docs exist</strong></td><td>README, architecture, ADRs, runbook, red-team report, DECISIONS log.</td></tr>
+      <tr><td><strong>Secrets are clean</strong></td><td>gitleaks green over the full history, not just the current tree.</td></tr>
+      <tr><td><strong>Data is synthetic</strong></td><td>No real PHI anywhere, and the README says so explicitly.</td></tr>
+      <tr><td><strong>Cost is bounded</strong></td><td>The public demo has a hard spend cap. Yes, someone will find it.</td></tr>
+      <tr><td><strong>It degrades well</strong></td><td>With no API key configured, it starts and explains itself rather than crashing.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="label">The one people regret skipping</span>
+    <strong>A hard spend cap on the public demo.</strong> A URL on a CV eventually meets someone curious, a scraper,
+    or an automated scanner. A daily cap of a few dollars costs nothing and prevents the story where your portfolio
+    piece produced a four-figure bill.
+  </div>
+
+  <h2>The README that gets read</h2>
+  <div class="codeblock"><div class="cb-head"><span>README.md</span></div><pre><code># CareAssist
+
+A clinical decision-support assistant: answers questions from clinical
+guidelines with citations, drafts follow-up notes for nurse approval,
+and refuses to give individual clinical direction.
+
+**[Live demo](https://careassist.example)** · demo / demo123
+**[Architecture](docs/architecture.md)** · **[Evaluation](evals/RESULTS.md)** ·
+**[Decisions](DECISIONS.md)** · **[Red team](docs/RED_TEAM.md)**
+
+![30-second demo](docs/demo.gif)
+
+## What it does
+Nurses reviewing patients ask questions in natural language. The system
+retrieves from a synthetic guideline corpus, answers with citations to
+the exact source passage, and flags when guidance is out of date.
+Where follow-up is warranted it drafts a note — which a nurse must approve
+before anything is sent.
+
+## Results
+
+| Metric | Baseline | Final | How |
+|---|---|---|---|
+| Retrieval recall@5 | 71% | 89% | hybrid search + cross-encoder re-rank |
+| Answer faithfulness | 0.87 | 0.94 | grounding prompt + citation verification |
+| Cost per 1k queries | $62.00 | $9.80 | caching, re-rank to k=4, model cascade |
+| p95 latency | 4.2s | 3.9s | streaming; re-ranker adds 180ms |
+| Red-team block rate | — | 91% | 32 attacks, 3 survived — see report |
+
+Measured on a 150-case golden set with four categories, including cases
+the system must refuse and questions with no answer in the corpus.
+
+## Deliberate limitations
+- **Suggest-only, permanently.** No model approves or denies care.
+- Embeddings handle negation poorly, so clinical yes/no questions always
+  show the quoted source. See [ADR 007](docs/adr/007-negation.md).
+- Synthetic data throughout. No real PHI has ever been in this system.
+- Single-region, ~10k requests/day. Provider rate limit is the ceiling.
+
+## Run it
+    cp .env.example .env      # add an API key, or run in offline demo mode
+    docker compose up
+    open http://localhost:8000
+
+## Stack
+FastAPI · Postgres+pgvector · Redis · React · Docker · Langfuse
+
+## What I'd do next
+Fix the 11.8% performance gap for non-English queries (corpus is
+English-only). Add per-payer accuracy monitoring. Move ingestion to
+the batch API.</code></pre></div>
+
+  <div class="note key">
+    <span class="label">Four things that README does deliberately</span>
+    <strong>The results table is above the fold.</strong> It's the fastest possible proof this isn't a tutorial.<br>
+    <strong>"Deliberate limitations" rather than a Known Issues section.</strong> The word "deliberate" reframes
+    constraints as decisions — and the suggest-only ceiling is a judgement call worth surfacing, not an apology.<br>
+    <strong>Named links to ADRs and the red-team report.</strong> An interviewer who clicks one has found evidence
+    of process, which is exactly what you want them looking for.<br>
+    <strong>"What I'd do next" with a specific measured gap.</strong> It shows you're still measuring, and it
+    invites the follow-up question you most want.
+  </div>
+
+  <h2>The demo video</h2>
+  <p>
+    Two to three minutes, and it does something a live demo can't: it works reliably, it's watchable before an
+    interview, and it can be linked from a CV. If you completed <a href="s22.html">Stage 22</a>, you already know
+    how to make one — and the AI-made explainer film <em>is</em> a legitimate demo asset in itself.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 268" role="img" aria-label="Structure of a three-minute demo video with time allocations per section">
+      <defs><marker id="a40" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.5px;font-weight:645} .dgm .s{font-size:9.3px} .dgm .t{font-size:9.3px;font-weight:700}</style>
+
+      <rect class="box-a" x="14" y="34" width="130" height="66" rx="8"/>
+      <text x="26" y="52" class="t" fill="var(--accent)">0:00 – 0:20</text>
+      <text x="26" y="70" class="h">The problem</text>
+      <text x="26" y="86" class="s mut">Nurse, 40 pages, 22 min.</text>
+      <path class="ln" d="M146 67 H162" marker-end="url(#a40)"/>
+
+      <rect class="box-a" x="164" y="34" width="130" height="66" rx="8"/>
+      <text x="176" y="52" class="t" fill="var(--accent)">0:20 – 1:10</text>
+      <text x="176" y="70" class="h">It working</text>
+      <text x="176" y="86" class="s mut">One real question, end to end.</text>
+      <path class="ln" d="M296 67 H312" marker-end="url(#a40)"/>
+
+      <rect class="box-a" x="314" y="34" width="130" height="66" rx="8"/>
+      <text x="326" y="52" class="t" fill="var(--accent)">1:10 – 1:40</text>
+      <text x="326" y="70" class="h">A citation click</text>
+      <text x="326" y="86" class="s mut">Verification in two seconds.</text>
+      <path class="ln" d="M446 67 H462" marker-end="url(#a40)"/>
+
+      <rect class="box" x="464" y="34" width="130" height="66" rx="8" stroke="var(--warn)"/>
+      <text x="476" y="52" class="t" fill="var(--warn)">1:40 – 2:10</text>
+      <text x="476" y="70" class="h">A FAILURE</text>
+      <text x="476" y="86" class="s mut">"Not in sources." Deliberate.</text>
+      <path class="ln" d="M596 67 H612" marker-end="url(#a40)"/>
+
+      <rect class="box-a" x="614" y="34" width="112" height="66" rx="8"/>
+      <text x="626" y="52" class="t" fill="var(--accent)">2:10 – 3:00</text>
+      <text x="626" y="70" class="h">The numbers</text>
+      <text x="626" y="86" class="s mut">Evals, cost, red team.</text>
+
+      <rect class="box" x="14" y="122" width="712" height="52" rx="9" stroke="var(--warn)"/>
+      <text x="26" y="142" class="h">The 1:40 segment is the one that changes how you're perceived</text>
+      <text x="26" y="162" class="s mut">Almost every portfolio demo shows only successes. Deliberately showing the system decline to answer</text>
+      <text x="26" y="177" class="s mut">— and explaining why that's correct — signals that you understand its limits. Interviewers notice.</text>
+
+      <rect class="box" x="14" y="188" width="712" height="52" rx="9"/>
+      <text x="26" y="208" class="h">Practical notes</text>
+      <text x="26" y="228" class="s mut">Script it and read the script. Record the screen at 1080p. Your own voice beats TTS for a personal project. Subtitles — many people watch muted.</text>
+    </svg>
+    <figcaption>Three minutes, five segments. The failure segment is thirty seconds and does more work than the other two and a half minutes.</figcaption>
+  </figure>
+
+  <h2>The live walkthrough</h2>
+  <p>Different from the video: interactive, and they'll interrupt. Structure it so interruptions are welcome.</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Minute</th><th>What you show</th><th>What you're demonstrating</th></tr></thead>
+    <tbody>
+      <tr><td><strong>0–2</strong></td><td>The problem and the baseline. 22 minutes per case, 8 of it locating information, reviewer agreement 94%.</td><td>You started from a problem, not a technology</td></tr>
+      <tr><td><strong>2–5</strong></td><td>The system answering, a citation click, and a refusal.</td><td>It works, and you know where it doesn't</td></tr>
+      <tr><td><strong>5–8</strong></td><td>The eval results, per category. Point at the weakest one.</td><td>You measure, and you volunteer bad news</td></tr>
+      <tr><td><strong>8–11</strong></td><td>Architecture and one trade-off, from an ADR.</td><td>You make decisions and record them</td></tr>
+      <tr><td><strong>11–14</strong></td><td>The cost reduction table and how you got there.</td><td>You optimise with evidence</td></tr>
+      <tr><td><strong>14–15</strong></td><td>What you'd do next, and the known gap.</td><td>You're still measuring</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">Volunteer the weakest number yourself</span>
+    "Negation cases run at 61% against 96% on common questions — that's the known weakness and here's why" lands far
+    better than being asked and having to admit it. It also steers the conversation onto ground you've prepared,
+    which is a legitimate and useful thing to do.
+  </div>
+
+  <h2>Anticipating the hard questions</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>They'll ask</th><th>Have ready</th></tr></thead>
+    <tbody>
+      <tr><td>"How do you know it works?"</td><td>The golden set: 150 cases, four categories, per-category results, labelled by whom.</td></tr>
+      <tr><td>"What does it cost at scale?"</td><td>$9.80 per 1k queries, down from $62, and the arithmetic for 10k/day.</td></tr>
+      <tr><td>"What breaks first under load?"</td><td>The provider rate limit at ~100 concurrent, and the three mitigations.</td></tr>
+      <tr><td>"Where does it fail?"</td><td>Negation at 61%, non-English at an 11.8% gap, and what you'd do about each.</td></tr>
+      <tr><td>"Why pgvector / this model / that framework?"</td><td>The relevant ADR, including what you gave up.</td></tr>
+      <tr><td>"What would you do differently?"</td><td>A specific answer with a reason — not "add more features".</td></tr>
+      <tr><td>"Is this safe for real patients?"</td><td><strong>No, and here's precisely why</strong>: synthetic data, no clinical validation, no regulatory assessment, suggest-only. Then what would be needed.</td></tr>
+      <tr><td>"How much did AI write?"</td><td>An honest answer, plus how you reviewed it. See <a href="s18.html">Stage 18</a>.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note danger">
+    <span class="label">The safety question is a test, and there's a wrong answer</span>
+    If asked whether this could be used with real patients, the correct answer is a clear <strong>no</strong>,
+    followed by the specific reasons: synthetic data only, no clinical validation, no regulatory assessment, no
+    real-world evaluation. Then what would be required — clinical governance sign-off, validation on real data
+    under an agreement, prospective evaluation, and a named accountable clinician.<br><br>
+    Overclaiming here is disqualifying in healthcare, and understating it while showing you know exactly what the
+    gap is demonstrates precisely the judgement the role needs.
+  </div>
+
+  <h2>The repository, arranged for a reader</h2>
+  <pre data-lang="text"><code>careassist/
+├── README.md              ← results table above the fold
+├── DECISIONS.md           ← the running log, most recent first
+├── docs/
+│   ├── architecture.md    ← diagram + the constraints section
+│   ├── reference-architecture.md
+│   ├── RUNBOOK.md
+│   ├── RED_TEAM.md
+│   ├── adr/               ← 001…008, including one superseded
+│   ├── security/          ← data-flow map, OWASP mapping
+│   └── demo.gif
+├── evals/
+│   ├── RESULTS.md         ← latest run, committed, per category
+│   ├── golden/            ← the dataset, versioned
+│   └── run_eval.py
+├── src/careassist/
+├── frontend/
+├── tests/                 ← including test_isolation.py
+├── migrations/
+└── docker-compose.yml</code></pre>
+  <div class="note tip">
+    <span class="label">Commit the evaluation results</span>
+    <code>evals/RESULTS.md</code> committed means an interviewer sees your numbers without running anything.
+    It's a small thing that removes all friction from the one piece of evidence you most want them to see.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>A README that lists features.</strong> Lead with results; features are visible in the demo.</li>
+    <li><strong>No deployed URL.</strong> It's the thing almost no other candidate has.</li>
+    <li><strong>Showing only successes.</strong> The refusal is the most persuasive thirty seconds you have.</li>
+    <li><strong>Hiding the weakest number.</strong> Volunteer it; you'll be asked anyway and it lands far better.</li>
+    <li><strong>No spend cap on the public demo.</strong> Someone will find it.</li>
+    <li><strong>Real data of any kind.</strong> Synthetic only, and say so explicitly.</li>
+    <li><strong>Overclaiming clinical readiness.</strong> Disqualifying in healthcare.</li>
+    <li><strong>Uncommitted eval results.</strong> Friction in front of your best evidence.</li>
+    <li><strong>A 15-minute demo video.</strong> Nobody watches past three.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>A portfolio project isn't production experience</strong>, and framing it as such reads badly.
+      Frame it as what it is: a deliberately production-shaped build with real measurement.</li>
+    <li><strong>Synthetic data limits what you can claim.</strong> Real clinical data behaves differently, and
+      saying so unprompted is a credibility gain.</li>
+    <li><strong>It ages.</strong> Model names, prices and library versions date. Note the date it was built.</li>
+    <li><strong>One deep project beats three shallow ones</strong> — but a single project also can't demonstrate
+      breadth across every domain, and that's fine.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Finish it</span>
+    Work the finalization checklist until every row is done. Rewrite the README with the results table above the
+    fold and a "deliberate limitations" section. Record a three-minute demo including the failure segment.
+    Commit <code>evals/RESULTS.md</code>. Set a spend cap on the deployed demo.<br><br>
+    Then the step that finds everything you've missed: <strong>give the repository link to someone technical who
+    knows nothing about the project, and ask them to get it running and tell you what it does.</strong>
+    Write down every question they ask. That list is your remaining work, and it's usually shorter and more
+    specific than you expect.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. The cold-read test</summary>
+    <p>Give the README to someone unfamiliar for sixty seconds, then take it away and ask what the project does and
+       whether it works. If they can't answer both, the top of your README needs rewriting.</p>
+  </details>
+  <details>
+    <summary>2. Record the demo three times</summary>
+    <p>First take is always too long and too apologetic. Script it, then read the script. Time each segment against
+       the five-part structure and cut anything that doesn't earn its seconds.</p>
+  </details>
+  <details>
+    <summary>3. Rehearse the hard questions out loud</summary>
+    <p>Have someone ask all eight from the table, in a random order, without warning. Speaking them aloud is
+       completely different from knowing the answers, and the safety question in particular deserves practice.</p>
+  </details>
+  <details>
+    <summary>4. Break your own demo</summary>
+    <p>Open the deployed URL on a phone, on a slow connection, with an expired session. Try it with the API key
+       removed. Fix whatever embarrasses you — these are exactly the conditions an interviewer will hit.</p>
+  </details>
+  <details>
+    <summary>5. Scan your full git history</summary>
+    <p>Run gitleaks over the entire history, not just the current tree. An API key in commit 40 is still an API key.
+       Do this before the repository is public.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s40"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Walk me through a project you're proud of."</summary>
+    <p>I'd start with the problem and the baseline rather than the technology — nurses spending 22 minutes per
+       prior-auth case, 8 of it just locating six data points, with reviewer agreement at 94% so perfect accuracy
+       was never the bar. Then what I built and, more usefully, what I measured: retrieval recall@5 from 71% to 89%
+       with hybrid search and a cross-encoder re-ranker, faithfulness from 0.87 to 0.94, and cost per thousand
+       queries from $62 to $9.80 through caching, cutting retrieved chunks and a model cascade. I'd volunteer the
+       weakest number unprompted — negation-category questions run at 61% against 96% on common ones, because
+       embeddings put "no evidence of MI" almost on top of "MI" — and say what I did about it, which is requiring
+       the quoted source span so a clinician sees the negation. Then one trade-off from an ADR, and what I'd do
+       next. The whole thing is suggest-only by design; no model approves or denies care.</p>
+  </details>
+  <details>
+    <summary>"Could this be used with real patients?"</summary>
+    <p>No, and I'd be specific about why rather than hedging. It runs entirely on synthetic data and has never seen
+       real PHI. There's been no clinical validation — my evaluation set was labelled against guideline documents,
+       not by clinicians assessing real cases. No regulatory assessment has been done, and no prospective
+       evaluation. What would be needed: clinical governance sign-off, an agreement covering the data with the
+       model provider, validation on real records inside the trust boundary, prospective evaluation of whether it
+       actually changes outcomes, and a named accountable clinician. I designed it as suggest-only precisely
+       because decision support a clinician reviews sits in a much lighter regime than something directing care —
+       that was a deliberate architectural choice, and it's in the solution brief.</p>
+  </details>
+  <details>
+    <summary>"What would you do differently if you started again?"</summary>
+    <p>Three things concretely. I'd build the evaluation set before writing any retrieval code — I built it in
+       week three and spent the first two weeks unable to tell whether changes helped, which is exactly the failure
+       mode I'd now warn others about. I'd test two or three embedding models on a small golden set before the
+       initial ingest, because changing it later meant re-embedding the whole corpus, and it's one of the few
+       genuinely hard-to-reverse decisions. And I'd have added subgroup evaluation from the start rather than at
+       the end — the 11.8% gap for non-English queries had been there the whole time and the aggregate score hid
+       it completely. What I'd keep: deploying in week one, and writing decisions down as I made them rather than
+       reconstructing them afterwards.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>Every row of the finalization checklist is done</span></li>
+    <li><input type="checkbox" data-check="c2"><span>The README leads with a results table, not a feature list</span></li>
+    <li><input type="checkbox" data-check="c3"><span>There's a live URL with a demo account and a spend cap</span></li>
+    <li><input type="checkbox" data-check="c4"><span>The demo video is under three minutes and includes a failure</span></li>
+    <li><input type="checkbox" data-check="c5"><span><code>evals/RESULTS.md</code> is committed and visible</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can answer all eight hard questions out loud</span></li>
+    <li><input type="checkbox" data-check="c7"><span>My answer to the clinical-safety question is a clear, reasoned no</span></li>
+    <li><input type="checkbox" data-check="c8"><span>gitleaks is clean over the full history</span></li>
+    <li><input type="checkbox" data-check="c9"><span>Someone unfamiliar got it running and I logged their questions</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s40.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

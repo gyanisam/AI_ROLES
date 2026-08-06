@@ -1,0 +1,1 @@
+{"nodes": [{"id": "s36_multi_tenancy", "label": "Multi-tenancy Isolation", "file_type": "concept", "source_file": "AI-Training/stages/s36.html"}], "edges": [{"source": "s36_multi_tenancy", "target": "s34_pgvector", "relation": "implements", "confidence": "INFERRED", "confidence_score": 0.85, "source_file": "AI-Training/stages/s36.html"}], "hyperedges": []}

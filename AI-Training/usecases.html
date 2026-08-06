@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Use-case gallery — AI-ready</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-root=".">
+
+<div class="page">
+  <div class="kicker">Reference</div>
+  <h1>Use-case gallery</h1>
+  <p class="lede">
+    Twelve worked solution designs. Each is a compressed <a href="stages/s08.html">solution brief</a>:
+    the problem, why AI, the architecture, the model choice, how you'd evaluate it, what it costs, and how it fails.
+    Read them as worked examples of judgement — the reasoning matters far more than the specific numbers.
+  </p>
+
+  <div class="note">
+    <span class="label">How to use this page</span>
+    Don't read it end to end. Pick one, cover the answer, write your own version first, then compare.
+    Three done that way are worth more than twelve skimmed.
+    Costs are illustrative order-of-magnitude figures at mid-2026 prices — the <em>shape</em> of the reasoning is what transfers.
+  </div>
+
+  <h2>🏥 Healthcare</h2>
+
+  <details>
+    <summary>1 · Clinical note summarization</summary>
+    <p><strong>Problem.</strong> A clinician reviewing a patient with a long history faces 40+ pages of prior notes
+       before a 15-minute appointment. In practice they skim, and things get missed.</p>
+    <p><strong>Why AI.</strong> The signal is unstructured free text and the output must be language.
+       No rule or classifier does this.</p>
+    <p><strong>Architecture.</strong> Retrieve the last N encounters → chunk by encounter rather than by token count →
+       map-reduce summarization (summarize each encounter, then synthesize) → structured output with a citation
+       to the source note for every claim.</p>
+    <p><strong>Model choice.</strong> A small fast model for the per-encounter pass (many short documents), a stronger
+       model for the synthesis. This cascade is typically 5–10× cheaper than using the strong model throughout.</p>
+    <p><strong>Evaluation.</strong> Faithfulness — is every statement supported by a cited note? — plus coverage of a
+       clinician-defined required list: active problems, current medications, allergies, recent changes.
+       Golden set of 100 patients labelled by two clinicians. Never "accuracy"; there's no single correct summary.</p>
+    <p><strong>Cost.</strong> ~$0.10–0.30 per patient summary. Against ten minutes of clinician time, the economics
+       aren't close.</p>
+    <p><strong>Risks.</strong> <em>Omission is more dangerous than invention here</em> — a missing allergy is worse
+       than an extra sentence, and most evaluation setups are tuned to catch the opposite. Handle it with an explicit
+       required-elements checklist rather than general summary quality. Also: cached summaries going stale after new
+       notes arrive.</p>
+    <p><strong>Autonomy ceiling.</strong> Suggest only, with citations. The clinician reads the source.</p>
+    <p><strong>Production reality.</strong> The hard part isn't the summary — it's getting it into the EHR at the
+       moment the clinician opens the chart. A great summary in a separate tab doesn't get used.</p>
+  </details>
+
+  <details>
+    <summary>2 · Prior-authorization decision support</summary>
+    <p><strong>Problem.</strong> 15–40 page faxed packets; a nurse spends ~22 minutes per case, ~8 of it just locating
+       six required data points. 40,000 cases a month, 6-day backlog, delayed patient care.</p>
+    <p><strong>Why AI.</strong> Scanned, unstructured, and varies by payer — template OCR fails.</p>
+    <p><strong>Architecture.</strong> Ingest → page-level OCR/vision → vision-capable LLM extraction into a Pydantic
+       schema with page citations → validation and repair loop → confidence routing (low confidence to manual) →
+       pre-populated reviewer screen.</p>
+    <p><strong>Model choice.</strong> Vision-capable, because layout carries meaning and pure text OCR destroys table
+       structure. It runs as a batch pre-process, so latency budget is generous.</p>
+    <p><strong>Evaluation.</strong> Field-level accuracy with a correct page citation. 150 packets × 6 fields = 900
+       labelled points. Per-payer accuracy tracked separately — template drift shows up there first.</p>
+    <p><strong>Cost.</strong> ~$0.06/case → ~$2,400/month at volume. Break-even around 2.5% coverage.</p>
+    <p><strong>Risks.</strong> PHI leaving the boundary (de-identify first — a design constraint, not a later step);
+       poor scan quality; payer template changes; reviewers not trusting it.</p>
+    <p><strong>Autonomy ceiling.</strong> <strong>Level 1, permanently.</strong> No model approves or denies care.
+       Saying that unprompted in an interview lands well — it's a values question as much as a technical one.</p>
+    <p><strong>Production reality.</strong> Citations are what make it adopted. A reviewer who can verify a field in
+       two seconds will use it; one who has to re-read the packet won't.</p>
+  </details>
+
+  <details>
+    <summary>3 · Claims anomaly detection</summary>
+    <p><strong>Problem.</strong> Fraudulent and erroneous claims cost money and are found late, by audit.</p>
+    <p><strong>Why AI — and why mostly not GenAI.</strong> This is the case that teaches restraint.
+       The core is <strong>classical ML on structured data</strong>: gradient boosting for known fraud patterns, plus
+       unsupervised anomaly detection for patterns nobody has labelled. The LLM's only job is at the end —
+       writing the human-readable explanation of why a claim was flagged.</p>
+    <p><strong>Architecture.</strong> Feature store → supervised model + isolation forest → ranked queue →
+       LLM generates the investigator briefing from the model's feature attributions.</p>
+    <p><strong>Evaluation.</strong> Precision@k — of the top 100 flagged, how many investigations found something?
+       That's the metric the investigation team cares about, because their capacity is fixed. Recall matters but
+       can't be measured honestly: you only know about the fraud you caught. Say so rather than quoting a fake number.</p>
+    <p><strong>Cost.</strong> Fractions of a cent per claim for the models. The LLM briefing costs more than the
+       detection — which is exactly why you only generate it for flagged cases.</p>
+    <p><strong>Risks.</strong> Adversarial drift (fraudsters adapt, so this model decays faster than most);
+       disparate impact across patient groups, needing active fairness monitoring; false accusations.</p>
+    <p><strong>Autonomy ceiling.</strong> Level 1. A human investigates before any action.</p>
+    <p><strong>Why this one is in the gallery.</strong> If your instinct was "have an LLM read the claims",
+       revisit <a href="stages/s08.html">the decision tree</a>. Reaching for GenAI on structured tabular data is the
+       most common and most expensive beginner error.</p>
+  </details>
+
+  <h2>📈 Markets &amp; real-time systems</h2>
+
+  <div class="note warn">
+    <span class="label">Read this before the three market use cases</span>
+    These exist to teach <strong>engineering patterns</strong> — real-time ingestion, streaming anomaly detection,
+    grounded research agents, honest backtesting — in a second domain, so you learn the technique rather than the
+    healthcare context. They are <strong>not investment advice</strong>, and none of them places an order.
+    Each includes an honest note on why the naive version loses money, because that honesty is itself the
+    professional skill being taught.
+  </div>
+
+  <details>
+    <summary>4 · 📈 Stock-market research assistant</summary>
+    <p><strong>Problem.</strong> An analyst covering 40 companies can't read every filing, transcript and news item.
+       They want a grounded briefing per company each morning, with sources.</p>
+    <p><strong>Why AI.</strong> High-volume unstructured text, language output, and the value is in synthesis across
+       sources. A genuinely good LLM use case.</p>
+    <p><strong>Architecture.</strong> Scheduled ingestion (filings, transcripts, news APIs) → chunk and embed into a
+       vector store with rich metadata (ticker, date, document type, section) → per-company hybrid retrieval with a
+       hard date filter → LLM synthesis with mandatory citations → structured output (headline, key changes,
+       what's new since yesterday, source links) → email or dashboard.</p>
+    <p><strong>The critical design detail.</strong> <strong>Metadata filtering by date is non-negotiable.</strong>
+       If retrieval can surface a 2023 document when answering "what changed this quarter", the briefing isn't just
+       unhelpful — it's confidently wrong. Filter first, then search semantically within the filtered set.</p>
+    <p><strong>Model choice.</strong> Cheap model for per-document extraction, strong model for cross-document
+       synthesis. Prompt caching on the long, stable system prompt and company profile.</p>
+    <p><strong>Evaluation.</strong> Faithfulness — every claim traceable to a cited source. Coverage — did it catch
+       what an analyst flagged as material? Golden set: 30 company-days hand-annotated. And
+       <strong>a deliberate negative test</strong>: give it a day with no material news and check that it says so
+       rather than manufacturing significance. Models are strongly biased toward finding a story.</p>
+    <p><strong>Cost.</strong> ~$0.15–0.50 per company per day with caching; roughly $300/month for 40 companies.
+       Trivial against analyst time.</p>
+    <p><strong>Risks.</strong> <em>Prompt injection via ingested content</em> — once you ingest the open web, a hostile
+       press release containing instructions is a real attack surface. Treat all retrieved text as data, never as
+       instructions. Stale or wrongly dated documents. Hallucinated figures — mitigate by extracting numbers in a
+       separate structured pass rather than letting the synthesis step produce them.</p>
+    <p><strong>Autonomy ceiling.</strong> Level 2 for publishing an internal briefing.
+       <strong>Level 0 for anything touching a trading decision.</strong></p>
+    <p><strong>Honest limitation.</strong> Summarising public information faster is a real efficiency gain and is
+       <em>not</em> an edge — everyone has the same filings and increasingly the same tools. The value here is analyst
+       time, not alpha. Claiming otherwise would be a red flag in an interview.</p>
+  </details>
+
+  <details>
+    <summary>5 · 📈 Trading-signal model &amp; honest backtesting</summary>
+    <p><strong>Problem.</strong> Test whether a set of features has any predictive relationship with next-day returns.</p>
+    <p><strong>Why this is in a training course.</strong> Because it's the best available teacher of
+       <strong>evaluation discipline</strong>. Every mistake that makes a model look good and perform badly shows up
+       here immediately and expensively. Learn it here and you'll spot the same errors in healthcare, where they're
+       subtler and the consequences are worse.</p>
+    <p><strong>Architecture.</strong> Price and fundamentals ingestion → feature engineering with strictly lagged
+       windows → walk-forward validation → gradient-boosted classifier → backtest with realistic costs → report.</p>
+    <p><strong>The five ways this goes wrong</strong> — each with a direct healthcare analogue:</p>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Error</th><th>What it does</th><th>Fix</th><th>Healthcare analogue</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Look-ahead bias</strong></td><td>Uses data unavailable at decision time</td><td>Every window excludes the current row; shift features by one period</td><td>Using post-discharge billing to predict at admission</td></tr>
+        <tr><td><strong>Survivorship bias</strong></td><td>Only tests companies that still exist, so failures are invisible</td><td>Point-in-time universe including delisted names</td><td>Only evaluating patients who completed the programme</td></tr>
+        <tr><td><strong>Random cross-validation</strong></td><td>Trains on the future to predict the past</td><td>Walk-forward only; never shuffle time-ordered data</td><td>Random split on longitudinal patient data</td></tr>
+        <tr><td><strong>Ignoring costs</strong></td><td>Spread, commission and slippage erase most small edges</td><td>Subtract realistic costs before claiming anything</td><td>Ignoring staff cost of following up false positives</td></tr>
+        <tr><td><strong>Overfitting by iteration</strong></td><td>Testing 200 variants, reporting the best</td><td>A final test period touched once; report how many variants you tried</td><td>Tuning prompts against your test set until it passes</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p><strong>Evaluation.</strong> Out-of-sample Sharpe after costs, maximum drawdown, and — most importantly —
+       comparison against a naive baseline such as buy-and-hold. A strategy that underperforms the index is a
+       negative result, and reporting it clearly is the skill being taught.</p>
+    <p><strong>Autonomy ceiling.</strong> <strong>Level 0. This is research code. It places no orders.</strong>
+       Automated trading carries regulatory, operational and financial risks entirely outside this course's scope.</p>
+    <p><strong>Why the naive version loses money.</strong> Markets are close to efficient on public information;
+       transaction costs are continuous while edges are small and intermittent; and a relationship present in
+       2019–2023 data may simply not persist. Most impressive-looking published backtests fail for one of the five
+       reasons above. <strong>Being able to explain that is worth far more in an interview than a good backtest.</strong></p>
+  </details>
+
+  <details>
+    <summary>6 · 📈 Real-time anomaly monitor (live streaming system)</summary>
+    <p><strong>Problem.</strong> Detect unusual behaviour in a live stream — trading volume, transaction rates, API
+       error rates, ICU vitals — within seconds, and alert a human.</p>
+    <p><strong>Why AI.</strong> Static thresholds either miss real events or fire constantly, because the normal range
+       varies by time of day, day of week and entity. You need a model of "normal".</p>
+    <p><strong>Architecture.</strong> Event stream → windowed aggregation (1 min / 5 min / 1 hour tumbling windows) →
+       statistical baseline per entity per time-of-day → anomaly score → <strong>debounce and deduplicate</strong> →
+       alert with context → optional LLM step that writes the human-readable explanation and pulls related news.</p>
+    <p><strong>Why the LLM comes last, and only sometimes.</strong> Detection must be fast, cheap and deterministic —
+       statistics and classical ML, running on every event. The LLM runs only on the handful that fire, where two
+       seconds and two cents for a good explanation is excellent value.
+       <strong>Putting an LLM in the hot path of a streaming system is a common and expensive design error.</strong></p>
+    <p><strong>The detail that decides whether it gets used: alert fatigue.</strong> A monitor firing 200 times a day
+       is switched off within a week. Debouncing (no re-alert on the same entity within N minutes), deduplication
+       (group related alerts) and a tuned threshold matter more than detection sophistication.
+       Design backwards from <em>how many alerts a human can actually action per shift</em>.</p>
+    <p><strong>Evaluation.</strong> Precision on alerts — of those that fired, how many were genuinely notable, judged
+       by the humans receiving them — plus time-to-detection and alerts per hour. Recall is hard to measure honestly
+       because you don't know what you missed; be explicit about that.</p>
+    <p><strong>Cost.</strong> Always-on streaming infrastructure dominates. The LLM explanation layer costs almost
+       nothing because it runs rarely.</p>
+    <p><strong>Risks.</strong> Alert fatigue (the main one). Late and out-of-order events. Baseline drift during a
+       genuine regime change — your "normal" model must adapt, but not so fast that it normalises the very anomaly
+       you're trying to catch.</p>
+    <p><strong>Autonomy ceiling.</strong> Level 1–2 for alerting a human. Higher only where the automated response is
+       cheap and reversible — rate-limiting a suspicious API key, yes; halting trading, no.</p>
+  </details>
+
+  <h2>🏢 General business</h2>
+
+  <details>
+    <summary>7 · Customer-support agent with RAG</summary>
+    <p><strong>Problem.</strong> High ticket volume, most of it answerable from existing documentation.</p>
+    <p><strong>Architecture.</strong> Hybrid retrieval over the knowledge base → answer with citations →
+       confidence check → escalate to a human when unsure, and <em>always</em> on billing, cancellations and
+       anything with legal weight.</p>
+    <p><strong>The thing nobody plans for.</strong> The knowledge base is out of date. RAG then retrieves wrong
+       answers faithfully and delivers them at scale with perfect confidence. Content freshness is a prerequisite,
+       not a nice-to-have — and discovering that is often the most valuable output of the project.</p>
+    <p><strong>Evaluation.</strong> Resolution rate without escalation, faithfulness to the cited source, escalation
+       precision (did it escalate the right ones?), and CSAT against human-handled tickets.</p>
+    <p><strong>Autonomy ceiling.</strong> Level 2–3 for informational answers; level 1 for anything touching money.</p>
+  </details>
+
+  <details>
+    <summary>8 · Enterprise document Q&amp;A</summary>
+    <p><strong>Problem.</strong> "Where's our policy on X?" across tens of thousands of documents.</p>
+    <p><strong>The hard part is not retrieval — it's permissions.</strong> Different users may see different
+       documents, and your vector store must filter by the asker's entitlements <em>before</em> similarity search,
+       not after, and never by asking the model to be discreet. Getting this wrong leaks HR documents into a general
+       chat interface, which is the kind of failure that ends projects.</p>
+    <p><strong>Architecture.</strong> Ingestion with per-document ACLs stored as metadata → query-time filter by the
+       user's groups → hybrid search → re-rank → answer with document links → an honest "I don't know" when nothing
+       relevant clears the threshold.</p>
+    <p><strong>Evaluation.</strong> Recall@5 on a golden question set, plus a dedicated
+       <strong>permissions test suite</strong>: for each role, questions that must return nothing.</p>
+    <p><strong>Risks.</strong> Permission leakage; stale documents; conflicting versions of the same policy —
+       common, and the model has no way to know which is current unless you tell it in the metadata.</p>
+  </details>
+
+  <details>
+    <summary>9 · Contract review</summary>
+    <p><strong>Problem.</strong> Reviewing supplier contracts for non-standard clauses takes a lawyer hours.</p>
+    <p><strong>Architecture.</strong> Clause segmentation → classify each clause against a standard taxonomy →
+       compare to the playbook standard → flag deviations with severity → produce a redline summary.</p>
+    <p><strong>Why clause-level rather than document-level.</strong> Splitting turns one impossible task into many
+       easy ones, makes each output individually checkable, and lets you evaluate per clause type — so you learn
+       that indemnity clauses are the weak spot, rather than only knowing "the model is 84% good".</p>
+    <p><strong>Evaluation.</strong> Per-clause-type precision and recall on deviation flagging. Recall matters far
+       more here — a missed unlimited-liability clause is a catastrophe; a false flag costs a lawyer thirty seconds.
+       Set the threshold accordingly.</p>
+    <p><strong>Autonomy ceiling.</strong> Level 1. A lawyer signs.</p>
+  </details>
+
+  <details>
+    <summary>10 · Code-migration agent</summary>
+    <p><strong>Problem.</strong> Migrate 400 files from one framework to another — mechanical, tedious, error-prone.</p>
+    <p><strong>Why this is a genuinely good agent use case.</strong> Unlike most, it has the property agents need:
+       <strong>a cheap, automatic, objective success signal.</strong> The tests either pass or they don't. That lets
+       the agent iterate on its own output with no human in the loop, which is exactly when agentic architectures
+       earn their complexity.</p>
+    <p><strong>Architecture.</strong> Per file: read → transform → run tests → on failure feed the error back and
+       retry up to N times → if still failing, mark for human review. Files processed in parallel with isolation so
+       they can't interfere with each other.</p>
+    <p><strong>Evaluation.</strong> Percentage of files migrated with tests passing and no human intervention, plus a
+       human review sample — because passing tests isn't the same as being correct, and the tests may be weak.</p>
+    <p><strong>Risks.</strong> Cost explosion from retry loops (hard cap per file and on total spend); the agent
+       silently weakening tests to make them pass, which you catch by diffing test files separately from source.</p>
+    <p><strong>Autonomy ceiling.</strong> Level 3 — auto-apply where tests pass, escalate the rest, all behind a pull
+       request a human reviews.</p>
+  </details>
+
+  <details>
+    <summary>11 · Marketing content studio (multimodal)</summary>
+    <p><strong>Problem.</strong> Produce campaign copy, images and short video for many product × audience
+       combinations, on brand.</p>
+    <p><strong>Architecture.</strong> Brand style guide as a reusable system prompt plus a reference image set →
+       copy generation with brand-voice examples → image generation with a fixed style anchor and seed →
+       optional image-to-video → human review gate → asset library with provenance metadata.</p>
+    <p><strong>The hard part is consistency, not quality.</strong> Any model produces one good image. Producing forty
+       that look like the same brand needs style anchors, fixed seeds, reference images and often a trained style
+       adapter — see <a href="stages/s20.html">Stage 20</a>.</p>
+    <p><strong>Evaluation.</strong> Brand-guideline compliance scored against a rubric, human acceptance rate, and
+       time-to-asset versus the current process.</p>
+    <p><strong>Risks.</strong> Rights and licensing of generated content; accidental resemblance to real people or
+       protected trade dress; provenance and disclosure obligations. These are legal questions, not technical ones —
+       get an answer before you scale, not after.</p>
+    <p><strong>Autonomy ceiling.</strong> Level 1 for anything published externally. Always a human before publish.</p>
+  </details>
+
+  <details>
+    <summary>12 · Meeting intelligence pipeline</summary>
+    <p><strong>Problem.</strong> Decisions and actions from meetings are lost or inconsistently recorded.</p>
+    <p><strong>Architecture.</strong> Audio → transcription with speaker diarisation → structured extraction
+       (decisions, action items with owner and due date, open questions, risks) → schema validation → push to the
+       task system → summary email.</p>
+    <p><strong>Why structured extraction beats "summarise the meeting".</strong> A prose summary is unactionable and
+       unevaluable. A list of typed action items with owners can be pushed into a system, checked, and scored against
+       what a human captured.</p>
+    <p><strong>Evaluation.</strong> Action-item recall against human notes (the primary metric — misses are the failure
+       that matters), owner-attribution accuracy, and false action rate.</p>
+    <p><strong>Risks.</strong> Consent and recording law, which varies by jurisdiction and is a hard requirement.
+       Transcription errors on names and technical terms — a domain vocabulary list helps a lot. And the chilling
+       effect: people speak differently when recorded, a real cost that never appears in the business case.</p>
+    <p><strong>Autonomy ceiling.</strong> Level 2 — draft actions created, owner confirms.</p>
+  </details>
+
+  <h2>The exercise that makes this page worth reading</h2>
+  <div class="note key">
+    <span class="label">Do this for at least three of them</span>
+    <strong>"What would you change if the budget were 10× smaller?"</strong>
+    Interviewers use this to find out whether you understand your own design.
+    Good answers: cheaper model on the bulk pass with the strong model only for synthesis; drop the re-ranker and
+    measure exactly what recall you lose; narrow scope to the top three document types; batch overnight instead of
+    real-time; cache aggressively; replace the LLM with a classifier for the 80% of easy cases and escalate the rest.
+    Bad answer: "use a smaller model", with no idea what it would cost you.
+  </div>
+
+  <p style="margin-top:2rem">
+    <a class="btn ghost" href="stages/s09.html">← Stage 9</a>
+    <a class="btn" href="stages/s08.html">Solution brief template</a>
+  </p>
+</div>
+
+<script src="assets/curriculum.js"></script>
+<script src="assets/progress.js"></script>
+<script src="assets/quiz.js"></script>
+<script src="assets/layout.js"></script>
+</body>
+</html>

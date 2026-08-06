@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fine-tuning — the three times it's the right answer</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s53">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t5.html">🧪 Track 5 · Evaluation, Guardrails &amp; AIDLC</a></div>
+  <h1>Fine-tuning — the three times it's the right answer</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    This course has told you not to fine-tune about nine times; here is the small set of cases where it genuinely
+    is correct, and what actually doing one involves — because you can't defend the "no" convincingly until
+    you've done it once.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    You will be asked to fine-tune. Somebody senior will say "can't we just train it on our data", and the answer
+    they need is not a flat no. It's a specific comparison, delivered with the authority of someone who has done
+    it rather than read about it.
+  </p>
+  <p>
+    That authority is the point of this stage. "Fine-tuning teaches behaviour, not facts" is a line you've read
+    several times in this course. Having produced a LoRA adapter, measured it against a prompted baseline, and
+    found out for yourself what it did and didn't move, is what turns that line from a slogan into a position you
+    can hold under pressure.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://huggingface.co/docs/peft/index" target="_blank" rel="noopener">Hugging Face PEFT</a></div>
+      <div class="w-why">The library you'll actually use. Read the conceptual guides on LoRA before the API reference.</div>
+      <div class="w-meta">~25 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📄</span><div class="w-body">
+      <div class="w-title"><a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener">LoRA: Low-Rank Adaptation of Large Language Models</a></div>
+      <div class="w-why">The original paper. Read the abstract and the method figure; the insight is simple and worth getting from the source.</div>
+      <div class="w-meta">~20 min · paper</div>
+    </div></li>
+    <li><span class="w-ico">💻</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/unslothai/unsloth" target="_blank" rel="noopener">Unsloth</a></div>
+      <div class="w-why">The fastest way to run a real LoRA on a free Colab GPU. Their notebooks work, which is rarer than it should be.</div>
+      <div class="w-meta">~30 min · repo</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=LoRA%20fine-tuning%20explained" target="_blank" rel="noopener">Search: <em>"LoRA fine-tuning explained"</em> or <em>"QLoRA walkthrough"</em></a></div>
+      <div class="w-why">For the visual intuition on why training two small matrices instead of all the weights works.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The decision, first</h2>
+  <p>
+    Before any technique, the triage. Almost every request to fine-tune is really one of the first three rows, and
+    the answer is not fine-tuning.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>What they actually want</th><th>Right answer</th><th>Why not fine-tuning</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>"It doesn't know our products / policies / codes"</td>
+        <td><strong>Retrieval</strong></td>
+        <td>Facts change. Retraining on every change is absurd, and you lose citations — which you usually need more than you need the facts.</td>
+      </tr>
+      <tr>
+        <td>"The output format keeps varying"</td>
+        <td><strong>Structured output + validation</strong> (<a href="s15.html">Stage 15</a>)</td>
+        <td>A schema enforces this exactly, for free, today.</td>
+      </tr>
+      <tr>
+        <td>"It's not very good at the task"</td>
+        <td><strong>Better prompt, few-shot, decomposition</strong></td>
+        <td>Almost always cheaper and it's reversible in seconds. Exhaust this first or you'll never know if you needed to train.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>"It won't hold our house style / tone / format across thousands of calls"</strong></td>
+        <td><strong>Fine-tune</strong></td>
+        <td>Style is behaviour. This is precisely what the behavioural training stage does, and prompts are a weaker, per-call way to buy it.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>"The prompt that works is enormous and we call it a million times a day"</strong></td>
+        <td><strong>Fine-tune</strong></td>
+        <td>You're paying for the same multi-thousand-token instruction on every request. Train it in and the prompt shrinks to the input.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>"We need a small fast model to match a big one on one narrow task"</strong></td>
+        <td><strong>Fine-tune / distil</strong></td>
+        <td>A specialised small model routinely matches a frontier model on one narrow task at a fraction of the cost and latency.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note key">
+    <span class="label">The one-line test</span>
+    <strong>Is the gap in what the model knows, or in how it behaves?</strong> Knowledge → retrieval. Behaviour →
+    possibly fine-tuning, after you've tried prompting. Every one of the three legitimate cases above is a
+    behaviour or economics case, never a knowledge one.
+  </div>
+
+  <h2>How LoRA works, in one picture</h2>
+  <p>
+    Full fine-tuning updates every weight — billions of numbers, a large GPU, and a full copy of the model per
+    task. LoRA freezes the original weights and trains two small matrices alongside them whose product has the
+    same shape. You train a fraction of a percent of the parameters and ship a file measured in megabytes.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Full fine-tuning updates all weights and produces a full model copy; LoRA freezes the base weights and trains two small low-rank matrices producing a small adapter">
+      <defs>
+        <marker id="a53" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>.dgm .h{font-size:11.5px;font-weight:665} .dgm .s{font-size:10px} .dgm .tag{font-size:9.6px;letter-spacing:.08em;text-transform:uppercase}</style>
+
+      <text x="16" y="18" class="tag mut">full fine-tuning</text>
+      <rect class="box" x="16" y="28" width="330" height="200" rx="9" stroke="var(--bad)"/>
+      <rect class="box-a" x="42" y="52" width="150" height="90" rx="7"/>
+      <text x="56" y="86" class="h">W</text>
+      <text x="56" y="106" class="s mut">all weights,</text>
+      <text x="56" y="122" class="s mut">all updated</text>
+      <text x="212" y="90" class="s mut">→ a full copy</text>
+      <text x="212" y="108" class="s mut">of the model</text>
+      <text x="212" y="126" class="s mut">per task</text>
+      <text x="42" y="170" class="s" fill="var(--bad)">· large GPU, hours to days</text>
+      <text x="42" y="190" class="s" fill="var(--bad)">· tens of GB per task</text>
+      <text x="42" y="210" class="s" fill="var(--bad)">· can degrade general ability</text>
+
+      <text x="392" y="18" class="tag mut">LoRA</text>
+      <rect class="box" x="392" y="28" width="332" height="200" rx="9" stroke="var(--ok)"/>
+      <rect class="box" x="418" y="52" width="130" height="90" rx="7" stroke-dasharray="4 3"/>
+      <text x="432" y="86" class="h mut">W (frozen)</text>
+      <text x="432" y="108" class="s mut">untouched</text>
+      <rect class="box-a" x="566" y="58" width="42" height="34" rx="5"/><text x="580" y="80" class="h">A</text>
+      <rect class="box-a" x="620" y="58" width="42" height="34" rx="5"/><text x="634" y="80" class="h">B</text>
+      <path class="ln" d="M548 97 H566 V92" marker-end="url(#a53)"/>
+      <text x="566" y="116" class="s mut">two small matrices</text>
+      <text x="566" y="132" class="s mut">trained together</text>
+      <text x="418" y="170" class="s" fill="var(--ok)">· one consumer GPU, ~an hour</text>
+      <text x="418" y="190" class="s" fill="var(--ok)">· adapter is megabytes, swappable</text>
+      <text x="418" y="210" class="s" fill="var(--ok)">· base model keeps its general ability</text>
+    </svg>
+    <figcaption>
+      QLoRA adds quantisation of the frozen base to 4-bit, which is what lets a 7–8B model fine-tune on a free
+      Colab GPU. That's the setup for the exercise below.
+    </figcaption>
+  </figure>
+
+  <h2>The work is the dataset, not the training run</h2>
+  <p>
+    This is the part nobody warns you about. The training command is four lines and runs while you make coffee.
+    Producing 500 examples that are actually consistent is a week, and it is where the whole outcome is decided.
+  </p>
+
+  <ul>
+    <li><strong>Consistency beats volume.</strong> 200 examples that agree with each other beat 2,000 that don't.
+      Inconsistent targets teach the model to average your disagreements, which produces a model that is
+      confidently mediocre in a new way.</li>
+    <li><strong>The examples must be exactly what you want at inference.</strong> Same format, same voice, same
+      level of detail. The model imitates what it's shown, including the sloppiness.</li>
+    <li><strong>Hold out a real test set before you start</strong>, and never look at it while iterating.
+      Fine-tuning makes leakage extremely easy and the resulting number extremely flattering.</li>
+    <li><strong>Where good data comes from:</strong> your own historical outputs that humans approved, the
+      thumbs-up cases from <a href="s52.html">Stage 52</a>, or a strong model's outputs that a human then corrected
+      — the last is distillation and it's often the fastest honest route.</li>
+  </ul>
+
+<pre><code>{"messages": [
+  {"role": "user", "content": "Summarise for the GP: [note text]"},
+  {"role": "assistant", "content": "[the exact summary you want, in house style]"}
+]}
+</code></pre>
+
+  <h2>Worked example — the comparison that decides it</h2>
+  <p>
+    You have a discharge-summary task. The prompt that works is 3,100 tokens of style instructions and examples;
+    with the note itself that's about 3,400 input tokens per call, and it runs 40,000 times a month. Someone asks
+    about fine-tuning. This is the table you build:
+  </p>
+
+<pre><code>                        prompted baseline    LoRA (500 examples)
+style adherence (judge)      78%                  94%
+required-element recall      91%                  92%
+faithfulness                 97%                  96%
+input tokens per call        3,400                310
+output tokens per call         350                350
+cost per 1,000 calls         $15.45               $2.06
+p95 latency                  4.1s                 2.2s
+
+one-off cost                 —                    ~$40 GPU + 6 days of a
+                                                  clinician's review time
+
+Prices assumed, so you can check the arithmetic: baseline is a frontier model
+at $3/M in and $15/M out; the fine-tune is a small model at $1/M in, $5/M out.
+  baseline  (3.4 x 3) + (0.35 x 15) = $15.45 per 1,000 calls
+  LoRA      (0.31 x 1) + (0.35 x 5) = $2.06  per 1,000 calls
+Note the two rows use DIFFERENT per-token prices, because you also moved to a
+smaller model. Quote both changes or the saving looks like it came from the
+prompt shrinking alone.
+</code></pre>
+
+  <p>Read it carefully, because the honest conclusion has three parts:</p>
+  <ul>
+    <li><strong>Style moved a lot; correctness didn't move.</strong> Exactly as the theory predicts — behaviour
+      responds, facts don't. Faithfulness dipped a point, which is within noise but worth watching.</li>
+    <li><strong>The economics are the real argument.</strong> $15.45 → $2.06 per thousand is about £13 saved per
+      thousand calls; at 40,000 calls a month that pays back the setup in roughly a month. At 400 calls a month it
+      saves about five dollars, and this table says <em>don't</em>.</li>
+    <li><strong>The recurring cost is the dataset, not the GPU.</strong> When the house style changes, or the
+      base model is deprecated, you do the clinician's six days again. That's the number to put in front of
+      whoever asked.</li>
+  </ul>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Fine-tuning to add knowledge.</strong> The defining error. It half-works, which is worse than not
+      working — the model produces confident, unattributed, frozen-in-time facts.</li>
+    <li><strong>No prompted baseline.</strong> Without it you cannot claim the fine-tune helped, and you will
+      often find the prompt got you 90% of the way for none of the cost.</li>
+    <li><strong>Evaluating on the training distribution.</strong> Held-out set, decided before you start.</li>
+    <li><strong>Ignoring catastrophic forgetting.</strong> Heavy training on one narrow task can degrade
+      everything else. Keep a general-capability check in your eval, not just the task metric.</li>
+    <li><strong>Forgetting the model deprecation clock.</strong> Your adapter is tied to a base model that will be
+      retired. Budget for redoing it, and keep the dataset — the dataset is the durable asset, not the weights.</li>
+    <li><strong>Skipping the maintenance conversation.</strong> Whoever approves this should know they're
+      approving a recurring obligation, not a one-off.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>It cannot make facts current.</strong> A fine-tuned model's knowledge is frozen at training time
+      and has no provenance. In a clinical or legal setting, an answer you can't cite is often worthless
+      regardless of accuracy.</li>
+    <li><strong>Hosted fine-tuning means your data goes to the provider.</strong> That's a contractual question
+      before it's a technical one — the <a href="s38.html">Stage 38</a> conversation, not an engineering
+      decision.</li>
+    <li><strong>Small gains are hard to distinguish from noise.</strong> If the improvement is two points on a
+      100-case eval, you don't have a result, you have a coin flip.</li>
+    <li><strong>Serving a fine-tuned model may cost more than the tokens you saved</strong> if you self-host it
+      for low volume — a dedicated endpoint has a floor price that a shared API doesn't
+      (<a href="s55.html">Stage 55</a>).</li>
+    <li><strong>It doesn't remove the need for guardrails or evaluation.</strong> A fine-tuned model hallucinates
+      in your house style.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <p>Do this one for real — it's the only way the stage pays off.</p>
+  <ol>
+    <li>Build a 100-example dataset for the CareAssist discharge-summary task from the synthetic corpus, in the
+      chat format above. Hold out 20 before you start and don't look at them.</li>
+    <li>Run a QLoRA fine-tune of a small open model on a free Colab GPU using Unsloth's notebook. An hour, and it
+      genuinely works.</li>
+    <li>Score the prompted baseline and the fine-tune on the held-out 20 with your existing
+      <code>evals/run_eval.py</code> — style adherence, required-element recall, faithfulness.</li>
+    <li>Build the comparison table from the worked example with <em>your</em> numbers, including the one-off cost
+      and the recurring dataset cost.</li>
+    <li>Write the recommendation you'd actually send. If the honest answer is "don't", write that — it is a better
+      artefact than a fine-tune nobody should ship, and a stronger interview story.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      A director asks you to "train the model on our 50,000 support tickets so it knows our products". Respond.
+      <details><summary>Answer</summary>
+        <p>I'd separate the two things they're asking for. Knowing the products is knowledge — that's retrieval,
+        and it gives citations and updates when a product changes, which training doesn't. But 50,000 tickets is
+        an excellent dataset for the <em>other</em> half: if the goal is also that replies sound like our support
+        team, that's behaviour and fine-tuning is the right tool. So probably both, and I'd do retrieval first
+        because it's days rather than weeks and it may be enough on its own.</p>
+      </details>
+    </li>
+    <li>
+      Your fine-tune improves the task metric by 14 points and nobody checked anything else. What's the risk?
+      <details><summary>Answer</summary>
+        <p>Catastrophic forgetting — heavy training on one narrow task can measurably degrade general ability,
+        including instruction-following and refusal behaviour that your guardrails assume. I'd want a
+        general-capability check alongside the task metric, and specifically a run of the
+        <code>must_refuse</code> category, because a model that got better at summarising and worse at declining
+        is a net loss in a clinical setting.</p>
+      </details>
+    </li>
+    <li>
+      Why is the dataset the durable asset rather than the adapter?
+      <details><summary>Answer</summary>
+        <p>Because the adapter is tied to a base model that will be deprecated, and when that happens you retrain
+        — which is cheap if you still have the dataset and a fresh project if you don't. The dataset also
+        transfers to a different base model, gets you distillation later, and doubles as an eval set. I'd version
+        it in the repo and treat the weights as a build artefact.</p>
+      </details>
+    </li>
+    <li>
+      Same task, 400 calls a month instead of 40,000. Does the worked example's conclusion change?
+      <details><summary>Answer</summary>
+        <p>Completely. The quality argument was mostly style adherence, which a longer prompt buys you at 400
+        calls for essentially nothing. The economic argument evaporates — you'd save about nine dollars a month
+        against a one-off cost of six clinician-days plus a recurring retraining obligation. At that volume the
+        answer is prompt engineering, and saying so is the more valuable contribution.</p>
+      </details>
+    </li>
+    <li>
+      What would make you refuse to fine-tune on a dataset, on non-technical grounds?
+      <details><summary>Answer</summary>
+        <p>If it's real patient data and the fine-tuning is hosted, the data leaves our boundary and is used to
+        modify weights — that needs an agreement covering it and probably a DPIA, and it's not my call to make
+        quietly. Also if the examples were produced by a process nobody can describe, because I'd be baking
+        unknown bias into weights I then can't inspect. And if the labels came from a model rather than a human
+        with no review step, I'd want that stated openly rather than discovered later.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s53"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"When would you fine-tune rather than use RAG?"</summary>
+    <p>The test I use is whether the gap is in what the model knows or in how it behaves. Knowledge goes to
+    retrieval every time — facts change, and retrieval gives you citations, which in healthcare you need more than
+    you need the facts. Fine-tuning is for behaviour and for economics: locking a house style across thousands of
+    calls, collapsing a multi-thousand-token instruction prompt you're paying for on every request, or getting a small fast
+    model to match a big one on one narrow task. I've done one — a LoRA on a discharge-summary task — and the
+    result was exactly what the theory predicts: style moved sixteen points, correctness didn't move at all. The
+    argument that actually carried it was cost per call, not quality.</p>
+  </details>
+  <details>
+    <summary>"What's the hardest part of fine-tuning?"</summary>
+    <p>The dataset, by a wide margin — the training run is four lines and an hour. Getting a few hundred examples
+    that are genuinely consistent with each other is a week of somebody's expert time, and inconsistency doesn't
+    fail loudly, it teaches the model to average your disagreements. The second hardest part is the maintenance
+    conversation: whoever approves this is approving a recurring obligation, because the base model will be
+    deprecated and the house style will change. I'd say explicitly that the dataset is the durable asset and the
+    weights are a build artefact.</p>
+  </details>
+  <details>
+    <summary>"Someone insists on fine-tuning for something you think is a retrieval problem. What do you do?"</summary>
+    <p>Build the comparison rather than argue it. A prompted baseline and, if it's cheap enough, an actual LoRA on
+    a small sample — then a table with quality, cost per call, latency, and the one-off and recurring costs
+    including the human review time. That converts a disagreement about opinions into a disagreement about
+    numbers, which is a much better conversation. And if the numbers say fine-tune, I've learned something. If
+    they've heard the argument and still want it, it's their call and I'd build it, with the assumptions written
+    down so the decision is reviewable later.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can state the knowledge-versus-behaviour test in one sentence</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can name the three cases where fine-tuning is genuinely right</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can explain LoRA without hand-waving</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I know why the dataset matters more than the training run</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I always build a prompted baseline first</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can explain catastrophic forgetting and how I'd detect it</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: I have actually run a LoRA and produced the comparison table</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s53.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

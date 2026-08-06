@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Train, evaluate, predict — the full lifecycle</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s58">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t2.html">📊 Track 2 · Machine Learning &amp; Deep Learning Core</a></div>
+  <h1>Train, evaluate, predict — the full lifecycle</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    <a href="s10.html">Stage 10</a> gave you the concepts; this is the whole thing as runnable code — split,
+    baseline, train, tune, evaluate, calibrate, save, load, predict, monitor — with the specific trap that lives
+    at each step.
+  </div>
+
+  <div class="note">
+    <span class="label">Keep the reference open</span>
+    <a href="../ml-reference.html">Models, metrics and fit</a> is the lookup page for this stage: which model to
+    reach for, which metric answers your question, and how to diagnose fit from two numbers. This page is the
+    sequence; that page is the detail.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Two reasons, and the second is the one people underestimate. Practically: a large share of enterprise "AI"
+    work is a classical model on tabular data, and being able to build one end to end means you can propose the
+    boring solution that actually wins.
+  </p>
+  <p>
+    Less obviously — <strong>this is where you acquire the instinct to distrust a good number.</strong> You cannot
+    get that from reading. Having personally built a model that scored 0.97 and then found the leaked column is
+    what makes you the person who asks the right question when someone else reports 0.94, whether you end up
+    hands-on or managing.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://scikit-learn.org/stable/common_pitfalls.html" target="_blank" rel="noopener">scikit-learn — common pitfalls</a></div>
+      <div class="w-why">Short, official, and it names the exact mistakes this stage is built around. Read it before the code.</div>
+      <div class="w-meta">~20 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://scikit-learn.org/stable/modules/cross_validation.html" target="_blank" rel="noopener">Cross-validation — the user guide</a></div>
+      <div class="w-why">The section on grouped and time-series splitting is the part that saves you from an invalid result.</div>
+      <div class="w-meta">~25 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/watch?v=fSytzGwwBVw" target="_blank" rel="noopener">Search: <em>"StatQuest cross validation"</em> and <em>"StatQuest ROC and AUC"</em></a></div>
+      <div class="w-why">Genuinely the clearest explanations of both, and short. Watch these if any part of the reference page felt abstract.</div>
+      <div class="w-meta">~25 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">💻</span><div class="w-body">
+      <div class="w-title"><a href="https://scikit-learn.org/stable/modules/compose.html" target="_blank" rel="noopener">Search: <em>"scikit-learn Pipeline ColumnTransformer example"</em></a></div>
+      <div class="w-why">The Pipeline is the single construct that prevents the most common leakage. Worth seeing several examples.</div>
+      <div class="w-meta">~20 min · reading</div>
+    </div></li>
+  </ul>
+
+  <h2>The nine steps, and where each one bites</h2>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 350" role="img" aria-label="Nine lifecycle steps from framing through split, baseline, pipeline, train, tune, evaluate, calibrate, persist and predict, each annotated with its characteristic failure">
+      <defs>
+        <marker id="a58" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:11px;font-weight:665} .dgm .s{font-size:9.6px}
+        .dgm .tag{font-size:9.4px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="18" class="tag mut">step</text>
+      <text x="330" y="18" class="tag mut">the trap that lives here</text>
+
+      <g>
+        <rect class="box" x="16" y="28" width="150" height="30" rx="6"/>
+        <text x="28" y="48" class="h">1 · Frame &amp; baseline</text>
+        <text x="330" y="47" class="s" fill="var(--bad)">no baseline, so no number is interpretable</text>
+
+        <rect class="box-a" x="16" y="64" width="150" height="30" rx="6"/>
+        <text x="28" y="84" class="h">2 · Split</text>
+        <text x="330" y="83" class="s" fill="var(--bad)">random split on grouped or time-ordered data</text>
+
+        <rect class="box" x="16" y="100" width="150" height="30" rx="6"/>
+        <text x="28" y="120" class="h">3 · Explore (train only)</text>
+        <text x="330" y="119" class="s" fill="var(--bad)">looking at test data — you can't unsee it</text>
+
+        <rect class="box-a" x="16" y="136" width="150" height="30" rx="6"/>
+        <text x="28" y="156" class="h">4 · Pipeline</text>
+        <text x="330" y="155" class="s" fill="var(--bad)">scaler or imputer fitted before the split</text>
+
+        <rect class="box" x="16" y="172" width="150" height="30" rx="6"/>
+        <text x="28" y="192" class="h">5 · Train</text>
+        <text x="330" y="191" class="s mut">reaching for a neural net on a spreadsheet</text>
+
+        <rect class="box" x="16" y="208" width="150" height="30" rx="6"/>
+        <text x="28" y="228" class="h">6 · Tune (CV only)</text>
+        <text x="330" y="227" class="s" fill="var(--bad)">tuning against the test set — it's now training data</text>
+
+        <rect class="box-a" x="16" y="244" width="150" height="30" rx="6"/>
+        <text x="28" y="264" class="h">7 · Evaluate</text>
+        <text x="330" y="263" class="s" fill="var(--bad)">reporting accuracy on an imbalanced problem</text>
+
+        <rect class="box" x="16" y="280" width="150" height="30" rx="6"/>
+        <text x="28" y="300" class="h">8 · Threshold &amp; calibrate</text>
+        <text x="330" y="299" class="s mut">shipping 0.5 as if it were an optimum</text>
+
+        <rect class="box" x="16" y="316" width="150" height="30" rx="6"/>
+        <text x="28" y="336" class="h">9 · Persist &amp; predict</text>
+        <text x="330" y="335" class="s" fill="var(--bad)">training-serving skew: different code at predict time</text>
+      </g>
+
+      <g class="ln">
+        <path d="M91 58 V64" marker-end="url(#a58)"/><path d="M91 94 V100" marker-end="url(#a58)"/>
+        <path d="M91 130 V136" marker-end="url(#a58)"/><path d="M91 166 V172" marker-end="url(#a58)"/>
+        <path d="M91 202 V208" marker-end="url(#a58)"/><path d="M91 238 V244" marker-end="url(#a58)"/>
+        <path d="M91 274 V280" marker-end="url(#a58)"/><path d="M91 310 V316" marker-end="url(#a58)"/>
+      </g>
+      <line class="ln" x1="300" y1="28" x2="300" y2="346" stroke-dasharray="3 3"/>
+    </svg>
+    <figcaption>
+      Six of the nine traps are variations on one thing: <strong>information from the test set reaching the model.</strong>
+      A Pipeline plus a split done first prevents most of them structurally.
+    </figcaption>
+  </figure>
+
+  <h2>Steps 1–2 · Baseline first, then split properly</h2>
+  <p>
+    The baseline comes before the model, because without it you cannot tell whether anything you build afterwards
+    is worth having.
+  </p>
+
+<pre><code>import numpy as np
+from sklearn.model_selection import train_test_split, GroupShuffleSplit
+
+# 1 · THE BASELINE — compute this before you train anything
+base_rate = y.mean()
+print(f"positives: {base_rate:.1%}  |  always-negative accuracy: {1 - base_rate:.1%}")
+# positives: 11.4%  |  always-negative accuracy: 88.6%
+#   -> any accuracy below 88.6% is worse than doing nothing.
+#      Report this number beside every accuracy figure, forever.
+
+# 2 · THE SPLIT — the choice here can invalidate everything downstream
+# (a) rows are independent -> stratify so both sides keep the class balance
+X_tr, X_te, y_tr, y_te = train_test_split(
+    X, y, test_size=0.25, random_state=42, stratify=y)
+
+# (b) MULTIPLE ROWS PER PATIENT -> group split, or the model memorises people
+splitter = GroupShuffleSplit(n_splits=1, test_size=0.25, random_state=42)
+train_idx, test_idx = next(splitter.split(X, y, groups=df["patient_id"]))
+
+# (c) TIME-ORDERED -> split by date. Never randomly.
+cutoff = df["admitted_at"].quantile(0.75)
+train_idx = df["admitted_at"] <= cutoff
+</code></pre>
+
+  <div class="note key">
+    <span class="label">Choose your split before you look at anything</span>
+    Case (b) and case (c) are where results silently become fiction. If the same patient appears in train and
+    test, the model can memorise individuals and you'll measure recall of people rather than of the pattern. If the
+    data is time-ordered and you split randomly, you're training on the future to predict the past — a score you
+    can never achieve live.
+  </div>
+
+  <h2>Steps 3–4 · Explore training data only, then put everything in a Pipeline</h2>
+  <p>
+    Every preprocessing step must be <em>fitted</em> on training data only. Doing it by hand is how the most common
+    accidental leakage happens; a Pipeline makes it structurally impossible.
+  </p>
+
+<pre><code>from sklearn.pipeline import Pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.impute import SimpleImputer
+from sklearn.ensemble import HistGradientBoostingClassifier
+
+numeric = ["age", "length_of_stay", "n_medications", "prior_admissions"]
+categorical = ["department", "admission_type"]
+
+pre = ColumnTransformer([
+    ("num", Pipeline([("impute", SimpleImputer(strategy="median")),
+                      ("scale", StandardScaler())]), numeric),
+    ("cat", OneHotEncoder(handle_unknown="ignore"), categorical),
+])
+
+model = Pipeline([("pre", pre),
+                  ("clf", HistGradientBoostingClassifier(random_state=42))])
+
+# WHY THIS MATTERS: fit() now fits the imputer's median and the scaler's
+# statistics on the TRAINING FOLD ONLY, every time — including inside
+# cross-validation. Compute a median over the whole dataset by hand and the
+# test set has leaked into training with no error and a better-looking score.
+#
+# handle_unknown="ignore" is the other half: a category that appears only in
+# production won't crash predict(). Without it, your first unseen department
+# takes the service down.
+</code></pre>
+
+  <h2>Steps 5–6 · Train, then tune against cross-validation — never the test set</h2>
+
+<pre><code>from sklearn.model_selection import cross_validate, RandomizedSearchCV, StratifiedKFold
+
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+
+# Look at the FOLD SPREAD, not just the mean. High variance across folds means
+# the estimate is unstable and small differences between models are noise.
+scores = cross_validate(model, X_tr, y_tr, cv=cv,
+                        scoring=["average_precision", "roc_auc"])
+ap = scores["test_average_precision"]
+print(f"PR-AUC {ap.mean():.3f} ± {ap.std():.3f}   folds: {np.round(ap, 3)}")
+# PR-AUC 0.284 ± 0.041   folds: [0.31  0.24  0.29  0.33  0.25 ]
+
+search = RandomizedSearchCV(
+    model,
+    {"clf__max_iter": [100, 200, 400],
+     "clf__learning_rate": [0.03, 0.1, 0.3],
+     "clf__max_leaf_nodes": [15, 31, 63]},
+    n_iter=20, cv=cv,
+    scoring="average_precision",     # NOT accuracy — see the reference page
+    random_state=42,
+)
+search.fit(X_tr, y_tr)
+best = search.best_estimator_
+</code></pre>
+
+  <div class="note warn">
+    <span class="label">The test set is a one-shot instrument</span>
+    Every time you look at the test score and change something, you have used it for training. Tune on
+    cross-validation folds inside the training set, and touch the test set once, at the end. If you've already
+    looked at it twenty times, your reported number is optimistic and you should hold out fresh data before
+    claiming anything.
+  </div>
+
+  <h2>Step 7 · Evaluate — the metrics that answer a real question</h2>
+
+<pre><code>from sklearn.metrics import (average_precision_score, roc_auc_score,
+                             precision_recall_fscore_support, confusion_matrix,
+                             brier_score_loss)
+
+prob = best.predict_proba(X_te)[:, 1]
+
+print(f"base rate      {y_te.mean():.3f}   <- the floor for PR-AUC")
+print(f"PR-AUC         {average_precision_score(y_te, prob):.3f}")
+print(f"ROC-AUC        {roc_auc_score(y_te, prob):.3f}")
+
+# Precision@k — the only number an operational team can act on when their
+# capacity is fixed. They can call 30 people a day; how many are worth calling?
+k = 30
+top = np.argsort(-prob)[:k]
+print(f"precision@{k}   {np.asarray(y_te)[top].mean():.3f}")
+
+print(confusion_matrix(y_te, prob >= 0.5))
+</code></pre>
+
+  <div class="output">base rate      0.114   &lt;- the floor for PR-AUC
+PR-AUC         0.301
+ROC-AUC        0.782
+precision@30   0.533
+[[1421   52]
+ [ 148   41]]</div>
+
+  <p>
+    Read that honestly. PR-AUC of 0.301 against a floor of 0.114 is a real result — roughly 2.6× better than
+    random. Precision@30 of 0.533 means better than one call in two finds someone genuinely at risk, against
+    one in nine calling at random. That is the sentence to put in front of the clinical team, not the ROC-AUC.
+    Sanity-check it against the matrix: at the 0.5 threshold precision is 41/93 = 0.441, and the top 30 are the
+    highest-scoring subset of those, so precision@30 must come out <em>higher</em>. If yours doesn't, something is
+    wrong with the ranking or the arithmetic.
+  </p>
+
+  <h2>Step 8 · The threshold is a business decision, and calibration is separate</h2>
+  <p>
+    0.5 is a default, not an optimum. It implicitly assumes both errors cost the same, which they almost never do.
+  </p>
+
+<pre><code>COST_FALSE_ALARM = 8       # a follow-up call
+COST_MISS        = 3200    # a readmission
+
+best_t, best_cost = None, float("inf")
+for t in np.linspace(0.02, 0.9, 89):
+    pred = prob >= t
+    fp = int(((pred == 1) & (y_te == 0)).sum())
+    fn = int(((pred == 0) & (y_te == 1)).sum())
+    cost = fp * COST_FALSE_ALARM + fn * COST_MISS
+    if cost < best_cost:
+        best_t, best_cost = t, cost
+
+print(f"cost-optimal threshold {best_t:.2f}  (0.5 would cost £{...})")
+# cost-optimal threshold 0.09
+#   -> far below 0.5, because a miss costs 400x a false alarm. The arithmetic
+#      gives you the answer; intuition would not have.
+</code></pre>
+
+  <p>
+    Separately — if anyone downstream treats the score as a probability, check that it <em>is</em> one:
+  </p>
+
+<pre><code>from sklearn.calibration import CalibratedClassifierCV
+
+print(f"Brier {brier_score_loss(y_te, prob):.4f}")   # lower is better
+
+# If poorly calibrated, wrap it — fitted on held-out folds, not the test set
+calibrated = CalibratedClassifierCV(best, method="isotonic", cv=5)
+calibrated.fit(X_tr, y_tr)
+
+# Ranking quality and calibration are DIFFERENT properties. A model can rank
+# perfectly and still say 70% when it means 30%. If a cost calculation or a
+# clinician reads the number, calibration is the one that matters.
+</code></pre>
+
+  <h2>Step 9 · Persist and predict — where training-serving skew lives</h2>
+  <p>
+    The most common production bug in classical ML: the features are computed slightly differently at predict time
+    than at train time. Saving the whole Pipeline is what prevents it.
+  </p>
+
+<pre><code>import joblib, json, hashlib
+from datetime import datetime, timezone
+
+# Save the PIPELINE, not the classifier. The preprocessing is part of the model.
+joblib.dump(best, "models/readmission_v3.joblib")
+
+# And save what it needs to be interpretable in six months (Stage 31's point)
+meta = {
+    "trained_at": datetime.now(timezone.utc).isoformat(),
+    "features": numeric + categorical,          # ORDER MATTERS
+    "train_rows": int(len(X_tr)),
+    "base_rate": float(y_tr.mean()),
+    "threshold": float(best_t),                 # ship the threshold WITH the model
+    "test_pr_auc": float(average_precision_score(y_te, prob)),
+    "sklearn_version": __import__("sklearn").__version__,
+    "data_hash": hashlib.sha256(X_tr.to_csv().encode()).hexdigest()[:16],
+}
+json.dump(meta, open("models/readmission_v3.json", "w"), indent=2)
+
+
+# --- prediction path: the ONLY code that should touch the model in production
+def predict_risk(rows: "pd.DataFrame") -> "np.ndarray":
+    """Same pipeline, same feature order, threshold from metadata."""
+    model = joblib.load("models/readmission_v3.joblib")
+    m = json.load(open("models/readmission_v3.json"))
+    missing = set(m["features"]) - set(rows.columns)
+    if missing:
+        raise ValueError(f"missing features: {sorted(missing)}")   # fail loudly
+    prob = model.predict_proba(rows[m["features"]])[:, 1]
+    return prob, prob >= m["threshold"]
+</code></pre>
+
+  <div class="note key">
+    <span class="label">Three things that make this production code rather than notebook code</span>
+    The <strong>whole Pipeline</strong> is saved, so preprocessing can't drift. The <strong>threshold ships with the
+    model</strong>, because a model and a threshold are one artefact — changing either changes behaviour. And
+    missing features <strong>raise</strong> rather than silently producing a prediction from imputed nonsense.
+  </div>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>No baseline.</strong> Then no number you produce means anything, and you can't tell success from
+      noise.</li>
+    <li><strong>Random split on grouped or time-ordered data.</strong> The most common way results become fiction.</li>
+    <li><strong>Preprocessing outside the Pipeline.</strong> A median computed over the full dataset has already
+      leaked the test set.</li>
+    <li><strong>Tuning against the test set.</strong> After the third look it's training data and your reported
+      score is optimistic.</li>
+    <li><strong>Reporting accuracy on imbalanced data.</strong> Report PR-AUC, precision@k, and the base rate
+      beside them.</li>
+    <li><strong>Shipping the 0.5 threshold.</strong> It assumes symmetric error costs. Derive it from the
+      arithmetic.</li>
+    <li><strong>Saving only the classifier.</strong> Guarantees training-serving skew.</li>
+    <li><strong>Believing a great first score.</strong> On a genuinely hard problem, suspect leakage before
+      celebrating.</li>
+    <li><strong>Reaching for a neural network on a spreadsheet.</strong> Boosting wins on tabular data and needs
+      far less tuning.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>A good offline model is not a working system.</strong> Deployment, monitoring, drift and the
+      feedback loop are <a href="s11.html">Stage 11</a> and <a href="s52.html">Stage 52</a>. Plenty of accurate
+      models have never influenced a decision.</li>
+    <li><strong>This assumes you have labels.</strong> If you don't, the honest first project is a labelling
+      process, not a model — and that's a bigger piece of work than the modelling.</li>
+    <li><strong>Feature engineering beats everything here.</strong> One domain-informed feature usually outperforms
+      every hyperparameter you can search. The search is the easy part to automate and the least valuable.</li>
+    <li><strong>None of this makes the model fair.</strong> Aggregate metrics can hide a subgroup the model is
+      systematically worse for. That needs a deliberate per-subgroup analysis
+      (<a href="s38.html">Stage 38</a>).</li>
+    <li><strong>Small differences are noise.</strong> If two models differ by less than the cross-validation fold
+      spread, you have not shown one is better. Prefer the simpler one.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Refactor <code>ml/readmission.py</code> to use a <code>Pipeline</code> with a
+      <code>ColumnTransformer</code>, so the imputer and scaler are fitted per fold rather than up front.</li>
+    <li>Add a grouped split on <code>patient_id</code> and report the score both ways. The gap is your leakage
+      from patient memorisation, and seeing it on your own data is the point of the exercise.</li>
+    <li>Add cross-validated tuning with <code>average_precision</code> as the objective, and print the fold spread
+      alongside the mean.</li>
+    <li>Add the cost-optimal threshold search, with the two cost constants as named settings so the assumption is
+      visible.</li>
+    <li>Add <code>persist()</code> and <code>predict_risk()</code> with the metadata sidecar, and a test proving a
+      missing feature raises rather than predicting.</li>
+    <li>Add a test asserting the leaked <code>discharge_followup_booked</code> feature is excluded from the
+      honest model — so the trap can't be reintroduced by a future edit.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      Your model scores 0.97 ROC-AUC on first attempt. What do you do?
+      <details><summary>Answer</summary>
+        <p>Get suspicious rather than pleased — on a genuinely hard problem a great first score means leakage until
+        proven otherwise. Three checks, ten minutes: is any feature unavailable at prediction time; was any
+        preprocessing fitted before the split; does the same entity appear in both train and test. If it's
+        time-ordered data, also check the split respected the ordering. Only after all four would I believe it, and
+        then I'd test out-of-time before believing it properly.</p>
+      </details>
+    </li>
+    <li>
+      Why does a Pipeline prevent leakage that careful manual coding often doesn't?
+      <details><summary>Answer</summary>
+        <p>Because it makes the correct thing automatic rather than remembered. Inside cross-validation the
+        Pipeline refits every preprocessing step on each training fold, so the imputer's median and the scaler's
+        statistics never see the validation fold. Done by hand, you compute a median over the whole dataset once —
+        which is convenient, produces a better-looking score, and raises no error. The bug is silent, and silent
+        bugs are the ones that survive review.</p>
+      </details>
+    </li>
+    <li>
+      A miss costs £3,200 and a false alarm £8. What does that tell you about the threshold?
+      <details><summary>Answer</summary>
+        <p>Push it far below 0.5 — favour recall heavily, because you'd accept four hundred unnecessary calls to
+        avoid one miss. The arithmetic gives the number rather than intuition: sweep the threshold, compute
+        <code>fp × 8 + fn × 3200</code> at each, take the minimum. In the worked example that lands around 0.09.
+        And ship the threshold with the model, because they're one artefact.</p>
+      </details>
+    </li>
+    <li>
+      Cross-validation gives PR-AUC 0.284 ± 0.041. Another model gives 0.301 ± 0.038. Is it better?
+      <details><summary>Answer</summary>
+        <p>Not demonstrably. The difference of 0.017 is well inside both fold spreads, so it's noise rather than a
+        result. I'd prefer the simpler or faster model, or gather more data before claiming a difference. Reporting
+        0.301 as an improvement over 0.284 is exactly how teams accumulate changes that did nothing — which is why
+        the fold spread belongs next to the mean in every report.</p>
+      </details>
+    </li>
+    <li>
+      What breaks if you save only the classifier and not the Pipeline?
+      <details><summary>Answer</summary>
+        <p>Training-serving skew. At predict time somebody re-implements the preprocessing — a slightly different
+        imputation, a different category encoding, a different column order — and the model receives features
+        subtly unlike the ones it learned from. It doesn't error; it just predicts worse, permanently, and the
+        offline metrics still look fine. Saving the whole Pipeline makes the preprocessing part of the model, which
+        is what it always was conceptually.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s58"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Walk me through how you'd build a readmission risk model."</summary>
+    <p>Baseline first — the always-negative accuracy, so every later number is interpretable. Then the split, and
+    I'd decide that before looking at anything: grouped by patient if there are multiple admissions each, and
+    time-ordered if the data spans a period, because a random split there trains on the future. Everything
+    preprocessing goes in a Pipeline so the imputer and scaler are fitted per fold rather than over the whole
+    dataset. Gradient boosting as the first serious model. Tune on cross-validation with average precision as the
+    objective, never on the test set, and report the fold spread alongside the mean so we don't chase noise. Then
+    the threshold from the cost arithmetic rather than 0.5, and precision@k as the number I'd actually show the
+    clinical team, because their capacity is fixed. Finally persist the whole pipeline with the threshold and
+    metadata, because a model and its threshold are one artefact.</p>
+  </details>
+  <details>
+    <summary>"How do you know your model is any good?"</summary>
+    <p>Against a baseline, on data it hasn't influenced, with a metric that matches the decision. The baseline is
+    non-negotiable — 94% accuracy on a 6% positive rate is worse than doing nothing. For rare positives I'd report
+    PR-AUC with the base rate as its floor, and precision@k when there's a fixed operational capacity, because
+    that's the only number a team can act on. I'd also check calibration separately if anyone downstream treats
+    the score as a probability, since ranking well and being calibrated are different properties. And I'd want an
+    out-of-time test set, because a test set drawn from the same period and pipeline as training is the cheapest
+    way to be pleasantly misled.</p>
+  </details>
+  <details>
+    <summary>"Tell me about a time you got a suspiciously good result."</summary>
+    <p>The version I'd describe is a readmission model at 0.86 ROC-AUC where the honest features gave 0.65. The
+    culprit was a follow-up-booked flag — recorded after the outcome was known, so available at training time and
+    absent at prediction time. It added twenty points offline and would have added zero in production. What I took
+    from it is the habit rather than the specific bug: on a genuinely hard problem a great first score is a
+    hypothesis about leakage, not a result, and the three checks — post-outcome features, preprocessing before the
+    split, the same entity in both sets — take ten minutes. It's also why I now keep a test asserting the leaked
+    column stays excluded, so a future edit can't reintroduce it.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I compute the baseline before training anything</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I choose the split type — random, grouped or time — before looking at the data</span></li>
+    <li><input type="checkbox" data-check="c3"><span>All preprocessing lives inside a Pipeline</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I tune on cross-validation folds and touch the test set once</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I report the fold spread alongside the mean</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I derive the threshold from error costs, not 0.5</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I know the difference between ranking quality and calibration</span></li>
+    <li><input type="checkbox" data-check="c8"><span>I persist the whole pipeline, the threshold and the metadata</span></li>
+    <li><input type="checkbox" data-check="c9"><span>Capstone: pipeline, grouped split, tuned, threshold search, persist and predict, leakage test</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s58.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio management &amp; stage gates</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s43">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t8.html">🧑‍💼 Track 8 · AI Leadership &amp; Program Management</a></div>
+  <h1>Portfolio management &amp; stage gates</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Most of a manager's value here comes from stopping the wrong projects early — which is much harder than
+    starting the right ones, and almost nobody is measured on it.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    The IC applies kill criteria to one project (<a href="s07.html">Stage 7</a>). The manager applies them across
+    a portfolio, against organisational pressure not to. A team running eight initiatives with no gates will finish
+    none of them well; the same team running three with real gates will ship two.
+  </p>
+  <p>
+    This is also where the manager version of the conversion metric bites. <strong>Conversion rate improves as much
+    by killing weak projects as by delivering strong ones</strong> — and only one of those two levers is
+    politically comfortable.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=sunk%20cost%20fallacy%20in%20project%20management" target="_blank" rel="noopener">Search: <em>"sunk cost fallacy in project management"</em> and <em>"stage gate process explained"</em></a></div>
+      <div class="w-why">Stage-gate processes long predate AI. The mechanics transfer; what changes is that AI feasibility is genuinely unknown at the start, so the early gates matter more.</div>
+      <div class="w-meta">~30 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title">Re-read <a href="s07.html">Stage 7</a> — how AI projects actually run</div>
+      <div class="w-why">The seven failure causes and the unit-economics calculation. This stage applies them at portfolio scale.</div>
+      <div class="w-meta">~20 min</div>
+    </div></li>
+  </ul>
+
+  <h2>The gate model</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 376" role="img" aria-label="Five stage gates from intake to operate, showing what each gate decides and the expected survival rate at each">
+      <defs><marker id="a43" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.4px;font-weight:645} .dgm .s{font-size:9.2px} .dgm .g{font-size:9.4px;font-weight:700} .dgm .n{font-size:13px;font-weight:750}</style>
+
+      <rect class="box-a" x="14" y="46" width="122" height="76" rx="8"/>
+      <text x="26" y="66" class="g" fill="var(--accent)">GATE 0 · Intake</text>
+      <text x="26" y="84" class="s mut">Is there a problem,</text>
+      <text x="26" y="97" class="s mut">a sponsor, and data?</text>
+      <text x="26" y="114" class="s mut">Cost: an hour</text>
+      <path class="ln" d="M138 84 H154" marker-end="url(#a43)"/>
+
+      <rect class="box-a" x="156" y="46" width="122" height="76" rx="8"/>
+      <text x="168" y="66" class="g" fill="var(--accent)">GATE 1 · Brief</text>
+      <text x="168" y="84" class="s mut">Metric, baseline,</text>
+      <text x="168" y="97" class="s mut">break-even, kill line</text>
+      <text x="168" y="114" class="s mut">Cost: 2–3 days</text>
+      <path class="ln" d="M280 84 H296" marker-end="url(#a43)"/>
+
+      <rect class="box-a" x="298" y="46" width="122" height="76" rx="8"/>
+      <text x="310" y="66" class="g" fill="var(--accent)">GATE 2 · Spike</text>
+      <text x="310" y="84" class="s mut">Is it feasible?</text>
+      <text x="310" y="97" class="s mut">Measured, not guessed</text>
+      <text x="310" y="114" class="s mut">Cost: 2 weeks</text>
+      <path class="ln" d="M422 84 H438" marker-end="url(#a43)"/>
+
+      <rect class="box" x="440" y="46" width="122" height="76" rx="8"/>
+      <text x="452" y="66" class="g">GATE 3 · POC</text>
+      <text x="452" y="84" class="s mut">Beats the baseline?</text>
+      <text x="452" y="97" class="s mut">Owner identified?</text>
+      <text x="452" y="114" class="s mut">Cost: 4–6 weeks</text>
+      <path class="ln" d="M564 84 H580" marker-end="url(#a43)"/>
+
+      <rect class="box" x="582" y="46" width="144" height="76" rx="8"/>
+      <text x="594" y="66" class="g">GATE 4 · Production</text>
+      <text x="594" y="84" class="s mut">Definition of done met?</text>
+      <text x="594" y="97" class="s mut">Team has run it?</text>
+      <text x="594" y="114" class="s mut">Cost: 6–12 weeks</text>
+
+      <text x="14" y="158" class="h">Expected survival — and why the shape is healthy, not alarming</text>
+      <rect class="box-a" x="14" y="168" width="122" height="26" rx="4"/><text x="60" y="186" class="n">20</text>
+      <rect class="box-a" x="156" y="168" width="122" height="26" rx="4" opacity=".8"/><text x="204" y="186" class="n">12</text>
+      <rect class="box-a" x="298" y="168" width="122" height="26" rx="4" opacity=".6"/><text x="348" y="186" class="n">7</text>
+      <rect class="box" x="440" y="168" width="122" height="26" rx="4"/><text x="492" y="186" class="n">4</text>
+      <rect class="box" x="582" y="168" width="144" height="26" rx="4"/><text x="644" y="186" class="n">3</text>
+
+      <rect class="box" x="14" y="212" width="712" height="52" rx="8" stroke="var(--ok)"/>
+      <text x="26" y="232" class="h">Read this as a success, not attrition</text>
+      <text x="26" y="252" class="s mut">17 ideas stopped, 3 shipped — and 13 of the 17 stopped before week three at a cost of days.</text>
+      <text x="26" y="267" class="s mut">The alternative isn't 20 shipped systems; it's 20 half-finished ones and an exhausted team.</text>
+
+      <rect class="box" x="14" y="278" width="712" height="52" rx="8" stroke="var(--bad)"/>
+      <text x="26" y="298" class="h">The failure pattern to watch for</text>
+      <text x="26" y="318" class="s mut">A portfolio where nothing dies before Gate 3. That means the early gates aren't</text>
+      <text x="26" y="333" class="s mut">real, and you're paying POC prices to learn things a two-day brief would have told you.</text>
+    </svg>
+    <figcaption>Gates 0–2 are cheap and should kill most things. If your attrition is happening at Gate 3 or 4, the early gates are decorative.</figcaption>
+  </figure>
+
+  <div class="note key">
+    <span class="label">The number that matters isn't conversion rate alone</span>
+    It's <strong>conversion rate <em>and</em> average cost of a killed project</strong>. A team with 15% conversion
+    that kills things at Gate 1 is healthier than one with 40% conversion that kills things at Gate 4, because the
+    second is spending most of its capacity on work that doesn't ship. Report both.
+  </div>
+
+  <h2>What each gate actually asks</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Gate</th><th>Passes if</th><th>Most common reason to stop</th></tr></thead>
+    <tbody>
+      <tr><td><strong>0 · Intake</strong></td><td>A named sponsor who will use it, a stated problem, and data that plausibly exists</td><td>No sponsor — "wouldn't it be cool if" with nobody accountable for adopting it</td></tr>
+      <tr><td><strong>1 · Brief</strong></td><td>A metric with a baseline, a break-even calculation, a kill threshold, and a named owning team</td><td><strong>No baseline.</strong> If nobody knows how well this is done today, no result will be interpretable</td></tr>
+      <tr><td><strong>2 · Spike</strong></td><td>Measured feasibility above the kill threshold on a real sample</td><td>Data access never materialised, or the measured rate is far below the guess in the brief</td></tr>
+      <tr><td><strong>3 · POC</strong></td><td>Beats the human baseline on the golden set; the owning team has been building it</td><td>Works, but the economics don't — or the owning team has quietly disengaged</td></tr>
+      <tr><td><strong>4 · Production</strong></td><td>Definition of done met (<a href="s42.html">Stage 42</a>)</td><td>Security or compliance issue found late — which means Gate 1 didn't involve them</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="label">Gate 1 is the highest-leverage gate and the one most often skipped</span>
+    Two to three days of work that reliably prevents six-week mistakes. The three questions that do most of the
+    filtering: <em>how well is this done today, what's the break-even, and which team will own it?</em>
+    A project that can't answer all three at Gate 1 will not answer them better later.
+  </div>
+
+  <h2>The portfolio view</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Initiative</th><th>Gate</th><th>Spent</th><th>Metric vs target</th><th>Owner</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Prior-auth extraction</td><td>4 · Production</td><td>£68k</td><td>91% field acc / 90%</td><td>Claims Platform</td><td><span class="pill ok">live</span></td></tr>
+      <tr><td>Clinical note summary</td><td>3 · POC</td><td>£24k</td><td>0.88 faithfulness / 0.90</td><td>EHR team</td><td><span class="pill warn">at gate</span></td></tr>
+      <tr><td>Claims anomaly detection</td><td>3 · POC</td><td>£31k</td><td>P@100 62% / 50%</td><td><strong>none</strong></td><td><span class="pill bad">blocked</span></td></tr>
+      <tr><td>Policy Q&amp;A assistant</td><td>2 · Spike</td><td>£6k</td><td>recall@5 74% / 80%</td><td>Internal Ops</td><td><span class="pill warn">extend 1wk</span></td></tr>
+      <tr><td>Discharge letter drafting</td><td>1 · Brief</td><td>£2k</td><td>—</td><td>TBC</td><td><span class="pill">brief due</span></td></tr>
+      <tr><td>Auto-approval of low-risk claims</td><td>1 · Brief</td><td>£1k</td><td>—</td><td>Claims Ops</td><td><span class="pill bad">stopped</span></td></tr>
+      <tr><td>Meeting notes</td><td>0 · Intake</td><td>£0</td><td>—</td><td>—</td><td><span class="pill bad">stopped</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note key">
+    <span class="label">Three things this table makes visible that a status deck doesn't</span>
+    <strong>Claims anomaly detection has no owner at Gate 3.</strong> It's technically ahead of target and it will
+    not reach production. That's the conversation to have this week, not at Gate 4.<br>
+    <strong>Auto-approval was stopped at Gate 1</strong> — good. Cheap, early, and the reason is recorded
+    (regulatory risk, from the scoring grid in <a href="s08.html">Stage 8</a>).<br>
+    <strong>Policy Q&amp;A is below target but close.</strong> "Extend one week" is a legitimate gate decision,
+    provided it's a decision rather than drift — with a new date attached.
+  </div>
+
+  <h2>Why killing projects is hard, and what helps</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 280" role="img" aria-label="Four forces that keep dead projects alive, each with a counter-mechanism">
+      <style>.dgm .h{font-size:10.6px;font-weight:645} .dgm .s{font-size:9.4px} .dgm .g{font-size:9.4px;font-weight:650}</style>
+
+      <rect class="box" x="14" y="30" width="330" height="52" rx="7" stroke="var(--bad)"/>
+      <text x="26" y="50" class="h">💸 Sunk cost</text>
+      <text x="26" y="68" class="s mut">"We've already spent six weeks on it"</text>
+      <rect class="box-a" x="356" y="30" width="370" height="52" rx="7"/>
+      <text x="368" y="50" class="g">Counter: the kill threshold was agreed BEFORE starting</text>
+      <text x="368" y="68" class="s mut">Written in the brief, by the sponsor. You're honouring a decision, not making one.</text>
+
+      <rect class="box" x="14" y="90" width="330" height="52" rx="7" stroke="var(--bad)"/>
+      <text x="26" y="110" class="h">👤 Sponsor attachment</text>
+      <text x="26" y="128" class="s mut">A senior person's idea, publicly announced</text>
+      <rect class="box-a" x="356" y="90" width="370" height="52" rx="7"/>
+      <text x="368" y="110" class="g">Counter: kill the approach, not the goal</text>
+      <text x="368" y="128" class="s mut">"The problem is real; this route doesn't clear the bar. Here's what would."</text>
+
+      <rect class="box" x="14" y="150" width="330" height="52" rx="7" stroke="var(--bad)"/>
+      <text x="26" y="170" class="h">😞 Team morale</text>
+      <text x="26" y="188" class="s mut">People feel their work was wasted</text>
+      <rect class="box-a" x="356" y="150" width="370" height="52" rx="7"/>
+      <text x="368" y="170" class="g">Counter: the negative result IS the deliverable</text>
+      <text x="368" y="188" class="s mut">Write it up, share it, credit it. A measured "no" saved the org six weeks.</text>
+
+      <rect class="box" x="14" y="210" width="330" height="52" rx="7" stroke="var(--bad)"/>
+      <text x="26" y="230" class="h">📊 Nobody is measured on stopping</text>
+      <text x="26" y="248" class="s mut">Delivery is rewarded; prevention is invisible</text>
+      <rect class="box-a" x="356" y="210" width="370" height="52" rx="7"/>
+      <text x="368" y="230" class="g">Counter: report cost-of-learning as a portfolio metric</text>
+      <text x="368" y="248" class="s mut">"17 stopped, 13 before week three, average £3k" is a number to be proud of.</text>
+    </svg>
+    <figcaption>Every counter-mechanism is something you set up <em>before</em> the difficult conversation. None of them work if introduced at the gate.</figcaption>
+  </figure>
+
+  <h2>Writing a kill decision</h2>
+  <div class="codeblock"><div class="cb-head"><span>portfolio/decisions/2026-07-auto-approval.md</span></div><pre><code># Stopped at Gate 1 · Auto-approval of low-risk claims
+
+Date: 2026-07-14 · Decision: STOP · Spent: £1,100 (3 days)
+Sponsor: [Claims Ops lead] · Agreed with sponsor: yes
+
+## What we set out to test
+Whether claims below £500 with no prior flags could be auto-approved,
+removing ~18k manual reviews a month.
+
+## What we found
+The technical feasibility is high — a classical model reaches 96%
+agreement with human reviewers on a 2,000-claim sample.
+
+The blocker is not technical. Auto-approval without human review is a
+regulated decision in this context, and the governance route to permit it
+would take an estimated 9-12 months and an external validation.
+Confirmed with [compliance lead] on 2026-07-11.
+
+## Why we're stopping now rather than continuing
+The value case assumed removal of manual review. With review retained,
+break-even requires a 71% reduction in review TIME, which this design
+does not deliver — it produces a yes/no, not a faster review.
+
+## What we learned that's reusable
+- The 2,000-claim labelled sample is now in the shared golden-set library
+- The classical model is genuinely good and may support a DIFFERENT
+  framing: ranking claims so reviewers see the borderline ones first
+- Governance route for automated decisions is now documented (docs/gov-01)
+
+## Recommended next step
+Re-frame as review PRIORITISATION rather than auto-approval, which keeps
+the human in the loop and needs no new governance route. Estimated
+value: 30-40% review time reduction. Suggest new intake at Gate 0.
+
+Owner of this decision: [you]</code></pre></div>
+
+  <div class="note key">
+    <span class="label">Why the write-up matters more than the decision</span>
+    <strong>"What we learned that's reusable"</strong> converts a stopped project from a loss into an asset —
+    here, a labelled dataset, a working model and a documented governance route.<br>
+    <strong>"Recommended next step"</strong> is what makes the sponsor an ally rather than an opponent. You didn't
+    kill their goal; you found a cheaper route to it. In practice the re-framed version of a stopped project is one
+    of the more common sources of successful initiatives.
+  </div>
+
+  <h2>Choosing what to start</h2>
+  <p>
+    The scoring grid from <a href="s08.html">Stage 8</a>, applied across a portfolio — with two additions a manager
+    needs.
+  </p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Idea</th><th>Feasible</th><th>Value</th><th>Data ready</th><th>Risk<br><small>1=safe</small></th><th>Owner?</th><th>Reuses?</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td>Discharge letter drafting</td><td>4</td><td>4</td><td>4</td><td>2</td><td>✓ EHR team</td><td>✓ eval, RAG</td><td><span class="pill ok">start</span></td></tr>
+      <tr><td>Radiology triage</td><td>3</td><td>5</td><td>2</td><td>5</td><td>✗</td><td>✗</td><td><span class="pill bad">no</span></td></tr>
+      <tr><td>Supplier contract review</td><td>4</td><td>3</td><td>5</td><td>2</td><td>✓ Legal Ops</td><td>✓ extraction</td><td><span class="pill ok">start</span></td></tr>
+      <tr><td>Internal policy Q&amp;A</td><td>5</td><td>2</td><td>3</td><td>1</td><td>✓ IT</td><td>✓✓ mostly platform</td><td><span class="pill ok">cheap win</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">The two manager-specific columns</span>
+    <strong>"Owner?"</strong> — no named owning team means no start, regardless of score. This is the column that
+    most improves conversion rate, and it costs nothing to enforce.<br>
+    <strong>"Reuses?"</strong> — a project that leans on existing platform components is dramatically cheaper and
+    lower-risk than one that needs new capability. Two initiatives with equal scores are not equal if one needs a
+    new vector store and the other doesn't. Internal policy Q&amp;A scores low on value and is still worth doing,
+    because it's nearly free.
+  </div>
+
+  <h2>Running the portfolio review</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Cadence</th><th>Who</th><th>Decides</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Weekly, 30 min</strong></td><td>You + tech leads</td><td>Blockers, and anything approaching a gate</td></tr>
+      <tr><td><strong>Monthly, 60 min</strong></td><td>+ sponsors + product</td><td>Gate decisions, new intake, stop decisions</td></tr>
+      <tr><td><strong>Quarterly</strong></td><td>+ exec sponsor</td><td>Portfolio shape, budget, capability gaps</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note warn">
+    <span class="label">Two rules that keep the monthly review honest</span>
+    <strong>Gate decisions are made in the meeting, not deferred.</strong> A deferred gate decision is a project
+    continuing by default, which is exactly the drift the gates exist to prevent.<br>
+    <strong>The sponsor of a project at a gate must be present.</strong> Deciding to stop someone's project in their
+    absence guarantees it gets relitigated — and deserves to be.
+  </div>
+
+  <h2>Capacity: the constraint nobody plans</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 210" role="img" aria-label="Team capacity split showing that operating existing systems consumes capacity that is rarely planned for">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.5px} .dgm .lb{font-size:9.5px;font-weight:650}</style>
+      <text x="14" y="20" class="h">What people plan for</text>
+      <rect class="box-a" x="14" y="30" width="640" height="26" rx="4"/>
+      <text x="240" y="47" class="lb">new initiatives · 100%</text>
+
+      <text x="14" y="86" class="h">What actually happens once three systems are live</text>
+      <rect class="box" x="14" y="96" width="230" height="26" rx="4" fill="var(--warn-soft)" stroke="var(--warn)"/>
+      <text x="60" y="113" class="lb">operating &amp; improving · 35%</text>
+      <rect class="box" x="248" y="96" width="120" height="26" rx="4" fill="var(--bad-soft)" stroke="var(--bad)"/>
+      <text x="264" y="113" class="lb">incidents · 15%</text>
+      <rect class="box-a" x="372" y="96" width="282" height="26" rx="4"/>
+      <text x="450" y="113" class="lb">new initiatives · 50%</text>
+
+      <rect class="box" x="14" y="146" width="712" height="54" rx="8"/>
+      <text x="26" y="166" class="h">The consequence for planning</text>
+      <text x="26" y="184" class="s mut">Every system you ship permanently reduces capacity for new work. A team that plans at 100% new-initiative capacity</text>
+      <text x="26" y="196" class="s mut">will miss every date from the second production system onwards — and the shortfall looks like underperformance rather than arithmetic.</text>
+    </svg>
+    <figcaption>Plan at roughly 50% for new work once you have systems in production, and say so explicitly when committing to dates.</figcaption>
+  </figure>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Gates that never stop anything.</strong> If nothing dies before Gate 3, the early gates are decorative.</li>
+    <li><strong>Kill thresholds agreed after work starts.</strong> They must be in the brief, signed by the sponsor.</li>
+    <li><strong>Deferring gate decisions.</strong> A deferred decision is continuation by default.</li>
+    <li><strong>Starting without a named owning team.</strong> The single cheapest conversion improvement available.</li>
+    <li><strong>Reporting only conversion rate.</strong> Report average cost of a stopped project alongside it.</li>
+    <li><strong>Treating a stop as a failure.</strong> Write it up, extract the reusable learning, credit the team.</li>
+    <li><strong>Killing the goal instead of the approach.</strong> Sponsors become opponents; re-framing keeps them allies.</li>
+    <li><strong>Planning at full capacity for new work.</strong> Live systems consume ~50% and it isn't optional.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Gates add overhead.</strong> For a two-person team with one initiative this is bureaucracy. It earns
+      its place at roughly four or more concurrent initiatives.</li>
+    <li><strong>You may not control intake.</strong> If work arrives pre-committed from above, your lever is the
+      brief at Gate 1 — making the baseline and break-even visible is often enough.</li>
+    <li><strong>Some projects are political.</strong> A strategically mandated initiative may proceed regardless of
+      its score. The professional move is to document the risk clearly and deliver it well, not to fight it.</li>
+    <li><strong>Numbers here are illustrative.</strong> Survival rates and capacity splits vary enormously by
+      organisation; measure your own.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Create <code>careassist/docs/portfolio/</code> containing: a portfolio table with CareAssist plus five invented
+    sibling initiatives at different gates, including at least one blocked on ownership and one stopped;
+    the scoring grid with the Owner and Reuses columns; and <strong>one full kill-decision write-up</strong> in the
+    format above, including the reusable learnings and a recommended re-frame.<br><br>
+    In an EM interview, the kill write-up is more persuasive than any delivery story. Almost every candidate can
+    describe something they shipped; very few can describe something they stopped well.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Find your gate distribution</summary>
+    <p>For any organisation you know, plot where AI projects actually stop. If the mass is at Gate 3 or 4, the early
+       gates aren't real. Write one sentence naming which gate is missing.</p>
+  </details>
+  <details>
+    <summary>2. Write the hard conversation</summary>
+    <p>Script the three-minute conversation where you tell an enthusiastic senior sponsor their project is stopping
+       at Gate 2. Include the pre-agreed threshold, the reusable learning, and the re-framed alternative.
+       Then say it out loud — it's harder than writing it.</p>
+  </details>
+  <details>
+    <summary>3. Score six ideas</summary>
+    <p>Invent six initiatives for a domain you know and score them, including Owner and Reuses. Then argue with
+       yourself about the two closest. Notice how often the Owner column decides it.</p>
+  </details>
+  <details>
+    <summary>4. Model your capacity honestly</summary>
+    <p>Assume three live systems and a team of six. How much new-initiative capacity do you actually have?
+       Now plan a quarter with that number rather than the headcount. The difference is usually one whole
+       initiative.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s43"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How do you decide which AI projects to pursue?"</summary>
+    <p>A scored grid plus two columns most people omit. The standard four — feasibility, value, data readiness and
+       risk — and then: is there a named product team that will own this after launch, and how much does it reuse
+       existing platform capability. The owner column is effectively a veto, because a project without one won't
+       reach production regardless of how it scores, and enforcing that is the cheapest conversion improvement
+       available. The reuse column matters because two initiatives with identical scores aren't equal if one needs
+       a new vector store and the other is mostly assembly — which is also why a low-value idea like internal
+       policy Q&amp;A can still be worth doing when it's nearly free. Then gates, with the cheap ones early: intake,
+       a two-to-three-day brief establishing baseline and break-even, and a two-week feasibility spike. Most things
+       should die in the first three weeks for a few thousand pounds.</p>
+  </details>
+  <details>
+    <summary>"Tell me about a project you stopped."</summary>
+    <p>The structure that works: what we set out to test, what we found, why we stopped <em>now</em>, what we
+       learned that's reusable, and what I recommended instead. The example I'd use is auto-approval of low-value
+       claims — technically it worked, 96% agreement with human reviewers on a two-thousand-claim sample, but
+       auto-approval was a regulated decision needing a nine-to-twelve-month governance route, and with human review
+       retained the value case didn't close. What made it a good stop rather than a waste: it happened at Gate 1
+       for about a thousand pounds, the labelled sample went into the shared golden-set library, the model was
+       genuinely useful, and I recommended re-framing it as review prioritisation, which keeps the human in the loop
+       and needs no new governance. The sponsor stayed a sponsor. Killing the approach rather than the goal is what
+       makes that possible.</p>
+  </details>
+  <details>
+    <summary>"Your conversion rate is 15%. Is that a problem?"</summary>
+    <p>Not on its own — I'd want the second number, which is the average cost of a stopped project and where in the
+       process things stop. Fifteen percent with most attrition happening in the first three weeks at a few thousand
+       pounds each is a healthy portfolio: the gates are working and capacity is going to things that ship. Fifteen
+       percent with projects dying at Gate 4 after twelve weeks is a serious problem, because the early gates aren't
+       real and you're paying production prices to learn things a two-day brief would have surfaced. So I'd report
+       both, and I'd look at the reasons for the late kills — if they're security or compliance issues found at the
+       end, that tells me those functions aren't being involved at Gate 1, which is a process fix rather than a
+       selection one.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can describe the five gates and what each decides</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I report conversion rate alongside average cost of a stop</span></li>
+    <li><input type="checkbox" data-check="c3"><span>Kill thresholds are agreed with the sponsor before work starts</span></li>
+    <li><input type="checkbox" data-check="c4"><span>No project starts without a named owning team</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can name the four forces that keep dead projects alive, and the counter to each</span></li>
+    <li><input type="checkbox" data-check="c6"><span>My kill write-ups include reusable learnings and a recommended re-frame</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I plan capacity at ~50% for new work once systems are live</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: portfolio table and one full kill decision written</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s43.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

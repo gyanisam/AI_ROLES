@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interview preparation</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s41">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t7.html">🚀 Track 7 · Solution Engineering &amp; Career</a></div>
+  <h1>Interview preparation</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    You've done the work — this stage is about being able to say it out loud, under pressure, in the shape the
+    interviewer needs.
+  </div>
+
+  <h2>Why this matters</h2>
+  <p>
+    Every stage in this course ended with interview questions and model answers. That's roughly 120 answers you've
+    already read. This stage does three things they didn't: maps your evidence to the job description line by line,
+    gives you three full system-design scenarios to work through, and covers the parts that aren't technical.
+  </p>
+  <div class="note key">
+    <span class="label">The single most important preparation</span>
+    <strong>Speaking your answers out loud.</strong> Reading a model answer and being able to produce one under
+    pressure are entirely different skills. If you do one thing from this page, record yourself answering ten
+    questions and listen back — it's uncomfortable and it works better than anything else here.
+  </div>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=machine%20learning%20system%20design%20interview%20walkthrough" target="_blank" rel="noopener">Search: <em>"machine learning system design interview walkthrough"</em></a></div>
+      <div class="w-why">Watch someone reason through a scenario out loud before attempting the three mocks below. The <em>shape</em> of a good answer — clarify, frame, design, close — is what you're learning, not the specific system.</div>
+      <div class="w-meta">~45 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=STAR%20method%20behavioural%20interview%20examples" target="_blank" rel="noopener">Search: <em>"STAR method behavioural interview examples"</em></a></div>
+      <div class="w-why">The round technical candidates prepare least and lose most often on. Twenty minutes here is disproportionately worthwhile.</div>
+      <div class="w-meta">~20 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📖</span><div class="w-body">
+      <div class="w-title">The interview sections of every stage in this course</div>
+      <div class="w-why">Roughly 120 model answers you've already read. Skim the ones matching your target posting's wording the day before.</div>
+      <div class="w-meta">~90 min</div>
+    </div></li>
+  </ul>
+
+  <h2>Your evidence, mapped to the job description</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>What the posting asks for</th><th>What you point at</th></tr></thead>
+    <tbody>
+      <tr><td>Translate business problems into AI/ML, GenAI and Agentic approaches</td><td>The solution brief, the decision tree, and the use-case gallery entry you wrote yourself (<a href="s08.html">S8</a>, <a href="s09.html">S9</a>)</td></tr>
+      <tr><td>Hands-on experimentation</td><td>The run log: seven experiments, three reverted, each with a hypothesis (<a href="s31.html">S31</a>)</td></tr>
+      <tr><td>Design, build and validate POCs</td><td>CareAssist, deployed, with an evaluation suite</td></tr>
+      <tr><td>Production-oriented POCs, reusable assets, architecture guidance</td><td>ADRs, the reference architecture, the extracted eval harness (<a href="s39.html">S39</a>)</td></tr>
+      <tr><td>Reusable prompts, workflows, evaluation frameworks</td><td>The versioned prompt registry and the eval package (<a href="s16.html">S16</a>, <a href="s29.html">S29</a>)</td></tr>
+      <tr><td>Transition POCs to production — scalable, maintainable, secure</td><td>Docker, CI/CD, the runbook, the security pack (<a href="s37.html">S37</a>, <a href="s38.html">S38</a>)</td></tr>
+      <tr><td>AIDLC: evaluation, benchmarking, experiment tracking, cost optimization</td><td>Golden set with four categories, model benchmark, run log, and the 84% cost reduction with quality held flat</td></tr>
+      <tr><td>RAG architectures, vector databases, semantic retrieval</td><td>Hybrid search, re-ranking, the eight-mode failure taxonomy (<a href="s25.html">S25</a>, <a href="s26.html">S26</a>)</td></tr>
+      <tr><td>Prompt engineering and optimization</td><td>The pattern library, caching, cascades, prompts-as-code in CI</td></tr>
+      <tr><td>AI evaluation and guardrails</td><td>Calibrated judge, four gates, red-team report with accepted risks</td></tr>
+      <tr><td>Agentic AI: tools, multi-step reasoning, multi-agent, autonomy</td><td>The raw loop, supervisor + workers, approval gates, the autonomy ladder</td></tr>
+      <tr><td>Evaluate emerging frameworks for enterprise adoption</td><td>The technology scorecard and the Model Atlas</td></tr>
+      <tr><td>Technical readiness: scalability, dependencies, risk</td><td>The constraints section: concurrency arithmetic, provider ceiling, load test results</td></tr>
+      <tr><td>Technical documentation and implementation-ready artifacts</td><td>The whole <code>docs/</code> tree</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">Print this table and take it in</span>
+    Not to read from — to have looked at that morning. When a question maps onto a row, you'll reach for a concrete
+    artefact instead of a generality, and that difference is most of what separates candidates who sound
+    experienced from those who sound well-read.
+  </div>
+
+  <h2>Where the questions come from</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 260" role="img" aria-label="Interview rounds and what each is assessing, with where to find preparation">
+      <style>.dgm .h{font-size:10.6px;font-weight:645} .dgm .s{font-size:9.4px} .dgm .q{font-size:9.3px;font-style:italic}</style>
+
+      <rect class="box-a" x="14" y="30" width="172" height="200" rx="9"/>
+      <text x="28" y="52" class="h">Screen · 30 min</text>
+      <text x="28" y="72" class="q mut">"Is this person real?"</text>
+      <text x="28" y="96" class="s mut">Walk me through your project</text>
+      <text x="28" y="112" class="s mut">What's RAG / an agent</text>
+      <text x="28" y="128" class="s mut">Why this role</text>
+      <text x="28" y="152" class="s mut">Prepare: the two-minute</text>
+      <text x="28" y="168" class="s mut">project summary, said aloud</text>
+      <text x="28" y="192" class="s mut">Most failures here are</text>
+      <text x="28" y="208" class="s mut">rambling, not ignorance.</text>
+
+      <rect class="box-a" x="198" y="30" width="172" height="200" rx="9"/>
+      <text x="212" y="52" class="h">Technical · 60 min</text>
+      <text x="212" y="72" class="q mut">"Do they understand it?"</text>
+      <text x="212" y="96" class="s mut">Why does chunking matter</text>
+      <text x="212" y="112" class="s mut">How do you evaluate</text>
+      <text x="212" y="128" class="s mut">Explain attention</text>
+      <text x="212" y="144" class="s mut">When NOT to use an agent</text>
+      <text x="212" y="168" class="s mut">Prepare: the interview</text>
+      <text x="212" y="184" class="s mut">sections of every stage</text>
+      <text x="212" y="208" class="s mut">~120 answers already written.</text>
+
+      <rect class="box-a" x="382" y="30" width="172" height="200" rx="9"/>
+      <text x="396" y="52" class="h">System design · 60 min</text>
+      <text x="396" y="72" class="q mut">"Can they design?"</text>
+      <text x="396" y="96" class="s mut">A scenario, out loud,</text>
+      <text x="396" y="112" class="s mut">on a whiteboard</text>
+      <text x="396" y="136" class="s mut">Prepare: the nine-question</text>
+      <text x="396" y="152" class="s mut">script (S9) and the three</text>
+      <text x="396" y="168" class="s mut">mocks below</text>
+      <text x="396" y="192" class="s mut">They're testing method,</text>
+      <text x="396" y="208" class="s mut">not completeness.</text>
+
+      <rect class="box" x="566" y="30" width="160" height="200" rx="9"/>
+      <text x="580" y="52" class="h">Behavioural · 45 min</text>
+      <text x="580" y="72" class="q mut">"Would we work with them?"</text>
+      <text x="580" y="96" class="s mut">Disagreement with a</text>
+      <text x="580" y="112" class="s mut">stakeholder</text>
+      <text x="580" y="128" class="s mut">A project that failed</text>
+      <text x="580" y="144" class="s mut">Saying no to something</text>
+      <text x="580" y="168" class="s mut">Prepare: four STAR</text>
+      <text x="580" y="184" class="s mut">stories, below</text>
+      <text x="580" y="208" class="s mut">Most under-prepared round.</text>
+    </svg>
+    <figcaption>The behavioural round is the one technical candidates prepare least and lose most often on.</figcaption>
+  </figure>
+
+  <h2>System design mock 1 · Clinical documentation assistant</h2>
+  <div class="card" style="margin-bottom:1.2rem">
+    <p><strong>The brief:</strong> "A hospital wants to reduce the time clinicians spend writing discharge letters.
+       Design it. You have 45 minutes."</p>
+  </div>
+  <details>
+    <summary>Worked answer — read only after attempting it yourself</summary>
+    <p><strong>0–5 min · Clarify.</strong> Walk me through what a clinician does today and how long it takes.
+      What happens when a discharge letter has an error — who catches it and when? Who's the reader: the GP, the
+      patient, or both? Is this replacing writing, or reviewing a draft?</p>
+    <p><strong>5–10 min · Frame.</strong> Baseline: say 25 minutes per letter, 200 letters a day. Target isn't
+      perfect letters, it's reducing writing time while a clinician still signs. That immediately sets the autonomy
+      ceiling at draft-only — which also keeps it in decision-support rather than directing care.</p>
+    <p><strong>10–15 min · Where it lands.</strong> Unstructured input, language output, so an LLM. But I'd note
+      that structured EHR fields plus a template probably handles a large share of routine discharges with no model
+      at all, and I'd want to know that fraction before building — it may be most of the value.</p>
+    <p><strong>15–30 min · Architecture.</strong> Pull structured data from the record; retrieve the relevant
+      encounter notes; generate against a required-elements template — diagnosis, medications with doses,
+      follow-up with timeframes, red-flag symptoms, GP actions — with an explicit rule that a missing section is
+      written as "none documented" rather than omitted. Every clinical claim cites the source note. Then a
+      reflexion pass against that same checklist, which works because there's a real rubric. Draft appears in the
+      EHR workflow, not a separate tool. Queue-based, since it's not interactive.</p>
+    <p><strong>30–40 min · Evaluation and risk.</strong> Metric is required-element coverage plus faithfulness,
+      on 100 letters labelled by two clinicians with disagreements adjudicated — that disagreement rate is also my
+      human ceiling. Once live, edit distance is the honest quality signal. Risks: omission is more dangerous than
+      invention here, so the checklist is the primary control; PHI never leaves the boundary un-deidentified; and
+      the letter must not introduce recommendations not in the record.</p>
+    <p><strong>40–45 min · Close.</strong> Autonomy ceiling: draft-only, permanently. The thing that actually
+      determines adoption is whether the draft appears where the clinician already works — a great letter in a
+      separate tab doesn't get used. What I'd measure after launch: edit distance, and time per letter.</p>
+  </details>
+
+  <h2>System design mock 2 · Real-time fraud investigation</h2>
+  <div class="card" style="margin-bottom:1.2rem">
+    <p><strong>The brief:</strong> "We process 50,000 claims an hour. We want to detect suspicious ones and give
+       investigators a briefing on each. Design it."</p>
+  </div>
+  <details>
+    <summary>Worked answer</summary>
+    <p><strong>Clarify first.</strong> What's the current detection method and its precision? How many
+      investigations can the team actually do per day — that's the binding constraint, not detection capability.
+      What's the cost of a missed fraud versus a wasted investigation?</p>
+    <p><strong>The key architectural decision.</strong> Detection is classical ML on structured data — gradient
+      boosting for known patterns, isolation forest for novel ones — running on every claim at fractions of a cent.
+      The LLM runs <em>only</em> on the flagged subset, writing the investigator briefing from the model's feature
+      attributions. Putting an LLM in the hot path of 50,000 claims an hour is the mistake this question is testing
+      for; at even a cent per claim that's $500 an hour to duplicate what a tree does better.</p>
+    <p><strong>Metric.</strong> Precision@k, where k is the team's actual daily capacity. Recall matters but can't
+      be measured honestly — you only know about the fraud you caught — and I'd say that rather than quoting a
+      number. Design backwards from how many investigations are possible per shift.</p>
+    <p><strong>The briefing agent.</strong> Tight budget — a few steps, twenty cents — with tools for claim history,
+      related claims and provider context. Structured output so it's scannable. Cap concurrent runs and add an
+      hourly limit, with a designed degraded path: if the budget is exhausted, the raw alert still reaches an
+      investigator without the narrative rather than disappearing.</p>
+    <p><strong>Risks.</strong> Adversarial drift — fraudsters adapt, so this model decays faster than most and
+      needs a shorter retraining cadence. Disparate impact across provider or patient groups, which needs subgroup
+      monitoring. And false accusations: the briefing must present evidence, never a conclusion, with a human
+      deciding.</p>
+    <p><strong>Autonomy:</strong> level 1. A human investigates before any action.</p>
+  </details>
+
+  <h2>System design mock 3 · Enterprise knowledge assistant</h2>
+  <div class="card" style="margin-bottom:1.2rem">
+    <p><strong>The brief:</strong> "40,000 employees, 2 million documents across SharePoint, Confluence and a
+       ticketing system, with different access permissions. Build a Q&amp;A assistant."</p>
+  </div>
+  <details>
+    <summary>Worked answer</summary>
+    <p><strong>Lead with the hard part.</strong> This isn't a retrieval problem, it's a permissions problem.
+      Two million documents with heterogeneous ACLs across three source systems, and the failure mode is leaking
+      an HR document into a general chat interface — which ends the project. So: ingest ACLs alongside content,
+      store them as an array on every chunk, and filter in the query <em>before</em> similarity search. Never after,
+      and never by asking the model to be discreet. I'd also want a permissions test suite: for each role, questions
+      that must return nothing.</p>
+    <p><strong>The second hard part: freshness.</strong> RAG faithfully retrieves stale answers with total
+      confidence. With two million documents from three systems, a meaningful share is out of date or superseded.
+      I'd store effective dates and supersession pointers, filter superseded content out, surface document age in
+      the answer, and treat a high conflict rate as a content-governance finding to escalate rather than engineer
+      around indefinitely.</p>
+    <p><strong>Scale.</strong> Two million documents is maybe 20 million chunks — this is where a dedicated vector
+      store starts to earn its place over pgvector, and I'd benchmark with realistic ACL filters rather than
+      unfiltered, because a selective filter can make an ANN index counterproductive. Incremental ingestion with
+      content-hash caching, because full re-embedding at that size is expensive and you'll do it more often than
+      you expect.</p>
+    <p><strong>Retrieval quality.</strong> Hybrid search, because people search for error codes, product names and
+      ticket IDs where pure vector search is weakest. Cross-encoder re-ranking. Contextual retrieval at ingestion,
+      with prompt caching to make it affordable at that volume.</p>
+    <p><strong>What I'd measure.</strong> Recall@5 on a golden set drawn from real search logs, plus the permissions
+      suite, plus deflection rate against the helpdesk. And I'd expect a meaningful share of failures to be content
+      gaps rather than retrieval failures — that finding is itself valuable.</p>
+  </details>
+
+  <div class="note key">
+    <span class="label">What all three answers have in common</span>
+    They start by clarifying rather than designing. They name the <em>real</em> hard part, which is rarely the
+    obvious one — permissions, alert capacity, adoption. They say where the cheap deterministic option handles most
+    of it. They give a metric and an autonomy ceiling unprompted. And they close on what determines adoption.
+    <strong>That structure is the answer; the specifics vary.</strong>
+  </div>
+
+  <h2>Behavioural: four stories to have ready</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Story</th><th>What they're testing</th><th>Your material</th></tr></thead>
+    <tbody>
+      <tr><td><strong>A time you said no</strong></td><td>Judgement, and whether you push back constructively</td><td>Recommending a workflow over the multi-agent system, with the measured comparison</td></tr>
+      <tr><td><strong>Something that didn't work</strong></td><td>Honesty, and whether you learn</td><td>The reverted experiments — HyDE at +43% cost for +0.2 points; routing negation to the cheap model</td></tr>
+      <tr><td><strong>Disagreeing with a stakeholder</strong></td><td>How you handle pressure without either caving or digging in</td><td>The autonomy ladder conversation: reframing "fully autonomous" into a staged, measured progression</td></tr>
+      <tr><td><strong>Making a hard trade-off</strong></td><td>Whether you can hold two things in tension</td><td>Cascade: −0.7 points accuracy for −66% cost, and why that was the right call here but wouldn't be everywhere</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">Structure them, but don't perform the structure</span>
+    Situation, task, action, result — but said naturally, and with the result being a number where you have one.
+    The most common failure is spending three minutes on context and thirty seconds on what you actually did.
+    <strong>Aim for 20% setup, 60% your actions and reasoning, 20% outcome.</strong>
+  </div>
+
+  <h2>Questions worth asking them</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Ask</th><th>What the answer tells you</th></tr></thead>
+    <tbody>
+      <tr><td>"What proportion of AI POCs here have reached production in the last two years?"</td><td>The honest answer is usually low. How they discuss it tells you whether they understand why — and whether this role has support.</td></tr>
+      <tr><td>"Who owns an AI solution after it launches?"</td><td>If the answer is vague, POCs die at handover and that will be your problem.</td></tr>
+      <tr><td>"How do teams here decide whether an AI feature is good enough to ship?"</td><td>Whether evaluation is a practice or an aspiration.</td></tr>
+      <tr><td>"When compliance and privacy get involved — week one or month five?"</td><td>Directly predicts how many of your projects will stall.</td></tr>
+      <tr><td>"What's an AI project here that didn't work, and what happened?"</td><td>Whether the organisation can discuss failure. If nothing has failed, nothing ambitious is being attempted.</td></tr>
+      <tr><td>"How is this role's success measured?"</td><td>Check it matches the posting. If it's "number of POCs delivered" rather than production conversion, that's worth knowing.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Positioning yourself honestly</h2>
+  <div class="note warn">
+    <span class="label">Don't claim production experience you don't have</span>
+    "I built this as a deliberately production-shaped project — deployed, evaluated, monitored — but it runs on
+    synthetic data and hasn't been through clinical validation" is a strong, credible position.
+    Implying it's been in real clinical use is not, and it unravels under one follow-up question.<br><br>
+    The framing that works: <strong>you've done the engineering, and you know exactly what the remaining gap to
+    real deployment is.</strong> Being able to name that gap precisely is itself evidence of judgement.
+  </div>
+
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>If your background is…</th><th>Lead with</th><th>Address directly</th></tr></thead>
+    <tbody>
+      <tr><td>Software engineering</td><td>Production instincts — evaluation, monitoring, security. Most AI candidates lack these.</td><td>ML depth: know your metrics, why accuracy lies, and when classical ML beats an LLM</td></tr>
+      <tr><td>Data science</td><td>Evaluation rigour and statistical judgement</td><td>Deployment: you have a deployed URL now, so say so early</td></tr>
+      <tr><td>Analyst or non-engineering</td><td>Domain knowledge and problem framing — genuinely valuable and often missing</td><td>Hands-on credibility: the capstone is the answer, and it needs to be real</td></tr>
+      <tr><td>Career changer</td><td>The measured, documented project. Depth over breadth.</td><td>Don't apologise for the transition; show the evidence and let it speak</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>The week before</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>When</th><th>Do</th></tr></thead>
+    <tbody>
+      <tr><td><strong>7 days out</strong></td><td>Re-read the job description and fill in the evidence table for <em>their</em> wording. Re-read your own DECISIONS log.</td></tr>
+      <tr><td><strong>5 days out</strong></td><td>Record yourself giving the two-minute project summary. Listen back. Do it again.</td></tr>
+      <tr><td><strong>4 days out</strong></td><td>Work the three system-design mocks out loud, on paper, timed.</td></tr>
+      <tr><td><strong>3 days out</strong></td><td>Rehearse the four behavioural stories. Check the 20/60/20 split.</td></tr>
+      <tr><td><strong>2 days out</strong></td><td>Re-read the interview sections of the stages most relevant to their posting.</td></tr>
+      <tr><td><strong>1 day out</strong></td><td>Check the demo URL works. Check the repo is public and CI is green. Prepare your questions for them.</td></tr>
+      <tr><td><strong>Morning of</strong></td><td>Glance at the evidence table. Don't cram — you've done the work.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Preparing only technically.</strong> The behavioural round is where prepared candidates most often lose.</li>
+    <li><strong>Reading answers instead of speaking them.</strong> Completely different skill; only one is tested.</li>
+    <li><strong>Answering the question they didn't ask.</strong> Especially in system design — clarify first.</li>
+    <li><strong>Hiding weaknesses.</strong> Volunteering your worst metric lands better than being caught out.</li>
+    <li><strong>Overclaiming production or clinical experience.</strong> Unravels under one follow-up.</li>
+    <li><strong>All context, no action, in behavioural answers.</strong> Aim for 20/60/20.</li>
+    <li><strong>No questions for them.</strong> The six above also tell you whether you want the job.</li>
+    <li><strong>Designing before clarifying.</strong> The first two minutes of a design answer should be questions.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Interview processes vary enormously.</strong> Some include a take-home, a live coding exercise, or a
+      panel. Ask the recruiter what to expect — it's a normal question.</li>
+    <li><strong>This is preparation, not a script.</strong> Rehearsed answers delivered verbatim sound rehearsed.
+      Know the substance; let the wording come out fresh.</li>
+    <li><strong>One project can't cover everything.</strong> Where you lack experience, say so and say what you'd do
+      — that's a better answer than a bluff, and interviewers can tell.</li>
+    <li><strong>Not everything is in your control.</strong> Some rejections are budget, timing or internal
+      candidates. Run the process well and don't over-read individual outcomes.</li>
+  </ul>
+
+  <h2>Capstone increment — the last one</h2>
+  <div class="note key">
+    <span class="label">Do this</span>
+    Fill in the evidence table with <em>your</em> project's specifics and the exact wording of a real job posting
+    you're applying to. Record yourself answering ten questions and listen back — the two-minute summary, three
+    technical, three behavioural, and one system design. Work all three mocks out loud, timed, before reading the
+    worked answers.<br><br>
+    Then a final pass over the repository: does the README still lead with results, is the demo URL live, is CI
+    green? <strong>You've built the thing. This is about being able to talk about it as clearly as you built it.</strong>
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. The two-minute summary, ten times</summary>
+    <p>Record it, listen, cut, repeat. By the tenth attempt it will be tight, and you'll have found the two
+       sentences that do most of the work. Those are the ones to keep.</p>
+  </details>
+  <details>
+    <summary>2. Mock system design with a friend</summary>
+    <p>Give them one of the three briefs and have them interrupt with questions. Interruptions are the part you
+       can't rehearse alone, and they're what actually happens.</p>
+  </details>
+  <details>
+    <summary>3. The hostile follow-up drill</summary>
+    <p>For each of your four behavioural stories, have someone ask "but why didn't you just…?" Practise not getting
+       defensive. Usually the honest answer is "we considered that, and here's why not" — which is a good answer if
+       you have it ready.</p>
+  </details>
+  <details>
+    <summary>4. Explain three things to a non-technical person</summary>
+    <p>Attention, RAG, and why 90% accuracy can be worthless. If they understand all three, you understand them
+       properly. This is also the format many first-round interviews use without saying so.</p>
+  </details>
+  <details>
+    <summary>5. Ask your six questions of someone in the industry</summary>
+    <p>Before the interview, ask them of anyone you know doing this work. Their answers calibrate what a good
+       answer sounds like — and what a worrying one sounds like.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s41"></div>
+
+  <h2>Interview questions — the closing three</h2>
+  <details>
+    <summary>"Why do you want this role specifically?"</summary>
+    <p>Because it's measured on production conversion rather than experimentation, which is unusual and it's the
+       part of this work I find most interesting. Most AI projects fail for organisational reasons — no agreed
+       measure of success, data access that never materialised, no engineering owner — rather than technical ones,
+       and a role that's explicitly accountable for the conversion rate is a role that's set up to fix those.
+       It also spans the whole range: problem framing through to deployment and adoption. I spent a lot of my
+       capstone on the parts that don't demo well — the evaluation suite, the runbook, the isolation tests — because
+       those are what determine whether something ships, and this posting is the first I've seen that names them
+       explicitly.</p>
+  </details>
+  <details>
+    <summary>"What's your biggest weakness in this area?"</summary>
+    <p>Pick something real, specific, and being actively addressed. For example: "I've built and deployed a
+       production-shaped system, but I haven't operated one under real load with real users for a sustained period.
+       I know the theory of drift and incident response — I've run tabletop exercises — but I haven't been on call
+       for a system where a bad answer had real consequences. That's the main thing I'd expect to learn quickly
+       here, and it's why I'd want to be close to the operational side early rather than handing things over."
+       Avoid non-answers like "I care too much", and avoid anything that's disqualifying for the role.</p>
+  </details>
+  <details>
+    <summary>"Where do you see this field in three years?"</summary>
+    <p>They're testing judgement, not prediction. A defensible answer: the models will keep improving and the
+       technical constraints I've designed around — lip sync, context degradation, exact arithmetic — will mostly
+       ease. What I don't expect to change is the shape of the hard problems: knowing whether a system is good
+       enough to ship, whether the people it's for will actually use it, what happens when it's wrong, and who's
+       accountable. Those are evaluation, adoption and governance questions, and they get harder as the technology
+       gets more capable, because the systems get trusted with more. So I'd expect the balance of this role to
+       shift further away from making things work and further toward deciding whether they should be deployed —
+       which is roughly the trajectory the posting already describes.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>The evidence table is filled in for a real job posting</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I've recorded and listened to my two-minute project summary</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I've worked all three system-design mocks out loud, timed</span></li>
+    <li><input type="checkbox" data-check="c4"><span>Four behavioural stories, structured 20/60/20</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can explain attention, RAG and the accuracy trap to a non-technical person</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I have six questions to ask them</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I can state my position honestly without overclaiming</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Demo URL live, repo public, CI green</span></li>
+    <li><input type="checkbox" data-check="c9"><span>🎓 <strong>I've finished the course</strong></span></li>
+  </ul>
+
+  <div class="note key" style="margin-top:2rem">
+    <span class="label">That's the end of the individual-contributor course</span>
+    Forty-two stages, one deployed system, an evaluation suite, a red-team report, a set of ADRs and a short film.
+    Check the <a href="../progress.html">readiness dashboard</a> to see which job-description lines you can now
+    defend — and then go and apply. The evidence is stronger than you think it is.<br><br>
+    <strong>Targeting a manager role instead?</strong> <a href="../tracks/t8.html">Track 8</a> adds the five stages
+    that version needs: operating model, portfolio and stage gates, hiring, budget and FinOps, and governance at
+    organisational scale.
+  </div>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s41.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

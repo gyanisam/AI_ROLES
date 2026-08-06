@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assessing data and models without building them</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s61">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t8.html">🧑‍💼 Track 8 · AI Leadership &amp; Program Management</a></div>
+  <h1>Assessing data and models without building them</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Two assessments decide whether an AI initiative is real — is the data good enough, and does the reported number
+    mean what the deck says it means — and both are done by asking a fixed list of questions, not by writing code.
+  </div>
+
+  <div class="note">
+    <span class="label">Where this sits</span>
+    <a href="s59.html">Stage 59</a> named these as gaps 2 and 3, the two that matter most.
+    <a href="s60.html">Stage 60</a> puts them at gates 2 and 6. This stage is how you actually perform them.
+    <a href="../ml-reference.html">Models, metrics and fit</a> is the lookup page to keep open alongside, and <a href="../ai-pm-playbook.html">the playbook</a> has these questions as interview answers and scenarios.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    These two assessments are the whole of what "un-bluffable" means for a governing role, and neither requires you
+    to build anything. That's not a consolation prize — <strong>the assessor's questions are different from the
+    builder's</strong>, and a good assessor catches things the person who built it cannot see, because they've been
+    looking at it for three months and you haven't.
+  </p>
+  <p>
+    They're also the two questions nobody else in the room is accountable for. The engineer reports the number; the
+    sponsor wants it to be good; the vendor is selling. You are the only person whose job is to ask what it means.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://arxiv.org/abs/1810.03993" target="_blank" rel="noopener">Model Cards for Model Reporting</a></div>
+      <div class="w-why">The paper that defined what a model report should contain — intended use, out-of-scope use, and crucially disaggregated performance across groups. Read the section headings and use them as your evidence checklist; that's exactly how it's used in practice.</div>
+      <div class="w-meta">~40 min · paper</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://arxiv.org/abs/1803.09010" target="_blank" rel="noopener">Datasheets for Datasets</a></div>
+      <div class="w-why">The data-side equivalent, and the source of most of the good questions below: how it was collected, who's in it, who isn't, what it shouldn't be used for. The questions section is a ready-made assessment template.</div>
+      <div class="w-meta">~40 min · paper</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/watch?v=4jRBRDbJemM" target="_blank" rel="noopener">Search: <em>"StatQuest ROC and AUC"</em> and <em>"StatQuest confusion matrix"</em></a></div>
+      <div class="w-why">If precision and recall don't yet feel automatic, these are the clearest ten minutes available. You need these fluent, not familiar — you'll be reasoning about them live in a gate meeting.</div>
+      <div class="w-meta">~20 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=data%20quality%20dimensions" target="_blank" rel="noopener">Search: <em>"data quality dimensions"</em> and <em>"data readiness levels"</em></a></div>
+      <div class="w-why">Several competing frameworks exist and they mostly agree. Read two so you can tell which dimension a vendor's assessment quietly omits — representativeness is the usual casualty.</div>
+      <div class="w-meta">~30 min · reading</div>
+    </div></li>
+  </ul>
+
+  <h2>Part 1 · Data quality assessment</h2>
+  <p>
+    "We have twenty years of data" is the sentence that precedes most failed AI initiatives. Volume is not quality,
+    and the assessment is six dimensions plus one question that trumps all of them.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 400" role="img" aria-label="Six data quality dimensions — completeness, validity, consistency, timeliness, uniqueness and representativeness — each with the question to ask and the characteristic failure, above a seventh overriding question about whether the answer is present in the data at all">
+      <style>
+        .dgm .h{font-size:11px;font-weight:665} .dgm .s{font-size:9.5px}
+        .dgm .tag{font-size:9.2px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="18" class="tag mut">dimension</text>
+      <text x="196" y="18" class="tag mut">the question you ask</text>
+      <text x="500" y="18" class="tag mut">what it looks like when it fails</text>
+
+      <rect class="box" x="16" y="28" width="166" height="32" rx="6"/>
+      <text x="28" y="48" class="h">Completeness</text>
+      <text x="196" y="47" class="s">What % of rows have the fields we need?</text>
+      <text x="500" y="47" class="s mut">Missing values that aren't random</text>
+
+      <rect class="box-a" x="16" y="66" width="166" height="32" rx="6"/>
+      <text x="28" y="86" class="h">Validity</text>
+      <text x="196" y="85" class="s">Are values in range, typed, coded correctly?</text>
+      <text x="500" y="85" class="s mut">Free text where a code should be</text>
+
+      <rect class="box" x="16" y="104" width="166" height="32" rx="6"/>
+      <text x="28" y="124" class="h">Consistency</text>
+      <text x="196" y="123" class="s">Does the same thing mean the same across sources?</text>
+      <text x="500" y="123" class="s mut">Two systems, two definitions of "active"</text>
+
+      <rect class="box-a" x="16" y="142" width="166" height="32" rx="6"/>
+      <text x="28" y="162" class="h">Timeliness</text>
+      <text x="196" y="161" class="s">Is it fresh, and available when the decision is made?</text>
+      <text x="500" y="161" class="s" fill="var(--bad)">Field only populated after the event</text>
+
+      <rect class="box" x="16" y="180" width="166" height="32" rx="6"/>
+      <text x="28" y="200" class="h">Uniqueness</text>
+      <text x="196" y="199" class="s">Duplicates, and are they spread across the split?</text>
+      <text x="500" y="199" class="s" fill="var(--bad)">Same case in train and test</text>
+
+      <rect class="box-a" x="16" y="218" width="166" height="32" rx="6"/>
+      <text x="28" y="238" class="h">Representativeness</text>
+      <text x="196" y="237" class="s">Who is in this data, and who is missing?</text>
+      <text x="500" y="237" class="s" fill="var(--bad)">Works for the majority group only</text>
+
+      <rect class="box" x="16" y="266" width="730" height="56" rx="9" stroke="var(--bad)"/>
+      <text x="32" y="288" class="tag" fill="var(--bad)">the question that overrides all six · answerability</text>
+      <text x="32" y="308" class="s">Is the answer <tspan class="h">present in the data at all?</tspan> If it isn't, every dimension above can score perfectly and no model, prompt or retrieval change will help.</text>
+
+      <rect class="box" x="16" y="332" width="730" height="54" rx="9" stroke="var(--warn)"/>
+      <text x="32" y="354" class="tag" fill="var(--warn)">and the one that ends initiatives · label leakage in time</text>
+      <text x="32" y="374" class="s">Is the field you're predicting only populated <tspan class="h">after</tspan> the decision you want to support? Then it cannot be an input, and often it's the only good signal there was.</text>
+    </svg>
+    <figcaption>
+      The bottom two boxes are where real initiatives die, and neither is on a standard data quality scorecard.
+      Ask them first — they're free, and they can end the conversation in an afternoon rather than a quarter.
+    </figcaption>
+  </figure>
+
+  <h3>The assessment, as an artefact you can hand over</h3>
+  <p>
+    One page. Scored, with owners. This is the gate 2 deliverable and the single most persuasive thing a
+    non-engineer can bring to an AI interview.
+  </p>
+
+<pre><code>DATA READINESS ASSESSMENT · prior-auth queue prioritisation
+Assessed by / date / dataset and snapshot date
+
+SCORE  0 = blocking · 1 = major gap · 2 = usable with caveats · 3 = good
+
+  DIMENSION            SCORE  EVIDENCE                          OWNER
+  Access                 1    Approved in principle, no DUA yet   Legal — J.P.
+  Completeness           2    Diagnosis code missing in 12%       Data eng
+  Validity               2    3 of 40 fields free text            Data eng
+  Consistency            1    "Urgent" differs across 2 systems   Clinical ops
+  Timeliness             3    Available at decision time          —
+  Uniqueness             2    ~4% resubmissions, same case id     Data eng
+  Representativeness     1    One state absent; 2 plans under 1%  Unowned ←
+  ANSWERABILITY          2    Signal plausible in pre-review flds Analytics
+  LABEL TIMING           0    Outcome field populated post-review BLOCKING
+
+VERDICT   no-go as scoped
+WHY       The label we want to predict does not exist before the decision
+          we want to support. This is not fixable by modelling.
+OPTIONS   (a) Re-scope to predict from pre-review fields only, accepting a
+              weaker signal. Needs a 2-week analytics spike to size it.
+          (b) Start labelling prospectively — 6 months before usable data.
+          (c) Stop. The heuristic baseline may be the right answer.
+RE-GATE   4 weeks, after the spike in (a)
+</code></pre>
+
+  <div class="note key">
+    <span class="label">Why this artefact works so well</span>
+    Three reasons. It is <strong>unfakeable</strong> — you can only write it if you actually went and looked. It
+    ends in a <strong>decision rather than a description</strong>, which is what a governing role is for. And every
+    gap has a <strong>named owner</strong>, which is the difference between an assessment and a complaint. Note the
+    single unowned row: that's deliberate, and calling it out is the point.
+  </div>
+
+  <h3>The three questions people skip</h3>
+  <ol>
+    <li>
+      <strong>Is the label available at decision time?</strong> The killer. If the outcome field is only filled in
+      after a human reviews the case, it can't be an input to a model that runs before the review. Ask when each
+      field is populated, not just whether it exists.
+    </li>
+    <li>
+      <strong>Who is missing from this data?</strong> Representativeness is the dimension that gets dropped from
+      vendor scorecards, because it's the one that requires thinking rather than counting. A model trained on data
+      that under-represents a group will be worse for that group, and the average will hide it.
+    </li>
+    <li>
+      <strong>Is the answer in there at all?</strong> For a document or RAG initiative this is measurable and
+      cheap: take fifty real questions and check by hand whether any document contains the answer. If 30% aren't
+      answerable from the corpus, that's your retrieval ceiling and no amount of chunking work moves it
+      (<a href="s50.html">Stage 50</a>).
+    </li>
+  </ol>
+
+  <h2>Part 2 · Model assessment</h2>
+  <p>
+    Someone reports a number. Your job is to find out what it means. This is a fixed list — you don't need to
+    invent questions in the meeting, and you don't need to be able to produce the number yourself.
+  </p>
+
+  <h3>The ten questions</h3>
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>#</th><th>Question</th><th>What a bad answer tells you</th></tr>
+    </thead>
+    <tbody>
+      <tr class="hl">
+        <td>1</td>
+        <td><strong>What's the baseline?</strong> What does always-answering-the-majority, or the current rule, score?</td>
+        <td>If they don't know, the number is uninterpretable and the gate cannot pass. This is the first question, always.</td>
+      </tr>
+      <tr class="hl">
+        <td>2</td>
+        <td><strong>Can I see it per category?</strong> Broken down by class, by segment, by site.</td>
+        <td>"We only have the average" means the failure distribution has never been looked at. An average can hide a category at zero.</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td><strong>How was the test set drawn?</strong> Random, grouped, or time-based?</td>
+        <td>A random split on time-ordered or grouped data invalidates the result. Suspiciously good numbers usually die here.</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td><strong>Was any preprocessing fitted before the split?</strong></td>
+        <td>Scaling or imputing on the full dataset leaks test information into training. Silent, and inflates everything.</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td><strong>How many times has this test set been used?</strong></td>
+        <td>If it's been the target of tuning for months, it's training data now and the number is optimistic.</td>
+      </tr>
+      <tr class="hl">
+        <td>6</td>
+        <td><strong>Which metric, and why that one?</strong></td>
+        <td>Accuracy on an imbalanced problem is the classic tell. The metric should follow from the cost of each error type.</td>
+      </tr>
+      <tr>
+        <td>7</td>
+        <td><strong>Where's the threshold, and who chose it?</strong></td>
+        <td>"0.5" as an answer means nobody did the cost reasoning. The cut-off is a business decision wearing a technical costume.</td>
+      </tr>
+      <tr>
+        <td>8</td>
+        <td><strong>What does it do when it's wrong?</strong> And when it doesn't know?</td>
+        <td>No refusal path, or a confident wrong answer in a regulated output, is a design gap not a metric gap.</td>
+      </tr>
+      <tr>
+        <td>9</td>
+        <td><strong>What's the cost per request at expected volume?</strong></td>
+        <td>Unknown unit economics at gate 6 means the production gate will fail. Better to know now.</td>
+      </tr>
+      <tr class="hl">
+        <td>10</td>
+        <td><strong>When was this last re-evaluated on fresh data?</strong></td>
+        <td>For anything live, a blank answer is the finding. Silent decay is the characteristic AI failure.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note tip">
+    <span class="label">Ask them in this order</span>
+    Questions 1 and 2 resolve most situations in ninety seconds, and they're the two that require nothing technical
+    from you. If the baseline is unknown or only an average exists, you don't need the other eight yet — you need
+    those two answered before the conversation can usefully continue.
+  </div>
+
+  <h3>Worked example — what "94% accurate" actually meant</h3>
+  <p>
+    A real shape, with the arithmetic done. 40,000 prior-authorisation cases; 3,600 of them (9%) need review, the
+    rest are routine approvals. The report says <strong>94% accurate</strong>.
+  </p>
+
+<pre><code>Q1 · WHAT'S THE BASELINE?
+    Always predict "routine approval": 36,400 / 40,000 = 91.0% accurate.
+    So the model's 94% is three points over doing nothing at all.
+    The number has just lost most of its impressiveness.
+
+Q2 · PER CATEGORY? Here is the confusion matrix they hadn't shown:
+
+                       predicted review   predicted routine
+    actually review          1,260              2,340        = 3,600
+    actually routine            60             36,340        = 36,400
+
+    accuracy  = (1,260 + 36,340) / 40,000 = 94.0%   ← the headline
+    precision =  1,260 / 1,320            = 95.5%   ← flagged cases are right
+    recall    =  1,260 / 3,600            = 35.0%   ← and it misses 65% of them
+
+    The system is 94% accurate and finds barely a third of the cases it
+    exists to find. Both statements are true. Only one is a status update.
+
+Q7 · WHERE'S THE THRESHOLD? At 0.5, unexamined. Lower it, and:
+
+                       predicted review   predicted routine
+    actually review          2,520              1,080        = 3,600
+    actually routine         1,080             35,320        = 36,400
+
+    accuracy  = (2,520 + 35,320) / 40,000 = 94.6%
+    precision =  2,520 / 3,600            = 70.0%
+    recall    =  2,520 / 3,600            = 70.0%
+
+    Recall doubled — 35% to 70% — and accuracy moved 94.0% to 94.6%.
+
+THE LESSON IN ONE LINE
+    Accuracy was nearly blind to the change that doubled the system's
+    usefulness. Which is why question 6 exists.
+
+Q1 AGAIN · AND NOW THE UNCOMFORTABLE PART
+    Stage 60's gate 4 on this same initiative found that a three-rule
+    heuristic already catches 71% of the urgent cases. This model, at
+    its better operating point, catches 70%.
+
+    So it does not pass gate 5. It is not beaten by "doing nothing" —
+    it is beaten by three rules. Every number above is real and the
+    initiative still fails, because the bar was never zero.
+
+    (The version that eventually passed reached 84% recall. That is
+    the margin over 71% the gate was actually asking about.)
+</code></pre>
+
+  <p>
+    Whether the lower threshold is better than the higher one is a business question, not a technical one: it trades
+    1,020 extra false alarms for 1,260 extra caught cases. If a false alarm costs a reviewer two minutes and a
+    missed urgent case costs a patient a delay, that trade is worth making — and it's your call to force, because
+    the engineer cannot price a patient delay and shouldn't be asked to.
+  </p>
+
+  <div class="note key">
+    <span class="label">Why the last block matters more than the rest</span>
+    It is possible to do every piece of arithmetic on this page correctly, choose the operating point well, present a
+    genuine improvement — and still be shipping something worse than three rules. Question 1 is first for a reason,
+    and it has to be asked <strong>again at the end</strong>, against the real baseline rather than against the
+    majority class. "Better than nothing" and "better than what we already do" are different questions, and only the
+    second one is the gate.
+  </div>
+
+  <div class="note key">
+    <span class="label">Read this before the next gate meeting</span>
+    Notice what you needed to do all of the above: division, and knowing which two numbers to divide. That is the
+    entire technical prerequisite for the most valuable question you will ask this quarter.
+  </div>
+
+  <h3>What a good model report contains</h3>
+  <p>
+    Rather than asking ten questions every time, require the report to answer them. This is a standard you can set
+    on day one and it will outlast you:
+  </p>
+  <ul>
+    <li>Intended use, and explicit <strong>out-of-scope use</strong> — the second is what stops a model built for
+      triage being used for denial.</li>
+    <li>The baseline, stated next to the result. Never a bare number.</li>
+    <li>Performance <strong>disaggregated</strong> by the segments that matter — class, site, plan, demographic
+      group where lawful and relevant.</li>
+    <li>The split strategy and the leakage checks performed.</li>
+    <li>The metric, with the reason it was chosen, and the threshold with its cost reasoning.</li>
+    <li>Known failure modes, catalogued, with examples.</li>
+    <li>Cost per request, and latency at p95.</li>
+    <li>Date of the evaluation and the data snapshot it used.</li>
+  </ul>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Accepting a bare accuracy figure.</strong> Without a baseline it isn't a result. This one mistake
+      accounts for more misgoverned AI work than everything else on this list.</li>
+    <li><strong>Confusing volume with quality.</strong> "Twenty years of data" is a statement about storage. Ask
+      about the six dimensions and answerability.</li>
+    <li><strong>Skipping representativeness because it's harder to measure.</strong> It's the dimension whose
+      failure is invisible in the average and most likely to become a fairness incident.</li>
+    <li><strong>Never asking when the label is populated.</strong> The single most expensive omission in the whole
+      lifecycle — it invalidates the project rather than degrading it.</li>
+    <li><strong>Treating the threshold as technical.</strong> It encodes the relative cost of two error types, which
+      is a business judgement. If you don't force that conversation, 0.5 becomes policy by default.</li>
+    <li><strong>Believing a demo.</strong> Hand-picked cases. Ask for performance on a random sample of real
+      traffic, or shadow mode.</li>
+    <li><strong>Asking for a fairness audit and stopping at the average.</strong> Disaggregated or it isn't an
+      audit.</li>
+    <li><strong>Assessing a live model once.</strong> Question 10. A model that passed in March can be quietly
+      worse in September with no code change and no alert.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>These questions detect problems; they don't fix them.</strong> Every one of them ends in work for
+      somebody else, and an assessor who only ever produces findings becomes an obstacle. Bring the named owner and
+      the option list, as in the artefact above.</li>
+    <li><strong>Assessment can become theatre.</strong> A scorecard filled in from a conversation rather than from
+      the data is worse than nothing, because it launders an assumption into evidence. If nobody looked at the data,
+      say the assessment couldn't be completed.</li>
+    <li><strong>Generative systems don't fit the confusion matrix.</strong> For a RAG or summarisation system the
+      analogous assessment is groundedness, citation accuracy and refusal behaviour on a golden set
+      (<a href="s29.html">Stage 29</a>). The ten questions mostly survive; questions 3, 4 and 7 change shape or
+      don't apply.</li>
+    <li><strong>Some data quality problems are only visible after modelling.</strong> Subtle leakage often shows up
+      as a suspiciously good result rather than in any dimension score. Which is why "this number is too good" is a
+      legitimate assessment finding, and why gate 6 exists after gate 2.</li>
+    <li><strong>The disaggregation you can lawfully do is limited.</strong> In healthcare especially, the
+      demographic breakdown that would be most informative may not be available to you. Assess what you can, and
+      record what you couldn't and why — an acknowledged blind spot is governance; an unmentioned one isn't.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Run the full data readiness assessment on a real dataset you can access — at work, or the CareAssist
+      guideline corpus. Produce the one-page artefact, verdict and owners included.</li>
+    <li>Measure answerability the cheap way: fifty real questions, checked by hand against the corpus. Report the
+      percentage. That number is your retrieval ceiling.</li>
+    <li>Take a published model card or a vendor benchmark claim and write your ten answers to it, marking each as
+      answered / unanswered / evasive.</li>
+    <li>Reproduce the worked example above with your own numbers: pick a base rate and a confusion matrix, and
+      compute accuracy, precision and recall by hand until the relationship is automatic.</li>
+    <li>Write the model report standard you'd require, as a one-page template. This is a reusable asset and a strong
+      interview artefact.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      A vendor claims 96% accuracy at detecting a condition that occurs in 2% of patients. What's your first question and what do you expect?
+      <details><summary>Answer</summary>
+        <p>What's the baseline? Always predicting "no condition" scores 98% on a 2% prevalence — so 96% is
+        <em>four points worse than doing nothing</em>. That's the most likely reading of the claim, and it's a
+        common one. The follow-up is question 2: recall on the positive class, because on a rare condition that's
+        the only number that describes whether the system finds anything. It's possible the 96% refers to something
+        else entirely — recall, or balanced accuracy — which is itself the finding: a claim whose metric isn't named
+        can't be assessed.</p>
+      </details>
+    </li>
+    <li>
+      Why is "is the label populated at decision time?" more dangerous than any of the six quality dimensions scoring badly?
+      <details><summary>Answer</summary>
+        <p>Because the six dimensions describe problems that are fixable with effort — you can impute, clean,
+        reconcile definitions, deduplicate. Label timing isn't a quality problem, it's a logical one: if the field
+        you want to predict only exists after the decision you want to support, then it cannot be an input, and the
+        thing you were going to build is impossible as scoped rather than merely difficult. Worse, it's usually the
+        best signal in the dataset, so the discovery doesn't just add work — it removes the reason the project looked
+        feasible. And it's cheap to check: one question about when each field is written. That combination of
+        catastrophic and cheap-to-detect is why it goes first.</p>
+      </details>
+    </li>
+    <li>
+      A model reports accuracy 94.0% at threshold 0.5 and 94.6% at a lower threshold, with recall going from 35% to 70%. What does that teach you about accuracy?
+      <details><summary>Answer</summary>
+        <p>That on an imbalanced problem accuracy is nearly blind to the thing you care about. The dominant class is
+        36,400 of 40,000 cases, so it dictates the accuracy figure almost entirely, and a change that doubles how
+        many of the 3,600 important cases get found barely registers — six tenths of a point. If accuracy were the
+        gate metric, the two systems would look equivalent and you'd have no reason to prefer the one that's twice
+        as useful. Which is why question 6 asks not just which metric but why that one: the metric has to follow
+        from the cost of each error type, and here the costs are wildly asymmetric.</p>
+      </details>
+    </li>
+    <li>
+      You've been given a completed data quality scorecard by a vendor, all sixes and sevens out of ten. What do you check?
+      <details><summary>Answer</summary>
+        <p>First, whether anyone actually looked at the data or whether the scorecard was filled in from interviews —
+        a scored assumption is worse than an unscored one because it launders belief into evidence. I'd ask for the
+        query or the notebook behind each number. Second, which dimensions are missing: representativeness is the
+        usual casualty because it requires judgement rather than counting, and answerability and label timing are
+        typically absent from standard frameworks entirely. Third, what verdict it ends in — a scorecard with no
+        go/no-go and no named owners is a description, and the job of the gate is a decision. And I'd note that a
+        uniformly good scorecard on a real enterprise dataset is itself mildly suspicious.</p>
+      </details>
+    </li>
+    <li>
+      Why is the threshold a business decision rather than a technical one, and what's the failure if you don't force that conversation?
+      <details><summary>Answer</summary>
+        <p>Because the threshold is where a score becomes an action, and moving it trades false positives against
+        false negatives — which only means something once you know what each costs. In the prior-auth example,
+        lowering it buys 1,260 more caught cases for 1,020 more false alarms; if an alarm costs a reviewer two
+        minutes and a miss costs a patient a delay, that's clearly worth it. The engineer cannot make that call —
+        they can't price a patient delay and shouldn't be asked to. The failure if I don't force it is that 0.5,
+        which is a library default and not a decision, silently becomes policy, and the system's operating point is
+        then an accident that nobody ever chose.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s61"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How would you assess whether our data is ready for an AI initiative?"</summary>
+    <p>Six dimensions plus two questions that aren't usually on the scorecard. The dimensions are completeness,
+    validity, consistency, timeliness, uniqueness and representativeness — scored 0 to 3 with the evidence next to
+    each score, not asserted. Then the two that actually end initiatives. First, is the label available at decision
+    time? If the outcome field is only populated after a human review, it can't be an input to something that runs
+    before the review, and that's a logical dead end rather than a quality problem. Second, is the answer in the
+    data at all — for a document initiative I'd take fifty real questions and check by hand what fraction are
+    answerable from the corpus, because that fraction is the ceiling and no amount of retrieval work moves it. The
+    output is one page, ending in go, go-with-remediation, or no-go, with a named owner against every gap. An
+    assessment without owners is a complaint.</p>
+  </details>
+  <details>
+    <summary>"An engineer tells you the model is 94% accurate. What do you say?"</summary>
+    <p>"What's the baseline, and can I see it per category?" Those two, in that order, and they usually resolve it
+    in ninety seconds. On a queue where 91% of cases are routine, always saying "routine" scores 91%, so 94% is
+    three points over doing nothing — and I've seen the same shape where the model was worse than the majority
+    class. Then per category: I've had a 94% system that was catching 35% of the cases it existed to find, because
+    the dominant class carried the accuracy figure. Both statements were true, and only one was a status update.
+    After those I'd ask how the test set was drawn, because a random split on time-ordered data invalidates the
+    result, and where the threshold is and who chose it — if the answer is 0.5, nobody has done the cost reasoning
+    and a library default has become policy. None of that needs me to write the harness. It needs division and
+    knowing which two numbers to divide.</p>
+  </details>
+  <details>
+    <summary>"What would you require in a model report before you'd sign off a production gate?"</summary>
+    <p>Eight things, and I'd set it as a standard rather than asking ad hoc every time. Intended use and explicitly
+    out-of-scope use — the second is what stops a triage model being used for denial. The baseline stated next to
+    the result, never a bare number. Performance disaggregated by the segments that matter, because the average is
+    where a failing category hides. The split strategy and what leakage checks were run. The metric with the reason
+    it was chosen, and the threshold with its cost reasoning. A catalogue of known failure modes with examples. Cost
+    per request and p95 latency. And the date of the evaluation and the data snapshot behind it, because for
+    anything already live my last question is when it was last re-evaluated on fresh data — and a blank answer there
+    is the most common real finding I'd expect to make.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name the six data quality dimensions and the question for each</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I ask when each field is populated, not just whether it exists</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can measure answerability cheaply, and know it's the retrieval ceiling</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I've produced a readiness assessment that ends in a verdict with owners</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I ask for the baseline before anything else, reflexively</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can compute precision and recall from a confusion matrix without help</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I treat the threshold as a business decision and force that conversation</span></li>
+    <li><input type="checkbox" data-check="c8"><span>I ask when a live model was last re-evaluated, and expect a blank</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s61.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

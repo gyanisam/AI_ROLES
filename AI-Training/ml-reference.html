@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ML reference — models, metrics and fit</title>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-root=".">
+
+<div class="page wide">
+  <div class="kicker">Knowledge base</div>
+  <h1>Models, metrics and fit</h1>
+  <p class="lede">
+    The lookup page for the three things you'll reach for constantly: <strong>which model</strong> to use and how
+    they differ, <strong>which metric</strong> actually answers your question and what each one hides, and
+    <strong>whether your model fits</strong> — diagnosed from two numbers. The
+    <a href="model-atlas.html">Model atlas</a> covers generative models; this covers the classical half and the
+    measurement discipline that applies to both.
+  </p>
+
+  <div class="note key">
+    <span class="label">The one habit</span>
+    Never report a number without its comparison. "94% accurate" is not a result — "94% against a 91% always-no
+    baseline" is. Every metric on this page is meaningless in isolation, and that single discipline prevents most
+    of the mistakes below.
+  </div>
+
+  <h2 id="models">Part 1 · Model families</h2>
+  <p>
+    Reach down this list, not up. The overwhelming majority of business problems are solved by the first four
+    rows, and reaching for the bottom of the table when the top would do is the most common expensive mistake in
+    applied ML.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Model</th><th>What it does</th><th>Wins when</th><th>Fails when</th><th>Explain?</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Linear / logistic regression</strong></td>
+        <td>Fits a weighted sum of features. Logistic squashes it to a probability.</td>
+        <td>You need a baseline, coefficients you can defend to a regulator, or you have few rows and many features.</td>
+        <td>The relationship is non-linear or features interact — it can't represent either without you building the terms by hand.</td>
+        <td>Best in class</td>
+      </tr>
+      <tr>
+        <td><strong>Decision tree</strong></td>
+        <td>A sequence of if/else splits.</td>
+        <td>You need a rule set a human can read and apply, or you're exploring what drives the outcome.</td>
+        <td>Alone it overfits badly and is unstable — small data changes give a very different tree.</td>
+        <td>Excellent</td>
+      </tr>
+      <tr>
+        <td><strong>Random forest</strong></td>
+        <td>Many trees on random subsets, averaged.</td>
+        <td>You want a strong result with almost no tuning. An excellent default.</td>
+        <td>You need the last few points of accuracy, or very fast inference on huge volume.</td>
+        <td>Importances only</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>Gradient boosting</strong><br><span class="meta">XGBoost · LightGBM · HistGradientBoosting</span></td>
+        <td>Trees built in sequence, each correcting the last one's errors.</td>
+        <td><strong>Tabular data. Almost always the right first serious attempt.</strong> Handles mixed types and missing values natively, trains in seconds to minutes.</td>
+        <td>Data is text, images or audio. Also needs more tuning care than a forest and can overfit if you let it.</td>
+        <td>Importances + SHAP</td>
+      </tr>
+      <tr>
+        <td><strong>k-nearest neighbours</strong></td>
+        <td>Predicts from the most similar rows in the training set.</td>
+        <td>Small datasets, or as a sanity check. Conceptually the same idea as vector search.</td>
+        <td>Scale — it does its work at prediction time, so it's slow and memory-hungry. Also suffers badly in high dimensions.</td>
+        <td>By example</td>
+      </tr>
+      <tr>
+        <td><strong>Support vector machine</strong></td>
+        <td>Finds the widest separating boundary, optionally in a transformed space.</td>
+        <td>Small-to-medium data, many features, clean margins. Once dominant, now mostly superseded for tabular work.</td>
+        <td>Large datasets — training scales poorly. Probabilities need extra calibration.</td>
+        <td>Poor</td>
+      </tr>
+      <tr>
+        <td><strong>Naive Bayes</strong></td>
+        <td>Applies Bayes' rule assuming features are independent.</td>
+        <td>Text classification with little data, and as a very fast baseline. The independence assumption is wrong and it works anyway.</td>
+        <td>Features are strongly correlated, or you need calibrated probabilities.</td>
+        <td>Good</td>
+      </tr>
+      <tr>
+        <td><strong>k-means / clustering</strong></td>
+        <td>Groups rows by similarity. No labels involved.</td>
+        <td>Segmentation and exploration, when you don't have a target variable.</td>
+        <td>You wanted a prediction. Clusters are also unstable and you must choose k, which is a judgement not a result.</td>
+        <td>By centroid</td>
+      </tr>
+      <tr>
+        <td><strong>Neural network (MLP)</strong></td>
+        <td>Layers of learned transformations.</td>
+        <td>Genuinely complex non-linear structure, and enough data to justify it.</td>
+        <td><strong>Tabular data at normal scale — boosting usually beats it</strong> for far less tuning. A reliable inexperience signal.</td>
+        <td>Poor without extra work</td>
+      </tr>
+      <tr>
+        <td><strong>Fine-tuned small encoder</strong></td>
+        <td>A small pretrained language model adapted to your labels.</td>
+        <td>Text classification where you have a few thousand labels. Often more accurate than an LLM, ~1000× cheaper, milliseconds on CPU, and deterministic.</td>
+        <td>You have no labels, or the task needs generation rather than a category.</td>
+        <td>Poor</td>
+      </tr>
+      <tr>
+        <td><strong>LLM, prompted</strong></td>
+        <td>Generates text conditioned on your instructions.</td>
+        <td>Language in, language out. No labels available. Task changes often. Genuine reasoning needed.</td>
+        <td>High-volume structured scoring — thousands of times the cost of a tree, non-deterministic, and harder to explain.</td>
+        <td>Rationale, not attribution</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note tip">
+    <span class="label">The decision in one line</span>
+    <strong>Structured columns in, number or category out → gradient boosting.</strong>
+    <strong>Text in, text out → LLM.</strong>
+    <strong>Text in, category out, and you have labels → fine-tuned small encoder.</strong>
+    <strong>No labels → clustering, or go and get labels.</strong>
+    Everything else is a refinement of those four.
+  </div>
+
+  <h2 id="metrics">Part 2 · Error metrics</h2>
+
+  <h3>Start with the confusion matrix, always</h3>
+  <p>
+    Every classification metric is a summary of these four numbers, and looking at them directly tells you things
+    no single metric will.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="A confusion matrix with true positives, false positives, false negatives and true negatives, showing how precision, recall and accuracy are each computed from it">
+      <style>
+        .dgm .h{font-size:11.5px;font-weight:670} .dgm .s{font-size:10px}
+        .dgm .c{font-size:10px;font-family:ui-monospace,monospace}
+        .dgm .tag{font-size:9.6px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="150" y="26" class="tag mut">predicted</text>
+      <text x="182" y="46" class="s mut">positive</text>
+      <text x="292" y="46" class="s mut">negative</text>
+      <text x="26" y="100" class="tag mut" transform="rotate(-90 26 100)" text-anchor="middle">actual</text>
+      <text x="52" y="86" class="s mut">pos</text>
+      <text x="52" y="146" class="s mut">neg</text>
+
+      <rect class="box-a" x="90" y="58" width="130" height="50" rx="6"/>
+      <text x="104" y="80" class="h">TP</text>
+      <text x="104" y="98" class="s mut">caught it</text>
+
+      <rect class="box" x="230" y="58" width="130" height="50" rx="6" stroke="var(--bad)"/>
+      <text x="244" y="80" class="h" fill="var(--bad)">FN</text>
+      <text x="244" y="98" class="s mut">missed it</text>
+
+      <rect class="box" x="90" y="118" width="130" height="50" rx="6" stroke="var(--warn)"/>
+      <text x="104" y="140" class="h" fill="var(--warn)">FP</text>
+      <text x="104" y="158" class="s mut">false alarm</text>
+
+      <rect class="box" x="230" y="118" width="130" height="50" rx="6"/>
+      <text x="244" y="140" class="h mut">TN</text>
+      <text x="244" y="158" class="s mut">correctly ignored</text>
+
+      <text x="90" y="198" class="s mut">Which of FN and FP costs more decides your threshold —</text>
+      <text x="90" y="214" class="s mut">and that is a business decision, not a technical one.</text>
+
+      <rect class="box" x="400" y="52" width="330" height="164" rx="8"/>
+      <text x="418" y="76" class="h">Read straight off it</text>
+      <text x="418" y="102" class="c">precision = TP / (TP + FP)</text>
+      <text x="432" y="118" class="s mut">of those I flagged, how many were real</text>
+      <text x="418" y="144" class="c">recall = TP / (TP + FN)</text>
+      <text x="432" y="160" class="s mut">of the real ones, how many did I catch</text>
+      <text x="418" y="186" class="c">accuracy = (TP + TN) / everything</text>
+      <text x="432" y="202" class="s" fill="var(--bad)">dominated by TN when positives are rare</text>
+    </svg>
+    <figcaption>
+      Precision and recall trade against each other and you move between them with the threshold — not by
+      retraining. If someone reports one without the other, ask for the other.
+      <br><strong>Watch the orientation:</strong> this diagram puts the positive class first, so TP is top-left.
+      <code>sklearn.metrics.confusion_matrix</code> does the opposite — it orders labels ascending, so a binary
+      matrix prints as <code>[[TN, FP], [FN, TP]]</code> with <em>TN</em> top-left. Misreading that swaps your
+      precision and recall, so check which convention you're looking at every time.
+    </figcaption>
+  </figure>
+
+  <h3>Classification metrics — and what each one hides</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Metric</th><th>Answers</th><th>Use when</th><th>What it hides</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Accuracy</strong></td>
+        <td>What fraction did I get right?</td>
+        <td>Classes are roughly balanced and both errors cost the same.</td>
+        <td><strong>Everything, on imbalanced data.</strong> At a 1% positive rate, predicting "no" always scores 99%. Always quote the majority-class baseline beside it.</td>
+      </tr>
+      <tr>
+        <td><strong>Precision</strong></td>
+        <td>Of what I flagged, how much was real?</td>
+        <td>False alarms are expensive — reviewer time, user trust.</td>
+        <td>How much you missed. Precision 1.0 on one confident prediction is meaningless.</td>
+      </tr>
+      <tr>
+        <td><strong>Recall</strong> (sensitivity)</td>
+        <td>Of the real cases, how many did I catch?</td>
+        <td>Misses are expensive — undiagnosed disease, fraud let through.</td>
+        <td>How much noise you generated. Flag everything and recall is 1.0.</td>
+      </tr>
+      <tr>
+        <td><strong>F1</strong></td>
+        <td>Harmonic mean of precision and recall.</td>
+        <td>You need one number and both errors cost about the same.</td>
+        <td><strong>The assumption that they cost the same</strong>, which is usually false. If a miss costs 400× a false alarm, F1 is the wrong objective.</td>
+      </tr>
+      <tr>
+        <td><strong>Precision@k</strong></td>
+        <td>Of my top k, how many were real?</td>
+        <td><strong>Capacity is fixed</strong> — the team can only call 30 people a day.</td>
+        <td>Everything below k. Which is fine: it's the only part you can act on.</td>
+      </tr>
+      <tr>
+        <td><strong>ROC-AUC</strong></td>
+        <td>How well does the score rank positives above negatives?</td>
+        <td>Balanced classes; comparing models independent of threshold.</td>
+        <td><strong>Rare-positive performance.</strong> Flattered by a large pool of easy negatives — it can look excellent while the model finds few real positives.</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>PR-AUC</strong> (average precision)</td>
+        <td>Precision across all recall levels.</td>
+        <td><strong>Positives are rare and you care about them.</strong> The default for fraud, disease, churn.</td>
+        <td>Nothing important — but note the floor is the base rate, not 0.5, so 0.30 on a 10% base rate is a real result.</td>
+      </tr>
+      <tr>
+        <td><strong>Log loss / Brier</strong></td>
+        <td>How good are the probabilities themselves?</td>
+        <td>The probability feeds a decision or a cost calculation, not just a ranking.</td>
+        <td>Ranking quality. A model can rank well and be badly calibrated.</td>
+      </tr>
+      <tr>
+        <td><strong>Calibration curve</strong></td>
+        <td>When it says 70%, does it happen 70% of the time?</td>
+        <td><strong>Anyone downstream treats the score as a probability.</strong> Routinely skipped and it matters.</td>
+        <td>Discrimination — a useless model predicting the base rate every time is perfectly calibrated.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Regression metrics</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Metric</th><th>Meaning</th><th>Choose it when</th><th>Watch out</th></tr></thead>
+    <tbody>
+      <tr><td><strong>MAE</strong></td><td>Average absolute error, in the units of the thing.</td><td>You want an interpretable number and outliers shouldn't dominate.</td><td>Treats a huge miss and several small ones alike.</td></tr>
+      <tr><td><strong>RMSE</strong></td><td>Root mean squared error — penalises large errors more.</td><td>Big misses are disproportionately costly.</td><td>One outlier can dominate it entirely. Compare with MAE: a large gap means outliers.</td></tr>
+      <tr><td><strong>MAPE</strong></td><td>Average percentage error.</td><td>Comparing across series with different scales.</td><td><strong>Explodes near zero</strong> and punishes under-forecasts differently from over-forecasts. Widely misused.</td></tr>
+      <tr><td><strong>R²</strong></td><td>Fraction of variance explained.</td><td>Communicating to a non-technical audience.</td><td>Rises when you add junk features, and says nothing about whether errors are acceptable. Can be negative.</td></tr>
+      <tr class="hl"><td><strong>Ratio to a naive baseline</strong></td><td>Your error ÷ the error of "predict yesterday's value" or "predict the mean".</td><td><strong>Always.</strong> This is the number that makes any of the above interpretable.</td><td>Nothing — it's the discipline the others need.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Retrieval and ranking metrics</h3>
+  <p class="meta">
+    These matter for the RAG work in <a href="tracks/t4.html">Track 4</a> and are the same idea applied to ordered lists.
+  </p>
+  <ul>
+    <li><strong>recall@k</strong> — is the right item in the top k at all? The first thing to measure in RAG, because if it isn't retrieved nothing downstream can help (<a href="stages/s24.html">Stage 24</a>).</li>
+    <li><strong>precision@k</strong> — how much of the top k is useful? Low precision wastes context and triggers lost-in-the-middle.</li>
+    <li><strong>MRR</strong> — how high up is the first correct item? Good when the user only needs one answer.</li>
+    <li><strong>NDCG</strong> — like MRR but handles graded relevance and multiple relevant items. Use when some results are more relevant than others.</li>
+  </ul>
+
+  <h2 id="fit">Part 3 · Fit — diagnosed from two numbers</h2>
+  <p>
+    Almost all fit diagnosis comes from comparing the training score with the validation score. The gap tells you
+    what's wrong and therefore what to do.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 260" role="img" aria-label="Three fit regimes: underfitting where both training and validation error are high, good fit where both are low and close, and overfitting where training error is low but validation error rises">
+      <style>
+        .dgm .h{font-size:11.5px;font-weight:670} .dgm .s{font-size:10px}
+        .dgm .ax{font-size:9.4px}
+      </style>
+
+      <line class="ln" x1="70" y1="196" x2="690" y2="196"/>
+      <line class="ln" x1="70" y1="26" x2="70" y2="196"/>
+      <text x="330" y="222" class="s mut">model complexity →</text>
+      <text x="24" y="112" class="s mut" transform="rotate(-90 24 112)" text-anchor="middle">error</text>
+
+      <path d="M70 60 C 160 150, 240 176, 340 180 S 560 184, 686 188"
+            fill="none" stroke="var(--accent)" stroke-width="2"/>
+      <text x="560" y="180" class="s" fill="var(--accent)">training error</text>
+
+      <path d="M70 66 C 170 150, 250 168, 330 166 C 470 162, 560 96, 686 40"
+            fill="none" stroke="var(--bad)" stroke-width="2"/>
+      <text x="600" y="66" class="s" fill="var(--bad)">validation error</text>
+
+      <line class="ln" x1="330" y1="30" x2="330" y2="196" stroke-dasharray="4 3"/>
+      <circle cx="330" cy="166" r="4" fill="var(--ok)"/>
+      <text x="342" y="46" class="h" fill="var(--ok)">the sweet spot</text>
+      <text x="342" y="62" class="s mut">both low, gap small</text>
+
+      <rect class="box" x="86" y="34" width="132" height="52" rx="7" stroke-dasharray="4 3"/>
+      <text x="98" y="54" class="h">Underfitting</text>
+      <text x="98" y="70" class="s mut">both errors high</text>
+      <text x="98" y="82" class="s mut">and close together</text>
+
+      <rect class="box" x="524" y="112" width="160" height="52" rx="7" stroke-dasharray="4 3"/>
+      <text x="536" y="132" class="h">Overfitting</text>
+      <text x="536" y="148" class="s mut">training low, validation</text>
+      <text x="536" y="160" class="s mut">rising — a widening gap</text>
+    </svg>
+    <figcaption>
+      The gap is the diagnosis. Both high → not enough model. Widening → too much model, or not enough data.
+    </figcaption>
+  </figure>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Train</th><th>Validation</th><th>Diagnosis</th><th>Do this</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Low score</td><td>Low score</td>
+        <td><strong>Underfitting</strong> — high bias. The model can't represent the pattern.</td>
+        <td>More capacity, better features, less regularisation, train longer. Check the features actually contain signal before blaming the model.</td>
+      </tr>
+      <tr>
+        <td>High</td><td>Much lower</td>
+        <td><strong>Overfitting</strong> — high variance. It memorised the training set.</td>
+        <td>More data first if available. Then less capacity, more regularisation, early stopping. And check the split didn't leak.</td>
+      </tr>
+      <tr>
+        <td>High</td><td>High, close</td>
+        <td><strong>Good fit.</strong></td>
+        <td>Stop tuning. Check calibration and the threshold, then test out-of-time.</td>
+      </tr>
+      <tr class="hl">
+        <td>High</td><td><strong>Suspiciously high</strong></td>
+        <td><strong>Leakage.</strong> Not a fit problem — a validity problem.</td>
+        <td>Hunt for a feature unavailable at prediction time, preprocessing fitted before the split, or the same entity in both sets. On a genuinely hard problem, a great score means leakage until proven otherwise.</td>
+      </tr>
+      <tr>
+        <td>Good</td><td>Good, but bad in production</td>
+        <td><strong>Distribution shift</strong> — your test set came from the same period and pipeline as training.</td>
+        <td>Re-split out-of-time and out-of-source. This is the cheapest reality check there is.</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note warn">
+    <span class="label">The fourth row is the one to internalise</span>
+    Beginners celebrate a 0.97 AUC. Experienced practitioners get suspicious at it. If the problem were that easy,
+    somebody would have solved it already — so the first hypothesis for an unexpectedly good score is always
+    leakage, and the check takes ten minutes.
+  </div>
+
+  <h3>Learning curves — is more data going to help?</h3>
+  <p>
+    Plot the training and validation score against the amount of training data used. It answers a question people
+    otherwise argue about for weeks:
+  </p>
+  <ul>
+    <li><strong>Validation still climbing at the right-hand edge</strong> → more data will help. Go and get it.</li>
+    <li><strong>Validation flat, large gap to training</strong> → more data won't help much; reduce variance instead
+      (regularisation, simpler model).</li>
+    <li><strong>Both flat and low</strong> → more data definitely won't help. You need better features or a different
+      model. This is the most valuable finding because it stops an expensive data-collection project.</li>
+  </ul>
+
+  <h2>Where this connects</h2>
+  <div class="grid c3">
+    <a class="card" href="stages/s58.html">
+      <h3>Stage 58 · The full lifecycle, hands-on</h3>
+      <p class="meta">Build, train, tune, evaluate, persist, predict — as runnable code, with the traps at each step.</p>
+    </a>
+    <a class="card" href="stages/s10.html">
+      <h3>Stage 10 · ML fundamentals</h3>
+      <p class="meta">The concepts behind this page: the split, why accuracy lies, and the threshold as a business decision.</p>
+    </a>
+    <a class="card" href="model-atlas.html">
+      <h3>Model atlas</h3>
+      <p class="meta">The generative half — LLMs, embeddings, image, video, speech — with capabilities and drawbacks.</p>
+    </a>
+  </div>
+
+</div>
+
+<script src="assets/curriculum.js"></script>
+<script src="assets/progress.js"></script>
+<script src="assets/quiz.js"></script>
+<script src="assets/layout.js"></script>
+</body>
+</html>

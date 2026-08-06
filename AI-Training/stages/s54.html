@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Realtime voice — agents you talk to</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s54">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t3b.html">🎬 Track 3B · Multimodal &amp; Creative Generation</a></div>
+  <h1>Realtime voice — agents you talk to</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Voice is the one modality where latency <em>is</em> the product — a correct answer that arrives a second too
+    late has already failed, which inverts most of the design advice in this course.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    Every other stage optimises quality and treats latency as a constraint to satisfy. Voice reverses that. A
+    human conversational turn has a gap of roughly 200 milliseconds; past about 800 the other person starts
+    talking over you or assumes the line dropped. That budget is smaller than a single frontier-model call.
+  </p>
+  <p>
+    Which makes voice the clearest demonstration of a skill this role is actually hired for: reading a
+    requirement and working out which of your defaults it invalidates. Almost every technique from Track 3 and
+    Track 4 needs re-deciding here — thinking, re-ranking, multi-step agents, even the escape hatch, because
+    "I don't know" sounds very different out loud.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=speech%20to%20speech%20vs%20cascaded%20voice%20architecture" target="_blank" rel="noopener">Search: <em>"speech to speech vs cascaded voice architecture"</em></a></div>
+      <div class="w-why">The single architectural decision this whole stage hangs on. Get the trade-off clear before touching an API.</div>
+      <div class="w-meta">~20 min · reading</div>
+    </div></li>
+    <li><span class="w-ico">💻</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/livekit/agents" target="_blank" rel="noopener">LiveKit Agents</a></div>
+      <div class="w-why">Open-source framework for realtime voice agents. Read its handling of turn detection and interruption — that's the hard part, and seeing a real implementation is worth more than any explanation.</div>
+      <div class="w-meta">~30 min · repo</div>
+    </div></li>
+    <li><span class="w-ico">💻</span><div class="w-body">
+      <div class="w-title"><a href="https://github.com/pipecat-ai/pipecat" target="_blank" rel="noopener">Pipecat</a></div>
+      <div class="w-why">The other main open framework. Comparing the two shows you which parts are essential and which are one team's opinion.</div>
+      <div class="w-meta">~20 min · repo</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=voice%20AI%20latency%20budget" target="_blank" rel="noopener">Search: <em>"voice AI latency budget"</em> or <em>"barge-in detection"</em></a></div>
+      <div class="w-why">Prefer a talk with a live demo where something goes wrong. The failure modes are audible and unmistakable.</div>
+      <div class="w-meta">varies · YouTube</div>
+    </div></li>
+  </ul>
+
+  <h2>The two architectures</h2>
+  <p>
+    Everything downstream follows from this choice, and it is genuinely a trade — neither answer is obviously
+    right.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 300" role="img" aria-label="Cascaded voice pipeline of speech to text, LLM, then text to speech versus a single speech-to-speech model, with their latency budgets and trade-offs">
+      <defs>
+        <marker id="a54" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto">
+          <path d="M0,0 L6,2.5 L0,5 Z" fill="currentColor" class="mut"/>
+        </marker>
+      </defs>
+      <style>
+        .dgm .h{font-size:11.5px;font-weight:665} .dgm .s{font-size:10px} .dgm .ms{font-size:9.6px;font-weight:650}
+        .dgm .tag{font-size:9.6px;letter-spacing:.08em;text-transform:uppercase}
+      </style>
+
+      <text x="16" y="18" class="tag mut">cascaded — three models</text>
+      <rect class="box" x="16" y="28" width="728" height="104" rx="9"/>
+      <rect class="box" x="36" y="50" width="92" height="34" rx="6"/><text x="48" y="72" class="s">🎤 STT</text>
+      <text x="46" y="100" class="ms mut">~150 ms</text>
+      <path class="ln" d="M128 67 H176" marker-end="url(#a54)"/>
+      <rect class="box" x="176" y="50" width="112" height="34" rx="6"/><text x="188" y="72" class="s">turn detect</text>
+      <text x="186" y="100" class="ms mut">~100–500 ms</text>
+      <path class="ln" d="M288 67 H336" marker-end="url(#a54)"/>
+      <rect class="box-a" x="336" y="50" width="130" height="34" rx="6"/><text x="348" y="72" class="s">LLM (+ tools)</text>
+      <text x="346" y="100" class="ms" fill="var(--bad)">300–2000 ms</text>
+      <path class="ln" d="M466 67 H514" marker-end="url(#a54)"/>
+      <rect class="box" x="514" y="50" width="96" height="34" rx="6"/><text x="526" y="72" class="s">🔊 TTS</text>
+      <text x="522" y="100" class="ms mut">~150 ms</text>
+      <path class="ln" d="M610 67 H650" marker-end="url(#a54)"/>
+      <text x="656" y="72" class="h">out</text>
+      <text x="656" y="100" class="ms mut">total 700ms+</text>
+
+      <text x="16" y="158" class="tag mut">speech-to-speech — one model</text>
+      <rect class="box" x="16" y="168" width="360" height="118" rx="9" stroke="var(--ok)"/>
+      <rect class="box" x="40" y="192" width="72" height="34" rx="6"/><text x="52" y="214" class="s">🎤 in</text>
+      <path class="ln" d="M112 209 H156" marker-end="url(#a54)"/>
+      <rect class="box-a" x="156" y="192" width="112" height="34" rx="6"/><text x="168" y="214" class="s">one model</text>
+      <path class="ln" d="M268 209 H306" marker-end="url(#a54)"/>
+      <text x="312" y="214" class="h">out</text>
+      <text x="40" y="248" class="s" fill="var(--ok)">~300 ms · keeps tone, laughter, hesitation</text>
+      <text x="40" y="268" class="s" fill="var(--bad)">no transcript to log, guardrail or evaluate</text>
+
+      <rect class="box" x="392" y="168" width="352" height="118" rx="9"/>
+      <text x="410" y="192" class="h">Choose cascaded when…</text>
+      <text x="410" y="212" class="s mut">· you must log and audit what was said</text>
+      <text x="410" y="230" class="s mut">· guardrails must inspect the text (healthcare, finance)</text>
+      <text x="410" y="248" class="s mut">· you need RAG, tools, or your existing prompts</text>
+      <text x="410" y="266" class="s mut">· you want to swap any one component independently</text>
+    </svg>
+    <figcaption>
+      For a regulated domain the choice usually makes itself: no transcript means no audit trail, no output
+      guardrail, and no evaluation. You accept the latency and buy it back elsewhere.
+    </figcaption>
+  </figure>
+
+  <h2>Where the milliseconds go — and how to get them back</h2>
+  <p>
+    A cascaded pipeline starts at roughly 700 ms and it is easy to reach three seconds without noticing. These are
+    the levers, in the order they pay:
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Lever</th><th>Saves</th><th>Cost</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Stream everything.</strong> Send TTS the first sentence while the LLM is still writing the second.</td>
+        <td>Most of the LLM time, perceptually</td>
+        <td>Complexity: you must chunk on sentence boundaries, not tokens</td>
+      </tr>
+      <tr>
+        <td><strong>Turn thinking off or to minimum.</strong> (<a href="s51.html">Stage 51</a>)</td>
+        <td>Hundreds of ms to seconds</td>
+        <td>Quality on genuinely hard turns — which is why you route those elsewhere</td>
+      </tr>
+      <tr>
+        <td><strong>Smaller, faster model.</strong> Voice turns are short; a small model is often adequate.</td>
+        <td>Several hundred ms</td>
+        <td>Real quality loss. Measure it rather than assuming.</td>
+      </tr>
+      <tr>
+        <td><strong>Pre-warm and cache the system prompt.</strong></td>
+        <td>Time-to-first-token on every turn</td>
+        <td>None — this is free</td>
+      </tr>
+      <tr>
+        <td><strong>Speak a filler while a tool runs.</strong> "Let me check that for you…"</td>
+        <td>Nothing, but it converts dead air into a natural pause</td>
+        <td>Sounds canned if overused. Vary it, and only for genuinely slow tools.</td>
+      </tr>
+      <tr>
+        <td><strong>Do the slow work off the turn.</strong> Pre-compute, pre-retrieve on likely topics.</td>
+        <td>The whole retrieval budget when it hits</td>
+        <td>Wasted work when it misses</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note key">
+    <span class="label">The reframing</span>
+    You are not optimising total latency. You are optimising <strong>time until the user hears something
+    appropriate</strong>. Those are different problems, and the second one has far more solutions — streaming,
+    fillers, and acknowledgement sounds all move it without touching the pipeline.
+  </div>
+
+  <h2>The problems that only exist in voice</h2>
+  <ol>
+    <li>
+      <strong>Turn detection.</strong> Knowing the user has finished speaking rather than pausing mid-thought.
+      Silence-threshold detection is crude — set it short and you interrupt people who think slowly; set it long
+      and every exchange feels sluggish. Semantic turn detection, which asks whether the utterance
+      <em>sounds complete</em>, is meaningfully better and is what the good frameworks do.
+    </li>
+    <li>
+      <strong>Barge-in.</strong> The user talks over the agent, which must stop speaking immediately, discard the
+      rest of its planned response, and know how much the user actually heard — because the conversation state
+      depends on what was said aloud, not what was generated.
+    </li>
+    <li>
+      <strong>Transcription errors are silent.</strong> STT will hear "fifty milligrams" as "fifteen milligrams"
+      and hand it downstream with no signal. In a clinical or financial context, numbers and drug names need
+      confirmation read back to the user. This is not optional politeness; it's the control.
+    </li>
+    <li>
+      <strong>There is no interface.</strong> No citation chips, no "show sources", no scrolling back. Everything
+      <a href="s35.html">Stage 35</a> used to build trust is unavailable, so trust has to come from what the agent
+      says — offering the source, confirming before acting, and staying inside a narrow declared scope.
+    </li>
+    <li>
+      <strong>Refusal sounds different.</strong> "NOT IN SOURCES" is fine on a screen and jarring out loud. The
+      escape hatch still exists; its wording needs rewriting for the ear.
+    </li>
+  </ol>
+
+  <h2>Worked example — a CareAssist voice line, decided</h2>
+  <p>
+    Nurses want to ask guideline questions hands-free while gloved. Same corpus, same guardrails, entirely
+    different design:
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Decision</th><th>Choice</th><th>Reason</th></tr></thead>
+    <tbody>
+      <tr><td>Architecture</td><td>Cascaded</td><td>Clinical audit needs a transcript. Non-negotiable, so the latency is a cost we accept.</td></tr>
+      <tr><td>Thinking</td><td>Off / minimum</td><td>Doesn't fit the turn budget at any quality level.</td></tr>
+      <tr><td>Retrieval</td><td>Pre-warmed index, top-3, no cross-encoder</td><td>The re-ranker costs 3 s (<a href="s52.html">Stage 52</a>). Not available here.</td></tr>
+      <tr><td>Scope</td><td>Guideline lookup only — no patient data</td><td>Voice in a shared ward is an overheard-PHI problem before it's a technical one.</td></tr>
+      <tr><td>Numbers</td><td>Always read back doses and thresholds for confirmation</td><td>Silent STT errors on numbers are the highest-severity failure mode.</td></tr>
+      <tr><td>Refusal</td><td>"I can't find that in the current guidelines — want me to read the closest section?"</td><td>Same escape hatch, rewritten for the ear and offering a next step.</td></tr>
+      <tr><td>Escalation</td><td>Anything complex → "I'll put that on your screen"</td><td>Hand the hard turns to the modality that can handle them.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>
+    That last row is the most important design move in the stage. <strong>The voice agent's job includes knowing
+    when not to be a voice agent.</strong> A hybrid that answers the easy 70% by voice and escalates the rest to a
+    screen beats a voice agent that attempts everything badly.
+  </p>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>Porting the text prompt unchanged.</strong> Written answers are far too long. Voice wants one or
+      two sentences, no markdown, no lists, no citations read aloud.</li>
+    <li><strong>Optimising total latency instead of time-to-first-audio.</strong> Streaming and a filler phrase
+      transform the experience without making the pipeline faster.</li>
+    <li><strong>Ignoring barge-in until late.</strong> It's architectural — it affects how you buffer, stream and
+      track state. Retrofitting is painful.</li>
+    <li><strong>Trusting the transcript.</strong> STT errors on exactly the tokens that matter most, and it never
+      says so.</li>
+    <li><strong>Speech-to-speech in a regulated domain without checking.</strong> No transcript means no audit
+      trail and no output guardrail. Establish whether that's acceptable before you build.</li>
+    <li><strong>Evaluating on text.</strong> Your golden set is typed questions. Real users mumble, restart
+      mid-sentence and include background noise. Evaluate on audio.</li>
+    <li><strong>Forgetting who else can hear.</strong> A voice interface in a shared space discloses to everyone
+      in the room. That's a privacy design question, not an afterthought.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Voice is a bad interface for anything the user needs to verify.</strong> No sources, no scrollback,
+      nothing to check. Reserve it for cases where the answer is short and the stakes are low, or pair it with a
+      screen.</li>
+    <li><strong>Accents, dialects and domain vocabulary degrade STT unevenly.</strong> That's a fairness problem
+      as much as a quality one — measure word error rate across your actual user population, not on a benchmark.</li>
+    <li><strong>Deep reasoning is off the table.</strong> If the task genuinely needs it, voice is the wrong
+      channel and the honest answer is to say so.</li>
+    <li><strong>Cost is per minute, not per token</strong>, which breaks every estimate in
+      <a href="s31.html">Stage 31</a>. Build a separate model for it.</li>
+    <li><strong>Emotional realism cuts both ways.</strong> A warm, natural voice earns trust the system may not
+      have; in healthcare that's a risk, and disclosure that it's an AI is a design requirement.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Add <code>voice/latency_budget.py</code>: a script listing each pipeline stage with a measured or assumed
+      duration, printing the total and flagging anything over 800 ms. Getting the budget explicit is most of
+      the value.</li>
+    <li>Write a <code>rag_answer_voice/v1.md</code> prompt: one or two sentences, no markdown, numbers always read
+      back, and a spoken-form escape hatch. Diff it against the text version — the differences are the lesson.</li>
+    <li>Add a <code>needs_screen</code> classifier: a cheap call deciding whether a question can be answered in
+      two sentences. Route everything else to the screen with a spoken hand-off.</li>
+    <li>Add three audio-realistic cases to the golden set — a mid-sentence restart, a mis-transcribed dose, and
+      background chatter — as text with the transcription errors baked in. Assert the dose case triggers a
+      read-back.</li>
+    <li>Write down, in the README, who else can hear this and what that rules out. That paragraph is what a
+      clinical safety reviewer will ask for first.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      Your voice agent takes 2.4 s to respond and users talk over it. Where do you look first?
+      <details><summary>Answer</summary>
+        <p>Time-to-first-audio, not total latency — they're talking over it because of silence, not because the
+        answer is slow. So: stream TTS from the first complete sentence rather than waiting for the full
+        generation, and add a short acknowledgement while tools run. Then turn thinking off if it's on, and check
+        whether turn detection is waiting too long before it even starts. The full answer can still take 2.4 s if
+        speech begins at 400 ms.</p>
+      </details>
+    </li>
+    <li>
+      Why is speech-to-speech usually wrong for a clinical assistant despite being faster and more natural?
+      <details><summary>Answer</summary>
+        <p>No intermediate transcript, which means no audit trail of what was said, no text for the output
+        guardrail to inspect, and nothing to evaluate against a golden set. In a regulated setting those aren't
+        nice-to-haves. The cascaded pipeline costs a few hundred milliseconds and buys all three back, so you take
+        the latency and recover it with streaming and a smaller model.</p>
+      </details>
+    </li>
+    <li>
+      What's the highest-severity failure mode specific to voice in healthcare, and how do you control it?
+      <details><summary>Answer</summary>
+        <p>Silent transcription errors on numbers — "fifty" heard as "fifteen" — because nothing downstream can
+        detect it and the consequence is a dosing error. The control is a read-back: the agent repeats any dose,
+        threshold or drug name for confirmation before acting on or answering about it. It costs a second and it's
+        the same principle as verifying quotes against sources — check the input you can't trust rather than
+        hoping.</p>
+      </details>
+    </li>
+    <li>
+      Your text golden set scores 92% but the voice version feels much worse. Why?
+      <details><summary>Answer</summary>
+        <p>You're evaluating typed questions against a spoken product. Real input has restarts, filler words,
+        mumbling and transcription errors, and real output is being judged on length and listenability rather than
+        completeness — a correct four-paragraph answer is a bad voice answer. I'd rebuild the eval on audio, or at
+        minimum on transcripts with realistic errors baked in, and add length and read-back checks to the
+        criteria.</p>
+      </details>
+    </li>
+    <li>
+      When should a voice agent refuse to be a voice agent?
+      <details><summary>Answer</summary>
+        <p>When the answer can't be verified by ear or won't fit in two sentences — anything with a table, several
+        conditions, or a citation the user should actually check. The strong design is a hybrid: answer the easy
+        majority by voice and hand the rest to a screen with a spoken hand-off. A voice agent that attempts
+        everything is worse than one with a narrow declared scope, because users can't tell which answers to
+        trust.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s54"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How would you design a voice assistant for clinicians?"</summary>
+    <p>I'd start with the architecture choice, because everything follows from it: cascaded rather than
+    speech-to-speech, despite being slower, because a clinical setting needs a transcript for audit, text for the
+    output guardrail to inspect, and something to evaluate against. Then I'd write the latency budget down
+    explicitly and buy it back — stream TTS from the first sentence, thinking off, top-3 retrieval with no
+    cross-encoder, cached system prompt. Scope narrowly to guideline lookup with no patient data, because a voice
+    interface in a shared ward discloses to the room. Numbers get read back for confirmation, since silent STT
+    errors on doses are the highest-severity failure. And the agent escalates anything complex to a screen — the
+    most important design decision is knowing when not to be a voice agent.</p>
+  </details>
+  <details>
+    <summary>"What's different about prompting for voice?"</summary>
+    <p>Length above all — a good text answer is a bad voice answer. One or two sentences, no markdown, no lists,
+    no citations read aloud. The escape hatch has to be rewritten for the ear: "NOT IN SOURCES" is fine on a
+    screen and jarring out loud, so it becomes something like "I can't find that in the current guidelines — want
+    me to read the closest section?", which also offers a next step. And you add things text never needs, like
+    reading numbers back for confirmation. The underlying discipline is identical; the output contract is
+    completely different.</p>
+  </details>
+  <details>
+    <summary>"Why is latency the dominant constraint in voice specifically?"</summary>
+    <p>Because a conversational turn gap is around 200 milliseconds and people start talking over you past about
+    800 — which is less than a single frontier-model call, before retrieval or tools. So the usual ordering
+    inverts: instead of maximising quality subject to a latency constraint, you're fitting the best quality you
+    can into a fixed budget. That rules out thinking, cross-encoder re-ranking and multi-step agents on the turn,
+    and pushes you toward doing slow work off the turn or handing it to another modality. The reframe that helps
+    most is that you're optimising time-to-first-audio, not total latency — streaming and a filler phrase fix the
+    experience without making anything faster.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can choose between cascaded and speech-to-speech and justify it</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I know the conversational latency budget and where it goes</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I optimise time-to-first-audio, not total latency</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can explain turn detection and barge-in as design problems</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I know why silent STT errors need a read-back control</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can rewrite an escape hatch for the ear</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I design the hand-off to a screen deliberately</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: latency budget, voice prompt, needs_screen router, audio-realistic eval cases</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s54.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

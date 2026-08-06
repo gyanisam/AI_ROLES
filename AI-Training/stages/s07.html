@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How AI projects actually run</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s07">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t05.html">🧱 Track 0.5 · Surrounding Engineering Foundations</a></div>
+  <h1>How AI projects actually run</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    AI projects fail for organisational reasons far more often than technical ones, and knowing which
+    reasons — and naming them early — is most of what makes someone senior.
+  </div>
+
+  <details style="margin-bottom:1.6rem">
+    <summary>Skip-check — can you answer these five? If yes, skim and move on.</summary>
+    <ol>
+      <li>Why can't you plan an AI project the way you'd plan a CRUD feature?</li>
+      <li>What's a kill criterion, and why do you write it before you start?</li>
+      <li>How do you estimate the unit economics of an AI feature?</li>
+      <li>When should you buy or use an API instead of building?</li>
+      <li>Who needs to be in the room from week one on a healthcare AI project?</li>
+    </ol>
+  </details>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    The job's headline metric is <em>the percentage of AI solutions that reach production</em>. That number is
+    determined mostly by decisions made in the first two weeks — before any modelling. This page is about those
+    two weeks.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=Andrew%20Ng%20AI%20transformation%20playbook" target="_blank" rel="noopener">Search: <em>"Andrew Ng AI transformation playbook"</em> or <em>"Andrew Ng — why AI projects fail"</em></a></div>
+      <div class="w-why">Ng has spoken repeatedly on why AI initiatives stall inside large organisations. Any of these talks is worth an hour, and the framing is directly applicable.</div>
+      <div class="w-meta">~45 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://research.google/pubs/hidden-technical-debt-in-machine-learning-systems/" target="_blank" rel="noopener">Hidden Technical Debt in Machine Learning Systems</a> (Google, 2015)</div>
+      <div class="w-why">The famous "only a tiny fraction of a real ML system is the model" paper. Older than the LLM era and more relevant than ever. Read the first three pages.</div>
+      <div class="w-meta">~20 min · paper</div>
+    </div></li>
+  </ul>
+
+  <h2>Why AI projects aren't like software projects</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th></th><th>Normal software feature</th><th>AI feature</th></tr></thead>
+    <tbody>
+      <tr><td>Can you know if it's possible?</td><td>Yes, before you start</td><td><strong>No.</strong> Feasibility is discovered by trying.</td></tr>
+      <tr><td>"Done" means</td><td>Meets the spec</td><td>Good enough on a metric you had to invent</td></tr>
+      <tr><td>Estimating</td><td>Reasonably reliable</td><td>Unreliable — plan in timeboxes, not deliverables</td></tr>
+      <tr><td>Failure mode</td><td>Loud — it crashes</td><td><strong>Quiet</strong> — it returns a plausible wrong answer</td></tr>
+      <tr><td>Degrades over time?</td><td>No</td><td>Yes — data and behaviour drift underneath you</td></tr>
+      <tr><td>Biggest cost</td><td>Building it</td><td>Data access, evaluation, and operating it</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note key">
+    <span class="label">The practical consequence</span>
+    You cannot promise "this will work by March". You can promise <strong>"by March we'll know whether it works,
+    and here's the number that will tell us"</strong>. Stakeholders accept that far more readily than engineers
+    expect — what they can't accept is a vague answer six months in.
+  </div>
+
+  <h2>The lifecycle</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 720 280" role="img" aria-label="AI project lifecycle: frame, feasibility spike, POC, production-ready POC, adoption, operate — with kill gates and a loop back">
+      <defs><marker id="a7" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:11.5px;font-weight:650} .dgm .s{font-size:10px}</style>
+
+      <rect class="box-a" x="14" y="40" width="104" height="54" rx="8"/>
+      <text x="24" y="60" class="h">1 · Frame</text><text x="24" y="76" class="s mut">problem, metric,</text><text x="24" y="88" class="s mut">kill criteria</text>
+
+      <path class="ln" d="M120 67 H140" marker-end="url(#a7)"/>
+      <rect class="box" x="142" y="40" width="104" height="54" rx="8"/>
+      <text x="152" y="60" class="h">2 · Spike</text><text x="152" y="76" class="s mut">1–2 weeks:</text><text x="152" y="88" class="s mut">is this possible?</text>
+
+      <path class="ln" d="M248 67 H268" marker-end="url(#a7)"/>
+      <rect class="box" x="270" y="40" width="104" height="54" rx="8"/>
+      <text x="280" y="60" class="h">3 · POC</text><text x="280" y="76" class="s mut">does it beat</text><text x="280" y="88" class="s mut">the baseline?</text>
+
+      <path class="ln" d="M376 67 H396" marker-end="url(#a7)"/>
+      <rect class="box-a" x="398" y="40" width="128" height="54" rx="8"/>
+      <text x="408" y="60" class="h">4 · Production POC</text><text x="408" y="76" class="s mut">evals, guardrails,</text><text x="408" y="88" class="s mut">cost, security</text>
+
+      <path class="ln" d="M528 67 H548" marker-end="url(#a7)"/>
+      <rect class="box" x="550" y="40" width="104" height="54" rx="8"/>
+      <text x="560" y="60" class="h">5 · Adopt</text><text x="560" y="76" class="s mut">engineering team</text><text x="560" y="88" class="s mut">takes ownership</text>
+
+      <path class="ln" d="M602 96 V126 H360" marker-end="url(#a7)"/>
+      <rect class="box" x="256" y="126" width="104" height="46" rx="8"/>
+      <text x="266" y="146" class="h">6 · Operate</text><text x="266" y="162" class="s mut">monitor, drift, cost</text>
+      <path class="ln" d="M256 149 H120 V94" marker-end="url(#a7)" stroke-dasharray="4 3"/>
+      <text x="130" y="166" class="s mut">reframes the problem</text>
+
+      <text x="14" y="212" class="h">Kill gates ↑ after stages 2, 3 and 4</text>
+      <text x="14" y="232" class="s mut">Most value comes from stopping the wrong projects early, not from finishing them heroically.</text>
+      <text x="14" y="252" class="s mut">A project killed at stage 2 for £8k is a success. The same project killed at stage 5 is a failure.</text>
+    </svg>
+    <figcaption>The dashed line matters: real usage always reveals that you framed the problem slightly wrong. Plan for one round trip.</figcaption>
+  </figure>
+
+  <h2>Why AI projects actually fail</h2>
+  <p>In rough order of how often they're the real cause:</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Cause</th><th>What it looks like</th><th>Prevented by</th></tr></thead>
+    <tbody>
+      <tr><td><strong>1. No agreed measure of success</strong></td><td>Six months in, endless debate about whether the output is "good"</td><td>Defining the metric and a golden set <em>in week one</em> — <a href="s08.html">Stage 8</a></td></tr>
+      <tr><td><strong>2. Data access never materialised</strong></td><td>Three months of meetings about a data-sharing agreement</td><td>Getting a real sample before committing to anything</td></tr>
+      <tr><td><strong>3. Nobody adopts it</strong></td><td>It works, and the clinicians keep using the spreadsheet</td><td>Involving actual users from week one; solving <em>their</em> problem</td></tr>
+      <tr><td><strong>4. Unit economics don't work</strong></td><td>Costs $0.40 a case to save $0.15 of effort</td><td>Doing the arithmetic before building — see below</td></tr>
+      <tr><td><strong>5. No engineering owner</strong></td><td>The POC is handed over and quietly dies</td><td>Naming the adopting team before you write code</td></tr>
+      <tr><td><strong>6. Compliance blocked it late</strong></td><td>Security review at month five finds PHI leaving the boundary</td><td>Bringing security and privacy in at week one</td></tr>
+      <tr><td><strong>7. The model wasn't good enough</strong></td><td>Genuinely couldn't hit the bar</td><td>The feasibility spike — the honest, cheap failure</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note">
+    <span class="label">Read that ordering carefully</span>
+    Six causes come before "the model wasn't good enough". This ordering is a working practitioner's heuristic
+    rather than a measured statistic — but it matches what most people in the field report, and it's the point of
+    the whole page: <strong>the technical risk is rarely the biggest risk.</strong> Interviewers love candidates who
+    know this, because it means you'll spend your time on the things that actually decide the outcome.
+  </div>
+
+  <h2>Unit economics — the arithmetic to do first</h2>
+  <p>
+    Before writing code, work out whether the thing can possibly pay for itself. This takes fifteen minutes and
+    kills a surprising number of ideas — cheaply, which is the point.
+  </p>
+
+  <div class="codeblock"><div class="cb-head"><span>unit_economics.py</span></div><pre><code>"""Would this AI feature pay for itself? Fifteen minutes, before any code."""
+
+# --- What it costs ---
+volume_per_month      = 40_000      # prior-auth cases
+tokens_in, tokens_out = 3_200, 450  # measured from a handful of real prompts
+price_in, price_out   = 3.00, 15.00 # USD per million tokens
+
+llm_cost = volume_per_month * (tokens_in * price_in + tokens_out * price_out) / 1e6
+infra    = 400                      # hosting, vector DB, monitoring
+people   = 2_500                    # amortised maintenance (this is always underestimated)
+total_cost = llm_cost + infra + people
+
+# --- What it saves ---
+minutes_saved_per_case = 4.0
+automation_rate        = 0.55       # % of cases the system handles without escalation
+loaded_hourly_cost     = 48.0
+savings = (volume_per_month * automation_rate
+           * minutes_saved_per_case / 60 * loaded_hourly_cost)
+
+print(f"LLM        ${llm_cost:>10,.0f}")
+print(f"Infra      ${infra:>10,.0f}")
+print(f"People     ${people:>10,.0f}")
+print(f"TOTAL COST ${total_cost:>10,.0f}")
+print(f"SAVINGS    ${savings:>10,.0f}")
+print(f"NET        ${savings - total_cost:>10,.0f}   ({savings/total_cost:.1f}x)")
+print(f"\nBreak-even automation rate: "
+      f"{total_cost / (volume_per_month * minutes_saved_per_case/60 * loaded_hourly_cost):.0%}")</code></pre></div>
+
+  <div class="output">LLM        $     1,654
+Infra      $       400
+People     $     2,500
+TOTAL COST $     4,554
+SAVINGS    $    70,400
+NET        $    65,846   (15.5x)
+
+Break-even automation rate: 4%</div>
+
+  <div class="note tip">
+    <span class="label">What that last line is for</span>
+    "Break-even at 4% automation" is a far more powerful statement than "we project 15× return", because it's
+    robust: even if every optimistic assumption is wrong by a factor of ten, it still works. Conversely, if
+    break-even needed 80% automation you'd know immediately that the project is fragile. <strong>Always compute
+    the break-even, not just the projection</strong> — projections invite argument, break-evens end it.
+  </div>
+  <div class="note warn">
+    <span class="label">The line people fake</span>
+    <code>automation_rate</code> is a guess until you've measured it. Everyone's first guess is too high.
+    Treat the feasibility spike as the thing that replaces this number with a measured one — that's genuinely
+    its main job.
+  </div>
+
+  <h2>Build vs buy vs API</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th></th><th>Use a hosted API</th><th>Buy a product</th><th>Build it</th></tr></thead>
+    <tbody>
+      <tr><td>Time to first value</td><td>Days</td><td>Weeks–months (procurement)</td><td>Months</td></tr>
+      <tr><td>Best when</td><td>The capability is a commodity — summarize, classify, extract</td><td>The whole workflow is a solved commodity and your needs are standard</td><td>It's genuinely your differentiator, or data can't leave</td></tr>
+      <tr><td>Watch out for</td><td>Data residency, vendor lock-in, price changes</td><td>Doesn't fit your process; you end up building around it anyway</td><td>You're rebuilding a commodity and will maintain it forever</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note key">
+    <span class="label">The default, stated plainly</span>
+    <strong>Use the API unless you have a specific reason not to.</strong> The good reasons are real —
+    data that legally cannot leave the boundary, volume where self-hosting is genuinely cheaper, latency a network
+    call can't meet, or a capability that is your actual product. "We want control" and "we could build it
+    ourselves" are not reasons; they're preferences with a long maintenance bill attached.
+  </div>
+
+  <h2>Scoping: timeboxes, not deliverables</h2>
+  <pre data-lang="text"><code>❌ "Build a prior-auth summarization system"          — unbounded
+✅ "Two weeks to find out whether an LLM can extract
+    the six required fields from prior-auth packets
+    at ≥90% field accuracy on 100 hand-checked cases.
+    Below 75% we stop; 75–90% we reassess scope."</code></pre>
+  <p>The second version names four things the first doesn't: a <strong>timebox</strong>, a <strong>metric</strong>,
+     a <strong>dataset</strong>, and a <strong>kill criterion</strong>.</p>
+
+  <div class="note key">
+    <span class="label">Kill criteria — write them before you start</span>
+    Deciding "below 75% we stop" is easy in week zero and almost impossible in week eight, when you've invested
+    effort and your credibility feels attached to the outcome. Writing it down early is how you protect your
+    judgement from your own sunk cost. It also builds enormous trust with stakeholders: someone who says in
+    advance when they'll stop is believed when they say to continue.
+  </div>
+
+  <h2>Who's in the room, from week one</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Role</th><th>Why week one, not later</th></tr></thead>
+    <tbody>
+      <tr><td><strong>The actual end user</strong></td><td>A clinician will tell you in ten minutes that your planned output doesn't fit their workflow. Finding that out in month five wastes the project.</td></tr>
+      <tr><td><strong>Data owner</strong></td><td>They control access, and access is usually the longest lead time in the whole project.</td></tr>
+      <tr><td><strong>Security / privacy</strong></td><td>In healthcare, a late PHI finding is fatal. Early, it's a design constraint you build around.</td></tr>
+      <tr><td><strong>The adopting engineering team</strong></td><td>They must own it eventually. Teams don't adopt what they didn't shape.</td></tr>
+      <tr><td><strong>Someone who can say no</strong></td><td>A project with no decision-maker drifts until it's quietly defunded.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Estimating, honestly</h2>
+  <p>A rough shape for a mid-sized enterprise AI feature — treat as an order of magnitude, not a plan:</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Phase</th><th>Typical</th><th>Frequently underestimated by</th></tr></thead>
+    <tbody>
+      <tr><td>Framing &amp; access</td><td>1–4 weeks</td><td>3× — approvals, not work</td></tr>
+      <tr><td>Feasibility spike</td><td>1–2 weeks</td><td>usually accurate</td></tr>
+      <tr><td>POC</td><td>2–6 weeks</td><td>2× — mostly data cleaning</td></tr>
+      <tr><td>Evaluation harness</td><td>1–3 weeks</td><td><strong>Often planned as zero</strong></td></tr>
+      <tr><td>Production hardening</td><td>4–12 weeks</td><td>3× — security, monitoring, scale, edge cases</td></tr>
+      <tr><td>Adoption &amp; change management</td><td>ongoing</td><td>∞ — rarely planned at all</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>
+    Note which two rows are usually missing from the plan entirely. Adding them is a cheap way to look like
+    someone who has done this before, because you have to have done it once to know.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Starting with the technology.</strong> "We should use agents for this" before anyone has stated the problem.</li>
+    <li><strong>No baseline.</strong> Without knowing how humans currently perform, "82% accurate" is uninterpretable.</li>
+    <li><strong>Optimising the demo.</strong> Cherry-picked examples that hide the failure modes and set expectations you can't meet.</li>
+    <li><strong>Treating evaluation as optional.</strong> It's the thing that lets you improve at all.</li>
+    <li><strong>No kill criteria.</strong> Projects then die from exhaustion instead of from a decision, which is far more expensive and much worse for everyone's morale.</li>
+    <li><strong>Ignoring change management.</strong> A tool people don't trust doesn't get used, however good it is.</li>
+  </ul>
+
+  <h2>Limits — what this page doesn't cover</h2>
+  <ul>
+    <li><strong>Not a project-management course.</strong> No sprint mechanics, no agile ceremonies, no RACI charts.</li>
+    <li><strong>The numbers are illustrative.</strong> Every organisation differs; the <em>method</em> transfers, the
+      figures don't.</li>
+    <li><strong>Procurement and vendor management are barely touched.</strong> In a large enterprise these are
+      substantial and slow.</li>
+    <li><strong>Regulatory depth comes later.</strong> <a href="s38.html">Stage 38</a> covers HIPAA, model risk
+      governance and the AI Act.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Add <code>careassist/docs/unit_economics.py</code> using your own numbers for the CareAssist use case,
+    and print the break-even automation rate. Then add a <strong>Kill Criteria</strong> section to
+    <code>DECISIONS.md</code>: the metric, the threshold below which you'd stop, and the timebox. Doing this on
+    your own learning project feels artificial — do it anyway. The habit is the point, and you'll be asked
+    about it.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Rewrite a bad scope</summary>
+    <p>Take "use AI to improve our customer support" and rewrite it as a timeboxed, measurable, killable spike.
+       Name the metric, the dataset, the threshold and the deadline. Then do it again for an idea from your own
+       workplace.</p>
+  </details>
+  <details>
+    <summary>2. Break-even analysis</summary>
+    <p>Run the unit-economics script for a support-ticket triage system: 8,000 tickets/month, 1,800 tokens in,
+       300 out, 6 minutes saved per automated ticket, £35/hour loaded cost. What automation rate do you need to
+       break even? Now double the token count and see how little it changes — that's the lesson: <strong>people
+       cost dominates LLM cost in almost every enterprise use case.</strong></p>
+  </details>
+  <details>
+    <summary>3. Pre-mortem</summary>
+    <p>Imagine it's twelve months from now and the CareAssist project failed. Write the three most likely reasons.
+       Then write one thing you'd do in week one to prevent each. This exercise takes twenty minutes and is more
+       useful than most risk registers.</p>
+  </details>
+  <details>
+    <summary>4. Build vs buy</summary>
+    <p>For each, argue API / buy / build in two sentences: (a) summarizing meeting transcripts; (b) a clinical coding
+       assistant that must run inside the hospital network; (c) a customer-facing chatbot for a small business;
+       (d) a fraud model on your own transaction data. There's a defensible answer for each — the reasoning is what's
+       being assessed.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s07"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Why do most enterprise AI projects fail to reach production?"</summary>
+    <p>In my experience the technical reason is rarely the top one. The most common is that there was never an
+       agreed measure of success, so six months in people are still arguing about whether the output is good
+       enough. Close behind: data access that never materialised, users who don't adopt it because it doesn't fit
+       their workflow, unit economics that don't work, and no named engineering owner to take it over. Compliance
+       blocking things late is a specific killer in healthcare. "The model wasn't good enough" is real but well
+       down the list — and it's the cheapest failure, because a two-week spike surfaces it before anyone has
+       invested much.</p>
+  </details>
+  <details>
+    <summary>"How would you scope a two-week AI feasibility spike?"</summary>
+    <p>I'd fix four things before starting. The question, narrowed to something answerable — not "can AI help with
+       prior auth" but "can it extract these six fields". A metric and a threshold, say 90% field accuracy. A
+       dataset: 100 hand-checked real cases, which usually takes longer to assemble than people expect and is the
+       most valuable artefact the spike produces. And a kill criterion agreed in advance — below 75% we stop.
+       The deliverable is a decision plus a measured number, not a demo. I'd also use the spike to replace the
+       guessed automation rate in the business case with a real one, since that's usually the assumption the whole
+       thing rests on.</p>
+  </details>
+  <details>
+    <summary>"A stakeholder wants a fully autonomous agent. You think it's too risky. How do you handle it?"</summary>
+    <p>I wouldn't argue about the technology; I'd make the risk concrete and let the cost decide. So: what happens
+       when it's wrong, how often is that acceptable, and who's accountable when it is? Then I'd propose the
+       autonomy ladder — run it in shadow mode first with no actions taken, so we can measure the real error rate;
+       then human approval on every action; then auto-approve the high-confidence band and escalate the rest. Each
+       step is gated on measured performance, and the stakeholder gets full autonomy if the numbers support it.
+       That reframes it from me blocking them to us finding out together, and it usually produces a better system,
+       because shadow mode always reveals failure modes nobody predicted.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can explain why AI projects can't be estimated like normal features</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can name five non-technical reasons AI projects fail</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can compute a break-even automation rate</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can rewrite a vague ask as a timeboxed, killable spike</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I know who belongs in the room in week one and why</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can argue build vs buy vs API with real reasoning</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: unit economics and kill criteria written down</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s07.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

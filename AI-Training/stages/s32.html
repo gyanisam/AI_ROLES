@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture of an AI web application</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s32">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t6.html">🌐 Track 6 · Building the End-to-End AI Web App</a></div>
+  <h1>Architecture of an AI web application</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Read this before writing a line of Track 6 — it's the map of what you're building and, more importantly,
+    of which decisions are expensive to change later.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <div class="note">
+    "Develop <strong>production-oriented POCs</strong> that establish implementation patterns, reusable assets,
+    <strong>architecture guidance</strong>, deployment approaches and operational considerations required for
+    enterprise adoption." Plus: "Own the technical readiness of AI solutions by proactively identifying
+    <strong>scalability constraints, operational dependencies, implementation risks</strong>."
+  </div>
+  <p>
+    This track is the one that produces the thing almost no other candidate has: <strong>a deployed AI application
+    you can demo</strong>. But the reason to start with architecture is the second quote — identifying scalability
+    constraints <em>proactively</em> is a skill you can only demonstrate if you understand the shape of the system
+    before it exists.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://fastapi.tiangolo.com/" target="_blank" rel="noopener">FastAPI documentation</a></div>
+      <div class="w-why">Read the tutorial's first section. FastAPI's Pydantic integration is why it's the natural choice for AI backends — the same models you used for structured output become your API contract.</div>
+      <div class="w-meta">~30 min · docs</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=system%20design%20basics%20scalability" target="_blank" rel="noopener">Search: <em>"system design basics scalability"</em> and <em>"12 factor app"</em></a></div>
+      <div class="w-why">General web architecture fundamentals. If you've never designed a service before, an hour here pays for itself across the whole track.</div>
+      <div class="w-meta">~60 min · YouTube</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://12factor.net/" target="_blank" rel="noopener">The Twelve-Factor App</a></div>
+      <div class="w-why">Old, short, and still the clearest statement of what makes an application deployable. Read factors 3 (config), 6 (processes) and 11 (logs).</div>
+      <div class="w-meta">~20 min</div>
+    </div></li>
+  </ul>
+
+  <h2>The whole system</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 470" role="img" aria-label="Full architecture of the CareAssist AI web application showing browser, API, workers, databases, model providers and observability">
+      <defs><marker id="a32" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>
+        .dgm .h{font-size:10.5px;font-weight:645} .dgm .s{font-size:9.2px}
+        .dgm .zone{font-size:9.3px;letter-spacing:.09em;text-transform:uppercase}
+      </style>
+
+      <!-- client zone -->
+      <text x="14" y="20" class="zone mut">client</text>
+      <rect class="box-a" x="14" y="28" width="140" height="72" rx="9"/>
+      <text x="26" y="48" class="h">React SPA</text>
+      <text x="26" y="64" class="s mut">chat · citations</text>
+      <text x="26" y="78" class="s mut">trace viewer</text>
+      <text x="26" y="92" class="s mut">live chart panel</text>
+
+      <path class="ln" d="M156 52 H196" marker-end="url(#a32)"/><text x="158" y="46" class="s mut">SSE</text>
+      <path class="ln" d="M156 76 H196" marker-end="url(#a32)"/><text x="158" y="92" class="s mut">REST</text>
+
+      <!-- app zone -->
+      <text x="200" y="20" class="zone mut">your boundary</text>
+      <rect x="196" y="24" width="352" height="330" rx="12" fill="none" stroke="var(--border-strong)" stroke-dasharray="5 4"/>
+
+      <rect class="box-a" x="210" y="36" width="150" height="80" rx="9"/>
+      <text x="222" y="56" class="h">FastAPI</text>
+      <text x="222" y="72" class="s mut">auth · rate limit</text>
+      <text x="222" y="86" class="s mut">guardrails in/out</text>
+      <text x="222" y="100" class="s mut">streaming handler</text>
+
+      <path class="ln" d="M362 60 H396" marker-end="url(#a32)"/>
+      <rect class="box" x="398" y="36" width="136" height="42" rx="8"/>
+      <text x="410" y="54" class="h">Redis</text>
+      <text x="410" y="69" class="s mut">cache · sessions · queue</text>
+
+      <path class="ln" d="M285 118 V150" marker-end="url(#a32)"/>
+      <text x="292" y="140" class="s mut">long jobs</text>
+      <rect class="box-a" x="210" y="152" width="150" height="64" rx="9"/>
+      <text x="222" y="172" class="h">Worker pool</text>
+      <text x="222" y="188" class="s mut">agent runs · ingestion</text>
+      <text x="222" y="202" class="s mut">evals · video jobs</text>
+
+      <path class="ln" d="M285 218 V250" marker-end="url(#a32)"/>
+      <rect class="box-a" x="210" y="252" width="324" height="88" rx="9"/>
+      <text x="222" y="272" class="h">PostgreSQL + pgvector</text>
+      <text x="222" y="290" class="s mut">users · conversations · messages</text>
+      <text x="222" y="304" class="s mut">documents · chunks + embeddings + ACLs</text>
+      <text x="222" y="318" class="s mut">runs · feedback · audit log</text>
+      <text x="222" y="333" class="s mut">ONE database — one backup, one permission model</text>
+
+      <path class="ln" d="M398 74 V252"/>
+
+      <!-- external zone -->
+      <text x="570" y="20" class="zone mut">outside your boundary</text>
+      <rect class="box" x="566" y="36" width="160" height="70" rx="9" stroke="var(--warn)"/>
+      <text x="578" y="56" class="h">⚠ Model provider</text>
+      <text x="578" y="72" class="s mut">LLM · embeddings</text>
+      <text x="578" y="86" class="s mut">re-ranker (or local)</text>
+      <text x="578" y="100" class="s mut">De-identify before here</text>
+      <path class="ln" d="M362 88 H564" marker-end="url(#a32)"/>
+
+      <rect class="box" x="566" y="120" width="160" height="56" rx="9"/>
+      <text x="578" y="140" class="h">Object storage</text>
+      <text x="578" y="156" class="s mut">uploads · generated</text>
+      <text x="578" y="170" class="s mut">assets</text>
+      <path class="ln" d="M362 150 H564" marker-end="url(#a32)"/>
+
+      <rect class="box" x="566" y="190" width="160" height="70" rx="9"/>
+      <text x="578" y="210" class="h">Observability</text>
+      <text x="578" y="226" class="s mut">Langfuse traces</text>
+      <text x="578" y="240" class="s mut">metrics · logs</text>
+      <text x="578" y="254" class="s mut">cost dashboard</text>
+      <path class="ln" d="M362 100 Q 480 100, 560 210" stroke-dasharray="3 3"/>
+      <path class="ln" d="M362 200 Q 480 210, 562 222" stroke-dasharray="3 3"/>
+
+      <rect class="box" x="14" y="376" width="712" height="80" rx="9"/>
+      <text x="26" y="396" class="h">Three decisions on this diagram that are expensive to change later</text>
+      <text x="26" y="416" class="s mut">1 · <tspan font-weight="650">One database, not several.</tspan> Vectors, metadata and ACLs in the same query is what makes retrieval correct (Stage 24).</text>
+      <text x="26" y="432" class="s mut">2 · <tspan font-weight="650">A worker pool from day one.</tspan> Retrofitting async job handling into a synchronous app is a rewrite, not a refactor.</text>
+      <text x="26" y="448" class="s mut">3 · <tspan font-weight="650">The trust boundary.</tspan> Where de-identification happens determines whether this is deployable in healthcare at all.</text>
+    </svg>
+    <figcaption>Seven components. Stages 33–38 build each one. The dashed boundary is the security architecture, not a drawing convention.</figcaption>
+  </figure>
+
+  <h2>The three request paths</h2>
+  <p>
+    From <a href="s04.html">Stage 4</a> — but now applied concretely. Choosing wrongly here is the most common
+    architectural mistake in AI apps, and it isn't recoverable without a rewrite.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 330" role="img" aria-label="Three request paths through the application: synchronous, streaming, and queued background job, with the CareAssist features that use each">
+      <defs><marker id="a32b" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.6px;font-weight:645} .dgm .s{font-size:9.4px} .dgm .t{font-size:9.4px;font-weight:650}</style>
+
+      <text x="14" y="20" class="h">A · Synchronous <tspan class="s mut">— under ~2 seconds</tspan></text>
+      <rect class="box" x="14" y="30" width="72" height="30" rx="6"/><text x="26" y="50" class="s">browser</text>
+      <path class="ln" d="M88 45 H112" marker-end="url(#a32b)"/>
+      <rect class="box" x="114" y="30" width="72" height="30" rx="6"/><text x="126" y="50" class="s">API</text>
+      <path class="ln" d="M188 45 H212" marker-end="url(#a32b)"/>
+      <rect class="box" x="214" y="30" width="72" height="30" rx="6"/><text x="226" y="50" class="s">DB / cache</text>
+      <text x="308" y="40" class="t">CareAssist uses this for:</text>
+      <text x="308" y="56" class="s mut">login · list conversations · fetch a citation · feedback</text>
+
+      <text x="14" y="102" class="h">B · Streaming (SSE) <tspan class="s mut">— 2 to 60 seconds, text output</tspan></text>
+      <rect class="box-a" x="14" y="112" width="72" height="30" rx="6"/><text x="26" y="132" class="s">browser</text>
+      <path class="ln" d="M88 127 H112" marker-end="url(#a32b)"/>
+      <rect class="box-a" x="114" y="112" width="72" height="30" rx="6"/><text x="126" y="132" class="s">API</text>
+      <path class="ln" d="M188 127 H212" marker-end="url(#a32b)"/>
+      <rect class="box-a" x="214" y="112" width="72" height="30" rx="6"/><text x="226" y="132" class="s">retrieve</text>
+      <path class="ln" d="M288 127 H312" marker-end="url(#a32b)"/>
+      <rect class="box-a" x="314" y="112" width="72" height="30" rx="6"/><text x="326" y="132" class="s">model</text>
+      <path class="ln" d="M350 144 Q 200 172, 50 144" marker-end="url(#a32b)"/>
+      <text x="152" y="170" class="s mut">tokens stream back as generated</text>
+      <text x="410" y="122" class="t">The main chat answer.</text>
+      <text x="410" y="138" class="s mut">First token in ~0.7s instead of 4s of blank screen.</text>
+
+      <text x="14" y="212" class="h">C · Queued job <tspan class="s mut">— over 60 seconds, or expensive, or resumable</tspan></text>
+      <rect class="box-a" x="14" y="222" width="72" height="30" rx="6"/><text x="26" y="242" class="s">browser</text>
+      <path class="ln" d="M88 237 H112" marker-end="url(#a32b)"/>
+      <rect class="box-a" x="114" y="222" width="72" height="30" rx="6"/><text x="126" y="242" class="s">API</text>
+      <text x="118" y="266" class="s mut">returns job id at once</text>
+      <path class="ln" d="M188 237 H212" marker-end="url(#a32b)"/>
+      <rect class="box-a" x="214" y="222" width="72" height="30" rx="6"/><text x="226" y="242" class="s">queue</text>
+      <path class="ln" d="M288 237 H312" marker-end="url(#a32b)"/>
+      <rect class="box-a" x="314" y="222" width="82" height="30" rx="6"/><text x="326" y="242" class="s">worker</text>
+      <path class="ln" d="M355 254 Q 240 282, 55 254" marker-end="url(#a32b)" stroke-dasharray="3 3"/>
+      <text x="140" y="280" class="s mut">client polls, or subscribes for updates</text>
+      <text x="420" y="232" class="t">Agent runs · document ingestion · evals</text>
+      <text x="420" y="248" class="s mut">And anything with an approval pause (Stage 28) —</text>
+      <text x="420" y="264" class="s mut">a run that waits on a human must be persisted.</text>
+
+      <rect class="box" x="14" y="298" width="712" height="24" rx="6" stroke="var(--bad)"/>
+      <text x="26" y="315" class="s mut">The classic mistake: putting path C's work on path A. A 3-minute agent run in a request handler times out at the load balancer, in front of the user.</text>
+    </svg>
+    <figcaption>Every feature you build in Track 6 sits on one of these three. Decide which before you write the endpoint.</figcaption>
+  </figure>
+
+  <h2>The concurrency arithmetic</h2>
+  <p>
+    This is the "scalability constraint" the job description asks you to identify proactively, and it's
+    arithmetic rather than intuition.
+  </p>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Worker saturation calculation showing that synchronous LLM calls cap throughput at workers divided by call duration">
+      <style>.dgm .h{font-size:11px;font-weight:650} .dgm .s{font-size:9.7px} .dgm .big{font-size:20px;font-weight:750} .dgm .m{font-size:11px;font-family:ui-monospace,monospace}</style>
+
+      <rect class="box" x="14" y="26" width="340" height="130" rx="9" stroke="var(--bad)"/>
+      <text x="28" y="48" class="h">Synchronous LLM call in the handler</text>
+      <text x="28" y="74" class="m mut">20 workers ÷ 3.5s per call</text>
+      <text x="28" y="104" class="big" fill="var(--bad)">≈ 5.7 req/s</text>
+      <text x="28" y="126" class="s mut">CPU is idle the whole time. You are not</text>
+      <text x="28" y="141" class="s mut">compute-bound, you are worker-bound.</text>
+
+      <rect class="box-a" x="374" y="26" width="352" height="130" rx="9"/>
+      <text x="388" y="48" class="h">Async handler, same 20 workers</text>
+      <text x="388" y="74" class="m mut">each worker handles many awaits concurrently</text>
+      <text x="388" y="104" class="big" fill="var(--ok)">limited by rate limits</text>
+      <text x="388" y="126" class="s mut">The bottleneck moves to the provider quota,</text>
+      <text x="388" y="141" class="s mut">which is a quota conversation, not a rewrite.</text>
+
+      <rect class="box" x="14" y="176" width="712" height="60" rx="8"/>
+      <text x="26" y="196" class="h">Say this in an interview and it lands</text>
+      <text x="26" y="216" class="s mut">"Before load testing, I'd expect throughput ≈ workers ÷ average call duration if the LLM call is synchronous —</text>
+      <text x="26" y="230" class="s mut">so around 6 requests per second on 20 workers, regardless of CPU. That's the constraint to design out first."</text>
+    </svg>
+    <figcaption>Async I/O is not an optimisation here — it's the difference between 6 requests per second and hundreds.</figcaption>
+  </figure>
+
+  <h2>The data model, sketched</h2>
+  <pre data-lang="text"><code>users ──┬── conversations ──── messages ──┬── citations ──► chunks
+        │                                  └── feedback
+        ├── documents ──── chunks (embedding, acl_groups, effective_date)
+        ├── runs (agent runs: status, steps, cost, stopped_because)
+        │      └── approvals (pending write actions)
+        └── audit_log (who saw what, when — non-negotiable in healthcare)</code></pre>
+  <div class="note key">
+    <span class="label">Three tables people leave out and regret</span>
+    <strong><code>citations</code></strong> as a real table linking a message to the chunks that produced it —
+    not a JSON blob. It's what makes "why did it say that?" answerable six months later.<br>
+    <strong><code>runs</code></strong> with <code>stopped_because</code> and cost, so the agent metrics from
+    <a href="s27.html">Stage 27</a> are queryable rather than buried in logs.<br>
+    <strong><code>audit_log</code></strong>. In healthcare this is a requirement, and retrofitting it means you
+    have no history for the period before you added it.
+  </div>
+
+  <h2>The build order</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 250" role="img" aria-label="Build order across stages 33 to 38, with the vertical slice principle highlighted">
+      <defs><marker id="a32c" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .n{font-size:11px;font-weight:750} .dgm .h{font-size:10.4px;font-weight:645} .dgm .s{font-size:9.3px}</style>
+
+      <rect class="box-a" x="14" y="34" width="112" height="56" rx="8"/>
+      <text x="26" y="54" class="n">33</text><text x="48" y="54" class="h">Backend</text>
+      <text x="26" y="72" class="s mut">FastAPI, streaming,</text><text x="26" y="85" class="s mut">jobs</text>
+      <path class="ln" d="M128 62 H144" marker-end="url(#a32c)"/>
+
+      <rect class="box-a" x="146" y="34" width="112" height="56" rx="8"/>
+      <text x="158" y="54" class="n">34</text><text x="180" y="54" class="h">Data layer</text>
+      <text x="158" y="72" class="s mut">Postgres, pgvector,</text><text x="158" y="85" class="s mut">Redis</text>
+      <path class="ln" d="M260 62 H276" marker-end="url(#a32c)"/>
+
+      <rect class="box-a" x="278" y="34" width="112" height="56" rx="8"/>
+      <text x="290" y="54" class="n">35</text><text x="312" y="54" class="h">Frontend</text>
+      <text x="290" y="72" class="s mut">chat, citations,</text><text x="290" y="85" class="s mut">trace viewer</text>
+      <path class="ln" d="M392 62 H408" marker-end="url(#a32c)"/>
+
+      <rect class="box" x="410" y="34" width="112" height="56" rx="8"/>
+      <text x="422" y="54" class="n">36</text><text x="444" y="54" class="h">Auth</text>
+      <text x="422" y="72" class="s mut">multi-tenancy,</text><text x="422" y="85" class="s mut">quotas</text>
+      <path class="ln" d="M524 62 H540" marker-end="url(#a32c)"/>
+
+      <rect class="box" x="542" y="34" width="88" height="56" rx="8"/>
+      <text x="554" y="54" class="n">37</text><text x="576" y="54" class="h">Ship</text>
+      <text x="554" y="72" class="s mut">Docker, CI/CD,</text><text x="554" y="85" class="s mut">monitoring</text>
+      <path class="ln" d="M632 62 H648" marker-end="url(#a32c)"/>
+
+      <rect class="box" x="650" y="34" width="76" height="56" rx="8"/>
+      <text x="662" y="54" class="n">38</text><text x="684" y="54" class="h">Harden</text>
+      <text x="662" y="72" class="s mut">security,</text><text x="662" y="85" class="s mut">HIPAA</text>
+
+      <rect class="box-a" x="14" y="118" width="712" height="60" rx="9"/>
+      <text x="26" y="138" class="h">Build a vertical slice first, not a horizontal layer</text>
+      <text x="26" y="158" class="s mut">Get ONE question flowing end to end — browser → API → retrieval → model → streamed answer → stored message —</text>
+      <text x="26" y="172" class="s mut">before building any second feature. It surfaces the integration problems while they're still cheap to fix.</text>
+
+      <text x="14" y="206" class="h">And deploy on day one, not at the end</text>
+      <text x="14" y="226" class="s mut">Deploy the "hello world" version before it does anything useful. Deployment problems discovered in week one are</text>
+      <text x="14" y="242" class="s mut">an afternoon; discovered in week six with a demo booked, they're the reason POCs don't convert.</text>
+    </svg>
+    <figcaption>The two pieces of advice on this page most likely to save you a week each.</figcaption>
+  </figure>
+
+  <h2>The technology choices, and why</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Choice</th><th>Why this one</th><th>Reasonable alternative</th></tr></thead>
+    <tbody>
+      <tr><td><strong>FastAPI</strong></td><td>Async by default (see the arithmetic above), and Pydantic models flow straight from your structured-output schemas into your API contract and OpenAPI docs</td><td>Django or Flask if the team already runs them — but you'll build the async handling yourself</td></tr>
+      <tr><td><strong>Postgres + pgvector</strong></td><td>One database for vectors, metadata, ACLs and transactions. Filter and search in one query (<a href="s24.html">Stage 24</a>). One backup, one permission model.</td><td>A dedicated vector store at very large scale, or if you need advanced filtering it doesn't do</td></tr>
+      <tr><td><strong>Redis</strong></td><td>Cache, session store and job queue in one small dependency</td><td>A dedicated broker for serious queueing; Postgres itself for a simple queue</td></tr>
+      <tr><td><strong>React + Vite</strong></td><td>Streaming token rendering and a trace viewer are genuinely interactive UI</td><td>Server-rendered HTML with HTMX is a legitimate, simpler choice — plain-JS fallbacks are given in <a href="s35.html">Stage 35</a></td></tr>
+      <tr><td><strong>Docker Compose</strong></td><td>The whole stack with one command — which is gate 1 of "will an engineering team adopt this?" (<a href="s05.html">Stage 5</a>)</td><td>Kubernetes eventually, and deliberately not now</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">Being able to defend these is the point</span>
+    Nobody will fail you for choosing Flask. They will notice if you can't say <em>why</em> you chose what you chose,
+    or if you reach for Kubernetes on a single-service app. "I chose pgvector so ACL filtering and similarity search
+    happen in one query" is a much better answer than "pgvector is popular".
+  </div>
+
+  <h2>Where each earlier stage plugs in</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Component</th><th>Comes from</th></tr></thead>
+    <tbody>
+      <tr><td>Retrieval pipeline</td><td><a href="s25.html">Stage 25</a> — hybrid search, re-ranking, contextual chunks</td></tr>
+      <tr><td>Prompt registry with versions</td><td><a href="s16.html">Stage 16</a></td></tr>
+      <tr><td>Agent loop, tools, approval gates</td><td><a href="s27.html">Stage 27</a>, <a href="s28.html">Stage 28</a></td></tr>
+      <tr><td>Guardrails at four gates</td><td><a href="s30.html">Stage 30</a></td></tr>
+      <tr><td>Eval suite in CI</td><td><a href="s29.html">Stage 29</a></td></tr>
+      <tr><td>Tracing and cost reporting</td><td><a href="s31.html">Stage 31</a></td></tr>
+      <tr><td>Caching, cascades, batching</td><td><a href="s17.html">Stage 17</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>
+    Track 6 is mostly <strong>assembly</strong>. If a component feels like new work rather than wiring, go back —
+    it probably means an earlier stage's artefact wasn't built properly.
+  </p>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Building horizontally.</strong> A complete backend, then a complete frontend, then discovering they
+      don't fit. Build a vertical slice.</li>
+    <li><strong>Deploying last.</strong> Every deployment problem is cheaper in week one than week six.</li>
+    <li><strong>Synchronous LLM calls in request handlers.</strong> The concurrency ceiling above.</li>
+    <li><strong>Separate vector database on day one.</strong> Two stores, two backups, and you can't filter and
+      search in one query.</li>
+    <li><strong>No worker pool.</strong> Retrofitting async jobs into a synchronous app is a rewrite.</li>
+    <li><strong>Skipping the audit log.</strong> You can't backfill history you never recorded.</li>
+    <li><strong>Kubernetes for a single service.</strong> A signal of inexperience, not sophistication.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>This is a single-region, single-service architecture.</strong> Multi-region, HA and disaster recovery
+      are out of scope and are real work.</li>
+    <li><strong>It assumes moderate scale.</strong> Tens of thousands of requests a day, not millions. Beyond that
+      you'd revisit the queue, the database and probably the vector store.</li>
+    <li><strong>No detail on the model provider side.</strong> Provisioned throughput, quota management and
+      multi-provider failover matter at scale and are only touched here.</li>
+    <li><strong>Compliance is architecture-shaped but not architecture-solved.</strong> <a href="s38.html">Stage 38</a>
+      covers the parts that are organisational rather than technical.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Before writing any Track 6 code, produce <code>careassist/docs/architecture.md</code>: the component diagram,
+    which of the three request paths each planned feature uses, the data model sketch, and — the part that matters —
+    a <strong>constraints section</strong> naming the concurrency ceiling arithmetic, the provider rate limit,
+    the trust boundary, and what you'd have to change to handle 10× the load.<br><br>
+    That document is the "architecture guidance" and "technical readiness" deliverable the job description asks
+    for, and it's what you'd walk an interviewer through before showing them the app.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Classify every feature</summary>
+    <p>List the ten features CareAssist will have and assign each to path A, B or C. Anywhere you hesitate is a
+       design decision you'd otherwise discover mid-implementation.</p>
+  </details>
+  <details>
+    <summary>2. Do the arithmetic for your target</summary>
+    <p>If you need 50 requests per second at 3.5s per LLM call, how many concurrent in-flight requests is that?
+       Is your provider rate limit above it? That single calculation is the scalability constraint, and it's
+       usually the provider quota rather than your servers.</p>
+  </details>
+  <details>
+    <summary>3. Draw the trust boundary</summary>
+    <p>Redraw the architecture diagram marking exactly where PHI could exist at each point. Mark where
+       de-identification happens. If there's any path where identifiable data crosses the dashed line, that's the
+       thing to fix before writing code.</p>
+  </details>
+  <details>
+    <summary>4. Plan the vertical slice</summary>
+    <p>Write down the minimum set of components needed for one question to flow end to end and be stored.
+       That's your first week. Everything else waits.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s32"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"Design the architecture for an AI assistant used by 500 clinicians."</summary>
+    <p>I'd start with the request paths, because that decides the shape. Login and history are synchronous;
+       the chat answer streams over SSE so the user sees a first token in under a second rather than four seconds of
+       blank screen; and anything long — agent runs, document ingestion, evaluation — goes on a queue with a job id,
+       because a three-minute run in a request handler times out at the load balancer. Then: FastAPI because async
+       matters here, Postgres with pgvector so ACL filtering and similarity search happen in one query, Redis for
+       cache, sessions and the queue, and a worker pool from day one because retrofitting that is a rewrite.
+       The constraint I'd flag proactively is concurrency: if the LLM call were synchronous, throughput is workers
+       divided by call duration — around six requests a second on twenty workers regardless of CPU. Async moves the
+       bottleneck to the provider rate limit, which is a quota conversation rather than an architecture problem.
+       And for healthcare, the trust boundary — where de-identification happens — is a design input, not a later
+       hardening step.</p>
+  </details>
+  <details>
+    <summary>"Why one database rather than a dedicated vector store?"</summary>
+    <p>Because retrieval correctness depends on filtering by permissions, dates and supersession in the same query
+       as the similarity search. If vectors live in a separate store, you either filter after retrieval — which
+       means you've already pulled documents the user shouldn't see — or you maintain the ACL model in two places
+       and they drift. One database also means one backup, one permission model and transactional consistency
+       between a message and its citations. I'd move to a dedicated store when I've measured a specific problem:
+       corpus size where pgvector's performance genuinely degrades, or filtering features it doesn't support.
+       Adopting one before that is solving a problem I don't have while creating one I do.</p>
+  </details>
+  <details>
+    <summary>"What would break first as this scales?"</summary>
+    <p>The provider rate limit, almost certainly, and before anything in my own infrastructure. If the handlers are
+       async, my servers can hold far more in-flight requests than the quota allows, so I'd hit 429s first — which
+       is why I'd want backoff with jitter, a semaphore sized to the quota, and a fallback to a smaller model rather
+       than failing. Second would be the queue depth for long jobs if agent runs grow faster than worker capacity,
+       which is a scaling knob rather than a redesign. Third, at genuinely large corpus sizes, vector search
+       latency — that's the point where a dedicated store earns its place. What I'd watch to see it coming: p95
+       latency, 429 rate, queue depth and cascade escalation rate, since the last one silently changes the cost
+       profile before it changes the performance one.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can draw the full architecture from memory</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can assign any feature to the right request path and justify it</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I can do the concurrency arithmetic out loud</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can explain why one database beats a separate vector store here</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I know where the trust boundary is and what crosses it</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I can defend each technology choice with a reason, not popularity</span></li>
+    <li><input type="checkbox" data-check="c7"><span>I'm building a vertical slice and deploying in week one</span></li>
+    <li><input type="checkbox" data-check="c8"><span>Capstone: <code>architecture.md</code> written, including the constraints section</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s32.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

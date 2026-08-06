@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online experimentation — proving it works in production</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s52">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t5.html">🧪 Track 5 · Evaluation, Guardrails &amp; AIDLC</a></div>
+  <h1>Online experimentation — proving it works in production</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    Your offline eval says the change is better; only real traffic can tell you whether anyone is better off — and
+    the two disagree far more often than anyone expects.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <p>
+    <a href="s29.html">Stage 29</a> gave you the offline half: a golden set, per-category reporting, a judge you
+    calibrated. That is the half that lets you iterate quickly. It is not the half that tells you whether the
+    system is working.
+  </p>
+  <p>
+    An offline set contains the questions you thought to write down. Production contains the questions people
+    actually ask, asked badly, at 4pm on a Friday, by someone who will give up rather than rephrase. The JD's
+    measure is solutions that <em>deliver measurable business value</em> — and "measurable" means measured on real
+    users, which is a different discipline with its own failure modes.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.evanmiller.org/how-not-to-run-an-ab-test.html" target="_blank" rel="noopener">How Not To Run An A/B Test</a></div>
+      <div class="w-why">Short, and it explains the peeking problem better than anything longer. The single most common way experiments produce false wins.</div>
+      <div class="w-meta">~10 min · article</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://experimentguide.com/" target="_blank" rel="noopener">Search: <em>"online controlled experiments Kohavi"</em></a></div>
+      <div class="w-why">Kohavi's work at Microsoft is the canonical source on why most shipped ideas don't move the metric. Sobering and useful.</div>
+      <div class="w-meta">varies · talk</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://www.youtube.com/results?search_query=guardrail%20metrics%20experimentation" target="_blank" rel="noopener">Search: <em>"guardrail metrics experimentation"</em></a></div>
+      <div class="w-why">The concept that stops you shipping a win on one metric that quietly wrecks another.</div>
+      <div class="w-meta">~15 min · reading</div>
+    </div></li>
+  </ul>
+
+  <h2>Why offline and online disagree</h2>
+  <p>
+    This is the part worth internalising, because the instinct is to assume a discrepancy means the online
+    measurement is broken. Usually it isn't.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 760 290" role="img" aria-label="Four reasons offline evaluation and online results diverge: distribution gap, metric gap, interaction effects, and novelty">
+      <style>.dgm .h{font-size:11.5px;font-weight:665} .dgm .s{font-size:10px} .dgm .n{font-size:14px;font-weight:750}</style>
+
+      <rect class="box" x="14" y="20" width="360" height="60" rx="8"/>
+      <text x="30" y="42" class="n mut">1</text><text x="54" y="42" class="h">Distribution gap</text>
+      <text x="54" y="60" class="s mut">Your 60 golden questions are the ones you thought of.</text>
+      <text x="54" y="74" class="s mut">Real users ask stranger, shorter, worse-formed ones.</text>
+
+      <rect class="box" x="14" y="90" width="360" height="60" rx="8"/>
+      <text x="30" y="112" class="n mut">2</text><text x="54" y="112" class="h">Metric gap</text>
+      <text x="54" y="130" class="s mut">Offline measures answer quality. The business cares</text>
+      <text x="54" y="144" class="s mut">about task completion, time saved, escalations avoided.</text>
+
+      <rect class="box" x="14" y="160" width="360" height="60" rx="8"/>
+      <text x="30" y="182" class="n mut">3</text><text x="54" y="182" class="h">Interaction effects</text>
+      <text x="54" y="200" class="s mut">A better answer that arrives 4s later can lose. Offline</text>
+      <text x="54" y="214" class="s mut">evaluation has no notion of anyone waiting.</text>
+
+      <rect class="box" x="14" y="230" width="360" height="54" rx="8"/>
+      <text x="30" y="252" class="n mut">4</text><text x="54" y="252" class="h">Novelty and primacy</text>
+      <text x="54" y="270" class="s mut">Early enthusiasm and early resistance both fade.</text>
+
+      <rect class="box-a" x="392" y="20" width="354" height="264" rx="9"/>
+      <text x="410" y="44" class="h">The ladder — cheapest and safest first</text>
+
+      <text x="410" y="72" class="h">1 · Offline eval</text>
+      <text x="424" y="88" class="s mut">minutes · no users · catches obvious regressions</text>
+
+      <text x="410" y="112" class="h">2 · Shadow mode</text>
+      <text x="424" y="128" class="s mut">run on live traffic, output hidden. Real distribution,</text>
+      <text x="424" y="142" class="s mut">zero user risk. The most under-used rung.</text>
+
+      <text x="410" y="166" class="h">3 · Internal / dogfood</text>
+      <text x="424" y="182" class="s mut">real users who tolerate breakage and report it well</text>
+
+      <text x="410" y="206" class="h">4 · Canary — 5% of traffic</text>
+      <text x="424" y="222" class="s mut">bounded blast radius, real signal, quick rollback</text>
+
+      <text x="410" y="246" class="h">5 · A/B at scale</text>
+      <text x="424" y="262" class="s mut">only now do you have the volume for a real number</text>
+      <text x="410" y="278" class="s mut">Skipping rungs is how you learn what breaks from users.</text>
+    </svg>
+    <figcaption>
+      Shadow mode is the rung teams skip. It gives you the production distribution — the malformed questions, the
+      scanned pages, the payer nobody mentioned — at zero risk to anyone.
+    </figcaption>
+  </figure>
+
+  <h2>Choosing what to measure</h2>
+  <p>
+    Every experiment needs three kinds of metric, and teams routinely define only the first.
+  </p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Kind</th><th>What it is</th><th>CareAssist example</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Primary</strong></td>
+        <td>The one number the change is supposed to move. <em>One.</em> Decided before launch.</td>
+        <td>Proportion of questions answered without the nurse opening the source document</td>
+      </tr>
+      <tr>
+        <td><strong>Guardrail</strong></td>
+        <td>Things that must <em>not</em> get worse, whatever happens to the primary. A win that breaks one of these is not a win.</td>
+        <td>p95 latency · cost per answer · unsupported-quote rate · refusal rate</td>
+      </tr>
+      <tr>
+        <td><strong>Diagnostic</strong></td>
+        <td>Explain <em>why</em> the primary moved. Not decision metrics — you don't ship or block on them.</td>
+        <td>Chunks retrieved per query · escalation rate · which categories moved</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="note key">
+    <span class="label">The guardrail metric is the one that saves you</span>
+    Almost any AI change can improve answer quality by spending more — more chunks, more thinking, a bigger model.
+    Without a cost and latency guardrail you will ship a series of quality wins and discover the economics broke
+    three releases ago. Set the guardrail thresholds <em>before</em> you see the result, for the same reason you
+    set the kill criterion in <a href="s07.html">Stage 7</a> before you started.
+  </div>
+
+  <h2>The statistics you actually need</h2>
+  <p>
+    You do not need to be a statistician. You need to avoid four specific mistakes, and they are all avoidable by
+    deciding things in advance.
+  </p>
+
+  <ol>
+    <li>
+      <strong>Peeking.</strong> Checking the result daily and stopping when it looks significant manufactures
+      significance out of noise — if you look often enough, a coin flip becomes "significant". Fix: decide the
+      sample size and the end date up front, and don't stop early on a win. Stopping early on a
+      <em>guardrail breach</em> is different and always allowed.
+    </li>
+    <li>
+      <strong>Too small to see anything.</strong> Detecting a small change needs far more traffic than people
+      assume. Before running, compute what effect size your traffic can actually detect — if the answer is "a
+      20-point swing", an experiment is the wrong instrument and you should be doing qualitative review instead.
+    </li>
+    <li>
+      <strong>The wrong unit.</strong> Randomise by <em>user</em>, not by request. A user who gets version A on
+      one question and B on the next experiences neither, and your two groups are no longer independent.
+    </li>
+    <li>
+      <strong>Many metrics, no correction.</strong> Test twenty metrics at 95% confidence and one will look
+      significant by chance. That's why there is one primary metric, declared in advance, and everything else is a
+      guardrail or a diagnostic.
+    </li>
+  </ol>
+
+  <h2>Worked example — an experiment that says "don't ship"</h2>
+  <p>
+    You've added a cross-encoder re-ranker. Offline recall@5 improved from 0.71 to 0.88 — a clear win by the
+    <a href="s29.html">Stage 29</a> measure. You canary it at 10% of traffic for two weeks.
+  </p>
+
+<pre><code>                          control      variant     change
+primary
+  self-served answers      61.2%        63.8%       +2.6pp   (ns, CI −0.4 to +5.6)
+
+guardrail
+  p95 latency              2.9s         6.1s        +110%    ← BREACH (threshold 4s)
+  cost per answer          $0.011       $0.019      +73%     ← BREACH (threshold +25%)
+  unsupported-quote rate   0.4%         0.3%        −0.1pp   ok
+  refusal rate             7.1%         6.8%        −0.3pp   ok
+
+diagnostic
+  chunks retrieved         5.0          5.0         —
+  re-rank latency          —            3.1s        (the whole regression)
+</code></pre>
+
+  <p>
+    <strong>Read that honestly.</strong> The primary metric moved in the right direction but the confidence
+    interval crosses zero — with this traffic you cannot distinguish +2.6 points from noise. Meanwhile two
+    guardrails breached badly. The decision is not "ship it, quality improved". It is:
+  </p>
+  <ul>
+    <li><strong>Don't ship as built.</strong> A 3.1-second re-rank is the entire latency regression.</li>
+    <li><strong>The offline win was real but didn't transfer</strong> — better retrieval didn't produce
+      proportionally better outcomes, which is itself the most useful finding here. It suggests retrieval was not
+      the binding constraint.</li>
+    <li><strong>Next experiment:</strong> re-rank a smaller candidate set, or run it asynchronously, and re-test.
+      Or accept the finding and go look at where the real constraint is.</li>
+  </ul>
+
+  <div class="note tip">
+    <span class="label">This is the outcome to be proud of</span>
+    An experiment that stops a change is doing its job. The alternative — shipping on the offline number — puts a
+    110% latency regression in front of nurses and finds out from complaints. In an interview, "we ran it and the
+    offline win didn't replicate, so we didn't ship" is a much stronger story than a list of things you shipped.
+  </div>
+
+  <h2>Feedback that becomes evidence</h2>
+  <p>
+    The thumbs-down button from <a href="s35.html">Stage 35</a> is only worth having if it closes a loop. The loop
+    that works:
+  </p>
+  <ol>
+    <li>User flags an answer. You capture the question, the retrieved chunks, the prompt version and the answer —
+      not just the rating, which on its own is unactionable.</li>
+    <li>Weekly, someone reads twenty of them. This is not automatable and it is the highest-value hour in the
+      week.</li>
+    <li>Anything reproducible becomes a golden-set case, categorised. Your offline set now grows toward real
+      failures rather than imagined ones.</li>
+    <li>The distribution of categories tells you what to work on next — and it is reliably different from what
+      the team assumed.</li>
+  </ol>
+
+  <h2>Common mistakes</h2>
+  <ul>
+    <li><strong>No guardrail metrics.</strong> You will ship quality wins that cost too much or take too long, and
+      discover it in the invoice.</li>
+    <li><strong>Peeking and stopping on a win.</strong> The most common source of false positives in the entire
+      practice.</li>
+    <li><strong>Randomising by request.</strong> Users see both versions, the groups aren't independent, and the
+      result means nothing.</li>
+    <li><strong>Running an experiment you can't power.</strong> Compute the detectable effect first. Low-traffic
+      products should use shadow mode and qualitative review, not underpowered A/Bs.</li>
+    <li><strong>Skipping shadow mode.</strong> The cheapest rung, and the one that surfaces the inputs you never
+      imagined.</li>
+    <li><strong>Treating a null result as a failed experiment.</strong> "This didn't help" is information you paid
+      for. Log it — <a href="s31.html">Stage 31</a> makes the case that a record of what didn't work is worth as
+      much as a record of what did.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Most internal AI tools don't have the traffic for a real A/B test.</strong> Forty nurses will
+      never power a two-point difference. Be honest about that and use shadow mode plus structured qualitative
+      review instead of dressing up an underpowered test as evidence.</li>
+    <li><strong>Some things can't be A/B tested ethically.</strong> You do not randomise patients into a
+      worse-guidance arm. Shadow mode and staged rollout are the tools there.</li>
+    <li><strong>Long-horizon outcomes outlast your patience.</strong> If the real metric is 30-day readmission,
+      you cannot iterate against it. Pick a leading indicator, and be explicit that it's a proxy.</li>
+    <li><strong>Experiments measure the change, not the system.</strong> A series of individually-positive changes
+      can still leave you with something nobody wants. Periodic end-to-end review is a different activity.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <ol>
+    <li>Add a <code>variant</code> column to the messages table and a deterministic assignment function —
+      <code>hash(user_id + experiment_name) % 100</code> — so a user's assignment is stable across sessions and
+      requires no state.</li>
+    <li>Define one experiment in a config file with its primary metric, its guardrail thresholds, and its end
+      date. Committing the thresholds before the run is the point.</li>
+    <li>Write <code>evals/report_experiment.py</code> that reads the messages table and prints the table from the
+      worked example, flagging any guardrail breach.</li>
+    <li>Add a shadow-mode path: run the variant on live traffic, log its output, return the control's. Prove with
+      a test that the shadow output never reaches the response.</li>
+    <li>Write the one-paragraph decision you'd send to a stakeholder from your own numbers — including what you'd
+      do if the primary moved but a guardrail breached.</li>
+  </ol>
+
+  <h2>Exercises</h2>
+  <ol>
+    <li>
+      Offline recall improved 17 points; online self-service didn't move. Is the experiment broken?
+      <details><summary>Answer</summary>
+        <p>Probably not — that's the most informative result you can get. It says retrieval wasn't the binding
+        constraint on the outcome you care about. Either the questions users actually ask were already being
+        retrieved adequately, or the failure is downstream in the answer, the interface, or trust. I'd read twenty
+        real flagged sessions before running another retrieval experiment, because the next 17 points of recall
+        will do just as little.</p>
+      </details>
+    </li>
+    <li>
+      Why randomise by user rather than by request?
+      <details><summary>Answer</summary>
+        <p>Because a user who gets A then B experiences an inconsistent product rather than either variant, which
+        contaminates behavioural metrics — and because their requests aren't independent, which breaks the
+        statistics. Consistency also matters for trust: a tool that answers differently on alternate questions
+        reads as broken.</p>
+      </details>
+    </li>
+    <li>
+      Your primary metric is up 3% after four days and you're excited. What's the rule?
+      <details><summary>Answer</summary>
+        <p>Don't stop. You committed to a sample size and an end date, and stopping early on a favourable result
+        is peeking — it manufactures significance from noise, and it's the commonest way teams ship changes that
+        do nothing. The one thing that does justify stopping early is a guardrail breach, which is a safety
+        decision rather than a statistical one.</p>
+      </details>
+    </li>
+    <li>
+      Forty users, and you want to know if a prompt change helped. What do you do?
+      <details><summary>Answer</summary>
+        <p>Not an A/B test — forty users cannot power anything but an enormous effect, and an underpowered test
+        presented as evidence is worse than no test. I'd run shadow mode to compare both versions on identical
+        real inputs, which removes user variance entirely, then have a human review a sample of the pairs blind.
+        That gives a defensible answer at this scale, and it's honest about being qualitative.</p>
+      </details>
+    </li>
+    <li>
+      Name a guardrail metric people forget, and why it matters.
+      <details><summary>Answer</summary>
+        <p>Refusal rate. Almost every safety-improving change pushes it up, and a system that increasingly says
+        "I can't answer that" scores fine on groundedness and quality while becoming useless. It's the metric that
+        catches you over-tightening a guardrail — the same dynamic as the false-positive rate in
+        <a href="s30.html">Stage 30</a>. Cost per successful answer is the other one, because cost per request
+        hides retries and escalations.</p>
+      </details>
+    </li>
+  </ol>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s52"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How do you know a change to your AI system actually helped?"</summary>
+    <p>Offline eval first, because it's minutes and it catches regressions — but I'd treat it as a filter, not
+    proof. The distributions differ: my golden set has the questions I thought of, production has the ones people
+    actually ask. So I'd go up a ladder: shadow mode on live traffic with the output hidden, which gives me the
+    real distribution at zero risk; then a canary at a small percentage; then a proper test if the traffic
+    supports one. Throughout, one primary metric declared in advance plus guardrails on latency, cost and refusal
+    rate — because almost any quality win is available if you're willing to spend, and without guardrails you
+    don't notice you did.</p>
+  </details>
+  <details>
+    <summary>"Tell me about an experiment that didn't go the way you expected."</summary>
+    <p>The pattern I'd describe is an offline win that didn't replicate — a retrieval improvement of seventeen
+    points that moved the user-facing metric by an amount indistinguishable from noise, while doubling p95
+    latency. The temptation is to report the offline number and ship. The useful reading is that retrieval wasn't
+    the binding constraint, which redirected the next month of work away from the thing we were all confident
+    about. I'd also say we only found it because the guardrail thresholds were committed before the run — if
+    we'd been looking at the numbers fresh we'd have talked ourselves into the latency being acceptable.</p>
+  </details>
+  <details>
+    <summary>"Your product has forty internal users. How do you measure anything?"</summary>
+    <p>I'd stop pretending statistics are available and say so, because an underpowered A/B dressed up as evidence
+    is worse than an honest qualitative process. Shadow mode is the main tool: run both versions on identical real
+    inputs, which removes user variance entirely, and have a human compare a blind sample. Alongside that, a
+    weekly hour reading flagged sessions, with anything reproducible becoming a golden-set case. That grows the
+    offline set toward real failures, which is the compounding asset. At forty users the honest claim is "the
+    reviewers preferred the new version on 17 of 20 blind pairs", not a p-value.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name four reasons offline and online results diverge</span></li>
+    <li><input type="checkbox" data-check="c2"><span>I can climb the ladder from offline eval to A/B and say what each rung buys</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I define primary, guardrail and diagnostic metrics before launching</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I know why peeking invalidates a result, and the one exception</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I randomise by user and can say why</span></li>
+    <li><input type="checkbox" data-check="c6"><span>I know when the traffic is too small for an experiment, and what to do instead</span></li>
+    <li><input type="checkbox" data-check="c7"><span>Capstone: variant assignment, committed thresholds, experiment report, shadow mode with a test</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s52.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

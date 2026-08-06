@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reusable assets &amp; architecture practice</title>
+<link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root=".." data-stage="s39">
+
+<div class="page">
+  <div class="kicker"><a href="../tracks/t7.html">🚀 Track 7 · Solution Engineering &amp; Career</a></div>
+  <h1>Reusable assets &amp; architecture practice</h1>
+
+  <div class="onesentence">
+    <span class="label">In one sentence</span>
+    The job description asks for reusable assets three separate times — this stage is about turning what you've
+    built into things other teams can pick up, and writing down the decisions so they survive you.
+  </div>
+
+  <h2>Why this matters for the role</h2>
+  <div class="note">
+    "Create <strong>reusable prompts, workflows, evaluation frameworks, reference architectures, solution
+    accelerators and implementation assets</strong> for broader organizational adoption."<br>
+    "Document learnings, experimentation results, architectural recommendations, and <strong>reusable solution
+    assets</strong>."<br>
+    "Develop <strong>implementation-ready artifacts</strong>… and technical documentation to accelerate engineering adoption."
+  </div>
+  <p>
+    Three bullets, one idea: your value isn't the system you built, it's <strong>how much faster the next team
+    goes because you built it</strong>. That's a genuinely different job from "AI engineer", and it's the thing
+    this role is actually named for.
+  </p>
+
+  <h2>Watch this first</h2>
+  <ul class="watch">
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://adr.github.io/" target="_blank" rel="noopener">Architecture Decision Records</a></div>
+      <div class="w-why">The format, and why it exists. Five minutes, and it changes how you document decisions permanently.</div>
+      <div class="w-meta">~10 min</div>
+    </div></li>
+    <li><span class="w-ico">📘</span><div class="w-body">
+      <div class="w-title"><a href="https://docs.divio.com/documentation-system/" target="_blank" rel="noopener">The Documentation System</a> (Divio)</div>
+      <div class="w-why">Tutorials, how-to guides, reference and explanation are four different things with four different audiences. Most bad documentation is one of these pretending to be another.</div>
+      <div class="w-meta">~20 min</div>
+    </div></li>
+    <li><span class="w-ico">🎥</span><div class="w-body">
+      <div class="w-title"><a href="https://developers.google.com/tech-writing" target="_blank" rel="noopener">Search: <em>"technical writing for engineers"</em> or Google's <em>Technical Writing courses</em></a></div>
+      <div class="w-why">Writing is a substantial part of this role and it's learnable. Google's free course is short and practical.</div>
+      <div class="w-meta">~60 min</div>
+    </div></li>
+  </ul>
+
+  <h2>What makes an asset reusable</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 298" role="img" aria-label="The reusability ladder from code someone must read, through documented components, to accelerators another team can adopt in a day">
+      <defs><marker id="a39" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="currentColor"/></marker></defs>
+      <style>.dgm .h{font-size:10.6px;font-weight:650} .dgm .s{font-size:9.4px} .dgm .n{font-size:11px;font-weight:750}</style>
+
+      <rect class="box" x="14" y="34" width="712" height="42" rx="8"/>
+      <text x="26" y="52" class="n">0</text><text x="48" y="52" class="h">A working system in a repo</text>
+      <text x="300" y="52" class="s mut">Value to others: near zero. They'd have to read it all to find the part they need.</text>
+      <text x="48" y="68" class="s mut">"We built a RAG system" — every team then builds their own from scratch.</text>
+
+      <rect class="box" x="14" y="84" width="712" height="42" rx="8"/>
+      <text x="26" y="102" class="n">1</text><text x="48" y="102" class="h">Documented components</text>
+      <text x="300" y="102" class="s mut">Someone can find and understand the chunker. They still have to adapt it.</text>
+      <text x="48" y="118" class="s mut">Clear module boundaries, docstrings, a README per component.</text>
+
+      <rect class="box-a" x="14" y="134" width="712" height="42" rx="8"/>
+      <text x="26" y="152" class="n">2</text><text x="48" y="152" class="h">Extracted, installable, tested</text>
+      <text x="300" y="152" class="s mut">Another team can <tspan font-weight="650">use</tspan> it without copying it.</text>
+      <text x="48" y="168" class="s mut">A package with a stable interface, its own tests, and a version number.</text>
+
+      <rect class="box-a" x="14" y="184" width="712" height="42" rx="8"/>
+      <text x="26" y="202" class="n">3</text><text x="48" y="202" class="h">Accelerator: template + docs + evals + examples</text>
+      <text x="380" y="202" class="s mut">A team ships something in a day.</text>
+      <text x="48" y="218" class="s mut">Clone, configure, run. Includes an eval harness so they can tell if they broke it.</text>
+
+      <rect class="box" x="14" y="240" width="712" height="30" rx="8" stroke="var(--accent)"/>
+      <text x="26" y="260" class="s mut">Most teams stop at 0 and describe it as 1. The gap between 2 and 3 is an eval harness</text>
+      <text x="26" y="275" class="s mut">and a worked example — a day's work, and it's what makes adoption actually happen.</text>
+    </svg>
+    <figcaption>Level 3 is what the job description means by "solution accelerator". It's not much more work than level 2, and it's the difference between being read and being used.</figcaption>
+  </figure>
+
+  <h2>What you've already built that's reusable</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Asset</th><th>From</th><th>What extraction takes</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Prompt registry + versioned library</strong></td><td><a href="s16.html">S16</a></td><td>Already generic. Package it with the structural tests.</td></tr>
+      <tr><td><strong>Eval harness</strong> (deterministic checks → judge → per-category report)</td><td><a href="s29.html">S29</a></td><td>Swap the domain-specific checks for a plugin interface. <strong>The highest-value asset you own.</strong></td></tr>
+      <tr><td><strong>Hybrid retrieval + re-ranking</strong></td><td><a href="s25.html">S25</a></td><td>Parameterise the schema names; keep the RRF and the CTE filter pattern.</td></tr>
+      <tr><td><strong>Guardrail gates</strong> (four points, four actions)</td><td><a href="s30.html">S30</a></td><td>The framework is generic; the rules are domain-specific. Split them.</td></tr>
+      <tr><td><strong>Agent loop with caps and tracing</strong></td><td><a href="s27.html">S27</a></td><td>Already generic. Document the failure modes alongside it.</td></tr>
+      <tr><td><strong>LLM wrapper</strong> (retries, cost, caching, cascade)</td><td><a href="s01.html">S1</a>, <a href="s17.html">S17</a></td><td>The obvious first extraction. Every project needs it.</td></tr>
+      <tr><td><strong>Solution brief template</strong></td><td><a href="s08.html">S8</a></td><td>A markdown file. Zero work, disproportionate value.</td></tr>
+      <tr><td><strong>Isolation test suite</strong></td><td><a href="s36.html">S36</a></td><td>Parameterise the resource paths. Every multi-tenant AI system needs these.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">If you extract one thing, extract the eval harness</span>
+    Every team building anything with an LLM needs it, almost nobody builds one, and it's the artefact that most
+    directly raises the POC-to-production rate across an organisation. It's also the easiest to justify budget for,
+    because you can point at projects that stalled for lack of one.
+  </div>
+
+  <h2>Architecture Decision Records</h2>
+  <div class="codeblock"><div class="cb-head"><span>docs/adr/004-pgvector-over-dedicated-store.md</span></div><pre><code># ADR 004 · Use pgvector rather than a dedicated vector database
+
+Status: Accepted · Date: 2026-06-14 · Deciders: [you], [platform lead]
+Supersedes: none
+
+## Context
+We need vector search over ~50k clinical guideline chunks, with per-document
+ACL filtering and effective-date filtering applied per user. Expected growth
+is roughly 3× over two years. The platform team already runs Postgres.
+
+## Decision
+Use pgvector in the existing Postgres instance.
+
+## Why
+- ACL and date filters must run in the SAME query as similarity search.
+  Filtering after retrieval means restricted rows have already been read,
+  and it silently shrinks result counts. A separate store makes this
+  awkward and duplicates the ACL model.
+- One backup, one permission model, one thing to monitor.
+- Transactional consistency between a message and its citations.
+- Row-level security covers vectors as well as everything else.
+- Measured: p95 retrieval 210ms at current volume with HNSW. Acceptable.
+
+## What we gave up
+- A dedicated store would be faster at much larger scale.
+- Some advanced filtering and hybrid features come built in elsewhere.
+
+## When to revisit
+- Corpus exceeds ~5M chunks, OR
+- p95 retrieval exceeds 500ms, OR
+- We need filtering pgvector can't express.
+Owner: [you]. Review: 2027-06.
+
+## Alternatives considered
+- **Qdrant** — better at scale; second store, duplicated ACL model, second
+  backup story. Rejected: complexity now for a problem we don't have.
+- **Managed vector service** — no ops burden; data leaves our boundary,
+  no agreement in place. Rejected on data residency.</code></pre></div>
+
+  <div class="note key">
+    <span class="label">Two sections most ADRs omit, and shouldn't</span>
+    <strong>"What we gave up."</strong> A decision record listing only advantages reads as advocacy and gets
+    trusted less. Naming the cost is what makes the recommendation credible.<br>
+    <strong>"When to revisit", with thresholds and an owner.</strong> This converts a decision into a
+    <em>monitorable</em> one. Six months later nobody has to relitigate it from memory — the trigger is written
+    down and someone owns watching it. This single section is the difference between documentation and governance.
+  </div>
+
+  <h2>The reference architecture</h2>
+  <p>
+    A reference architecture is the generalised version of what you built: the pattern minus your specifics, plus
+    the decision points another team has to make.
+  </p>
+
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 300" role="img" aria-label="A reference architecture document structure showing pattern, decision points, and what varies by context">
+      <style>.dgm .h{font-size:10.6px;font-weight:645} .dgm .s{font-size:9.4px}</style>
+
+      <rect class="box-a" x="14" y="30" width="228" height="118" rx="9"/>
+      <text x="28" y="52" class="h">1 · The pattern (fixed)</text>
+      <text x="28" y="74" class="s mut">Ingest → chunk → embed → index</text>
+      <text x="28" y="90" class="s mut">Filter → hybrid → rerank → generate</text>
+      <text x="28" y="106" class="s mut">→ verify → cite</text>
+      <text x="28" y="128" class="s mut">This shape holds across almost</text>
+      <text x="28" y="142" class="s mut">every enterprise RAG system.</text>
+
+      <rect class="box-a" x="256" y="30" width="228" height="118" rx="9"/>
+      <text x="270" y="52" class="h">2 · Decision points</text>
+      <text x="270" y="74" class="s mut">Chunk size &amp; strategy</text>
+      <text x="270" y="90" class="s mut">Embedding model</text>
+      <text x="270" y="106" class="s mut">Vector store</text>
+      <text x="270" y="122" class="s mut">Autonomy ceiling</text>
+      <text x="270" y="138" class="s mut">Each with criteria, not an answer.</text>
+
+      <rect class="box" x="498" y="30" width="228" height="118" rx="9"/>
+      <text x="512" y="52" class="h">3 · Non-negotiables</text>
+      <text x="512" y="74" class="s mut">Filter before ranking</text>
+      <text x="512" y="90" class="s mut">Citations on every claim</text>
+      <text x="512" y="106" class="s mut">An eval set before launch</text>
+      <text x="512" y="122" class="s mut">Spend and step caps</text>
+      <text x="512" y="138" class="s mut">Audit log from day one</text>
+
+      <rect class="box" x="14" y="166" width="712" height="52" rx="9"/>
+      <text x="26" y="186" class="h">4 · The failure taxonomy — the part teams find most useful</text>
+      <text x="26" y="206" class="s mut">Your eight RAG failure modes (Stage 26) generalised: symptom → diagnosis → fix. It saves the next team weeks of guessing.</text>
+
+      <rect class="box" x="14" y="234" width="712" height="52" rx="9" stroke="var(--accent)"/>
+      <text x="26" y="254" class="h">What separates a reference architecture from a diagram</text>
+      <text x="26" y="274" class="s mut">A diagram shows what you built. A reference architecture tells someone else what to decide, what not to negotiate, and how it fails.</text>
+    </svg>
+    <figcaption>Written from your capstone, but stripped of CareAssist specifics. Sections 3 and 4 are where the real value sits.</figcaption>
+  </figure>
+
+  <h2>The technology evaluation scorecard</h2>
+  <p>
+    "Evaluate emerging AI frameworks, platforms and technology stacks to identify opportunities for innovation,
+    standardization and enterprise adoption." This is the artefact for that.
+  </p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Criterion</th><th>Score 1–5</th><th>Evidence required</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Fit</strong></td><td></td><td>Which specific problem we have does this solve?</td></tr>
+      <tr><td><strong>Measured benefit</strong></td><td></td><td><strong>Its score on our eval set</strong> vs what we use now. Not a vendor benchmark.</td></tr>
+      <tr><td><strong>Exit cost</strong></td><td></td><td>If wrong in a year, how hard to leave? What's coupled to it?</td></tr>
+      <tr><td><strong>Operational burden</strong></td><td></td><td>Who is on call? What breaks at 3am and who understands it?</td></tr>
+      <tr><td><strong>Maturity</strong></td><td></td><td>Release cadence, breaking-change history, issue response, who else runs it in production</td></tr>
+      <tr><td><strong>Security &amp; compliance</strong></td><td></td><td>Where does data go? Agreement in place? Passes review?</td></tr>
+      <tr><td><strong>Team cost</strong></td><td></td><td>Learning curve × how many people need to learn it</td></tr>
+      <tr><td><strong>The boring alternative</strong></td><td></td><td><strong>What does what we already run score?</strong></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note key">
+    <span class="label">The last row again, because it's the one that matters</span>
+    Being the person who says <em>"I tested it on our eval set, it's three points better, and that isn't worth a new
+    dependency and an on-call rotation"</em> is worth more than being the person who adopts everything.
+    Recommending <strong>against</strong> adoption, with evidence, is exactly what "identify opportunities for
+    standardization" means — and it's rarer and more trusted than enthusiasm.
+  </div>
+
+  <h2>Writing for engineers who will maintain it</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Document type</th><th>Answers</th><th>Common failure</th></tr></thead>
+    <tbody>
+      <tr><td><strong>README</strong></td><td>What is this, and how do I run it in five minutes?</td><td>Explains architecture before it explains how to start it</td></tr>
+      <tr><td><strong>How-to guide</strong></td><td>How do I add a new tool / change the chunking?</td><td>Doesn't exist, so everyone asks you</td></tr>
+      <tr><td><strong>Reference</strong></td><td>What does this function take and return?</td><td>Auto-generated and never read — that's fine, generate it</td></tr>
+      <tr><td><strong>Explanation</strong></td><td>Why is it built this way?</td><td>Missing entirely, so the next person "simplifies" something load-bearing</td></tr>
+      <tr><td><strong>Runbook</strong></td><td>It's 3am and an alert fired. What do I do?</td><td>Written after the first incident rather than before</td></tr>
+      <tr><td><strong>ADRs</strong></td><td>Why not the obvious alternative?</td><td>Decisions relitigated every six months from memory</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note tip">
+    <span class="label">The five-minute README test, again</span>
+    From <a href="s05.html">Stage 5</a>: hand it to someone who's never seen the project. Every question they ask is
+    a missing line. It remains the highest-return twenty minutes in this entire track.
+  </div>
+
+  <h2>Communicating upward</h2>
+  <figure>
+    <svg class="dgm" viewBox="0 0 740 260" role="img" aria-label="The same project described three ways for executive, engineering and clinical audiences">
+      <style>.dgm .h{font-size:10.6px;font-weight:645} .dgm .s{font-size:9.4px} .dgm .q{font-size:9.4px;font-style:italic}</style>
+
+      <rect class="box-a" x="14" y="30" width="228" height="196" rx="9"/>
+      <text x="28" y="52" class="h">Executive · 2 minutes</text>
+      <text x="28" y="74" class="q mut">"Is this worth continuing?"</text>
+      <text x="28" y="98" class="s mut">Problem in business terms</text>
+      <text x="28" y="114" class="s mut">What changed: 22 min → 15 min</text>
+      <text x="28" y="130" class="s mut">Cost: $2.4k/mo vs $134k saved</text>
+      <text x="28" y="146" class="s mut">Risk: one, and its mitigation</text>
+      <text x="28" y="162" class="s mut">Ask: one decision</text>
+      <text x="28" y="188" class="s mut">No architecture. No model names.</text>
+      <text x="28" y="204" class="s mut">Lead with the number, not the</text>
+      <text x="28" y="218" class="s mut">journey.</text>
+
+      <rect class="box-a" x="256" y="30" width="228" height="196" rx="9"/>
+      <text x="270" y="52" class="h">Engineering · 30 minutes</text>
+      <text x="270" y="74" class="q mut">"Would we own this?"</text>
+      <text x="270" y="98" class="s mut">Architecture and data flow</text>
+      <text x="270" y="114" class="s mut">Can I run it? test it? tell if</text>
+      <text x="270" y="130" class="s mut">I broke it? (Stage 5)</text>
+      <text x="270" y="146" class="s mut">Eval results, per category</text>
+      <text x="270" y="162" class="s mut">Known limits and failure modes</text>
+      <text x="270" y="178" class="s mut">Runbook and on-call story</text>
+      <text x="270" y="204" class="s mut">Be honest about what's rough.</text>
+      <text x="270" y="218" class="s mut">They'll find it anyway.</text>
+
+      <rect class="box-a" x="498" y="30" width="228" height="196" rx="9"/>
+      <text x="512" y="52" class="h">Clinical · 15 minutes</text>
+      <text x="512" y="74" class="q mut">"Can I trust it, and does it fit?"</text>
+      <text x="512" y="98" class="s mut">What it does and doesn't do</text>
+      <text x="512" y="114" class="s mut">Where it sits in their workflow</text>
+      <text x="512" y="130" class="s mut">How to verify an answer</text>
+      <text x="512" y="146" class="s mut">What happens when it's wrong</text>
+      <text x="512" y="162" class="s mut">Who is accountable</text>
+      <text x="512" y="188" class="s mut">Show a failure, not just a</text>
+      <text x="512" y="204" class="s mut">success. It builds far more</text>
+      <text x="512" y="218" class="s mut">trust than a polished demo.</text>
+    </svg>
+    <figcaption>Same project, three genuinely different documents. Using the engineering deck with an executive is the most common and most damaging mistake here.</figcaption>
+  </figure>
+
+  <div class="note warn">
+    <span class="label">The demo mistake worth avoiding</span>
+    Cherry-picked examples set expectations you can't meet, and the first real failure then costs you more
+    credibility than the demo ever won. <strong>Show a case where the system says "not in sources", and a case a
+    reviewer corrected.</strong> Demonstrating that you know where it breaks is what makes people believe you about
+    where it works.
+  </div>
+
+  <h2>Extracting an asset, concretely</h2>
+  <div class="codeblock"><div class="cb-head"><span>packages/llm-evals/README.md</span></div><pre><code># llm-evals
+
+Evaluation harness for LLM applications. Deterministic checks first,
+LLM judge second, results reported per category.
+
+## Why this exists
+Teams ship LLM features without a way to tell whether a change is an
+improvement. This gives you one in an afternoon.
+
+## Quick start  (5 minutes)
+    pip install llm-evals
+    llm-evals init          # creates evals/ with an example golden set
+    llm-evals run           # runs it, prints per-category results
+
+## What you get
+- Golden-set format with four case categories, including must-refuse
+  and not-in-corpus (the two people forget)
+- Deterministic checks: keywords, retrieval hit, schema, quoted-span grounding
+- Optional LLM judge with a calibration command — refuses to report
+  scores until agreement with human labels exceeds 0.8
+- Per-category reporting and a CI regression gate on category drop
+- Provenance recorded with every run: dataset, prompt, model versions
+
+## What it deliberately doesn't do
+- Choose your metrics for you
+- Work without a golden set (that's the work, and it's yours)
+- Run in CI on every push — see docs/ci.md for why
+
+## Adopters
+- CareAssist (clinical QA)  · contact: …
+- [next team here]</code></pre></div>
+  <div class="note key">
+    <span class="label">Three things that make this get adopted</span>
+    <strong>"Why this exists"</strong> in one sentence naming the pain. <strong>A five-minute quick start</strong>
+    that produces visible output — if the first command doesn't work, nothing else matters.
+    <strong>"What it deliberately doesn't do"</strong>, which prevents the mismatched expectations that make people
+    abandon a tool in week two and tell others it's bad.<br><br>
+    And the adopters list: nothing drives adoption like another team's name and a person to ask.
+  </div>
+
+  <h2>Common mistakes at this stage</h2>
+  <ul>
+    <li><strong>Calling a repo a reusable asset.</strong> Level 0 described as level 2. Extraction is real work.</li>
+    <li><strong>ADRs listing only advantages.</strong> Reads as advocacy; gets trusted less.</li>
+    <li><strong>No "when to revisit" with thresholds.</strong> Decisions get relitigated from memory every six months.</li>
+    <li><strong>Documentation that's all explanation and no quick start.</strong> Nobody gets far enough to read it.</li>
+    <li><strong>The engineering deck used with executives.</strong> They wanted one number and one decision.</li>
+    <li><strong>Cherry-picked demos.</strong> Sets expectations that the first real failure destroys.</li>
+    <li><strong>Recommending every new framework.</strong> The scorecard's last row exists for a reason.</li>
+    <li><strong>Writing documentation at the end.</strong> ADRs written afterwards are reconstructions, and it shows.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li><strong>Extraction has a real cost.</strong> A package needs an owner, a release process and backwards
+      compatibility. Don't extract something one team uses once.</li>
+    <li><strong>Reference architectures date.</strong> Put a review date on them, like the Model Atlas.</li>
+    <li><strong>Adoption is organisational, not technical.</strong> The best accelerator goes unused without
+      someone advocating for it, and that's a political job as much as an engineering one.</li>
+    <li><strong>This assumes an organisation with multiple teams.</strong> In a smaller setting, "reusable" mostly
+      means "your future self in six months" — which is still worth it, but scope the effort accordingly.</li>
+  </ul>
+
+  <h2>Capstone increment</h2>
+  <div class="note key">
+    <span class="label">Build this</span>
+    Three things. <strong>(a)</strong> Write four ADRs for decisions you actually made — pgvector, the cascade,
+    the autonomy ceiling, and one you reverted — each with "what we gave up" and "when to revisit".
+    <strong>(b)</strong> Write <code>docs/reference-architecture.md</code>: the pattern, the decision points, the
+    non-negotiables, and the failure taxonomy, with CareAssist specifics stripped out.
+    <strong>(c)</strong> Extract <em>one</em> asset properly to level 3 — the eval harness is the recommendation —
+    with a five-minute quick start, a worked example and a "deliberately doesn't do" section.<br><br>
+    <strong>These three documents are what you show when an interviewer asks what you'd bring to their
+    organisation.</strong> The system is evidence you can build; these are evidence you can multiply.
+  </div>
+
+  <h2>Exercises</h2>
+  <details>
+    <summary>1. Write the ADR for a decision you got wrong</summary>
+    <p>Pick something you reverted. Write it as an ADR with status "Superseded", and then write the one that
+       replaced it. Being able to show a decision you changed, with the reasoning, is more persuasive than a
+       record of only good calls.</p>
+  </details>
+  <details>
+    <summary>2. The three-audience exercise</summary>
+    <p>Describe your capstone three ways: two minutes for an executive, thirty for engineers, fifteen for
+       clinicians. Time yourself out loud. Notice how little of the engineering version survives into the
+       executive one — that's the lesson.</p>
+  </details>
+  <details>
+    <summary>3. Score a framework honestly</summary>
+    <p>Take something you're tempted to adopt and run the scorecard, including the boring-alternative row.
+       If you can't fill in "measured benefit" with a number from your own eval set, that's the finding.</p>
+  </details>
+  <details>
+    <summary>4. Five-minute README test</summary>
+    <p>Hand your README to someone unfamiliar and watch without helping. Every question is a missing line.
+       Fix them all, then repeat with a second person.</p>
+  </details>
+  <details>
+    <summary>5. Demo a failure</summary>
+    <p>Prepare a three-minute demo that deliberately includes a "not in sources" response and a case a reviewer
+       corrected. Show it to someone and note their reaction — most people report trusting the system more, not
+       less.</p>
+  </details>
+
+  <h2>Chapter quiz</h2>
+  <div class="quiz" data-quiz="s39"></div>
+
+  <h2>Interview questions this stage prepares you for</h2>
+  <details>
+    <summary>"How do you make your work reusable across an organisation?"</summary>
+    <p>By being honest that a repo isn't a reusable asset. There's a ladder: a working system, then documented
+       components, then something extracted, tested and installable, then an accelerator — template plus docs plus
+       an eval harness plus a worked example — that lets another team ship in a day. Most teams stop at the first
+       rung and describe it as the third. The gap between the last two is usually about a day's work and it's what
+       makes adoption actually happen. If I extracted one thing it would be the evaluation harness, because every
+       team building with an LLM needs one, almost nobody builds one, and it's the artefact that most directly
+       raises the POC-to-production rate. Alongside that, ADRs with a "when to revisit" section and thresholds, so
+       decisions become monitorable rather than relitigated from memory every six months.</p>
+  </details>
+  <details>
+    <summary>"A team wants to adopt a new agent framework. How do you assess it?"</summary>
+    <p>With a scorecard, and the row that matters most is the boring alternative — what does what we already run
+       score on the same test? Beyond that: does it solve a problem we actually have or one we might have; what's
+       its measured benefit on <em>our</em> eval set rather than a vendor benchmark; what's the exit cost if it's
+       wrong in a year; who's on call for it and what breaks at 3am; maturity in terms of breaking-change history
+       and who else runs it in production; and where data goes. Then I'd date it, because the answer expires.
+       Being the person who says "I tested it, it's three points better, and that isn't worth a new dependency and
+       an on-call rotation" is more valuable than being the person who adopts everything — and recommending against
+       adoption with evidence is exactly what identifying standardisation opportunities means.</p>
+  </details>
+  <details>
+    <summary>"How do you present an AI project to executives?"</summary>
+    <p>Two minutes, one decision. The problem in business terms, what measurably changed — handling time from
+       22 minutes to 15 — the cost against the saving, one honest risk with its mitigation, and the single decision
+       I'm asking for. No architecture, no model names, no description of the journey. The most common mistake is
+       reusing the engineering deck, which buries the number they need under detail they can't act on. I'd also
+       show a failure alongside a success, because a demo of only cherry-picked cases sets expectations that the
+       first real failure destroys — and demonstrating that I know where it breaks is what makes people believe me
+       about where it works.</p>
+  </details>
+
+  <h2>Self-check</h2>
+  <ul class="checklist">
+    <li><input type="checkbox" data-check="c1"><span>I can name the four levels of the reusability ladder</span></li>
+    <li><input type="checkbox" data-check="c2"><span>My ADRs include "what we gave up" and "when to revisit" with thresholds</span></li>
+    <li><input type="checkbox" data-check="c3"><span>I've written a reference architecture with non-negotiables and a failure taxonomy</span></li>
+    <li><input type="checkbox" data-check="c4"><span>I can run the technology scorecard, including the boring-alternative row</span></li>
+    <li><input type="checkbox" data-check="c5"><span>I can describe the same project for three different audiences</span></li>
+    <li><input type="checkbox" data-check="c6"><span>My demos include a failure, not only successes</span></li>
+    <li><input type="checkbox" data-check="c7"><span>One asset is extracted to level 3 with a five-minute quick start</span></li>
+    <li><input type="checkbox" data-check="c8"><span>My README passes the five-minute test with a real person</span></li>
+  </ul>
+
+  <div id="stageComplete" style="margin-top:2.5rem"></div>
+  <div id="pager"></div>
+</div>
+
+<script src="../assets/curriculum.js"></script>
+<script src="../assets/progress.js"></script>
+<script src="../assets/quiz.js"></script>
+<script src="../quizzes/s39.js"></script>
+<script src="../assets/layout.js"></script>
+</body>
+</html>

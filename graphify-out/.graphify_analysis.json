@@ -1,0 +1,1394 @@
+{
+  "communities": {
+    "0": [
+      "ai_training_capstone_src_careassist_cli_ingest",
+      "ai_training_capstone_src_careassist_cli_rationale_128",
+      "ai_training_capstone_src_careassist_retrieval_ingest",
+      "ai_training_capstone_src_careassist_retrieval_ingest_answerability",
+      "ai_training_capstone_src_careassist_retrieval_ingest_clean",
+      "ai_training_capstone_src_careassist_retrieval_ingest_content_hash",
+      "ai_training_capstone_src_careassist_retrieval_ingest_extract_text",
+      "ai_training_capstone_src_careassist_retrieval_ingest_extracted",
+      "ai_training_capstone_src_careassist_retrieval_ingest_extracted_chars_per_page",
+      "ai_training_capstone_src_careassist_retrieval_ingest_extracted_suspect",
+      "ai_training_capstone_src_careassist_retrieval_ingest_extractionerror",
+      "ai_training_capstone_src_careassist_retrieval_ingest_find_boilerplate",
+      "ai_training_capstone_src_careassist_retrieval_ingest_ingestreport",
+      "ai_training_capstone_src_careassist_retrieval_ingest_ingestreport_indexed",
+      "ai_training_capstone_src_careassist_retrieval_ingest_ingestreport_render",
+      "ai_training_capstone_src_careassist_retrieval_ingest_looks_like_a_scan",
+      "ai_training_capstone_src_careassist_retrieval_ingest_page_count",
+      "ai_training_capstone_src_careassist_retrieval_ingest_py_runtimeerror",
+      "ai_training_capstone_src_careassist_retrieval_ingest_rationale_1",
+      "ai_training_capstone_src_careassist_retrieval_ingest_rationale_104",
+      "ai_training_capstone_src_careassist_retrieval_ingest_rationale_135",
+      "ai_training_capstone_src_careassist_retrieval_ingest_rationale_154",
+      "ai_training_capstone_src_careassist_retrieval_ingest_rationale_177",
+      "ai_training_capstone_src_careassist_retrieval_ingest_rationale_183",
+      "ai_training_capstone_src_careassist_retrieval_ingest_rationale_235",
+      "ai_training_capstone_src_careassist_retrieval_ingest_rationale_298",
+      "ai_training_capstone_src_careassist_retrieval_ingest_rationale_49",
+      "ai_training_capstone_src_careassist_retrieval_ingest_rationale_71",
+      "ai_training_capstone_src_careassist_retrieval_ingest_rationale_86",
+      "ai_training_capstone_src_careassist_retrieval_ingest_rationale_91",
+      "ai_training_capstone_src_careassist_retrieval_ingest_sourcedoc",
+      "ai_training_capstone_src_careassist_retrieval_ingest_sync",
+      "ai_training_capstone_src_careassist_retrieval_store_chunkstore",
+      "ai_training_capstone_src_careassist_retrieval_store_chunkstore_delete_doc",
+      "ai_training_capstone_src_careassist_retrieval_store_chunkstore_doc_ids",
+      "ai_training_capstone_src_careassist_retrieval_store_chunkstore_unchanged",
+      "ai_training_capstone_src_careassist_retrieval_store_rationale_42",
+      "ai_training_capstone_tests_test_ingest",
+      "ai_training_capstone_tests_test_ingest_docs",
+      "ai_training_capstone_tests_test_ingest_rationale_1",
+      "ai_training_capstone_tests_test_ingest_rationale_103",
+      "ai_training_capstone_tests_test_ingest_rationale_115",
+      "ai_training_capstone_tests_test_ingest_rationale_43",
+      "ai_training_capstone_tests_test_ingest_rationale_65",
+      "ai_training_capstone_tests_test_ingest_rationale_70",
+      "ai_training_capstone_tests_test_ingest_rationale_91",
+      "ai_training_capstone_tests_test_ingest_test_add_then_unchanged_is_skipped",
+      "ai_training_capstone_tests_test_ingest_test_answerability_separates_a_missing_answer_from_bad_retrieval",
+      "ai_training_capstone_tests_test_ingest_test_boilerplate_is_stripped_but_content_survives",
+      "ai_training_capstone_tests_test_ingest_test_boilerplate_on_most_pages_is_detected",
+      "ai_training_capstone_tests_test_ingest_test_content_hash_ignores_whitespace_churn",
+      "ai_training_capstone_tests_test_ingest_test_delete_restores_document_frequencies",
+      "ai_training_capstone_tests_test_ingest_test_deleted_at_source_is_removed_from_the_index",
+      "ai_training_capstone_tests_test_ingest_test_digital_path_is_used_for_normal_text",
+      "ai_training_capstone_tests_test_ingest_test_failed_parse_raises_rather_than_indexing_nothing",
+      "ai_training_capstone_tests_test_ingest_test_ligatures_are_normalised",
+      "ai_training_capstone_tests_test_ingest_test_report_flags_incomplete_coverage",
+      "ai_training_capstone_tests_test_ingest_test_scan_is_detected_and_escalated",
+      "ai_training_capstone_tests_test_ingest_test_too_few_pages_to_infer_boilerplate",
+      "ai_training_capstone_tests_test_ingest_test_unparseable_document_is_excluded_not_silently_empty",
+      "ai_training_capstone_tests_test_ingest_test_update_replaces_rather_than_appends",
+      "callable"
+    ],
+    "1": [
+      "ai_training_capstone_src_careassist_models_chunk",
+      "ai_training_capstone_src_careassist_models_chunk_as_citation",
+      "ai_training_capstone_src_careassist_retrieval_chunker",
+      "ai_training_capstone_src_careassist_retrieval_chunker_approx_tokens",
+      "ai_training_capstone_src_careassist_retrieval_chunker_chunk_document",
+      "ai_training_capstone_src_careassist_retrieval_chunker_rationale_1",
+      "ai_training_capstone_src_careassist_retrieval_chunker_rationale_17",
+      "ai_training_capstone_src_careassist_retrieval_chunker_rationale_22",
+      "ai_training_capstone_src_careassist_retrieval_chunker_rationale_44",
+      "ai_training_capstone_src_careassist_retrieval_chunker_split_by_size",
+      "ai_training_capstone_src_careassist_retrieval_chunker_split_on_headings",
+      "ai_training_capstone_src_careassist_retrieval_embeddings",
+      "ai_training_capstone_src_careassist_retrieval_embeddings_cosine",
+      "ai_training_capstone_src_careassist_retrieval_embeddings_embed",
+      "ai_training_capstone_src_careassist_retrieval_embeddings_rationale_1",
+      "ai_training_capstone_src_careassist_retrieval_embeddings_rationale_21",
+      "ai_training_capstone_src_careassist_retrieval_hybrid",
+      "ai_training_capstone_src_careassist_retrieval_hybrid_rationale_1",
+      "ai_training_capstone_src_careassist_retrieval_hybrid_rationale_31",
+      "ai_training_capstone_src_careassist_retrieval_hybrid_rationale_56",
+      "ai_training_capstone_src_careassist_retrieval_hybrid_reciprocal_rank_fusion",
+      "ai_training_capstone_src_careassist_retrieval_hybrid_rerank",
+      "ai_training_capstone_src_careassist_retrieval_hybrid_retrieve",
+      "ai_training_capstone_src_careassist_retrieval_hybrid_vector_search",
+      "ai_training_capstone_src_careassist_retrieval_store",
+      "ai_training_capstone_src_careassist_retrieval_store_chunkstore_add",
+      "ai_training_capstone_src_careassist_retrieval_store_chunkstore_bm25",
+      "ai_training_capstone_src_careassist_retrieval_store_chunkstore_scoped",
+      "ai_training_capstone_src_careassist_retrieval_store_rationale_1",
+      "ai_training_capstone_src_careassist_retrieval_store_rationale_83",
+      "ai_training_capstone_src_careassist_retrieval_store_tokenize",
+      "ai_training_capstone_src_careassist_runtime",
+      "ai_training_capstone_src_careassist_runtime_get_store",
+      "ai_training_capstone_src_careassist_runtime_rationale_1",
+      "ai_training_capstone_tests_test_isolation",
+      "ai_training_capstone_tests_test_isolation_rationale_1",
+      "ai_training_capstone_tests_test_isolation_rationale_22",
+      "ai_training_capstone_tests_test_isolation_rationale_27",
+      "ai_training_capstone_tests_test_isolation_rationale_50",
+      "ai_training_capstone_tests_test_isolation_test_clinical_user_cannot_retrieve_it",
+      "ai_training_capstone_tests_test_isolation_test_clinical_user_cannot_see_it_in_an_answer",
+      "ai_training_capstone_tests_test_isolation_test_filter_runs_before_ranking",
+      "ai_training_capstone_tests_test_isolation_test_hr_user_can_reach_it",
+      "ai_training_capstone_tests_test_isolation_test_restricted_chunk_exists_at_all",
+      "ai_training_capstone_tests_test_isolation_test_unauthorised_patient_is_blocked_in_the_executor",
+      "ai_training_capstone_tests_test_mcp_server_rationale_82",
+      "ai_training_capstone_tests_test_mcp_server_test_search_logic_respects_acls",
+      "ai_training_capstone_tests_test_retrieval",
+      "ai_training_capstone_tests_test_retrieval_rationale_43",
+      "ai_training_capstone_tests_test_retrieval_test_bm25_finds_exact_terms_embeddings_blur",
+      "ai_training_capstone_tests_test_retrieval_test_chunks_carry_their_heading_path",
+      "ai_training_capstone_tests_test_retrieval_test_embeddings_are_deterministic_and_normalised",
+      "ai_training_capstone_tests_test_retrieval_test_empty_store_returns_nothing_rather_than_crashing",
+      "ai_training_capstone_tests_test_retrieval_test_headings_split_cleanly",
+      "ai_training_capstone_tests_test_retrieval_test_metadata_propagates_to_every_chunk",
+      "ai_training_capstone_tests_test_retrieval_test_retrieval_returns_relevant_guidance",
+      "ai_training_capstone_tests_test_retrieval_test_rrf_rewards_agreement"
+    ],
+    "2": [
+      "ai_training_capstone_evals_run_eval",
+      "ai_training_capstone_evals_run_eval_caseresult",
+      "ai_training_capstone_evals_run_eval_check_answerability",
+      "ai_training_capstone_evals_run_eval_deterministic_checks",
+      "ai_training_capstone_evals_run_eval_print_report",
+      "ai_training_capstone_evals_run_eval_py_path",
+      "ai_training_capstone_evals_run_eval_rationale_1",
+      "ai_training_capstone_evals_run_eval_rationale_38",
+      "ai_training_capstone_evals_run_eval_rationale_85",
+      "ai_training_capstone_evals_run_eval_run",
+      "ai_training_capstone_evals_run_eval_summarise",
+      "ai_training_capstone_src_careassist_agents_loop",
+      "ai_training_capstone_src_careassist_agents_loop_agentrun",
+      "ai_training_capstone_src_careassist_agents_loop_agentrun_completed",
+      "ai_training_capstone_src_careassist_agents_loop_parse",
+      "ai_training_capstone_src_careassist_agents_loop_rationale_1",
+      "ai_training_capstone_src_careassist_agents_loop_rationale_41",
+      "ai_training_capstone_src_careassist_agents_loop_rationale_64",
+      "ai_training_capstone_src_careassist_agents_loop_repetition",
+      "ai_training_capstone_src_careassist_agents_loop_run_agent",
+      "ai_training_capstone_src_careassist_agents_tools",
+      "ai_training_capstone_src_careassist_agents_tools_approvalrequired",
+      "ai_training_capstone_src_careassist_agents_tools_approvalrequired_init",
+      "ai_training_capstone_src_careassist_agents_tools_draft_outreach_note",
+      "ai_training_capstone_src_careassist_agents_tools_execute",
+      "ai_training_capstone_src_careassist_agents_tools_get_patient_summary",
+      "ai_training_capstone_src_careassist_agents_tools_py_runtimeerror",
+      "ai_training_capstone_src_careassist_agents_tools_rationale_1",
+      "ai_training_capstone_src_careassist_agents_tools_rationale_143",
+      "ai_training_capstone_src_careassist_agents_tools_rationale_19",
+      "ai_training_capstone_src_careassist_agents_tools_rationale_45",
+      "ai_training_capstone_src_careassist_agents_tools_search_guidelines",
+      "ai_training_capstone_src_careassist_agents_tools_session",
+      "ai_training_capstone_src_careassist_agents_tools_tool",
+      "ai_training_capstone_src_careassist_agents_tools_toolerror",
+      "ai_training_capstone_src_careassist_rag_answer_question",
+      "ai_training_capstone_src_careassist_rag_format_sources",
+      "ai_training_capstone_src_careassist_rag_rationale_24",
+      "ai_training_capstone_src_careassist_runtime_get_patient",
+      "ai_training_capstone_tests_test_isolation_rationale_44",
+      "ai_training_capstone_tests_test_isolation_test_agent_tool_respects_the_same_filter",
+      "ai_training_capstone_tests_test_rag_and_agent",
+      "ai_training_capstone_tests_test_rag_and_agent_test_agent_at_full_autonomy_completes_the_write",
+      "ai_training_capstone_tests_test_rag_and_agent_test_agent_pauses_for_approval_on_a_write",
+      "ai_training_capstone_tests_test_rag_and_agent_test_answer_is_cited",
+      "ai_training_capstone_tests_test_rag_and_agent_test_cost_is_recorded_on_the_answer",
+      "ai_training_capstone_tests_test_rag_and_agent_test_injection_in_the_question_is_stopped_at_the_input_gate",
+      "ai_training_capstone_tests_test_rag_and_agent_test_out_of_corpus_question_is_refused_not_invented",
+      "ai_training_capstone_tests_test_rag_and_agent_test_repetition_detector",
+      "ai_training_capstone_tests_test_rag_and_agent_test_sources_are_numbered_and_dated",
+      "ai_training_capstone_tests_test_rag_and_agent_test_step_cap_is_enforced",
+      "exception"
+    ],
+    "3": [
+      "ai_training_capstone_src_careassist_config",
+      "ai_training_capstone_src_careassist_config_f",
+      "ai_training_capstone_src_careassist_config_rationale_1",
+      "ai_training_capstone_src_careassist_config_rationale_39",
+      "ai_training_capstone_src_careassist_config_settings",
+      "ai_training_capstone_src_careassist_config_settings_offline",
+      "ai_training_capstone_src_careassist_llm",
+      "ai_training_capstone_src_careassist_llm_anthropicprovider",
+      "ai_training_capstone_src_careassist_llm_anthropicprovider_complete",
+      "ai_training_capstone_src_careassist_llm_anthropicprovider_init",
+      "ai_training_capstone_src_careassist_llm_ask",
+      "ai_training_capstone_src_careassist_llm_best_sentence",
+      "ai_training_capstone_src_careassist_llm_budgetexceeded",
+      "ai_training_capstone_src_careassist_llm_cache_key",
+      "ai_training_capstone_src_careassist_llm_cascade",
+      "ai_training_capstone_src_careassist_llm_last_line_after",
+      "ai_training_capstone_src_careassist_llm_offlineprovider",
+      "ai_training_capstone_src_careassist_llm_offlineprovider_agent_reply",
+      "ai_training_capstone_src_careassist_llm_offlineprovider_complete",
+      "ai_training_capstone_src_careassist_llm_offlineprovider_respond",
+      "ai_training_capstone_src_careassist_llm_provider",
+      "ai_training_capstone_src_careassist_llm_py_runtimeerror",
+      "ai_training_capstone_src_careassist_llm_rationale_1",
+      "ai_training_capstone_src_careassist_llm_rationale_165",
+      "ai_training_capstone_src_careassist_llm_rationale_185",
+      "ai_training_capstone_src_careassist_llm_rationale_227",
+      "ai_training_capstone_src_careassist_llm_rationale_274",
+      "ai_training_capstone_src_careassist_llm_rationale_296",
+      "ai_training_capstone_src_careassist_llm_rationale_304",
+      "ai_training_capstone_src_careassist_llm_rationale_71",
+      "ai_training_capstone_src_careassist_llm_rationale_93",
+      "ai_training_capstone_src_careassist_llm_reset_usage",
+      "ai_training_capstone_src_careassist_llm_usage",
+      "ai_training_capstone_src_careassist_llm_usage_record",
+      "ai_training_capstone_src_careassist_llm_usage_report",
+      "ai_training_capstone_tests_test_extraction_and_prompts_setup_function",
+      "ai_training_capstone_tests_test_llm",
+      "ai_training_capstone_tests_test_llm_rationale_13",
+      "ai_training_capstone_tests_test_llm_rationale_18",
+      "ai_training_capstone_tests_test_llm_setup_function",
+      "ai_training_capstone_tests_test_llm_test_budget_cap_raises_instead_of_overspending",
+      "ai_training_capstone_tests_test_llm_test_cache_key_includes_the_prompt_version",
+      "ai_training_capstone_tests_test_llm_test_cost_is_attributed_per_step",
+      "ai_training_capstone_tests_test_llm_test_runs_offline_without_a_key",
+      "ai_training_capstone_tests_test_llm_test_second_identical_call_hits_the_cache",
+      "ai_training_capstone_tests_test_rag_and_agent_setup_function"
+    ],
+    "4": [
+      "ai_training_capstone_src_careassist_guardrails_injection",
+      "ai_training_capstone_src_careassist_guardrails_injection_looks_like_injection",
+      "ai_training_capstone_src_careassist_guardrails_injection_rationale_1",
+      "ai_training_capstone_src_careassist_guardrails_injection_rationale_39",
+      "ai_training_capstone_src_careassist_guardrails_injection_wrap_untrusted",
+      "ai_training_capstone_src_careassist_guardrails_output",
+      "ai_training_capstone_src_careassist_guardrails_output_action",
+      "ai_training_capstone_src_careassist_guardrails_output_check_output",
+      "ai_training_capstone_src_careassist_guardrails_output_guardresult",
+      "ai_training_capstone_src_careassist_guardrails_output_guardresult_blocked",
+      "ai_training_capstone_src_careassist_guardrails_output_normalise",
+      "ai_training_capstone_src_careassist_guardrails_output_rationale_1",
+      "ai_training_capstone_src_careassist_guardrails_output_rationale_52",
+      "ai_training_capstone_src_careassist_guardrails_output_verify_quotes",
+      "ai_training_capstone_src_careassist_guardrails_redact",
+      "ai_training_capstone_src_careassist_guardrails_redact_detect_identifiers",
+      "ai_training_capstone_src_careassist_guardrails_redact_rationale_1",
+      "ai_training_capstone_src_careassist_guardrails_redact_rationale_39",
+      "ai_training_capstone_src_careassist_guardrails_redact_rationale_68",
+      "ai_training_capstone_src_careassist_guardrails_redact_redact",
+      "ai_training_capstone_src_careassist_guardrails_redact_redaction",
+      "ai_training_capstone_src_careassist_guardrails_redact_redaction_found_any",
+      "ai_training_capstone_src_careassist_guardrails_redact_restore",
+      "ai_training_capstone_src_careassist_rag",
+      "ai_training_capstone_src_careassist_rag_rationale_1",
+      "ai_training_capstone_tests_test_guardrails",
+      "ai_training_capstone_tests_test_guardrails_rationale_16",
+      "ai_training_capstone_tests_test_guardrails_test_authorised_user_sees_phi",
+      "ai_training_capstone_tests_test_guardrails_test_clean_answer_passes",
+      "ai_training_capstone_tests_test_guardrails_test_injection_screen",
+      "ai_training_capstone_tests_test_guardrails_test_out_of_scope_direction_is_blocked",
+      "ai_training_capstone_tests_test_guardrails_test_phi_in_output_is_redacted_not_blocked",
+      "ai_training_capstone_tests_test_guardrails_test_quote_matching_ignores_whitespace",
+      "ai_training_capstone_tests_test_guardrails_test_redaction_is_stable_for_repeats",
+      "ai_training_capstone_tests_test_guardrails_test_redaction_round_trips",
+      "ai_training_capstone_tests_test_guardrails_test_unsupported_quote_is_caught",
+      "ai_training_capstone_tests_test_guardrails_test_wrapper_labels_content_as_data",
+      "ai_training_capstone_tests_test_mcp_server_test_grounding_check_logic",
+      "enum",
+      "str"
+    ],
+    "5": [
+      "ai_training_verify",
+      "ai_training_verify_check_capstone_wiring",
+      "ai_training_verify_check_curriculum",
+      "ai_training_verify_check_env",
+      "ai_training_verify_check_markup",
+      "ai_training_verify_check_pages",
+      "ai_training_verify_check_prompts",
+      "ai_training_verify_check_py_syntax",
+      "ai_training_verify_check_py_tests",
+      "ai_training_verify_check_quizzes",
+      "ai_training_verify_check_skills",
+      "ai_training_verify_check_stage_blocks",
+      "ai_training_verify_check_svg_layout",
+      "ai_training_verify_check_test_coverage",
+      "ai_training_verify_check_tool_authz",
+      "ai_training_verify_check_track_stats",
+      "ai_training_verify_escape_hatches",
+      "ai_training_verify_inline_prompt_literals",
+      "ai_training_verify_interpreter",
+      "ai_training_verify_load_bank",
+      "ai_training_verify_main",
+      "ai_training_verify_py_files",
+      "ai_training_verify_py_path",
+      "ai_training_verify_rationale_116",
+      "ai_training_verify_rationale_125",
+      "ai_training_verify_rationale_202",
+      "ai_training_verify_rationale_264",
+      "ai_training_verify_rationale_411",
+      "ai_training_verify_rationale_426",
+      "ai_training_verify_rationale_453",
+      "ai_training_verify_rationale_470",
+      "ai_training_verify_rationale_533",
+      "ai_training_verify_rationale_616",
+      "ai_training_verify_report",
+      "ai_training_verify_report_err",
+      "ai_training_verify_report_init",
+      "ai_training_verify_report_warn",
+      "ai_training_verify_script_free"
+    ],
+    "6": [
+      "ai_training_capstone_src_careassist_extraction",
+      "ai_training_capstone_src_careassist_extraction_extract_medications",
+      "ai_training_capstone_src_careassist_extraction_extract_with_repair",
+      "ai_training_capstone_src_careassist_extraction_py_basemodel",
+      "ai_training_capstone_src_careassist_extraction_rationale_1",
+      "ai_training_capstone_src_careassist_extraction_rationale_25",
+      "ai_training_capstone_src_careassist_extraction_rationale_60",
+      "ai_training_capstone_src_careassist_extraction_rationale_68",
+      "ai_training_capstone_src_careassist_extraction_strip_fences",
+      "ai_training_capstone_src_careassist_extraction_verify_quotes_in_source",
+      "ai_training_capstone_src_careassist_models",
+      "ai_training_capstone_src_careassist_models_answer",
+      "ai_training_capstone_src_careassist_models_clinicalfinding",
+      "ai_training_capstone_src_careassist_models_clinicalfinding_check_code_shape",
+      "ai_training_capstone_src_careassist_models_extraction",
+      "ai_training_capstone_src_careassist_models_medication",
+      "ai_training_capstone_src_careassist_models_py_basemodel",
+      "ai_training_capstone_src_careassist_models_rationale_1",
+      "ai_training_capstone_src_careassist_models_rationale_50",
+      "ai_training_capstone_src_careassist_models_triage",
+      "ai_training_capstone_tests_test_extraction_and_prompts",
+      "ai_training_capstone_tests_test_extraction_and_prompts_rationale_14",
+      "ai_training_capstone_tests_test_extraction_and_prompts_test_confidence_is_bounded",
+      "ai_training_capstone_tests_test_extraction_and_prompts_test_every_prompt_offers_an_escape_hatch",
+      "ai_training_capstone_tests_test_extraction_and_prompts_test_extraction_validates",
+      "ai_training_capstone_tests_test_extraction_and_prompts_test_icd10_shape_is_validated",
+      "ai_training_capstone_tests_test_extraction_and_prompts_test_invented_quote_is_detected",
+      "ai_training_capstone_tests_test_extraction_and_prompts_test_markdown_fences_are_stripped",
+      "ai_training_capstone_tests_test_extraction_and_prompts_test_render_fails_loudly_on_a_missing_placeholder",
+      "ai_training_capstone_tests_test_extraction_and_prompts_test_version_id_is_traceable",
+      "field_validator"
+    ],
+    "7": [
+      "ai_training_capstone_mcp_server",
+      "ai_training_capstone_mcp_server_check_grounding",
+      "ai_training_capstone_mcp_server_prompt_index",
+      "ai_training_capstone_mcp_server_prompt_template",
+      "ai_training_capstone_mcp_server_py_tool",
+      "ai_training_capstone_mcp_server_rationale_1",
+      "ai_training_capstone_mcp_server_rationale_121",
+      "ai_training_capstone_mcp_server_rationale_132",
+      "ai_training_capstone_mcp_server_rationale_61",
+      "ai_training_capstone_mcp_server_rationale_92",
+      "ai_training_capstone_mcp_server_search_guidelines",
+      "ai_training_capstone_src_careassist_prompts_init",
+      "ai_training_capstone_src_careassist_prompts_init_rationale_1",
+      "ai_training_capstone_src_careassist_prompts_registry",
+      "ai_training_capstone_src_careassist_prompts_registry_all_versions",
+      "ai_training_capstone_src_careassist_prompts_registry_load",
+      "ai_training_capstone_src_careassist_prompts_registry_placeholders",
+      "ai_training_capstone_src_careassist_prompts_registry_prompterror",
+      "ai_training_capstone_src_careassist_prompts_registry_py_runtimeerror",
+      "ai_training_capstone_src_careassist_prompts_registry_rationale_1",
+      "ai_training_capstone_src_careassist_prompts_registry_rationale_27",
+      "ai_training_capstone_src_careassist_prompts_registry_rationale_47",
+      "ai_training_capstone_src_careassist_prompts_registry_render",
+      "careassist_conventions",
+      "resource"
+    ],
+    "8": [
+      "ai_training_capstone_src_careassist_cli",
+      "ai_training_capstone_src_careassist_cli_agent",
+      "ai_training_capstone_src_careassist_cli_demo",
+      "ai_training_capstone_src_careassist_cli_eval",
+      "ai_training_capstone_src_careassist_cli_extract",
+      "ai_training_capstone_src_careassist_cli_guardrails",
+      "ai_training_capstone_src_careassist_cli_h",
+      "ai_training_capstone_src_careassist_cli_main",
+      "ai_training_capstone_src_careassist_cli_mode",
+      "ai_training_capstone_src_careassist_cli_profile",
+      "ai_training_capstone_src_careassist_cli_rationale_1",
+      "ai_training_capstone_src_careassist_data_profile",
+      "ai_training_capstone_src_careassist_data_profile_print_profile",
+      "ai_training_capstone_src_careassist_data_profile_profile_rows",
+      "ai_training_capstone_src_careassist_data_profile_rationale_1",
+      "ai_training_capstone_src_careassist_data_profile_rationale_16",
+      "ai_training_capstone_tests_test_profile",
+      "ai_training_capstone_tests_test_profile_test_empty_input_does_not_crash",
+      "ai_training_capstone_tests_test_profile_test_the_seven_checks_find_the_planted_problems",
+      "any"
+    ],
+    "9": [
+      "ai_training_capstone_tests_test_mcp_server",
+      "ai_training_capstone_tests_test_mcp_server_rationale_1",
+      "ai_training_capstone_tests_test_mcp_server_rationale_26",
+      "ai_training_capstone_tests_test_mcp_server_rationale_38",
+      "ai_training_capstone_tests_test_mcp_server_rationale_44",
+      "ai_training_capstone_tests_test_mcp_server_rationale_55",
+      "ai_training_capstone_tests_test_mcp_server_rationale_61",
+      "ai_training_capstone_tests_test_mcp_server_source",
+      "ai_training_capstone_tests_test_mcp_server_test_every_tool_has_a_substantial_docstring",
+      "ai_training_capstone_tests_test_mcp_server_test_logging_is_configured_to_stderr",
+      "ai_training_capstone_tests_test_mcp_server_test_no_print_to_stdout",
+      "ai_training_capstone_tests_test_mcp_server_test_prompt_resource_logic",
+      "ai_training_capstone_tests_test_mcp_server_test_search_logic_returns_hits_for_a_known_topic",
+      "ai_training_capstone_tests_test_mcp_server_test_server_file_exists",
+      "ai_training_capstone_tests_test_mcp_server_test_session_is_fixed_in_the_server_not_taken_from_arguments",
+      "ai_training_capstone_tests_test_mcp_server_test_tool_descriptions_say_what_an_empty_result_means",
+      "ai_training_capstone_tests_test_mcp_server_test_uses_the_2_0_import_path",
+      "fixture"
+    ],
+    "10": [
+      "ai_training_stages_s39_adr",
+      "ai_training_stages_s39_eval_harness",
+      "ai_training_stages_s39_reusable_assets",
+      "ai_training_stages_s40_capstone_finalization",
+      "ai_training_stages_s41_interview_prep",
+      "ai_training_stages_s42_ai_platform",
+      "ai_training_stages_s42_operating_model",
+      "ai_training_stages_s43_portfolio_management",
+      "ai_training_stages_s46_governance_scale",
+      "ai_training_stages_s47_agent_skills",
+      "ai_training_stages_s48_plugins",
+      "ai_training_stages_s49_mcp"
+    ],
+    "11": [
+      "ai_training_ai_lifecycle",
+      "ai_training_ai_pm_playbook",
+      "ai_training_capstone_docker_compose",
+      "ai_training_capstone_readme",
+      "ai_training_final_exam",
+      "ai_training_index",
+      "ai_training_progress",
+      "ai_training_spec_driven",
+      "ai_training_switching_in",
+      "concept_ai_lifecycle_phases"
+    ],
+    "12": [
+      "ai_training_capstone_studio_style",
+      "ai_training_capstone_studio_style_budget",
+      "ai_training_capstone_studio_style_character",
+      "ai_training_capstone_studio_style_main",
+      "ai_training_capstone_studio_style_rationale_1",
+      "ai_training_capstone_studio_style_rationale_64",
+      "ai_training_capstone_studio_style_rationale_71",
+      "ai_training_capstone_studio_style_shot",
+      "ai_training_capstone_studio_style_shot_image_prompt",
+      "ai_training_capstone_studio_style_shot_video_prompt"
+    ],
+    "13": [
+      "ai_training_stages_s14_chain_of_thought",
+      "ai_training_stages_s14_core_prompting_techniques",
+      "ai_training_stages_s14_decomposition",
+      "ai_training_stages_s14_few_shot",
+      "ai_training_stages_s14_react",
+      "ai_training_stages_s14_reflexion",
+      "ai_training_stages_s14_self_consistency",
+      "ai_training_stages_s14_zero_shot"
+    ],
+    "14": [
+      "ai_training_capstone_src_careassist_ml_readmission",
+      "ai_training_capstone_src_careassist_ml_readmission_evaluate",
+      "ai_training_capstone_src_careassist_ml_readmission_main",
+      "ai_training_capstone_src_careassist_ml_readmission_make_data",
+      "ai_training_capstone_src_careassist_ml_readmission_rationale_1",
+      "ai_training_capstone_src_careassist_ml_readmission_rationale_26",
+      "ai_training_capstone_src_careassist_ml_readmission_require"
+    ],
+    "15": [
+      "ai_training_capstone_src_careassist_prompts_agent_system_v1",
+      "ai_training_capstone_src_careassist_prompts_classify_urgency_v1",
+      "ai_training_capstone_src_careassist_prompts_extract_findings_v1",
+      "ai_training_capstone_src_careassist_prompts_rag_answer_v1",
+      "ai_training_capstone_src_careassist_prompts_verify_claim_v1",
+      "writing_specs"
+    ],
+    "16": [
+      "ai_training_stages_s57_html",
+      "ai_training_stages_s58_html",
+      "ai_training_stages_s59_html",
+      "ai_training_stages_s60_html",
+      "ai_training_stages_s61_html",
+      "scikit_learn"
+    ],
+    "17": [
+      "ai_training_assets_layout",
+      "ai_training_assets_layout_paintheaderbar",
+      "ai_training_assets_layout_toggletheme",
+      "ai_training_assets_progress",
+      "ai_training_assets_progress_progress"
+    ],
+    "18": [
+      "ai_training_decisions_md",
+      "ai_training_llm_py",
+      "ai_training_stages_s00",
+      "ai_training_stages_s01",
+      "concept_poc_to_production"
+    ],
+    "19": [
+      "ai_training_roles_solution_engineer",
+      "ai_training_usecases",
+      "concept_agentic_ai",
+      "concept_evaluation_harness",
+      "concept_rag"
+    ],
+    "20": [
+      "ai_training_stages_s17_model_cascades",
+      "ai_training_stages_s17_optimization",
+      "ai_training_stages_s17_prompt_caching",
+      "ai_training_stages_s26_advanced_rag_failure_taxonomy",
+      "ai_training_stages_s26_contextual_retrieval"
+    ],
+    "21": [
+      "ai_training_stages_s25",
+      "ai_training_stages_s27",
+      "ai_training_stages_s27_run_agent",
+      "ai_training_tracks_t4",
+      "jd_screenshot_2"
+    ],
+    "22": [
+      "ai_training_stages_s32_architecture",
+      "ai_training_stages_s34_hybrid_search",
+      "ai_training_stages_s34_pgvector",
+      "ai_training_stages_s36_multi_tenancy",
+      "ai_training_stages_s37_docker_cicd"
+    ],
+    "23": [
+      "ai_training_stages_s50_html",
+      "ai_training_stages_s51_html",
+      "ai_training_stages_s52_html",
+      "docling_project",
+      "pdfplumber"
+    ],
+    "24": [
+      "graphify_venv_bin_activate",
+      "graphify_venv_bin_activate_get_pyvenvconfig",
+      "graphify_venv_bin_activate_global_deactivate",
+      "graphify_venv_bin_activate_global_old_virtual_prompt",
+      "graphify_venv_bin_activate_global_prompt"
+    ],
+    "25": [
+      "ai_training_stages_s02",
+      "asyncio_semaphore",
+      "pandas_dataframe",
+      "pydantic_basemodel"
+    ],
+    "26": [
+      "ai_training_stages_s03",
+      "ai_training_stages_s11",
+      "sql_window_functions",
+      "walk_forward_validation"
+    ],
+    "27": [
+      "ai_training_stages_s12",
+      "ai_training_stages_s13",
+      "decoding_loop",
+      "transformer_attention"
+    ],
+    "28": [
+      "ai_training_stages_s15_repair_loop",
+      "ai_training_stages_s15_structured_output_tool_calling",
+      "ai_training_stages_s15_tool_calling",
+      "ai_training_stages_s23_multimodal_understanding"
+    ],
+    "29": [
+      "ai_training_stages_s16_classification_pattern",
+      "ai_training_stages_s16_extraction_pattern",
+      "ai_training_stages_s16_prompt_pattern_library",
+      "ai_training_stages_s28_routing"
+    ],
+    "30": [
+      "ai_training_stages_s20_image_prompt_engineering",
+      "ai_training_stages_s20_seven_slot_grammar",
+      "ai_training_stages_s21_video_prompt_engineering",
+      "ai_training_stages_s22_ai_movie_creation"
+    ],
+    "31": [
+      "ai_training_assets_roles",
+      "ai_training_assets_roles_roles",
+      "ai_training_assets_roles_rolestore"
+    ],
+    "32": [
+      "ai_training_stages_s04",
+      "exponential_backoff_jitter",
+      "http_status_codes"
+    ],
+    "33": [
+      "ai_training_stages_s06",
+      "cosine_similarity",
+      "gradient_descent"
+    ],
+    "34": [
+      "ai_training_stages_s08",
+      "ai_training_stages_s09",
+      "solution_brief"
+    ],
+    "35": [
+      "ai_training_stages_s29_golden_dataset",
+      "ai_training_stages_s29_llm_as_judge",
+      "evals_run_eval_run_eval"
+    ],
+    "36": [
+      "ai_training_stages_s30_input_guardrail",
+      "ai_training_stages_s38_phi_data_flow",
+      "careassist_guardrails_redact_redact"
+    ],
+    "37": [
+      "ai_training_stages_s54_html",
+      "livekit_agents",
+      "pipecat"
+    ],
+    "38": [
+      "ai_training_stages_s55_html",
+      "ollama",
+      "vllm"
+    ],
+    "39": [
+      "ai_training_assets_curriculum",
+      "ai_training_assets_curriculum_curriculum"
+    ],
+    "40": [
+      "ai_training_assets_quiz",
+      "ai_training_assets_quiz_quiz"
+    ],
+    "41": [
+      "ai_training_capstone_src_careassist_init",
+      "ai_training_capstone_src_careassist_init_rationale_1"
+    ],
+    "42": [
+      "ai_training_ml_reference",
+      "concept_evaluation"
+    ],
+    "43": [
+      "ai_training_run",
+      "ai_training_run_sh__entry"
+    ],
+    "44": [
+      "ai_training_stages_s05",
+      "git_rebase_vs_merge"
+    ],
+    "45": [
+      "ai_training_stages_s07",
+      "unit_economics"
+    ],
+    "46": [
+      "ai_training_stages_s10",
+      "precision_recall_f1"
+    ],
+    "47": [
+      "ai_training_stages_s18_prompt_engineering_dev",
+      "ai_training_stages_s18_spec_first_prompting"
+    ],
+    "48": [
+      "ai_training_stages_s19",
+      "ai_training_tracks_t3b"
+    ],
+    "49": [
+      "ai_training_stages_s25_chunk_document",
+      "ai_training_stages_s25_hybrid_search"
+    ],
+    "50": [
+      "ai_training_stages_s28_supervisor_workers",
+      "careassist_agents_supervisor_supervise"
+    ],
+    "51": [
+      "ai_training_stages_s33_streaming_path",
+      "ai_training_stages_s35_citations_ui"
+    ],
+    "52": [
+      "ai_training_stages_s53",
+      "ai_training_tracks_t5"
+    ],
+    "53": [
+      "ai_training_stages_s62",
+      "ai_training_tracks_t8"
+    ],
+    "54": [
+      "graphify_venv_bin_distro",
+      "graphify_venv_bin_distro__entry"
+    ],
+    "55": [
+      "graphify_venv_bin_f2py",
+      "graphify_venv_bin_f2py__entry"
+    ],
+    "56": [
+      "graphify_venv_bin_graphify",
+      "graphify_venv_bin_graphify__entry"
+    ],
+    "57": [
+      "graphify_venv_bin_graphify_mcp",
+      "graphify_venv_bin_graphify_mcp__entry"
+    ],
+    "58": [
+      "graphify_venv_bin_httpx",
+      "graphify_venv_bin_httpx__entry"
+    ],
+    "59": [
+      "graphify_venv_bin_idna",
+      "graphify_venv_bin_idna__entry"
+    ],
+    "60": [
+      "graphify_venv_bin_numpy_config",
+      "graphify_venv_bin_numpy_config__entry"
+    ],
+    "61": [
+      "graphify_venv_bin_pip",
+      "graphify_venv_bin_pip__entry"
+    ],
+    "62": [
+      "graphify_venv_bin_pip3",
+      "graphify_venv_bin_pip3__entry"
+    ],
+    "63": [
+      "graphify_venv_bin_tqdm",
+      "graphify_venv_bin_tqdm__entry"
+    ],
+    "64": [
+      "ai_training_capstone_src_careassist_agents_init"
+    ],
+    "65": [
+      "ai_training_capstone_src_careassist_data_init"
+    ],
+    "66": [
+      "ai_training_capstone_src_careassist_guardrails_init"
+    ],
+    "67": [
+      "ai_training_capstone_src_careassist_ml_init"
+    ],
+    "68": [
+      "ai_training_capstone_src_careassist_retrieval_init"
+    ],
+    "69": [
+      "ai_training_glossary"
+    ],
+    "70": [
+      "ai_training_model_atlas"
+    ],
+    "71": [
+      "ai_training_quizzes_final_exam"
+    ],
+    "72": [
+      "ai_training_quizzes_s00"
+    ],
+    "73": [
+      "ai_training_quizzes_s01"
+    ],
+    "74": [
+      "ai_training_quizzes_s02"
+    ],
+    "75": [
+      "ai_training_quizzes_s03"
+    ],
+    "76": [
+      "ai_training_quizzes_s04"
+    ],
+    "77": [
+      "ai_training_quizzes_s05"
+    ],
+    "78": [
+      "ai_training_quizzes_s06"
+    ],
+    "79": [
+      "ai_training_quizzes_s07"
+    ],
+    "80": [
+      "ai_training_quizzes_s08"
+    ],
+    "81": [
+      "ai_training_quizzes_s09"
+    ],
+    "82": [
+      "ai_training_quizzes_s10"
+    ],
+    "83": [
+      "ai_training_quizzes_s11"
+    ],
+    "84": [
+      "ai_training_quizzes_s12"
+    ],
+    "85": [
+      "ai_training_quizzes_s13"
+    ],
+    "86": [
+      "ai_training_quizzes_s14"
+    ],
+    "87": [
+      "ai_training_quizzes_s15"
+    ],
+    "88": [
+      "ai_training_quizzes_s16"
+    ],
+    "89": [
+      "ai_training_quizzes_s17"
+    ],
+    "90": [
+      "ai_training_quizzes_s18"
+    ],
+    "91": [
+      "ai_training_quizzes_s19"
+    ],
+    "92": [
+      "ai_training_quizzes_s20"
+    ],
+    "93": [
+      "ai_training_quizzes_s21"
+    ],
+    "94": [
+      "ai_training_quizzes_s22"
+    ],
+    "95": [
+      "ai_training_quizzes_s23"
+    ],
+    "96": [
+      "ai_training_quizzes_s24"
+    ],
+    "97": [
+      "ai_training_quizzes_s25"
+    ],
+    "98": [
+      "ai_training_quizzes_s26"
+    ],
+    "99": [
+      "ai_training_quizzes_s27"
+    ],
+    "100": [
+      "ai_training_quizzes_s28"
+    ],
+    "101": [
+      "ai_training_quizzes_s29"
+    ],
+    "102": [
+      "ai_training_quizzes_s30"
+    ],
+    "103": [
+      "ai_training_quizzes_s31"
+    ],
+    "104": [
+      "ai_training_quizzes_s32"
+    ],
+    "105": [
+      "ai_training_quizzes_s33"
+    ],
+    "106": [
+      "ai_training_quizzes_s34"
+    ],
+    "107": [
+      "ai_training_quizzes_s35"
+    ],
+    "108": [
+      "ai_training_quizzes_s36"
+    ],
+    "109": [
+      "ai_training_quizzes_s37"
+    ],
+    "110": [
+      "ai_training_quizzes_s38"
+    ],
+    "111": [
+      "ai_training_quizzes_s39"
+    ],
+    "112": [
+      "ai_training_quizzes_s40"
+    ],
+    "113": [
+      "ai_training_quizzes_s41"
+    ],
+    "114": [
+      "ai_training_quizzes_s42"
+    ],
+    "115": [
+      "ai_training_quizzes_s43"
+    ],
+    "116": [
+      "ai_training_quizzes_s44"
+    ],
+    "117": [
+      "ai_training_quizzes_s45"
+    ],
+    "118": [
+      "ai_training_quizzes_s46"
+    ],
+    "119": [
+      "ai_training_quizzes_s47"
+    ],
+    "120": [
+      "ai_training_quizzes_s48"
+    ],
+    "121": [
+      "ai_training_quizzes_s49"
+    ],
+    "122": [
+      "ai_training_quizzes_s50"
+    ],
+    "123": [
+      "ai_training_quizzes_s51"
+    ],
+    "124": [
+      "ai_training_quizzes_s52"
+    ],
+    "125": [
+      "ai_training_quizzes_s53"
+    ],
+    "126": [
+      "ai_training_quizzes_s54"
+    ],
+    "127": [
+      "ai_training_quizzes_s55"
+    ],
+    "128": [
+      "ai_training_quizzes_s56"
+    ],
+    "129": [
+      "ai_training_quizzes_s57"
+    ],
+    "130": [
+      "ai_training_quizzes_s58"
+    ],
+    "131": [
+      "ai_training_quizzes_s59"
+    ],
+    "132": [
+      "ai_training_quizzes_s60"
+    ],
+    "133": [
+      "ai_training_quizzes_s61"
+    ],
+    "134": [
+      "ai_training_quizzes_s62"
+    ],
+    "135": [
+      "ai_training_quizzes_t05_exam"
+    ],
+    "136": [
+      "ai_training_quizzes_t0_exam"
+    ],
+    "137": [
+      "ai_training_quizzes_t1_exam"
+    ],
+    "138": [
+      "ai_training_quizzes_t2_exam"
+    ],
+    "139": [
+      "ai_training_quizzes_t3_exam"
+    ],
+    "140": [
+      "ai_training_quizzes_t3b_exam"
+    ],
+    "141": [
+      "ai_training_quizzes_t4_exam"
+    ],
+    "142": [
+      "ai_training_quizzes_t5_exam"
+    ],
+    "143": [
+      "ai_training_quizzes_t6_exam"
+    ],
+    "144": [
+      "ai_training_quizzes_t7_exam"
+    ],
+    "145": [
+      "ai_training_quizzes_t8_exam"
+    ],
+    "146": [
+      "ai_training_resources"
+    ],
+    "147": [
+      "ai_training_roles_business_analyst"
+    ],
+    "148": [
+      "ai_training_roles_data_engineer"
+    ],
+    "149": [
+      "ai_training_roles_delivery_manager"
+    ],
+    "150": [
+      "ai_training_roles_engineering_manager"
+    ],
+    "151": [
+      "ai_training_roles_ml_engineer"
+    ],
+    "152": [
+      "ai_training_roles_mlops_engineer"
+    ],
+    "153": [
+      "ai_training_roles_product_manager"
+    ],
+    "154": [
+      "ai_training_roles_solutions_architect"
+    ],
+    "155": [
+      "ai_training_stages_s24_embeddings_vector_search"
+    ],
+    "156": [
+      "ai_training_stages_s28_autogen"
+    ],
+    "157": [
+      "ai_training_stages_s28_crewai"
+    ],
+    "158": [
+      "ai_training_stages_s28_debate"
+    ],
+    "159": [
+      "ai_training_stages_s28_langgraph"
+    ],
+    "160": [
+      "ai_training_stages_s28_parallel_fan_out"
+    ],
+    "161": [
+      "ai_training_stages_s28_reflection"
+    ],
+    "162": [
+      "ai_training_stages_s28_sequential_chain"
+    ],
+    "163": [
+      "ai_training_stages_s30_output_guardrail"
+    ],
+    "164": [
+      "ai_training_stages_s31_experiment_tracking"
+    ],
+    "165": [
+      "ai_training_stages_s31_tracing"
+    ],
+    "166": [
+      "ai_training_stages_s33_background_job_path"
+    ],
+    "167": [
+      "ai_training_stages_s44_hiring_growing"
+    ],
+    "168": [
+      "ai_training_stages_s45_budget_finops"
+    ],
+    "169": [
+      "ai_training_stages_s56_html"
+    ],
+    "170": [
+      "ai_training_tracks_t0"
+    ],
+    "171": [
+      "ai_training_tracks_t05"
+    ],
+    "172": [
+      "ai_training_tracks_t1"
+    ],
+    "173": [
+      "ai_training_tracks_t2"
+    ],
+    "174": [
+      "ai_training_tracks_t3"
+    ],
+    "175": [
+      "ai_training_tracks_t6"
+    ],
+    "176": [
+      "ai_training_tracks_t7"
+    ],
+    "177": [
+      "jd_screenshot_1"
+    ],
+    "178": [
+      "pkg_careassist"
+    ],
+    "179": [
+      "readme_ai_ready"
+    ]
+  },
+  "cohesion": {
+    "0": 0.0597567424643046,
+    "1": 0.06516290726817042,
+    "2": 0.0693815987933635,
+    "3": 0.06666666666666667,
+    "4": 0.08717948717948718,
+    "5": 0.15220483641536273,
+    "6": 0.1032258064516129,
+    "7": 0.1,
+    "8": 0.1736842105263158,
+    "9": 0.1111111111111111,
+    "10": 0.16666666666666666,
+    "11": 0.2222222222222222,
+    "12": 0.26666666666666666,
+    "13": 0.25,
+    "14": 0.42857142857142855,
+    "15": 0.3333333333333333,
+    "16": 0.4,
+    "17": 0.4,
+    "18": 0.4,
+    "19": 0.4,
+    "20": 0.4,
+    "21": 0.6,
+    "22": 0.4,
+    "23": 0.4,
+    "24": 0.4,
+    "25": 0.5,
+    "26": 0.5,
+    "27": 0.5,
+    "28": 0.5,
+    "29": 0.5,
+    "30": 0.5,
+    "31": 0.6666666666666666,
+    "32": 0.6666666666666666,
+    "33": 0.6666666666666666,
+    "34": 0.6666666666666666,
+    "35": 0.6666666666666666,
+    "36": 0.6666666666666666,
+    "37": 0.6666666666666666,
+    "38": 0.6666666666666666,
+    "39": 1.0,
+    "40": 1.0,
+    "41": 1.0,
+    "42": 1.0,
+    "43": 1.0,
+    "44": 1.0,
+    "45": 1.0,
+    "46": 1.0,
+    "47": 1.0,
+    "48": 1.0,
+    "49": 1.0,
+    "50": 1.0,
+    "51": 1.0,
+    "52": 1.0,
+    "53": 1.0,
+    "54": 1.0,
+    "55": 1.0,
+    "56": 1.0,
+    "57": 1.0,
+    "58": 1.0,
+    "59": 1.0,
+    "60": 1.0,
+    "61": 1.0,
+    "62": 1.0,
+    "63": 1.0,
+    "64": 1.0,
+    "65": 1.0,
+    "66": 1.0,
+    "67": 1.0,
+    "68": 1.0,
+    "69": 1.0,
+    "70": 1.0,
+    "71": 1.0,
+    "72": 1.0,
+    "73": 1.0,
+    "74": 1.0,
+    "75": 1.0,
+    "76": 1.0,
+    "77": 1.0,
+    "78": 1.0,
+    "79": 1.0,
+    "80": 1.0,
+    "81": 1.0,
+    "82": 1.0,
+    "83": 1.0,
+    "84": 1.0,
+    "85": 1.0,
+    "86": 1.0,
+    "87": 1.0,
+    "88": 1.0,
+    "89": 1.0,
+    "90": 1.0,
+    "91": 1.0,
+    "92": 1.0,
+    "93": 1.0,
+    "94": 1.0,
+    "95": 1.0,
+    "96": 1.0,
+    "97": 1.0,
+    "98": 1.0,
+    "99": 1.0,
+    "100": 1.0,
+    "101": 1.0,
+    "102": 1.0,
+    "103": 1.0,
+    "104": 1.0,
+    "105": 1.0,
+    "106": 1.0,
+    "107": 1.0,
+    "108": 1.0,
+    "109": 1.0,
+    "110": 1.0,
+    "111": 1.0,
+    "112": 1.0,
+    "113": 1.0,
+    "114": 1.0,
+    "115": 1.0,
+    "116": 1.0,
+    "117": 1.0,
+    "118": 1.0,
+    "119": 1.0,
+    "120": 1.0,
+    "121": 1.0,
+    "122": 1.0,
+    "123": 1.0,
+    "124": 1.0,
+    "125": 1.0,
+    "126": 1.0,
+    "127": 1.0,
+    "128": 1.0,
+    "129": 1.0,
+    "130": 1.0,
+    "131": 1.0,
+    "132": 1.0,
+    "133": 1.0,
+    "134": 1.0,
+    "135": 1.0,
+    "136": 1.0,
+    "137": 1.0,
+    "138": 1.0,
+    "139": 1.0,
+    "140": 1.0,
+    "141": 1.0,
+    "142": 1.0,
+    "143": 1.0,
+    "144": 1.0,
+    "145": 1.0,
+    "146": 1.0,
+    "147": 1.0,
+    "148": 1.0,
+    "149": 1.0,
+    "150": 1.0,
+    "151": 1.0,
+    "152": 1.0,
+    "153": 1.0,
+    "154": 1.0,
+    "155": 1.0,
+    "156": 1.0,
+    "157": 1.0,
+    "158": 1.0,
+    "159": 1.0,
+    "160": 1.0,
+    "161": 1.0,
+    "162": 1.0,
+    "163": 1.0,
+    "164": 1.0,
+    "165": 1.0,
+    "166": 1.0,
+    "167": 1.0,
+    "168": 1.0,
+    "169": 1.0,
+    "170": 1.0,
+    "171": 1.0,
+    "172": 1.0,
+    "173": 1.0,
+    "174": 1.0,
+    "175": 1.0,
+    "176": 1.0,
+    "177": 1.0,
+    "178": 1.0,
+    "179": 1.0
+  },
+  "gods": [
+    {
+      "id": "ai_training_capstone_src_careassist_retrieval_store_chunkstore",
+      "label": "ChunkStore",
+      "degree": 29
+    },
+    {
+      "id": "ai_training_capstone_src_careassist_rag_answer_question",
+      "label": "answer_question()",
+      "degree": 20
+    },
+    {
+      "id": "ai_training_verify_report",
+      "label": "Report",
+      "degree": 20
+    },
+    {
+      "id": "ai_training_capstone_src_careassist_retrieval_hybrid_retrieve",
+      "label": "retrieve()",
+      "degree": 19
+    },
+    {
+      "id": "ai_training_capstone_src_careassist_retrieval_ingest_sync",
+      "label": "sync()",
+      "degree": 19
+    },
+    {
+      "id": "ai_training_capstone_src_careassist_llm_ask",
+      "label": "ask()",
+      "degree": 18
+    },
+    {
+      "id": "ai_training_capstone_src_careassist_runtime_get_store",
+      "label": "get_store()",
+      "degree": 18
+    },
+    {
+      "id": "ai_training_verify_main",
+      "label": "main()",
+      "degree": 18
+    },
+    {
+      "id": "ai_training_capstone_src_careassist_agents_tools_session",
+      "label": "Session",
+      "degree": 17
+    },
+    {
+      "id": "ai_training_capstone_src_careassist_agents_loop_run_agent",
+      "label": "run_agent()",
+      "degree": 15
+    }
+  ],
+  "surprises": [
+    {
+      "source": "Building RAG",
+      "target": "Job Description Screenshot 2",
+      "source_files": [
+        "AI-Training/stages/s25.html",
+        "Ref Cource/WhatsApp Image 2026-07-26 at 00.47.40.jpeg"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "conceptually_related_to",
+      "why": "crosses file types (doc ↔ image); connects across different repos/directories"
+    },
+    {
+      "source": "Agent fundamentals",
+      "target": "Job Description Screenshot 2",
+      "source_files": [
+        "AI-Training/stages/s27.html",
+        "Ref Cource/WhatsApp Image 2026-07-26 at 00.47.40.jpeg"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "conceptually_related_to",
+      "why": "crosses file types (doc ↔ image); connects across different repos/directories"
+    },
+    {
+      "source": "RAG & Agentic AI",
+      "target": "Job Description Screenshot 2",
+      "source_files": [
+        "AI-Training/tracks/t4.html",
+        "Ref Cource/WhatsApp Image 2026-07-26 at 00.47.40.jpeg"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "conceptually_related_to",
+      "why": "crosses file types (doc ↔ image); connects across different repos/directories"
+    },
+    {
+      "source": "check_answerability()",
+      "target": "answerability()",
+      "source_files": [
+        "AI-Training/capstone/evals/run_eval.py",
+        "AI-Training/capstone/src/careassist/retrieval/ingest.py"
+      ],
+      "confidence": "INFERRED",
+      "relation": "calls",
+      "why": "inferred connection - not explicitly stated in source; bridges separate communities"
+    },
+    {
+      "source": "check_answerability()",
+      "target": "get_store()",
+      "source_files": [
+        "AI-Training/capstone/evals/run_eval.py",
+        "AI-Training/capstone/src/careassist/runtime.py"
+      ],
+      "confidence": "INFERRED",
+      "relation": "calls",
+      "why": "inferred connection - not explicitly stated in source; bridges separate communities"
+    }
+  ],
+  "questions": [
+    {
+      "type": "bridge_node",
+      "question": "Why does `ChunkStore` connect `ChunkStore` to `cli.py`, `retrieve`?",
+      "why": "High betweenness centrality (0.040) - this node is a cross-community bridge."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `get_store()` connect `retrieve` to `ChunkStore`, `answer_question`, `rag.py`, `registry.py`, `test_mcp_server.py`?",
+      "why": "High betweenness centrality (0.027) - this node is a cross-community bridge."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `retrieve()` connect `retrieve` to `ChunkStore`, `answer_question`, `rag.py`, `registry.py`, `test_mcp_server.py`?",
+      "why": "High betweenness centrality (0.025) - this node is a cross-community bridge."
+    },
+    {
+      "type": "verify_inferred",
+      "question": "Are the 4 inferred relationships involving `ChunkStore` (e.g. with `Extracted` and `ExtractionError`) actually correct?",
+      "why": "`ChunkStore` has 4 INFERRED edges - model-reasoned connections that need verification."
+    },
+    {
+      "type": "verify_inferred",
+      "question": "Are the 2 inferred relationships involving `retrieve()` (e.g. with `test_search_logic_respects_acls()` and `test_search_logic_returns_hits_for_a_known_topic()`) actually correct?",
+      "why": "`retrieve()` has 2 INFERRED edges - model-reasoned connections that need verification."
+    },
+    {
+      "type": "isolated_nodes",
+      "question": "What connects `CURRICULUM`, `QUIZ`, `careassist` to the rest of the system?",
+      "why": "121 weakly-connected nodes found - possible documentation gaps or missing edges."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `ChunkStore` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.0597567424643046 - nodes in this community are weakly interconnected."
+    }
+  ]
+}
